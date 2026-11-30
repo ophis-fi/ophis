@@ -56,6 +56,7 @@ export function TradeWidget(props: TradeWidgetProps): JSX.Element {
             disableQuotePolling={disableQuotePolling || isTokenSelectOpen}
             disableNativeSelling={disableNativeSelling}
             disableSuggestedSlippageApi={disableSuggestedSlippageApi}
+            verifySwapQuote={params.isMarketOrderWidget}
             onChangeRecipient={props.actions.onChangeRecipient}
           >
             {slots.updaters}

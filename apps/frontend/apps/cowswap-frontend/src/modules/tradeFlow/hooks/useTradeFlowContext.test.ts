@@ -74,7 +74,7 @@ const mockState = {
   provider: createProvider(),
   contract: {},
   tradeQuote: {
-    quote: { quoteResults: { quoteResponse: { id: 1 } } },
+    quote: { quoteResults: { quoteResponse: { id: 1, verified: false } } },
     fetchParams: { priceQuality: PriceQuality.OPTIMAL },
   },
   missingQuote: false,
@@ -104,7 +104,7 @@ it('derives current contexts without serializing or caching the live wallet grap
   mockState.provider = createProvider(replacementSigner)
   mockState.contract = {}
   mockState.tradeQuote = {
-    quote: { quoteResults: { quoteResponse: { id: 2 } } },
+    quote: { quoteResults: { quoteResponse: { id: 2, verified: true } } },
     fetchParams: { priceQuality: PriceQuality.OPTIMAL },
   }
   rerender({ deadline: 1100 })
@@ -124,4 +124,30 @@ it('derives current contexts without serializing or caching the live wallet grap
   expect(result.current.context).not.toBeNull()
   rerender({ deadline: 0 })
   expect(result.current.context).toBeNull()
+})
+
+it('requires a simulated quote before signing on a CoW-hosted chain', () => {
+  const previousQuote = mockState.tradeQuote
+  mockInputAmount.currency.chainId = 1
+  mockOutputAmount.currency.chainId = 1
+  mockState.tradeQuote = {
+    ...previousQuote,
+    quote: { quoteResults: { quoteResponse: { id: 3, verified: false } } },
+  }
+
+  const { result, rerender } = renderHook(() => useTradeFlowContext({ deadline: 1000 }))
+  try {
+    expect(result.current).toBeNull()
+
+    mockState.tradeQuote = {
+      ...previousQuote,
+      quote: { quoteResults: { quoteResponse: { id: 4, verified: true } } },
+    }
+    rerender()
+    expect(result.current?.orderParams.quoteId).toBe(4)
+  } finally {
+    mockInputAmount.currency.chainId = 5042
+    mockOutputAmount.currency.chainId = 5042
+    mockState.tradeQuote = previousQuote
+  }
 })

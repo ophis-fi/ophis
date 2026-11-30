@@ -86,6 +86,8 @@ function isWholeTokenSell(params: QuoteBridgeRequest): boolean {
 }
 
 function isBetterQuote(candidate: QuoteAndPost, original: QuoteAndPost): boolean {
+  if (original.quoteResults.quoteResponse.verified && !candidate.quoteResults.quoteResponse.verified) return false
+
   const next = candidate.quoteResults.amountsAndCosts
   const previous = original.quoteResults.amountsAndCosts
   if (next.amountsToSign.buyAmount < previous.amountsToSign.buyAmount) return false

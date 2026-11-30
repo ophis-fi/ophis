@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { TokenWithLogo } from '@cowprotocol/common-const'
+import { COW_API_UNSUPPORTED_CHAIN_IDS, TokenWithLogo } from '@cowprotocol/common-const'
 import { OrderClass, PriceQuality } from '@cowprotocol/cow-sdk'
 import { useIsSafeWallet, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 import { useWalletProvider } from '@cowprotocol/wallet-provider'
@@ -104,6 +104,9 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     appData &&
     quote &&
     tradeQuote.fetchParams?.priceQuality === PriceQuality.OPTIMAL &&
+    (sellToken.chainId !== buyToken.chainId ||
+      COW_API_UNSUPPORTED_CHAIN_IDS.has(sellToken.chainId) ||
+      (!tradeQuote.error && quote.quoteResults.quoteResponse.verified === true)) &&
     orderKind &&
     settlementContract &&
     uiOrderType &&

@@ -1,4 +1,4 @@
-import { readAcrossV5Order } from '@cowprotocol/common-const'
+import { COW_API_UNSUPPORTED_CHAIN_IDS, readAcrossV5Order } from '@cowprotocol/common-const'
 import { onlyResolvesLast } from '@cowprotocol/common-utils'
 import { PriceQuality, SwapAdvancedSettings, QuoteAndPost } from '@cowprotocol/cow-sdk'
 import {
@@ -14,7 +14,12 @@ import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { AppDataInfo } from 'modules/appData'
 
-import { mapOperatorErrorToQuoteError, QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
+import {
+  mapOperatorErrorToQuoteError,
+  QuoteApiError,
+  QuoteApiErrorCodes,
+  QuoteApiErrorDetails,
+} from 'api/cowProtocol/errors/QuoteError'
 import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 import { coWBFFClient } from 'common/services/bff'
 
@@ -31,7 +36,7 @@ const getBestQuote = onlyResolvesLast<MultiQuoteResult | null>(bridgingSdk.getBe
 export async function fetchAndProcessQuote(
   fetchParams: TradeQuoteFetchParams,
   quoteParams: QuoteBridgeRequest,
-  { useSuggestedSlippageApi }: TradeQuotePollingParameters,
+  { useSuggestedSlippageApi, verifySwapQuote }: TradeQuotePollingParameters,
   appData: AppDataInfo['doc'] | undefined,
   tradeQuoteManager: TradeQuoteManager,
   getCorrelatedTokens?: SwapAdvancedSettings['getCorrelatedTokens'],
@@ -40,10 +45,12 @@ export async function fetchAndProcessQuote(
 
   const chainId = quoteParams.sellTokenChainId
   const isBridge = quoteParams.sellTokenChainId !== quoteParams.buyTokenChainId
+  const verify = verifySwapQuote && !isBridge && !COW_API_UNSUPPORTED_CHAIN_IDS.has(chainId)
 
   const advancedSettings: SwapAdvancedSettings = {
     quoteRequest: {
-      priceQuality,
+      // The poller uses OPTIMAL for its final response. CoW's OPTIMAL API mode skips simulation.
+      priceQuality: verify && priceQuality === PriceQuality.OPTIMAL ? PriceQuality.VERIFIED : priceQuality,
     },
     appData,
     quoteSigner: isBridge ? getBridgeQuoteSigner(chainId) : undefined,
@@ -92,6 +99,15 @@ async function fetchSwapQuote(
     }
 
     const quoteAndPost = data as QuoteAndPost
+    if (
+      advancedSettings.quoteRequest?.priceQuality === PriceQuality.VERIFIED &&
+      quoteAndPost.quoteResults.quoteResponse.verified !== true
+    ) {
+      throw new QuoteApiError({
+        errorType: QuoteApiErrorCodes.QuoteNotVerified,
+        description: QuoteApiErrorDetails.QuoteNotVerified,
+      })
+    }
 
     tradeQuoteManager.onResponse(quoteAndPost, null, fetchParams, quoteParams)
   } catch (error) {

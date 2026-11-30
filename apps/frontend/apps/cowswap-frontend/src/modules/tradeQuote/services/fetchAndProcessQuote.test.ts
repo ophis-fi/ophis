@@ -163,7 +163,7 @@ describe('fetchAndProcessQuote', () => {
       await fetchAndProcessQuote(
         mockFetchParams,
         sameChainQuoteParams,
-        tradeQuotePollingParameters,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
         mockAppData,
         mockTradeQuoteManager,
       )
@@ -203,7 +203,7 @@ describe('fetchAndProcessQuote', () => {
       await fetchAndProcessQuote(
         mockFetchParams,
         crossChainQuoteParams,
-        tradeQuotePollingParameters,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
         mockAppData,
         mockTradeQuoteManager,
       )
@@ -258,6 +258,45 @@ describe('fetchAndProcessQuote', () => {
         getSlippageSuggestion: undefined,
         getCorrelatedTokens: undefined,
       })
+    })
+
+    it.each([
+      [SupportedChainId.MAINNET, true, PriceQuality.VERIFIED],
+      [SupportedChainId.MAINNET, false, PriceQuality.VERIFIED],
+      [10 as SupportedChainId, false, PriceQuality.OPTIMAL],
+    ])('uses the final quote policy on chain %s (verified: %s)', async (chainId, verified, expectedQuality) => {
+      const params = { ...mockQuoteParams, sellTokenChainId: chainId, buyTokenChainId: chainId }
+      const fetchParams = { ...mockFetchParams, priceQuality: PriceQuality.OPTIMAL }
+      const quoteAndPost = {
+        quoteResults: { quoteResponse: { verified } },
+        postSwapOrderFromQuote: jest.fn(),
+      } as unknown as QuoteAndPost
+      mockBridgingSdk.getQuote.mockResolvedValue(quoteAndPost)
+
+      await fetchAndProcessQuote(
+        fetchParams,
+        params,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(mockBridgingSdk.getQuote).toHaveBeenCalledWith(
+        params,
+        expect.objectContaining({ quoteRequest: { priceQuality: expectedQuality } }),
+      )
+      if (expectedQuality === PriceQuality.VERIFIED && !verified) {
+        expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
+        expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+          expect.objectContaining({ type: QuoteApiErrorCodes.QuoteNotVerified }),
+          chainId,
+          params,
+          fetchParams,
+        )
+      } else {
+        expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(quoteAndPost, null, fetchParams, params)
+        expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
+      }
     })
 
     it('should pass getCorrelatedTokens to advancedSettings', async () => {

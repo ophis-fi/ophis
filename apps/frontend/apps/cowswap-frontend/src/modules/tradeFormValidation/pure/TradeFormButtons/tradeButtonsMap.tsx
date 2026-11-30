@@ -42,6 +42,7 @@ function getQuoteErrorTexts(): Record<QuoteApiErrorCodes, string> {
     [QuoteApiErrorCodes.FeeExceedsFrom]: t`Sell amount is too small`,
     [QuoteApiErrorCodes.ZeroPrice]: t`Invalid price. Try increasing input/output amount.`,
     [QuoteApiErrorCodes.SameBuyAndSellToken]: t`Tokens must be different`,
+    [QuoteApiErrorCodes.QuoteNotVerified]: t`No verified price available. Try again.`,
   }
 }
 
