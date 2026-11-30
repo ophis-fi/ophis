@@ -19,6 +19,7 @@ import { FiatAmount, TokenAmount } from '@cowprotocol/ui'
 import styled from 'styled-components/macro'
 
 import { useGetReceiveAmountInfo } from 'modules/trade'
+import { getIsFastQuote, useTradeQuote } from 'modules/tradeQuote'
 import { useUsdAmount } from 'modules/usdAmount'
 
 import { useBeatMarket } from '../../hooks/useBeatMarket'
@@ -50,7 +51,9 @@ const Sub = styled.span`
 
 export function OphisBeatMarket(): ReactNode {
   const info = useGetReceiveAmountInfo()
-  const { status, savingBps, ophisAmount, marketAmount } = useBeatMarket(info)
+  const { error, fetchParams } = useTradeQuote()
+  const canCompare = !error && !getIsFastQuote(fetchParams)
+  const { status, savingBps, ophisAmount, marketAmount } = useBeatMarket(canCompare ? info : null)
 
   // The extra buy-token Ophis returns over the reference, in the buy currency.
   // Computed before any early return so the USD hook is always called (rules of hooks).
@@ -63,7 +66,7 @@ export function OphisBeatMarket(): ReactNode {
 
   // Hide a sub-1-bps edge: integer bps truncates to 0, and a near-zero saving
   // reads as no saving. Only show a number that rounds to at least 1 bp.
-  if (status !== 'ok' || savingBps == null || savingBps < 1 || !ophisAmount || !marketAmount) return null
+  if (!canCompare || status !== 'ok' || savingBps == null || savingBps < 1 || !ophisAmount || !marketAmount) return null
 
   const percent = `${(savingBps / 100).toFixed(2)}%`
 

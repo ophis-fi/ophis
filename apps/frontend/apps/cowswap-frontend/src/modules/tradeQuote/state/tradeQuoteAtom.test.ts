@@ -1,12 +1,14 @@
 import { createStore, PrimitiveAtom } from 'jotai'
 
-import { AdditionalTargetChainId, BTC_CURRENCY_ADDRESS } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, BTC_CURRENCY_ADDRESS, PriceQuality } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 import { BridgeProviderQuoteError, BridgeQuoteErrors } from '@cowprotocol/sdk-bridging'
 
 import { derivedTradeStateAtom } from 'modules/trade/state/derivedTradeStateAtom'
 import { shouldHideQuoteAmountsAtom } from 'modules/trade/state/shouldHideQuoteAmounts.atom'
 import type { TradeDerivedState } from 'modules/trade/types'
+
+import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 
 import {
   currentTradeQuoteAtom,
@@ -71,6 +73,23 @@ it('retains quote age when a refresh starts or fails, and clears it only with th
   expect(store.get(currentTradeQuoteAtom).localQuoteTimestamp).toBe(quote.localQuoteTimestamp)
   store.set(updateTradeQuoteAtom, EVM_TOKEN.address, { quote: null })
   expect(store.get(currentTradeQuoteAtom).localQuoteTimestamp).toBeNull()
+})
+
+it.each([true, false])('keeps a verification error when a racing preview returns (success: %s)', (previewSucceeded) => {
+  const store = setup({ outputCurrency: EVM_TOKEN }, freshQuote())
+  const fetchParams = { priceQuality: PriceQuality.OPTIMAL, fetchStartTimestamp: 1, hasParamsChanged: false }
+  const error = new QuoteApiError({
+    errorType: QuoteApiErrorCodes.QuoteNotVerified,
+    description: 'No verified price available.',
+  })
+  store.set(updateTradeQuoteAtom, EVM_TOKEN.address, { fetchParams, error, quote: null })
+  const previewParams = { ...fetchParams, priceQuality: PriceQuality.FAST }
+  store.set(updateTradeQuoteAtom, EVM_TOKEN.address, {
+    fetchParams: previewParams,
+    error: previewSucceeded ? null : error,
+    quote: previewSucceeded ? freshQuote().quote : undefined,
+  })
+  expect(store.get(currentTradeQuoteAtom)).toMatchObject({ quote: null, error, fetchParams })
 })
 
 it.each(['changed', 'unknownAge', 'bridge'])(

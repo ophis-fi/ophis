@@ -17,6 +17,7 @@ export enum QuoteApiErrorCodes {
   ZeroPrice = 'ZeroPrice',
   TransferEthToContract = 'TransferEthToContract',
   SameBuyAndSellToken = 'SameBuyAndSellToken',
+  QuoteNotVerified = 'QuoteNotVerified',
   UNHANDLED_ERROR = 'UNHANDLED_ERROR',
 }
 
@@ -29,6 +30,7 @@ export enum QuoteApiErrorDetails {
   ZeroPrice = 'Quoted price is zero. This is likely due to a significant price difference between the two tokens. Please try increasing amounts.',
   TransferEthToContract = 'Buying native currencies using smart contract wallets is not currently supported.',
   SameBuyAndSellToken = 'You are trying to buy and sell the same token.',
+  QuoteNotVerified = 'No verified price available. Try again.',
   SellAmountDoesNotCoverFee = 'The selling amount for the order is lower than the fee.',
   UNHANDLED_ERROR = 'Quote fetch failed. This may be due to a server or network connectivity issue. Please try again later.',
 }
@@ -64,6 +66,12 @@ export function mapOperatorErrorToQuoteError(error?: ApiErrorObject): QuoteApiEr
       return {
         errorType: QuoteApiErrorCodes.SameBuyAndSellToken,
         description: QuoteApiErrorDetails.SameBuyAndSellToken,
+      }
+
+    case ApiErrorCodes.QuoteNotVerified:
+      return {
+        errorType: QuoteApiErrorCodes.QuoteNotVerified,
+        description: QuoteApiErrorDetails.QuoteNotVerified,
       }
 
     default:

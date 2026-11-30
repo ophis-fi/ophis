@@ -42,6 +42,7 @@ import {
 
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
+import { ApiErrorCodes } from 'api/cowProtocol/errors/OperatorError'
 import { mapOperatorErrorToQuoteError, QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 
@@ -163,7 +164,7 @@ describe('fetchAndProcessQuote', () => {
       await fetchAndProcessQuote(
         mockFetchParams,
         sameChainQuoteParams,
-        tradeQuotePollingParameters,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
         mockAppData,
         mockTradeQuoteManager,
       )
@@ -203,7 +204,7 @@ describe('fetchAndProcessQuote', () => {
       await fetchAndProcessQuote(
         mockFetchParams,
         crossChainQuoteParams,
-        tradeQuotePollingParameters,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
         mockAppData,
         mockTradeQuoteManager,
       )
@@ -258,6 +259,73 @@ describe('fetchAndProcessQuote', () => {
         getSlippageSuggestion: undefined,
         getCorrelatedTokens: undefined,
       })
+    })
+
+    it.each([
+      [SupportedChainId.MAINNET, true, PriceQuality.VERIFIED],
+      [SupportedChainId.MAINNET, false, PriceQuality.VERIFIED],
+      [10 as SupportedChainId, false, PriceQuality.OPTIMAL],
+    ])('uses the final quote policy on chain %s (verified: %s)', async (chainId, verified, expectedQuality) => {
+      const params = { ...mockQuoteParams, sellTokenChainId: chainId, buyTokenChainId: chainId }
+      const fetchParams = { ...mockFetchParams, priceQuality: PriceQuality.OPTIMAL }
+      const quoteAndPost = {
+        quoteResults: { quoteResponse: { verified } },
+        postSwapOrderFromQuote: jest.fn(),
+      } as unknown as QuoteAndPost
+      mockBridgingSdk.getQuote.mockResolvedValue(quoteAndPost)
+
+      await fetchAndProcessQuote(
+        fetchParams,
+        params,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(mockBridgingSdk.getQuote).toHaveBeenCalledWith(
+        params,
+        expect.objectContaining({ quoteRequest: { priceQuality: expectedQuality } }),
+      )
+      if (expectedQuality === PriceQuality.VERIFIED && !verified) {
+        expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
+        expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+          expect.objectContaining({ type: QuoteApiErrorCodes.QuoteNotVerified }),
+          chainId,
+          params,
+          fetchParams,
+        )
+      } else {
+        expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(quoteAndPost, null, fetchParams, params)
+        expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
+      }
+    })
+
+    it('surfaces a verification rejection from the orderbook as a quote error', async () => {
+      const fetchParams = { ...mockFetchParams, priceQuality: PriceQuality.OPTIMAL }
+      const error = Object.assign(new Error('Quote rejected'), {
+        body: { errorType: ApiErrorCodes.QuoteNotVerified, description: 'Simulation failed' },
+      })
+      mockBridgingSdk.getQuote.mockRejectedValue(error)
+      mockGetIsOrderBookTypedError.mockReturnValue(true)
+      mockMapOperatorErrorToQuoteError.mockImplementationOnce(
+        jest.requireActual<typeof import('api/cowProtocol/errors/QuoteError')>('api/cowProtocol/errors/QuoteError')
+          .mapOperatorErrorToQuoteError,
+      )
+
+      await fetchAndProcessQuote(
+        fetchParams,
+        mockQuoteParams,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+        expect.objectContaining({ type: QuoteApiErrorCodes.QuoteNotVerified }),
+        SupportedChainId.MAINNET,
+        mockQuoteParams,
+        fetchParams,
+      )
     })
 
     it('should pass getCorrelatedTokens to advancedSettings', async () => {

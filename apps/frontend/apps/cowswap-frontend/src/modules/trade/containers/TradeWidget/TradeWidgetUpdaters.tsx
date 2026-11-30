@@ -18,6 +18,7 @@ interface TradeWidgetUpdatersProps {
   disableNativeSelling: boolean
   enableSmartSlippage?: boolean
   disableSuggestedSlippageApi?: boolean
+  verifySwapQuote?: boolean
   allowSwapSameToken: boolean
   children: ReactNode
   onChangeRecipient: (recipient: string | null) => void
@@ -28,6 +29,7 @@ export function TradeWidgetUpdaters({
   disableQuotePolling,
   disableNativeSelling,
   disableSuggestedSlippageApi,
+  verifySwapQuote,
   onChangeRecipient,
   allowSwapSameToken,
   children,
@@ -46,6 +48,7 @@ export function TradeWidgetUpdaters({
         useSuggestedSlippageApi={!disableSuggestedSlippageApi}
         isConfirmOpen={isConfirmOpen}
         isQuoteUpdatePossible={isQuoteUpdatePossible && !disableQuotePolling}
+        verifySwapQuote={verifySwapQuote}
       />
       <PriceImpactUpdater />
       <TradeFormValidationUpdater />

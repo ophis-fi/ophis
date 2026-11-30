@@ -77,6 +77,7 @@ export function useTradeQuoteManager(sellTokenAddress: SellTokenAddress | undefi
 
       update(sellTokenAddress, {
         error,
+        quote: error instanceof QuoteApiError && error.type === QuoteApiErrorCodes.QuoteNotVerified ? null : undefined,
         fetchParams,
         isLoading: false,
         hasParamsChanged: false,

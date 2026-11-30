@@ -52,10 +52,9 @@ export const updateTradeQuoteAtom = atom(
       const prevState = get(tradeQuotesAtom)
       const prevQuote = prevState[sellTokenAddress] || DEFAULT_TRADE_QUOTE_STATE
 
-      // Don't update state if Fast quote finished after Optimal quote
+      // A late preview cannot replace the final quote or its error.
       if (
         prevQuote.fetchParams?.fetchStartTimestamp === nextState.fetchParams?.fetchStartTimestamp &&
-        nextState.quote &&
         getIsFastQuote(nextState.fetchParams)
       ) {
         return { ...prevState }

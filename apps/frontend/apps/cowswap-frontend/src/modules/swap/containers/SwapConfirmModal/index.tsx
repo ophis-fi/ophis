@@ -34,6 +34,7 @@ import {
 import { useTradeQuote } from 'modules/tradeQuote'
 import { HighFeeWarning, RowDeadline, RowQuoteId } from 'modules/tradeWidgetAddons'
 
+import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
 import { CurrencyPreviewInfo } from 'common/pure/CurrencyAmountPreview'
 import { RateInfo } from 'common/pure/RateInfo'
@@ -72,6 +73,8 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
 
   const shouldDisplayBridgeDetails = useShouldDisplayBridgeDetails()
   const { bridgeQuote, quote, error: quoteError } = useTradeQuote()
+  const quoteNotVerified =
+    quoteError instanceof QuoteApiError && quoteError.type === QuoteApiErrorCodes.QuoteNotVerified
 
   const bridgeProvider = bridgeQuote?.providerInfo
   const bridgeQuoteAmounts = useBridgeQuoteAmounts()
@@ -117,6 +120,8 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   )
 
   const buttonText = useMemo(() => {
+    if (quoteNotVerified) return t`No verified price available. Try again.`
+
     const { amount } = inputCurrencyInfo
     const symbol = amount?.currency?.symbol || t`token`
 
@@ -124,7 +129,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
       return t`Insufficient ${symbol} balance`
     }
     return confirmText
-  }, [confirmText, disableConfirm, inputCurrencyInfo, t])
+  }, [confirmText, disableConfirm, inputCurrencyInfo, quoteNotVerified, t])
 
   return (
     <TradeConfirmModal title={CONFIRM_TITLE} submittedContent={submittedContent}>
@@ -135,7 +140,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
         outputCurrencyInfo={outputCurrencyInfo}
         onConfirm={doTrade}
         onDismiss={tradeConfirmActions.onDismiss}
-        isConfirmDisabled={disableConfirm}
+        isConfirmDisabled={disableConfirm || quoteNotVerified}
         priceImpact={priceImpact}
         buttonText={buttonText}
         recipient={recipient}

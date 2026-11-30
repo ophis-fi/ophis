@@ -33,7 +33,7 @@ async function minimizeWholeTokenInput(
       quoteRequest,
     })) as QuoteAndPost
     return candidate.quoteResults.amountsAndCosts.amountsToSign.sellAmount <= params.amount &&
-      isBetterQuote(candidate, original)
+      isBetterQuote(candidate, original, settings.quoteRequest?.priceQuality)
       ? candidate
       : original
   } catch {
@@ -63,7 +63,7 @@ async function recoverWholeToken(
       })) as QuoteAndPost
       const amounts = candidate.quoteResults.amountsAndCosts
       if (amounts.amountsToSign.sellAmount <= params.amount) {
-        return isBetterQuote(candidate, original) ? candidate : original
+        return isBetterQuote(candidate, original, settings.quoteRequest?.priceQuality) ? candidate : original
       }
       const updatedFee = BigInt(candidate.quoteResults.quoteResponse.quote.feeAmount)
       // Reserve 1% on retries so tiny gas-estimate changes do not prevent convergence.
@@ -85,9 +85,15 @@ function isWholeTokenSell(params: QuoteBridgeRequest): boolean {
   )
 }
 
-function isBetterQuote(candidate: QuoteAndPost, original: QuoteAndPost): boolean {
+function isBetterQuote(candidate: QuoteAndPost, original: QuoteAndPost, priceQuality?: PriceQuality): boolean {
   const next = candidate.quoteResults.amountsAndCosts
   const previous = original.quoteResults.amountsAndCosts
+  const candidateVerified = candidate.quoteResults.quoteResponse.verified === true
+  const originalVerified = original.quoteResults.quoteResponse.verified === true
+  if (priceQuality === PriceQuality.VERIFIED && candidateVerified !== originalVerified) {
+    return candidateVerified && next.amountsToSign.buyAmount > 0n
+  }
+
   if (next.amountsToSign.buyAmount < previous.amountsToSign.buyAmount) return false
   const received = next.afterPartnerFees.buyAmount
   const previousReceived = previous.afterPartnerFees.buyAmount
