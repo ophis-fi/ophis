@@ -68,6 +68,12 @@ export function mapOperatorErrorToQuoteError(error?: ApiErrorObject): QuoteApiEr
         description: QuoteApiErrorDetails.SameBuyAndSellToken,
       }
 
+    case ApiErrorCodes.QuoteNotVerified:
+      return {
+        errorType: QuoteApiErrorCodes.QuoteNotVerified,
+        description: QuoteApiErrorDetails.QuoteNotVerified,
+      }
+
     default:
       return { errorType: QuoteApiErrorCodes.UNHANDLED_ERROR, description: QuoteApiErrorDetails.UNHANDLED_ERROR }
   }

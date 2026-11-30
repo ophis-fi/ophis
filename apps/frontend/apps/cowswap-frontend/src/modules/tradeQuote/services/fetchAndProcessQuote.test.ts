@@ -42,6 +42,7 @@ import {
 
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
+import { ApiErrorCodes } from 'api/cowProtocol/errors/OperatorError'
 import { mapOperatorErrorToQuoteError, QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 
@@ -297,6 +298,34 @@ describe('fetchAndProcessQuote', () => {
         expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(quoteAndPost, null, fetchParams, params)
         expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
       }
+    })
+
+    it('surfaces a verification rejection from the orderbook as a quote error', async () => {
+      const fetchParams = { ...mockFetchParams, priceQuality: PriceQuality.OPTIMAL }
+      const error = Object.assign(new Error('Quote rejected'), {
+        body: { errorType: ApiErrorCodes.QuoteNotVerified, description: 'Simulation failed' },
+      })
+      mockBridgingSdk.getQuote.mockRejectedValue(error)
+      mockGetIsOrderBookTypedError.mockReturnValue(true)
+      mockMapOperatorErrorToQuoteError.mockImplementationOnce(
+        jest.requireActual<typeof import('api/cowProtocol/errors/QuoteError')>('api/cowProtocol/errors/QuoteError')
+          .mapOperatorErrorToQuoteError,
+      )
+
+      await fetchAndProcessQuote(
+        fetchParams,
+        mockQuoteParams,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+        expect.objectContaining({ type: QuoteApiErrorCodes.QuoteNotVerified }),
+        SupportedChainId.MAINNET,
+        mockQuoteParams,
+        fetchParams,
+      )
     })
 
     it('should pass getCorrelatedTokens to advancedSettings', async () => {

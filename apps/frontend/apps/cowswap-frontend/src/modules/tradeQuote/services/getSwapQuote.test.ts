@@ -75,15 +75,20 @@ it('recovers a lost unit for a nonzero quote too', async () => {
   expect(await getSwapQuote(request, settings)).toBe(recovered)
 })
 
-it('retains a verified quote when whole-token recovery returns an unverified higher output', async () => {
-  const original = quote('3000', '8', '300')
-  original.quoteResults.quoteResponse.verified = true
-  const unverified = quote('3000', '9', '300')
-  unverified.quoteResults.quoteResponse.verified = false
-  mockQuote.mockResolvedValueOnce(original).mockResolvedValueOnce(unverified)
+it.each([true, false])(
+  'prefers the verified whole-token quote even when it offers less (original verified: %s)',
+  async (originalVerified) => {
+    const verified = quote('3000', '8', '300')
+    verified.quoteResults.quoteResponse.verified = true
+    const unverified = quote('3000', '9', '300')
+    unverified.quoteResults.quoteResponse.verified = false
+    mockQuote
+      .mockResolvedValueOnce(originalVerified ? verified : unverified)
+      .mockResolvedValueOnce(originalVerified ? unverified : verified)
 
-  expect(await getSwapQuote(request, { quoteRequest: { priceQuality: PriceQuality.VERIFIED } })).toBe(original)
-})
+    expect(await getSwapQuote(request, { quoteRequest: { priceQuality: PriceQuality.VERIFIED } })).toBe(verified)
+  },
+)
 
 it('requotes a smaller input when the network fee rises instead of exceeding the budget', async () => {
   const original = quote('2600', '0', '700')
