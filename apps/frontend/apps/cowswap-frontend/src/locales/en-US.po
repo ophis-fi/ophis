@@ -7560,14 +7560,34 @@ msgstr "pausable"
 msgid "configurable transfer fee"
 msgstr "configurable transfer fee"
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
-msgid "Tether can change USDT transfer fees while this order is open."
-msgstr "Tether can change USDT transfer fees while this order is open."
-
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
 msgid "Frankencoin protocol contracts have spending privileges"
 msgstr "Frankencoin protocol contracts have spending privileges"
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
 msgstr "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You request"
+msgstr "You request"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Requested amount"
+msgstr "Requested amount"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "Recorded deposit of {offeredAmount}."
+msgstr "Recorded deposit of {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "The order offers {offeredAmount}."
+msgstr "The order offers {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "An issuer can block transfers of its token, including refunds from escrow."
+msgstr "An issuer can block transfers of its token, including refunds from escrow."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
+msgstr "USDT transfer fees can change and reduce the amount delivered or refunded."

@@ -1,7 +1,7 @@
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { getOtcTokenMeta } from 'ophis/otc'
-import { isAddressEqual } from 'viem'
+import { isAddressEqual, maxUint256 } from 'viem'
 
 import type { OtcOrder } from 'ophis/otc'
 
@@ -16,6 +16,11 @@ function normalizeReviewKeyPart(part: OtcReviewKeyPart): string {
 /** A checked review is valid only for one wallet account and one exact action payload. */
 export function getOtcActionReviewKey(account: string | undefined, parts: readonly OtcReviewKeyPart[]): string {
   return [account ? getAddressKey(account) : 'disconnected', ...parts.map(normalizeReviewKeyPart)].join(':')
+}
+
+// ERC-20s can treat the maximum uint256 approval as permanent.
+export function hasUnlimitedOtcAmount(terms: Pick<OtcOrder, 'amountA' | 'amountB'>): boolean {
+  return terms.amountA === maxUint256 || terms.amountB === maxUint256
 }
 
 export function isReviewedOtcOrder(order: OtcOrder): boolean {

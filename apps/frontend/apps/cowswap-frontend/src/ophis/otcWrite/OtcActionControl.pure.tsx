@@ -135,6 +135,7 @@ export function OtcActionControlView(props: OtcActionControlViewProps): ReactNod
         />
       )}
       <styledEl.PrimaryAction
+        data-testid="otc-primary-action"
         type="button"
         disabled={controller.model.disabled}
         aria-disabled={controller.model.disabled}

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 
+import { Trans } from '@lingui/react/macro'
 import { formatOtcAmount } from 'ophis/otc'
 
+import { OtcIssuerNotice } from './OtcIssuerNotice.pure'
 import { OtcUsdValue } from './OtcUsdValue.pure'
 import * as styledEl from './OtcWrite.styled'
 
@@ -31,13 +33,14 @@ export function OtcOrderTermsSummary(props: OtcOrderTermsSummaryProps): ReactNod
     receivedUsdLoading,
   } = props
   if (!paymentToken || !receivedToken) return null
+  const offeredAmount = `${formatOtcAmount(order.amountA, receivedToken.decimals)} ${receivedToken.symbol}`
   if (isMaker) {
     return (
       <styledEl.WriteSummary>
         <p>
-          Cancellation returns {formatOtcAmount(order.amountA, receivedToken.decimals)} {receivedToken.symbol} from
-          escrow.
+          <Trans>Recorded deposit of {offeredAmount}.</Trans>
         </p>
+        <OtcIssuerNotice escrowToken={receivedToken} />
       </styledEl.WriteSummary>
     )
   }
@@ -48,9 +51,10 @@ export function OtcOrderTermsSummary(props: OtcOrderTermsSummaryProps): ReactNod
       </p>
       <OtcUsdValue amount={order.amountB} value={paymentUsdValue} isLoading={paymentUsdLoading} />
       <p>
-        Receive {formatOtcAmount(order.amountA, receivedToken.decimals)} {receivedToken.symbol}.
+        <Trans>The order offers {offeredAmount}.</Trans>
       </p>
       <OtcUsdValue amount={order.amountA} value={receivedUsdValue} isLoading={receivedUsdLoading} />
+      <OtcIssuerNotice escrowToken={receivedToken} paymentToken={paymentToken} />
       <p>The fill uses a fresh three-minute deadline and may lose an Ethereum race.</p>
     </styledEl.WriteSummary>
   )

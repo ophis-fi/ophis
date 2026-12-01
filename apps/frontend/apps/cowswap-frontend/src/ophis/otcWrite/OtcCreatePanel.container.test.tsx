@@ -33,6 +33,7 @@ it('can revoke from an empty form and keeps recovery bound to equivalent parsed 
   const requestedAmount = screen.getByRole('textbox', { name: 'Requested amount' })
   fireEvent.change(makerAmount, { target: { value: '1' } })
   fireEvent.change(requestedAmount, { target: { value: '2000' } })
+  expect(screen.getByText(/An issuer can block transfers/)).toBeTruthy()
   const originalKey = controlMock.mock.calls.at(-1)?.[0].definition.resetKey
   expect(originalKey).toBeDefined()
   fireEvent.change(makerAmount, { target: { value: '1.0' } })

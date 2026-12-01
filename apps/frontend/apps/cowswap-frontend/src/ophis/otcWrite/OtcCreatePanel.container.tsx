@@ -8,6 +8,7 @@ import { Badge, Section } from 'ophis/ds'
 import { formatOtcAmount, OtcTokenSelect } from 'ophis/otc'
 
 import { OtcActionControl } from './OtcActionControl.container'
+import { OtcIssuerNotice } from './OtcIssuerNotice.pure'
 import { OtcUsdValue } from './OtcUsdValue.pure'
 import * as styledEl from './OtcWrite.styled'
 import { OTC_REVIEWED_TOKENS, parseOtcCreateDraft, reviewedOtcToken, type OtcReviewedToken } from './otcWriteForm'
@@ -58,7 +59,7 @@ function OtcCreateFields(props: OtcCreateFieldsProps): ReactNode {
         <OtcUsdValue amount={parsedAmountA} value={props.usdValueA} isLoading={props.usdLoadingA} />
       </styledEl.WriteField>
       <styledEl.WriteField>
-        You receive
+        <Trans>You request</Trans>
         <OtcTokenSelect
           label="Requested token"
           value={tokenB}
@@ -148,18 +149,9 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
             Escrow: {formatOtcAmount(draft.amountA, tokenA.decimals)} {tokenA.symbol}
           </p>
           <p>
-            Receive: {formatOtcAmount(draft.amountB, tokenB.decimals)} {tokenB.symbol}
+            <Trans>Requested amount</Trans> {formatOtcAmount(draft.amountB, tokenB.decimals)} {tokenB.symbol}
           </p>
-          {tokenA.escrowRisks.includes('privileged protocol spenders') && (
-            <p>
-              <Trans>Frankencoin grants its protocol contracts spending rights over escrowed ZCHF.</Trans>
-            </p>
-          )}
-          {[tokenA, tokenB].some((token) => token.escrowRisks.includes('configurable transfer fee')) && (
-            <p>
-              <Trans>Tether can change USDT transfer fees while this order is open.</Trans>
-            </p>
-          )}
+          <OtcIssuerNotice escrowToken={tokenA} paymentToken={tokenB} />
         </styledEl.WriteSummary>
       )}
       <OtcWriteNotice />

@@ -7073,14 +7073,34 @@ msgstr "se puede pausar"
 msgid "configurable transfer fee"
 msgstr "comisión de transferencia ajustable"
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
-msgid "Tether can change USDT transfer fees while this order is open."
-msgstr "Tether puede cambiar las comisiones de transferencia de USDT mientras esta orden esté abierta."
-
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
 msgid "Frankencoin protocol contracts have spending privileges"
 msgstr "Los contratos del protocolo Frankencoin tienen permisos de gasto"
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
 msgstr "Frankencoin otorga a los contratos de su protocolo permisos de gasto sobre los ZCHF en depósito."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You request"
+msgstr "Solicitas"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Requested amount"
+msgstr "Importe solicitado"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "Recorded deposit of {offeredAmount}."
+msgstr "Depósito registrado de {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "The order offers {offeredAmount}."
+msgstr "La orden ofrece {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "An issuer can block transfers of its token, including refunds from escrow."
+msgstr "El emisor puede bloquear las transferencias de su token, incluidas las devoluciones desde el contrato de custodia."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
+msgstr "Las comisiones de transferencia de USDT pueden cambiar y reducir el importe recibido o devuelto."

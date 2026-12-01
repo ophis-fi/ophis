@@ -1,4 +1,4 @@
-import { isAddressEqual, parseUnits } from 'viem'
+import { isAddressEqual, maxUint256, parseUnits } from 'viem'
 
 import type { OtcCreateDraft } from './otcWrite.types'
 import type { OtcTokenMeta as OtcReviewedToken } from '../otc/otcTokenMeta'
@@ -8,7 +8,6 @@ export type { OtcTokenMeta as OtcReviewedToken } from '../otc/otcTokenMeta'
 
 const HUMAN_AMOUNT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/
 const MAX_HUMAN_AMOUNT_LENGTH = 80
-const UINT256_MAX = 2n ** 256n - 1n
 
 function hasValidPrecision(normalized: string, decimals: number): boolean {
   if (!Number.isInteger(decimals)) return false
@@ -24,7 +23,7 @@ export function parseOtcHumanAmount(value: string, decimals: number): bigint | n
   if (!hasValidPrecision(normalized, decimals)) return null
   try {
     const amount = parseUnits(normalized, decimals)
-    if (amount <= 0n || amount > UINT256_MAX) return null
+    if (amount <= 0n || amount >= maxUint256) return null
     return amount
   } catch {
     return null

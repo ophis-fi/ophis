@@ -7073,14 +7073,34 @@ msgstr "переводы могут быть приостановлены"
 msgid "configurable transfer fee"
 msgstr "изменяемая комиссия за перевод"
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
-msgid "Tether can change USDT transfer fees while this order is open."
-msgstr "Tether может изменить комиссию за перевод USDT, пока ордер открыт."
-
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
 msgid "Frankencoin protocol contracts have spending privileges"
 msgstr "Контракты протокола Frankencoin имеют право расходовать токены"
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
 msgstr "Frankencoin предоставляет контрактам своего протокола право расходовать ZCHF, находящиеся в эскроу."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You request"
+msgstr "Вы запрашиваете"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Requested amount"
+msgstr "Запрашиваемая сумма"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "Recorded deposit of {offeredAmount}."
+msgstr "Внесено по ордеру: {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "The order offers {offeredAmount}."
+msgstr "По ордеру предлагается {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "An issuer can block transfers of its token, including refunds from escrow."
+msgstr "Эмитент может заблокировать переводы своего токена, включая возвраты из эскроу."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
+msgstr "Комиссия за перевод USDT может измениться и уменьшить полученную или возвращённую сумму."
