@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 
 import { Trans } from '@lingui/react/macro'
-import { Callout, Section } from 'ophis/ds'
+import { Accordion, Callout, Section } from 'ophis/ds'
+import { Sliders } from 'react-feather'
 
 import { DisabledAction } from './Otc.styled'
 import { BrowseFilterBar } from './OtcBrowseFilters'
@@ -18,7 +19,16 @@ export function BrowsePanel({ rows, nowMs }: { rows: OtcDisplayRow[]; nowMs: num
 
   return (
     <Section id="otc-browse" title={<Trans>Active orders</Trans>}>
-      <BrowseFilterBar filters={filters} onChange={setFilters} />
+      <Accordion
+        summary={
+          <>
+            <Sliders size={16} aria-hidden="true" />
+            <Trans>Filters</Trans>
+          </>
+        }
+      >
+        <BrowseFilterBar filters={filters} onChange={setFilters} />
+      </Accordion>
       {filtered.length === 0 ? (
         <Callout tone="info" title={<Trans>No active orders</Trans>}>
           <p>
@@ -46,9 +56,7 @@ export function MyOrdersPanel({
       <Section id="otc-mine" title={<Trans>My orders</Trans>}>
         <Callout tone="info" title={<Trans>No wallet connected</Trans>}>
           <p>
-            <Trans>
-              Connect a wallet to see your orders. Viewing is read-only; connecting does not enable transactions.
-            </Trans>
+            <Trans>Connect a wallet to see your orders.</Trans>
           </p>
         </Callout>
       </Section>
@@ -76,10 +84,7 @@ export function ReadOnlyCreatePanel(): ReactNode {
     <Section id="otc-create" title={<Trans>Create</Trans>}>
       <Callout tone="info" title={<Trans>Order creation is not enabled</Trans>}>
         <p>
-          <Trans>
-            Creating, filling, and cancelling orders are under isolated Milestone C development. This production page is
-            read-only: no transaction can be built or signed from it.
-          </Trans>
+          <Trans>Trading is paused. You can still browse verified orders.</Trans>
         </p>
       </Callout>
       <DisabledAction type="button" disabled aria-disabled="true">
@@ -91,6 +96,7 @@ export function ReadOnlyCreatePanel(): ReactNode {
 
 export function OtcStateNotices({ state }: { state: OtcDataState }): ReactNode {
   const recentOrderCount = state.snapshot?.orders.length
+  if (!state.degradedReason && !state.snapshot?.truncated) return null
 
   return (
     <div aria-live="polite">

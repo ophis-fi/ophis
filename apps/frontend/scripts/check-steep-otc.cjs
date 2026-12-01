@@ -100,6 +100,7 @@ async function check(browser, width, dark) {
         'none',
       )
       if (tab === 'Browse') {
+        await page.locator('#otc-fixture summary').filter({ hasText: 'Filters' }).click()
         await page.getByLabel('Filter by maker address').fill('0x0000')
         await page.getByRole('link', { name: 'Order 1 details' }).waitFor()
         await page.getByLabel('Filter by maker address').fill('')

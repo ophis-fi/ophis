@@ -194,6 +194,7 @@ jobs:
           REACT_APP_OTC_ENABLED: ${{ vars.REACT_APP_OTC_ENABLED }}
           # Signing additionally requires fresh runtime permission and the supported-token policy.
           REACT_APP_OTC_WRITE_MODE: public
+          REACT_APP_OTC_RPC_URL: https://ethereum-rpc.publicnode.com
           # NEAR Intents 1-Click API key (self-serve: partners.near-intents.org).
           # PUBLIC-tier value, safe in the bundle. Keyless mode works BUT every
           # unauthenticated quote carries NEAR's 0.2% (20 bps) platform fee

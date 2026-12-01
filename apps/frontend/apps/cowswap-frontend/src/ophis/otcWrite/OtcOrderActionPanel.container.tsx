@@ -15,7 +15,7 @@ import { OtcOrderTermsSummary } from './OtcOrderTermsSummary.pure'
 import * as styledEl from './OtcWrite.styled'
 import { reviewedOtcToken, type OtcReviewedToken } from './otcWriteForm'
 import { OtcWriteNotice } from './OtcWriteNotice.pure'
-import { getOtcActionReviewKey, shouldMountOtcOrderAction } from './otcWriteOrder.utils'
+import { getOtcActionReviewKey, hasUnlimitedOtcAmount, shouldMountOtcOrderAction } from './otcWriteOrder.utils'
 import { useOtcNetworkReads } from './useOtcNetworkReads'
 import { useOtcUsdAmount } from './useOtcUsdAmount'
 
@@ -35,7 +35,7 @@ function buildOrderActionDefinition(
   paymentToken: OtcReviewedToken | null,
   receivedToken: OtcReviewedToken | null,
 ): OtcActionDefinition {
-  const reviewedTerms = !!paymentToken && !!receivedToken
+  const reviewedTerms = !!paymentToken && !!receivedToken && (isMaker || !hasUnlimitedOtcAmount(order))
   return {
     executeLabel: isMaker ? 'Cancel order' : 'Fill entire order',
     unavailableLabel: order.active ? 'Order terms unavailable' : 'Order is inactive',
@@ -52,7 +52,7 @@ function buildOrderActionDefinition(
     allowanceToken: !isMaker ? order.tokenB : null,
     allowanceTokenDecimals: paymentToken?.decimals,
     allowanceTokenSymbol: paymentToken?.symbol,
-    requiredAllowance: !isMaker ? order.amountB : null,
+    requiredAllowance: !isMaker && reviewedTerms ? order.amountB : null,
   }
 }
 
@@ -109,7 +109,7 @@ function VerifiedOtcOrderActionPanel({
           receivedUsdLoading={receivedUsd.isLoading}
         />
       )}
-      {order.active && !orderUnavailable && (
+      {definition.ready && !orderUnavailable && (
         <styledEl.ReviewLabel>
           <input
             type="checkbox"

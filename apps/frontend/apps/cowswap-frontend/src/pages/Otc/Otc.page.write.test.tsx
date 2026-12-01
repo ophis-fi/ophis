@@ -29,7 +29,8 @@ describe('OtcPageView guarded write panels', () => {
         createPanel={<button type="button">Guarded local create</button>}
       />,
     )
-    expect(screen.getByText(/on-chain verification failed/i)).toBeTruthy()
+    expect(screen.getByText(/could not verify the order book/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     expect(screen.getByRole('button', { name: 'Guarded local create' })).toBeTruthy()
   })
 })

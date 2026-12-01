@@ -28,7 +28,6 @@ const AMOUNTS = [
   999_999n,
   10n ** 18n - 1n,
   UINT256_MAX - 1n,
-  UINT256_MAX,
   ...Array.from({ length: 256 }, (_, index) =>
     BigInt(`0x${createHash('sha256').update(`${SEED}:${index}`).digest('hex')}`),
   ),
@@ -39,9 +38,11 @@ const NOW = 1_755_792_000n
 
 function draftAt(index: number): OtcCreateDraft {
   return {
-    tokenA: OTC_REVIEWED_TOKENS[index % 3].address,
+    tokenA: OTC_REVIEWED_TOKENS[index % OTC_REVIEWED_TOKENS.length].address,
     amountA: AMOUNTS[index],
-    tokenB: OTC_REVIEWED_TOKENS[(index + 1 + (index % 2)) % 3].address,
+    tokenB:
+      OTC_REVIEWED_TOKENS[(index + 1 + (index % (OTC_REVIEWED_TOKENS.length - 1))) % OTC_REVIEWED_TOKENS.length]
+        .address,
     amountB: AMOUNTS[AMOUNTS.length - index - 1],
   }
 }
@@ -121,7 +122,8 @@ function fetchRows(orders: Record<string, unknown>[]): ReturnType<typeof fetchOt
 }
 
 describe('OTC deterministic serialization properties', () => {
-  it.each([0, 6, 18])('roundtrips all uint256 samples exactly with %i decimals', (decimals) => {
+  it.each([0, 6, 8, 18])('roundtrips finite approved amounts exactly with %i decimals', (decimals) => {
+    expect(parseOtcHumanAmount(formatOtcAmount(UINT256_MAX, decimals), decimals)).toBeNull()
     for (const amount of AMOUNTS) {
       const formatted = formatOtcAmount(amount, decimals)
       expect(parseOtcHumanAmount(formatted, decimals)).toBe(amount)
@@ -146,7 +148,7 @@ describe('OTC deterministic serialization properties', () => {
   it.each(['', '0', '-1', '+1', '01', '.1', '1.', '1e3', '0x10', '1,000', 'NaN', 'Infinity', '١', '1\u0000'])(
     'rejects noncanonical unsigned decimal input %j',
     (value) => {
-      for (const decimals of [0, 6, 18]) expect(parseOtcHumanAmount(value, decimals)).toBeNull()
+      for (const decimals of [0, 6, 8, 18]) expect(parseOtcHumanAmount(value, decimals)).toBeNull()
     },
   )
 
@@ -163,6 +165,17 @@ describe('OTC deterministic serialization properties', () => {
         for (const mutation of mutatedRequests(request)) {
           expect(() => assertOtcTransactionRequest(mutation, intent, NOW)).toThrow()
         }
+      }
+    }
+  })
+
+  it.each(['amountA', 'amountB'] as const)('rejects unlimited %s on trades and preserves recovery', (field) => {
+    for (const intent of intentsFor({ ...draftAt(0), [field]: UINT256_MAX }, 1n)) {
+      const build = (): OtcTransactionRequest => buildOtcTransaction(intent, NOW)
+      if (intent.kind === 'cancel' || intent.kind === 'revoke-create' || intent.kind === 'revoke-fill') {
+        expect(build).not.toThrow()
+      } else {
+        expect(build).toThrow(/unlimited approval/)
       }
     }
   })

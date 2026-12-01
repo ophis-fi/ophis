@@ -53,10 +53,6 @@ msgstr "Отключиться"
 msgid "Bridge transaction"
 msgstr "Мост транзакции"
 
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Test exact ERC-20 escrow actions against a local Ethereum fork. Every order read is verified directly against the pinned contract."
-msgstr "Тестируйте точные операции эскроу ERC-20 в локальном форке Ethereum. Каждое чтение ордера проверяется напрямую по закреплённому контракту."
-
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/index.tsx
 msgid "Because you are using a smart contract wallet, you will pay a separate gas cost for signing the order placement on-chain."
 msgstr "Так как вы используете смарт-контракт кошелек, вы оплатите отдельную стоимость за подписание заказа по цепочке."
@@ -589,10 +585,6 @@ msgstr "Данные индекса частично некорректны"
 msgid "Ophis returns surplus to you when solvers find a better price than quoted."
 msgstr ""
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
-msgid "Creating, filling, and cancelling orders are under isolated Milestone C development. This production page is read-only: no transaction can be built or signed from it."
-msgstr "Создание, исполнение и отмена ордеров разрабатываются изолированно в рамках этапа C. Эта рабочая страница доступна только для чтения: здесь нельзя сформировать или подписать транзакцию."
-
 #: apps/cowswap-frontend/src/modules/swap/containers/SwapWidget/index.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/index.tsx
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/index.tsx
@@ -735,10 +727,6 @@ msgstr "Предкаты"
 #: apps/cowswap-frontend/src/modules/trade/pure/LimitOrdersPromoBanner/index.tsx
 msgid "Maybe next time"
 msgstr "Может быть, в следующий раз"
-
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Create, fill, and cancel exact ERC-20 orders in the restricted Ethereum canary. Transactions use real assets and cost gas."
-msgstr "Создавайте, исполняйте и отменяйте точные ордера ERC-20 в ограниченном тестовом запуске на Ethereum. Транзакции используют реальные активы и требуют оплаты газа."
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/LpTokenLists/index.tsx
 msgid "Can't find the pool you're looking for?"
@@ -2009,10 +1997,6 @@ msgstr "Фильтр по токену"
 msgid "Creating..."
 msgstr "Создание..."
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
-msgid "Use a standard Ethereum wallet with at least one confirmed outgoing transaction. Contract wallets are not supported."
-msgstr "Используйте обычный кошелёк Ethereum с хотя бы одной подтверждённой исходящей транзакцией. Контрактные кошельки не поддерживаются."
-
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "{typeLabel} hooks are externally hosted code which needs to be independently verified by the user."
 msgstr "{typeLabel} хуки - это код, размещенный на внешних серверах, который должен быть самостоятельно проверен пользователем."
@@ -2129,10 +2113,6 @@ msgstr "доступно для вашего пула {poolName}"
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "Native"
 msgstr "Родной"
-
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "On-chain verification failed, so order data is hidden rather than shown unverified. Refresh to try again."
-msgstr "Проверка в блокчейне не выполнена, поэтому данные ордеров скрыты, а не показаны непроверенными. Обновите страницу, чтобы повторить попытку."
 
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/GlobalContent/index.tsx
 msgid "Pool analytics"
@@ -2930,10 +2910,6 @@ msgstr "Неизвестный источник"
 msgid "Cancel all"
 msgstr "Отменить все"
 
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Connect your wallet to create, fill, or cancel fixed-price ERC-20 orders on Ethereum."
-msgstr "Подключите кошелёк, чтобы создавать, исполнять или отменять ордера ERC-20 с фиксированной ценой в Ethereum."
-
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/ClaimGnoHookApp/index.tsx
 msgid "Add Pre-hook"
 msgstr "Добавить пред-хук"
@@ -3404,10 +3380,6 @@ msgstr "Подключить кошелек"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 msgid "Approve the token to proceed."
 msgstr "Утвердите токен, чтобы продолжить."
-
-#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
-msgid "More about these risks"
-msgstr "Подробнее об этих рисках"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 msgid "This {protocolFeeBps} BPS fee incentivizes solvers to find better prices for users. It is only applied if the trade is executed."
@@ -4049,10 +4021,6 @@ msgstr ""
 msgid "Transaction"
 msgstr "Транзакция"
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
-msgid "The escrow contract is immutable and has no owner: Ophis cannot pause it, recover deposits, or modify existing orders. A maker's order stays fillable at its original price until it is filled or the maker cancels it, no matter how far the market moves. Order data shown here is verified directly against Ethereum before it is labeled verified; index data alone is never treated as settlement authority."
-msgstr "Эскроу-контракт неизменяем и не имеет владельца: Ophis не может приостановить его, вернуть депозиты или изменить существующие ордера. Ордер мейкера можно исполнить по исходной цене, пока он не исполнен или не отменён мейкером, независимо от движения рынка. Показанные здесь данные ордеров проверяются напрямую в Ethereum до присвоения отметки о проверке; одни только данные индекса никогда не считаются источником истины для расчётов."
-
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/SafeTxFields.tsx
 msgid "Safe contracts have a so-called \"nonce.\" This is to ensure that each transaction can be executed only once so no replay attacks are possible."
 msgstr "Безопасные контракты имеют так называемые \"нече\". Таким образом, каждая транзакция может быть выполнена только один раз, так что атак повторов невозможны."
@@ -4145,10 +4113,6 @@ msgstr "Нажмите на кнопку ниже для поиска преды
 #: apps/cowswap-frontend/src/modules/trade/pure/ZeroApprovalWarning/ZeroApprovalWarning.tsx
 msgid "<0>Note:</0> {symbol} specifically requires 2 approval transactions. The first resets your spending cap to 0, and the second sets your desired spending cap. To avoid this in the future, set your spending cap to Ophis's recommended default amount."
 msgstr "<0>Примечание:</0> {symbol} специально требует 2 транзакции утверждения. Первый сбрасывает ваш лимит на 0, а второй устанавливает лимит на ваши расходы. Чтобы избежать этого в будущем, установите ваш лимит расходов на рекомендованную по умолчанию сумму капсулы."
-
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Fixed-price peer-to-peer orders."
-msgstr "Одноранговые ордера с фиксированной ценой."
 
 #: apps/cowswap-frontend/src/modules/swap/containers/TradeButtons/swapTradeButtonsMap.tsx
 msgid "Swap with"
@@ -4386,7 +4350,7 @@ msgstr "Версии"
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/TokensVirtualList/tokensVirtualListUtils.ts
 #: apps/cowswap-frontend/src/pages/Account/Tokens/TokensOverview.tsx
-#: apps/cowswap-frontend/src/pages/Otc/OtcBrowseFilters.tsx
+#: apps/cowswap-frontend/src/ophis/otc/OtcTokenSelect.pure.tsx
 msgid "All tokens"
 msgstr "Все токены"
 
@@ -4807,10 +4771,6 @@ msgstr "Вы не можете редактировать это поле при
 msgid "Current market price is <0><1/></0> and needs to go {marketPriceDirection} by <2><3/></2> <4>(<5>{percentageDifferenceInvertedFormatted}%</5>)</4> to execute your order at <6><7/></6>."
 msgstr "Текущая рыночная цена <0><1/></0> и должна пойти {marketPriceDirection} <2><3/></2> <4>(<5>{percentageDifferenceInvertedFormatted}%</5>)</4> для выполнения ордера по <6><7/></6>."
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
-msgid "Copy"
-msgstr "Копировать"
-
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/SellNativeWarningBanner/index.tsx
 msgid "Selling {nativeSymbol} is only supported on SWAP orders."
 msgstr "Продажа {nativeSymbol} поддерживается только в SWAP ордерах."
@@ -5178,10 +5138,6 @@ msgstr ""
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowBanner/index.tsx
 msgid "Switch to the classic {wrappedSymbol} experience and benefit!"
 msgstr "Переключитесь на классическую {wrappedSymbol} и преимущества!"
-
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
-msgid "These transactions use real Ethereum assets and cost gas. Review both token amounts before approving or signing. Anyone can fill an open order in full; orders stay active until filled or cancelled by the maker."
-msgstr "Эти транзакции используют реальные активы Ethereum и требуют оплаты газа. Проверьте суммы обоих токенов перед одобрением или подписанием. Любой может исполнить открытый ордер целиком; ордер остаётся активным до исполнения или отмены создателем."
 
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/PermitHookApp/index.tsx
 msgid "Add {hookTypeText}-hook"
@@ -6267,10 +6223,6 @@ msgstr "Загрузка {accountProxyLabel}"
 msgid "Manage"
 msgstr "Управлять"
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
-msgid "Connect a wallet to see your orders. Viewing is read-only; connecting does not enable transactions."
-msgstr "Подключите кошелёк, чтобы увидеть свои ордера. Просмотр доступен только для чтения; подключение не включает транзакции."
-
 #: apps/cowswap-frontend/src/modules/zeroApproval/containers/ZeroApprovalModal/ZeroApprovalModal.tsx
 msgid "Reset {symbol} allowance to 0 before setting new spending cap"
 msgstr "Сброс разрешения {symbol} на 0 перед установкой новой капилки расходов"
@@ -6508,10 +6460,6 @@ msgstr "Плата за лицензию Safe App"
 msgid "Smart order and Settlement contracts are not on the same chain"
 msgstr "Контракты на композиционные коровы и расчеты не заключаются в одной цепочке"
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
-msgid "Escrowed peer-to-peer orders - read the terms before interacting"
-msgstr "Одноранговые ордера с эскроу - прочитайте условия перед взаимодействием"
-
 #: apps/cowswap-frontend/src/modules/advancedOrders/containers/AdvancedOrdersWidget/index.tsx
 msgid "Customize your order size, expiration, and number of parts"
 msgstr "Настройте размер заказа, срок действия и количество частей"
@@ -6612,10 +6560,6 @@ msgstr "Добавить токен"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
 msgid "Filled"
 msgstr "Заполнено"
-
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Browse escrowed OTC orders settled on an external immutable Ethereum contract. This surface is read-only; order data is verified directly against Ethereum."
-msgstr "Просматривайте OTC-ордера с эскроу, расчёты по которым выполняются внешним неизменяемым контрактом Ethereum. Этот интерфейс доступен только для чтения; данные ордеров проверяются напрямую в Ethereum."
 
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/index.tsx
 msgid "pool"
@@ -7060,3 +7004,107 @@ msgstr "Ожидаемая сумма SOL после комиссии Ophis"
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaTradePanels.container.tsx
 msgid "Leave enough SOL for fees and account deposits."
 msgstr "Оставьте достаточно SOL для комиссий и депозитов по счетам."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "Escrow terms"
+msgstr "Условия эскроу"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Browse fixed-price Ethereum orders in read-only mode."
+msgstr "Ордера с фиксированной ценой в Ethereum доступны только для просмотра."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
+msgid "Trading is paused. You can still browse verified orders."
+msgstr "Торговля приостановлена. Проверенные ордера доступны для просмотра."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Set a price, escrow your tokens, or fill an open order on Ethereum."
+msgstr "Укажите цену и внесите токены в эскроу или исполните открытый ордер в Ethereum."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "How escrow works"
+msgstr "Как работает эскроу"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "Anyone can fill the whole order at your price until you cancel. Ophis cannot pause escrow or recover deposits."
+msgstr "Пока вы не отмените ордер, любой может исполнить его целиком по вашей цене. Ophis не может приостановить контракт или вернуть депозит."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Restricted Ethereum canary. Trades use real assets."
+msgstr "Ограниченный тест в Ethereum с реальными активами."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
+msgid "Filters"
+msgstr "Фильтры"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "OTC desk"
+msgstr "Внебиржевая торговля"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Ethereum could not verify the order book."
+msgstr "Не удалось проверить книгу ордеров в Ethereum."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
+msgid "Use a standard Ethereum account with at least one confirmed outgoing transaction."
+msgstr "Используйте обычный аккаунт Ethereum хотя бы с одной подтверждённой исходящей транзакцией."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
+msgid "Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
+msgstr "Газ оплачивается в ETH. Ордер можно исполнить только целиком. Он остаётся открытым до исполнения или отмены."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Trading on a local Ethereum fork."
+msgstr "Торговля в локальном форке Ethereum."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
+msgid "Connect a wallet to see your orders."
+msgstr "Подключите кошелёк для просмотра своих ордеров."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "The Ethereum provider is rate-limiting requests. Try again shortly."
+msgstr "Провайдер Ethereum ограничил частоту запросов. Повторите попытку чуть позже."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "pausable"
+msgstr "переводы могут быть приостановлены"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "configurable transfer fee"
+msgstr "изменяемая комиссия за перевод"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "Frankencoin protocol contracts have spending privileges"
+msgstr "Контракты протокола Frankencoin имеют право расходовать токены"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
+msgstr "Frankencoin предоставляет контрактам своего протокола право расходовать ZCHF, находящиеся в эскроу."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You escrow"
+msgstr "Вы вносите в эскроу"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You request"
+msgstr "Вы запрашиваете"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Requested amount"
+msgstr "Запрашиваемая сумма"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "Recorded deposit of {offeredAmount}."
+msgstr "Внесено по ордеру: {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "The order offers {offeredAmount}."
+msgstr "По ордеру предлагается {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "An issuer can block transfers of its token, including refunds from escrow."
+msgstr "Эмитент может заблокировать переводы своего токена, включая возвраты из эскроу."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
+msgstr "Комиссия за перевод USDT может измениться и уменьшить полученную или возвращённую сумму."

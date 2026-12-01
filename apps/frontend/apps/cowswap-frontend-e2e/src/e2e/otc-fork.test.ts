@@ -9,6 +9,7 @@ import {
   fundForkGas,
   getNextOtcOrderId,
   isOtcOrderActive,
+  openOtcCreateView,
   prewarmOtcFork,
   prewarmOtcForkOrder,
   readOtcAllowance,
@@ -46,7 +47,7 @@ function captureGateEvidence(name: string): void {
 }
 
 function primaryButton(panel: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.get(`${panel} button`).first()
+  return cy.get(`${panel} [data-testid="otc-primary-action"]`)
 }
 
 function connectForkWallet(panel: string, attempt = 0, reloads = 0): void {
@@ -59,13 +60,14 @@ function connectForkWallet(panel: string, attempt = 0, reloads = 0): void {
       cy.wait(250).then(() => connectForkWallet(panel, attempt + 1, reloads))
       return
     }
-    if (/Verifying|Checking|Wallet access/.test(label)) {
+    if (label === 'OTC writes disabled' || /Verifying|Checking|Wallet access/.test(label)) {
       cy.wait(250).then(() => connectForkWallet(panel, attempt + 1, reloads))
       return
     }
     if (label === 'Local Anvil fork required') {
       if (reloads >= FORK_RELOAD_ATTEMPTS) throw new Error('Injected wallet did not verify as the local Anvil fork')
       cy.reload()
+      if (panel === '#otc-create') openOtcCreateView()
       cy.wait(500).then(() => connectForkWallet(panel, 0, reloads + 1))
     }
   })
@@ -137,6 +139,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
 
   it('approves the exact WETH amount and creates an ERC-20 escrow order', () => {
     cy.visit('/#/otc')
+    openOtcCreateView()
     cy.contains(WRITE_NOTICE, { timeout: 30_000 }).should('be.visible')
     connectForkWallet('#otc-create')
     cy.get('[aria-label="Maker escrow amount"]').type('1')
@@ -219,7 +222,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
       expect(await readOtcAllowance(TEST_ACCOUNT)).to.equal(TWO_THOUSAND_USDC)
     })
     visitForkOrder(racedOrderId)
-    connectForkWallet('#otc-order-action')
+    reachPrimaryAction('#otc-order-action', 'Revoke unused allowance')
     cy.contains('Recover token allowance', { timeout: FORK_UI_TIMEOUT }).should('be.visible')
     cy.contains('button', 'Revoke unused allowance', { timeout: FORK_UI_TIMEOUT }).should('be.enabled')
     assertAccessibleButton('Revoke unused allowance')
@@ -232,6 +235,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
   it('keeps the fork form keyboard-usable without narrow-screen overflow', () => {
     cy.viewport(390, 844)
     cy.visit('/#/otc')
+    openOtcCreateView()
     cy.contains(WRITE_NOTICE, { timeout: 30_000 }).should('be.visible')
     cy.get('#otc-create').should('be.visible')
     cy.get('[aria-label="Maker escrow amount"]').focus().should('have.focus')

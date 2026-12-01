@@ -3,10 +3,12 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
+import { Trans } from '@lingui/react/macro'
 import { Badge, Section } from 'ophis/ds'
-import { formatOtcAmount } from 'ophis/otc'
+import { formatOtcAmount, OtcTokenSelect } from 'ophis/otc'
 
 import { OtcActionControl } from './OtcActionControl.container'
+import { OtcIssuerNotice } from './OtcIssuerNotice.pure'
 import { OtcUsdValue } from './OtcUsdValue.pure'
 import * as styledEl from './OtcWrite.styled'
 import { OTC_REVIEWED_TOKENS, parseOtcCreateDraft, reviewedOtcToken, type OtcReviewedToken } from './otcWriteForm'
@@ -15,7 +17,7 @@ import { getOtcActionReviewKey } from './otcWriteOrder.utils'
 import { useOtcUsdAmount } from './useOtcUsdAmount'
 
 import type { OtcActionDefinition } from './useOtcActionController'
-import type { Address, Hex } from 'viem'
+import type { Address } from 'viem'
 
 interface OtcCreateFieldsProps {
   tokenA: OtcReviewedToken
@@ -39,52 +41,36 @@ function OtcCreateFields(props: OtcCreateFieldsProps): ReactNode {
   return (
     <styledEl.WriteGrid>
       <styledEl.WriteField>
-        Maker escrows
-        <styledEl.TokenSelect>
-          <img src={tokenA.logoURI} width={24} height={24} alt="" />
-          <select
-            aria-label="Maker escrow token"
-            value={tokenA.address}
-            onChange={(event) => props.onTokenA(event.target.value as Address)}
-          >
-            {OTC_REVIEWED_TOKENS.map((token) => (
-              <option key={token.address} value={token.address} disabled={token.address === tokenB.address}>
-                {token.symbol} - {token.name}
-              </option>
-            ))}
-          </select>
-        </styledEl.TokenSelect>
+        <Trans>You escrow</Trans>
+        <OtcTokenSelect
+          label="Maker escrow token"
+          value={tokenA}
+          disabledAddress={tokenB.address}
+          onSelect={(token) => props.onTokenA(token.address)}
+        />
         <input
           aria-label="Maker escrow amount"
           inputMode="decimal"
           autoComplete="off"
-          placeholder={`Amount in ${tokenA.symbol}`}
+          placeholder="0.00"
           value={amountA}
           onChange={(event) => props.onAmountA(event.target.value)}
         />
         <OtcUsdValue amount={parsedAmountA} value={props.usdValueA} isLoading={props.usdLoadingA} />
       </styledEl.WriteField>
       <styledEl.WriteField>
-        Maker requests
-        <styledEl.TokenSelect>
-          <img src={tokenB.logoURI} width={24} height={24} alt="" />
-          <select
-            aria-label="Requested token"
-            value={tokenB.address}
-            onChange={(event) => props.onTokenB(event.target.value as Address)}
-          >
-            {OTC_REVIEWED_TOKENS.map((token) => (
-              <option key={token.address} value={token.address} disabled={token.address === tokenA.address}>
-                {token.symbol} - {token.name}
-              </option>
-            ))}
-          </select>
-        </styledEl.TokenSelect>
+        <Trans>You request</Trans>
+        <OtcTokenSelect
+          label="Requested token"
+          value={tokenB}
+          disabledAddress={tokenA.address}
+          onSelect={(token) => props.onTokenB(token.address)}
+        />
         <input
           aria-label="Requested amount"
           inputMode="decimal"
           autoComplete="off"
-          placeholder={`Amount in ${tokenB.symbol}`}
+          placeholder="0.00"
           value={amountB}
           onChange={(event) => props.onAmountB(event.target.value)}
         />
@@ -118,12 +104,7 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
     draft?.amountB ?? amountB.trim(),
   ])
   const reviewed = reviewedKey === resetKey
-  const handleConfirmed = useCallback(
-    (_transactionHash: Hex) => {
-      onConfirmed?.()
-    },
-    [onConfirmed],
-  )
+  const handleConfirmed = useCallback(() => onConfirmed?.(), [onConfirmed])
   const definition = useMemo<OtcActionDefinition>(
     () => ({
       executeLabel: 'Create escrow order',
@@ -142,22 +123,18 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
     }),
     [account, draft, resetKey, reviewed, tokenA.address, tokenA.decimals, tokenA.symbol, tokenB.address],
   )
-  const update = (setter: (value: string) => void, value: string): void => {
-    setter(value)
-  }
 
   return (
     <Section id="otc-create" title="Create escrow order">
-      <OtcWriteNotice />
       <OtcCreateFields
         tokenA={tokenA}
         tokenB={tokenB}
         amountA={amountA}
         amountB={amountB}
-        onTokenA={(value) => update((address) => setTokenAAddress(address as Address), value)}
-        onTokenB={(value) => update((address) => setTokenBAddress(address as Address), value)}
-        onAmountA={(value) => update(setAmountA, value)}
-        onAmountB={(value) => update(setAmountB, value)}
+        onTokenA={setTokenAAddress}
+        onTokenB={setTokenBAddress}
+        onAmountA={setAmountA}
+        onAmountB={setAmountB}
         parsedAmountA={parsedAmountA}
         parsedAmountB={parsedAmountB}
         usdValueA={usdAmountA.value}
@@ -165,15 +142,23 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
         usdLoadingA={usdAmountA.isLoading}
         usdLoadingB={usdAmountB.isLoading}
       />
-      <styledEl.WriteSummary>
-        <Badge tone="audit">Exact approval only</Badge>
-        <p>Escrow: {draft ? `${formatOtcAmount(draft.amountA, tokenA.decimals)} ${tokenA.symbol}` : '-'}</p>
-        <p>Receive: {draft ? `${formatOtcAmount(draft.amountB, tokenB.decimals)} ${tokenB.symbol}` : '-'}</p>
-        <p>Orders do not expire automatically and fills are all-or-nothing.</p>
-      </styledEl.WriteSummary>
+      {draft && (
+        <styledEl.WriteSummary>
+          <Badge tone="audit">Exact approval only</Badge>
+          <p>
+            Escrow: {formatOtcAmount(draft.amountA, tokenA.decimals)} {tokenA.symbol}
+          </p>
+          <p>
+            <Trans>Requested amount</Trans> {formatOtcAmount(draft.amountB, tokenB.decimals)} {tokenB.symbol}
+          </p>
+          <OtcIssuerNotice escrowToken={tokenA} paymentToken={tokenB} />
+        </styledEl.WriteSummary>
+      )}
+      <OtcWriteNotice />
       <styledEl.ReviewLabel>
         <input
           type="checkbox"
+          disabled={!draft}
           checked={reviewed}
           onChange={(event) => setReviewedKey(event.target.checked ? resetKey : null)}
         />

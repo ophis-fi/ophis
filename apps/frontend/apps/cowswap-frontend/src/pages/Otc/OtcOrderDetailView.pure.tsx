@@ -1,10 +1,14 @@
 import { Fragment, type ReactNode } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Badge, Callout, KeyValueList, PageShell, Section, TextLink } from 'ophis/ds'
+import { Accordion, Badge, Callout, KeyValueList, PageShell, Section, TextLink } from 'ophis/ds'
 import { formatOtcAmount, getOtcTokenMeta, OPHIS_ETHEREUM_OTC_MANIFEST } from 'ophis/otc'
+import { ArrowLeft } from 'react-feather'
+import { Link } from 'react-router'
 
-import { BadgeRow, Mono, OtcStack, RawNote } from './Otc.styled'
+import { Routes } from 'common/constants/routes'
+
+import { Amount, BadgeRow, Mono, OtcStack, RawNote } from './Otc.styled'
 import { OtcAge } from './OtcAge'
 import { OtcFreshnessNotice } from './otcDetailFreshness'
 import { indexedOtcOrderDisagrees } from './otcOrderDetail.utils'
@@ -18,6 +22,10 @@ const ETHERSCAN = 'https://etherscan.io/address'
 function EscrowRiskLabel({ risk }: { risk: string }): ReactNode {
   if (risk === 'upgradeable') return <Trans>upgradeable</Trans>
   if (risk === 'blacklistable') return <Trans>blacklistable</Trans>
+  if (risk === 'pausable') return <Trans>pausable</Trans>
+  if (risk === 'configurable transfer fee') return <Trans>configurable transfer fee</Trans>
+  if (risk === 'privileged protocol spenders')
+    return <Trans>Frankencoin protocol contracts have spending privileges</Trans>
   return risk
 }
 
@@ -37,9 +45,10 @@ function TokenLeg({ label, token, amount }: { label: string; token: string; amou
       <p>
         <strong>{label}:</strong>{' '}
         {meta ? (
-          <Mono>
+          <Amount>
+            {meta.logoURI && <img src={meta.logoURI} alt="" width={20} height={20} />}
             {formatOtcAmount(amount, meta.decimals)} {meta.symbol}
-          </Mono>
+          </Amount>
         ) : (
           <span>
             <Mono>{amount.toString()}</Mono>
@@ -140,14 +149,14 @@ function TechnicalDetailsSection({ order, blockNumber }: { order: OtcOrder; bloc
     { label: t`Verified at block`, value: blockNumber ? blockNumber.toString() : '-' },
   ]
   return (
-    <Section id="otc-order-technical" title={<Trans>Technical details</Trans>}>
+    <Accordion id="otc-order-technical" summary={<Trans>Technical details</Trans>}>
       <KeyValueList items={technicalRows} />
       <p>
         <TextLink href={`${ETHERSCAN}/${OPHIS_ETHEREUM_OTC_MANIFEST.contract.address}`} external>
           <Trans>Escrow contract on Etherscan</Trans>
         </TextLink>
       </p>
-    </Section>
+    </Accordion>
   )
 }
 
@@ -206,7 +215,11 @@ export function OtcOrderDetailView(props: OtcOrderDetailViewProps): ReactNode {
   return (
     <PageShell
       width="narrow"
-      eyebrow="OTC"
+      eyebrow={
+        <Link to={Routes.OTC}>
+          <ArrowLeft size={12} aria-hidden="true" /> <Trans>OTC desk</Trans>
+        </Link>
+      }
       title={<Trans>Order #{orderIdText}</Trans>}
       lede={
         writeEnabled ? (

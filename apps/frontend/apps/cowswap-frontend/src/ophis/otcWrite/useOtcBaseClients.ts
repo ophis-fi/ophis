@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import type { useWalletProvider } from '@cowprotocol/wallet-provider'
 
-import { usePublicClient } from 'wagmi'
+import { useOtcPublicClient } from 'ophis/otc'
 
 import { toOtcForkClients, toOtcLegacyForkClients } from './otcWriteAdapters'
 import { isOtcMainnetMode } from './otcWriteMode.utils'
@@ -15,8 +15,8 @@ export function useOtcBaseClients(
   account: Address | undefined,
   walletClient: WalletClientResult,
   legacyProvider: ReturnType<typeof useWalletProvider>,
-): { canaryClient: ReturnType<typeof usePublicClient>; baseClients: ReturnType<typeof toOtcForkClients> | null } {
-  const publicClient = usePublicClient({ chainId: 1 })
+): { canaryClient: ReturnType<typeof useOtcPublicClient>; baseClients: ReturnType<typeof toOtcForkClients> | null } {
+  const publicClient = useOtcPublicClient()
   const canaryMode = isOtcMainnetMode(process.env.REACT_APP_OTC_WRITE_MODE)
   const canaryClient = canaryMode ? publicClient : undefined
   const baseClients = useMemo(() => {

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Badge, Tbody, Td, Th, Thead, Tr } from 'ophis/ds'
 import { formatOtcAmount, getOtcTokenMeta } from 'ophis/otc'
+import { Copy, ExternalLink } from 'react-feather'
 import { Link } from 'react-router'
 
 import { Amount, OrdersTable as Table, StatusStack, CopyButton, Mono, RawNote, VisuallyHidden } from './Otc.styled'
@@ -31,6 +32,7 @@ function AmountCell({ token, amount }: { token: string; amount: bigint }): React
   if (meta) {
     return (
       <Amount>
+        {meta.logoURI && <img src={meta.logoURI} alt="" width={20} height={20} />}
         {formatOtcAmount(amount, meta.decimals)} {meta.symbol}
       </Amount>
     )
@@ -108,10 +110,10 @@ function MakerCell({ maker }: { maker: string }): ReactNode {
         aria-label={t`Copy maker address ${maker}`}
         onClick={() => void navigator.clipboard?.writeText(maker)}
       >
-        <Trans>Copy</Trans>
+        <Copy size={14} aria-hidden="true" />
       </CopyButton>{' '}
       <a href={`${ETHERSCAN}/${maker}`} target="_blank" rel="noreferrer" aria-label={t`Maker ${maker} on Etherscan`}>
-        ↗
+        <ExternalLink size={14} aria-hidden="true" />
       </a>
     </span>
   )
@@ -122,27 +124,27 @@ function OtcOrderRow({ row, nowMs }: { row: OtcDisplayRow; nowMs: number }): Rea
   const { t } = useLingui()
   return (
     <Tr>
-      <Td>
+      <Td data-label={t`Order`}>
         <Link to={`/otc/${orderId}`} aria-label={t`Order ${orderId} details`}>
           <Mono>#{orderId}</Mono>
         </Link>
       </Td>
-      <Td>
+      <Td data-label={t`Sells`}>
         <AmountCell token={row.order.tokenA} amount={row.order.amountA} />
       </Td>
-      <Td>
+      <Td data-label={t`Wants`}>
         <AmountCell token={row.order.tokenB} amount={row.order.amountB} />
       </Td>
-      <Td>
+      <Td data-label={t`Rate`}>
         <RateCell row={row} />
       </Td>
-      <Td>
+      <Td data-label={t`Maker`}>
         <MakerCell maker={row.order.maker} />
       </Td>
-      <Td>
+      <Td data-label={t`Age`}>
         <OtcAge nowMs={nowMs} createdAt={row.createdAt} />
       </Td>
-      <Td>
+      <Td data-label={t`Status`}>
         <StatusCell row={row} />
       </Td>
     </Tr>

@@ -5,6 +5,7 @@ import { OPHIS_ETHEREUM_OTC_MANIFEST } from 'ophis/otc'
 import { encodeFunctionData, getAddress, type Address, type Hex } from 'viem'
 
 import { OTC_APPROVE_ABI, OTC_ERC20_WRITE_ABI } from './otcWrite.abi'
+import { hasUnlimitedOtcAmount } from './otcWriteOrder.utils'
 
 import type {
   OtcApproveCreateIntent,
@@ -50,22 +51,19 @@ function assertEscrowPolicy(tokenA: Address, tokenB: Address): void {
   )
 }
 
-function assertDraft(draft: OtcCreateDraft): void {
-  assertAmount(draft.amountA)
-  assertAmount(draft.amountB)
-  if (areAddressesEqual(draft.tokenA, draft.tokenB)) fail('token pair must differ')
-  assertEscrowPolicy(draft.tokenA, draft.tokenB)
-}
-
-function assertOrderTerms(order: OtcOrder): void {
+function assertOrderTerms(order: OtcCreateDraft): void {
   assertAmount(order.amountA)
   assertAmount(order.amountB)
   if (areAddressesEqual(order.tokenA, order.tokenB)) fail('token pair must differ')
   assertEscrowPolicy(order.tokenA, order.tokenB)
 }
 
-function assertOrder(order: OtcOrder): void {
-  assertOrderTerms(order)
+function assertTradeTerms(terms: OtcCreateDraft): void {
+  assertOrderTerms(terms)
+  if (hasUnlimitedOtcAmount(terms)) fail('unlimited approval amount')
+}
+
+function assertActive(order: OtcOrder): void {
   if (!order.active) fail('order is inactive')
 }
 
@@ -112,14 +110,13 @@ function approvalRequest(
 
 /** Write sink 1/5: exact approval for the maker's escrow leg. */
 export function buildOtcCreateApproval(intent: OtcApproveCreateIntent): OtcTransactionRequest {
-  assertDraft(intent.draft)
-  assertAmount(intent.draft.amountA)
+  assertTradeTerms(intent.draft)
   return approvalRequest(intent.kind, intent.account, intent.draft.tokenA, intent.draft.amountA)
 }
 
 /** Write sink 2/5: create an allowlisted ERC-20 order. */
 export function buildOtcCreateTransaction(intent: OtcCreateIntent): OtcTransactionRequest {
-  assertDraft(intent.draft)
+  assertTradeTerms(intent.draft)
   return contractRequest(
     intent.kind,
     intent.account,
@@ -133,8 +130,8 @@ export function buildOtcCreateTransaction(intent: OtcCreateIntent): OtcTransacti
 
 /** Write sink 3/5: exact approval for the taker's payment leg. */
 export function buildOtcFillApproval(intent: OtcApproveFillIntent): OtcTransactionRequest {
-  assertOrder(intent.order)
-  assertAmount(intent.order.amountB)
+  assertActive(intent.order)
+  assertTradeTerms(intent.order)
   return approvalRequest(intent.kind, intent.account, intent.order.tokenB, intent.order.amountB)
 }
 
@@ -156,7 +153,8 @@ export function buildOtcRevokeFillApproval(intent: OtcRevokeFillIntent): OtcTran
 
 /** Write sink 4/5: all-or-nothing fill with a short, nonzero deadline. */
 export function buildOtcFillTransaction(intent: OtcFillIntent, nowSeconds: bigint): OtcTransactionRequest {
-  assertOrder(intent.order)
+  assertActive(intent.order)
+  assertTradeTerms(intent.order)
   if (intent.deadline <= nowSeconds) fail('fill deadline must be in the future')
   if (intent.deadline > nowSeconds + OTC_MAX_FILL_DEADLINE_SECONDS) fail('fill deadline is too long')
   return contractRequest(
@@ -172,7 +170,8 @@ export function buildOtcFillTransaction(intent: OtcFillIntent, nowSeconds: bigin
 
 /** Write sink 5/5: maker-only cancellation after policy and active-state checks. */
 export function buildOtcCancelTransaction(intent: OtcCancelIntent): OtcTransactionRequest {
-  assertOrder(intent.order)
+  assertActive(intent.order)
+  assertOrderTerms(intent.order)
   if (!areAddressesEqual(intent.account, intent.order.maker)) fail('only the maker may cancel')
   return contractRequest(
     intent.kind,

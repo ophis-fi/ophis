@@ -53,7 +53,9 @@ const files = ['src/index.ts', 'src/index.test.ts', 'src/App.tsx', 'README.md']
 assert.deepEqual(files.filter(minimatch.minimatch.filter('**/*.{ts,tsx}')), files.slice(0, 3))
 assert.deepEqual(files.filter(minimatch.minimatch.filter('!**/*.test.ts')), [files[0], files[2], files[3]])
 const amplified = Array(24).fill('a/**/..').join('/') + '/*.js'
-assert.throws(() => new minimatch.Minimatch(amplified, { optimizationLevel: 2 }), /pattern is too long/)
+assert.throws(() => new minimatch.Minimatch(amplified, { optimizationLevel: 2 }), {
+  name: 'RangeError', message: /too many patterns/,
+})
 
 const treeRoot = mkdtempSync(join(tmpdir(), 'ophis-minimatch-'))
 try {

@@ -1,9 +1,10 @@
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { AccountType } from '@cowprotocol/types'
-import { useAccountType, useWalletDetails } from '@cowprotocol/wallet'
+import { useWalletDetails } from '@cowprotocol/wallet'
 
 import { getOtcCanaryRestriction, isOtcCanaryAccount } from './otcCanaryPolicy'
 import { isOtcMainnetMode } from './otcWriteMode.utils'
+import { useOtcAccountType } from './useOtcAccountType'
 import { useOtcActionModel } from './useOtcActionModel'
 
 import type { OtcActionModel } from './otcActionModel'
@@ -37,14 +38,14 @@ interface ControllerModelOptions {
 
 export function useOtcControllerModel(options: ControllerModelOptions): OtcActionModel {
   const { definition, network, submission, enabled, account, chainId, writeMode, switching } = options
-  const walletAdmitted = isWalletAdmitted(useAccountType(), useWalletDetails(), writeMode, account)
+  const walletRestriction = useWalletRestriction(options)
   const allowance = network.allowanceResponse.data?.allowance ?? null
   const restriction = canaryRestriction(writeMode === 'canary', definition)
   const networkVerified = networkStatus(account, chainId, network.networkResponse.data, network.networkResponse.error)
   return useOtcActionModel({
     enabled,
     mainnet: isOtcMainnetMode(writeMode),
-    walletAdmitted,
+    walletRestriction,
     connected: !!account,
     correctChain: chainId === SupportedChainId.MAINNET,
     networkVerified,
@@ -69,17 +70,24 @@ function canaryRestriction(mainnet: boolean, definition: OtcActionDefinition): s
     : null
 }
 
-function isWalletAdmitted(
-  type: AccountType | undefined,
+function useWalletRestriction({ writeMode, chainId, enabled, account }: ControllerModelOptions): string | null {
+  const mainnet = isOtcMainnetMode(writeMode)
+  const type = useOtcAccountType(enabled && mainnet && chainId === SupportedChainId.MAINNET ? account : undefined)
+  const wallet = useWalletDetails()
+  if (!mainnet) return null
+  if (writeMode === 'canary' && !isOtcCanaryAccount(account)) return 'This wallet is not in the OTC canary.'
+  return accountRestriction(type, wallet)
+}
+
+function accountRestriction(
+  type: ReturnType<typeof useOtcAccountType>,
   wallet: ReturnType<typeof useWalletDetails>,
-  mode: string | undefined,
-  account: Address | undefined,
-): boolean {
-  return (
-    !isOtcMainnetMode(mode) ||
-    (type === AccountType.EOA &&
-      wallet.isSmartContractWallet === false &&
-      !wallet.isSafeApp &&
-      (mode !== 'canary' || isOtcCanaryAccount(account)))
-  )
+): string | null {
+  if (wallet.isSafeApp || wallet.isSmartContractWallet || type === AccountType.SMART_CONTRACT)
+    return 'Use a standard Ethereum account. Contract wallets cannot trade here.'
+  if (type === AccountType.EIP7702EOA)
+    return 'Delegated accounts cannot trade here. Connect a standard Ethereum account.'
+  if (type === undefined) return 'Checking Ethereum account…'
+  if (type !== AccountType.EOA || wallet.isSmartContractWallet !== false) return 'Wallet type unverified. Retrying…'
+  return null
 }

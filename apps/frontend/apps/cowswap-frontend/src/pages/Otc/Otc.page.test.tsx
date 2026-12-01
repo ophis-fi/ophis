@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 
 import { OtcPageView } from './Otc.page'
-import { emptyState, MAKER, NOW_MS, OTHER, readyState, renderView, USDC } from './Otc.page.test.utils'
+import { emptyState, MAKER, NOW_MS, OTHER, readyState, renderView } from './Otc.page.test.utils'
 
 describe('OtcPageView', () => {
   it('shows a loading state', () => {
@@ -10,10 +10,21 @@ describe('OtcPageView', () => {
   })
 
   it('fails closed visually when on-chain verification is unavailable', () => {
+    const retry = jest.fn()
     const { container } = renderView(
-      <OtcPageView state={emptyState('unavailable')} account={undefined} nowMs={NOW_MS} />,
+      <OtcPageView state={emptyState('unavailable')} account={undefined} nowMs={NOW_MS} onRetry={retry} />,
     )
-    expect(screen.getByText(/on-chain verification failed/i)).toBeTruthy()
+    expect(screen.getByText(/could not verify the order book/i)).toBeTruthy()
+    expect(container.querySelector('table')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('identifies throttling without displaying old orders', () => {
+    const { container } = renderView(
+      <OtcPageView state={{ ...emptyState('unavailable'), rateLimited: true }} account={undefined} nowMs={NOW_MS} />,
+    )
+    expect(screen.getByText(/rate-limiting requests/)).toBeTruthy()
     expect(container.querySelector('table')).toBeNull()
   })
 
@@ -162,6 +173,7 @@ describe('OtcPageView', () => {
   it('filters browse rows by token, maker, and order id', () => {
     renderView(<OtcPageView state={readyState()} account={undefined} nowMs={NOW_MS} />)
 
+    fireEvent.click(screen.getByText('Filters'))
     fireEvent.change(screen.getByLabelText('Filter by order id'), { target: { value: '2' } })
     expect(screen.getByText('#2')).toBeTruthy()
 
@@ -169,10 +181,18 @@ describe('OtcPageView', () => {
     expect(screen.queryByText('#2')).toBeNull()
 
     fireEvent.change(screen.getByLabelText('Filter by order id'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('Filter by token'), { target: { value: USDC } })
+    const tokenFilter = screen.getByRole('button', { name: /Filter by token/ })
+    fireEvent.mouseDown(tokenFilter)
+    const usdc = screen.getByRole('menuitemradio', { name: /USDC/ })
+    fireEvent.mouseMove(usdc, { clientY: 64 })
+    fireEvent.mouseUp(usdc)
+    expect(tokenFilter.textContent).toBe('USDC')
     expect(screen.getByText('#2')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('Filter by token'), { target: { value: '' } })
+    fireEvent.keyDown(tokenFilter, { key: 'ArrowDown' })
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Home' })
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+    expect(tokenFilter.textContent).toBe('All tokens')
     fireEvent.change(screen.getByLabelText('Filter by maker address'), { target: { value: OTHER } })
     expect(screen.queryByText('#2')).toBeNull()
   })
@@ -184,7 +204,7 @@ it('shows public trading without trial enrollment or fork labels', () => {
   try {
     renderView(<OtcPageView state={readyState()} account={undefined} nowMs={NOW_MS} writeEnabled />)
     expect(screen.queryByText('Public Ethereum trading')).toBeNull()
-    expect(screen.getByText(/Connect your wallet to create, fill, or cancel/)).toBeTruthy()
+    expect(screen.getByText(/Set a price, escrow your tokens/)).toBeTruthy()
     expect(screen.queryByText('Restricted Ethereum canary')).toBeNull()
     expect(screen.queryByText('Local fork writes')).toBeNull()
   } finally {

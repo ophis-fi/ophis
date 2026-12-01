@@ -1,42 +1,15 @@
-import { DAI, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
-import { isAddressEqual, parseUnits, type Address } from 'viem'
+import { maxUint256, parseUnits } from 'viem'
 
 import type { OtcCreateDraft } from './otcWrite.types'
+import type { OtcTokenMeta as OtcReviewedToken } from 'ophis/otc'
 
-export interface OtcReviewedToken {
-  address: Address
-  symbol: string
-  name: string
-  decimals: number
-  logoURI?: string
-}
-
-export const OTC_REVIEWED_TOKENS: readonly OtcReviewedToken[] = Object.freeze([
-  {
-    address: WETH_MAINNET.address,
-    symbol: 'WETH',
-    name: 'Wrapped Ether',
-    decimals: WETH_MAINNET.decimals,
-    logoURI: WETH_MAINNET.logoURI,
-  },
-  {
-    address: USDC_MAINNET.address,
-    symbol: 'USDC',
-    name: 'USD Coin',
-    decimals: USDC_MAINNET.decimals,
-    logoURI: USDC_MAINNET.logoURI,
-  },
-  { address: DAI.address, symbol: 'DAI', name: 'Dai Stablecoin', decimals: DAI.decimals, logoURI: DAI.logoURI },
-])
-
-export function reviewedOtcToken(address: Address): OtcReviewedToken | null {
-  return OTC_REVIEWED_TOKENS.find((token) => isAddressEqual(token.address, address)) ?? null
-}
+export { getOtcTokenMeta as reviewedOtcToken, OTC_CURATED_TOKENS as OTC_REVIEWED_TOKENS } from 'ophis/otc'
+export type { OtcTokenMeta as OtcReviewedToken } from 'ophis/otc'
 
 const HUMAN_AMOUNT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/
 const MAX_HUMAN_AMOUNT_LENGTH = 80
-const UINT256_MAX = 2n ** 256n - 1n
 
 function hasValidPrecision(normalized: string, decimals: number): boolean {
   if (!Number.isInteger(decimals)) return false
@@ -52,7 +25,7 @@ export function parseOtcHumanAmount(value: string, decimals: number): bigint | n
   if (!hasValidPrecision(normalized, decimals)) return null
   try {
     const amount = parseUnits(normalized, decimals)
-    if (amount <= 0n || amount > UINT256_MAX) return null
+    if (amount <= 0n || amount >= maxUint256) return null
     return amount
   } catch {
     return null
@@ -67,7 +40,7 @@ export interface OtcCreateFormValues {
 }
 
 export function parseOtcCreateDraft(values: OtcCreateFormValues): OtcCreateDraft | null {
-  if (isAddressEqual(values.tokenA.address, values.tokenB.address)) return null
+  if (areAddressesEqual(values.tokenA.address, values.tokenB.address)) return null
   const amountA = parseOtcHumanAmount(values.amountA, values.tokenA.decimals)
   const amountB = parseOtcHumanAmount(values.amountB, values.tokenB.decimals)
   if (amountA === null || amountB === null) return null

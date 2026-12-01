@@ -65,7 +65,7 @@ describe('OTC localization catalogs', () => {
   })
 
   it('contains representative Spanish and Russian browse/detail translations', () => {
-    expect(readCatalog('es-ES')).toContain('msgstr "Órdenes entre pares a precio fijo."')
+    expect(readCatalog('es-ES')).toContain('msgstr "Mesa OTC"')
     expect(readCatalog('ru-RU')).toContain('msgstr "Ордер недоступен"')
   })
 })

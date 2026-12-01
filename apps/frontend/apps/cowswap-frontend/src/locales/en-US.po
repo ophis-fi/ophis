@@ -56,10 +56,6 @@ msgstr "Disconnect"
 msgid "Bridge transaction"
 msgstr "Bridge transaction"
 
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Test exact ERC-20 escrow actions against a local Ethereum fork. Every order read is verified directly against the pinned contract."
-msgstr "Test exact ERC-20 escrow actions against a local Ethereum fork. Every order read is verified directly against the pinned contract."
-
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/index.tsx
 msgid "Because you are using a smart contract wallet, you will pay a separate gas cost for signing the order placement on-chain."
 msgstr "Because you are using a smart contract wallet, you will pay a separate gas cost for signing the order placement on-chain."
@@ -456,6 +452,7 @@ msgid "To let Ophis automatically select the slippage tolerance, toggle the \"Au
 msgstr "To let Ophis automatically select the slippage tolerance, toggle the \"Auto\" option."
 
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 msgid "Sells"
 msgstr "Sells"
 
@@ -641,10 +638,6 @@ msgstr "Index data partially invalid"
 msgid "Ophis returns surplus to you when solvers find a better price than quoted."
 msgstr "Ophis returns surplus to you when solvers find a better price than quoted."
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
-msgid "Creating, filling, and cancelling orders are under isolated Milestone C development. This production page is read-only: no transaction can be built or signed from it."
-msgstr "Creating, filling, and cancelling orders are under isolated Milestone C development. This production page is read-only: no transaction can be built or signed from it."
-
 #: apps/cowswap-frontend/src/modules/swap/containers/SwapWidget/index.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/index.tsx
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/index.tsx
@@ -687,6 +680,10 @@ msgstr "Ophis"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/BenefitComponents.tsx
 msgid "I received surplus on"
 msgstr "I received surplus on"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "Escrow terms"
+msgstr "Escrow terms"
 
 #: libs/ui/src/pure/TokenSymbol/CircleBadge.tsx
 msgid "Official Circle token"
@@ -808,10 +805,6 @@ msgstr "Maybe next time"
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaPage.container.tsx
 msgid "Trading will be available here when the Ophis Solana service is ready."
 msgstr "Trading will be available here when the Ophis Solana service is ready."
-
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Create, fill, and cancel exact ERC-20 orders in the restricted Ethereum canary. Transactions use real assets and cost gas."
-msgstr "Create, fill, and cancel exact ERC-20 orders in the restricted Ethereum canary. Transactions use real assets and cost gas."
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/LpTokenLists/index.tsx
 msgid "Can't find the pool you're looking for?"
@@ -982,6 +975,7 @@ msgid "This wallet has not created any OTC orders on the escrow contract."
 msgstr "This wallet has not created any OTC orders on the escrow contract."
 
 #: apps/cowswap-frontend/src/modules/hooksStore/containers/TenderlySimulate/index.tsx
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
 msgid "Retry"
 msgstr "Retry"
 
@@ -992,6 +986,10 @@ msgstr "The estimated time for the bridge transaction to complete."
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 msgid "months"
 msgstr "months"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Browse fixed-price Ethereum orders in read-only mode."
+msgstr "Browse fixed-price Ethereum orders in read-only mode."
 
 #: apps/cowswap-frontend/src/common/pure/ChainPrefixWarning/index.tsx
 msgid "The recipient address you inputted had the chain prefix <0>{chainPrefixWarning}</0>, which is not the expected for the output token's network."
@@ -1034,6 +1032,10 @@ msgstr "Bridge explorer"
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/AirdropHookApp/hooks/useClaimData.ts
 msgid "You possibly have other items to claim, but not Airdrops"
 msgstr "You possibly have other items to claim, but not Airdrops"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
+msgid "Trading is paused. You can still browse verified orders."
+msgstr "Trading is paused. You can still browse verified orders."
 
 #: apps/cowswap-frontend/src/modules/tokensList/containers/LpTokenPage/index.tsx
 msgid "APR"
@@ -1502,6 +1504,10 @@ msgstr "and got an extra "
 #: apps/cowswap-frontend/src/pages/Otc/OtcBrowseFilters.tsx
 msgid "Filter by order id"
 msgstr "Filter by order id"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Set a price, escrow your tokens, or fill an open order on Ethereum."
+msgstr "Set a price, escrow your tokens, or fill an open order on Ethereum."
 
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 msgid "s"
@@ -2232,7 +2238,6 @@ msgid "On-chain verification failed, so this order is hidden rather than shown u
 msgstr "On-chain verification failed, so this order is hidden rather than shown unverified. Refresh to retry."
 
 #: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
 msgid "Verified at block {verifiedBlock}"
 msgstr "Verified at block {verifiedBlock}"
 
@@ -2256,10 +2261,6 @@ msgstr "Filter by token"
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/StatusDetails.tsx
 msgid "Creating..."
 msgstr "Creating..."
-
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
-msgid "Use a standard Ethereum wallet with at least one confirmed outgoing transaction. Contract wallets are not supported."
-msgstr "Use a standard Ethereum wallet with at least one confirmed outgoing transaction. Contract wallets are not supported."
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "{typeLabel} hooks are externally hosted code which needs to be independently verified by the user."
@@ -2406,10 +2407,6 @@ msgstr "available for your {poolName} pool"
 msgid "Native"
 msgstr "Native"
 
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "On-chain verification failed, so order data is hidden rather than shown unverified. Refresh to try again."
-msgstr "On-chain verification failed, so order data is hidden rather than shown unverified. Refresh to try again."
-
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/GlobalContent/index.tsx
 msgid "Pool analytics"
 msgstr "Pool analytics"
@@ -2507,6 +2504,10 @@ msgstr "View refund transaction"
 #: apps/cowswap-frontend/src/modules/swap/hooks/useDirectSwap.ts
 msgid "Swap for {buyAmount} {symbol} on {venue}"
 msgstr "Swap for {buyAmount} {symbol} on {venue}"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "How escrow works"
+msgstr "How escrow works"
 
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowStepper/steps/Step1.tsx
 msgid "Sent {nativeTokenSymbol}"
@@ -3305,10 +3306,6 @@ msgstr "Unknown Source"
 msgid "Cancel all"
 msgstr "Cancel all"
 
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Connect your wallet to create, fill, or cancel fixed-price ERC-20 orders on Ethereum."
-msgstr "Connect your wallet to create, fill, or cancel fixed-price ERC-20 orders on Ethereum."
-
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/ClaimGnoHookApp/index.tsx
 msgid "Add Pre-hook"
 msgstr "Add Pre-hook"
@@ -3353,6 +3350,7 @@ msgstr "Show more trades"
 msgid "Auto"
 msgstr "Auto"
 
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 msgid "Age"
 msgstr "Age"
@@ -3400,6 +3398,10 @@ msgstr "Couldn't verify {accountProxyLabel}, please try later"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
 msgid "Creation time"
 msgstr "Creation time"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "Anyone can fill the whole order at your price until you cancel. Ophis cannot pause escrow or recover deposits."
+msgstr "Anyone can fill the whole order at your price until you cancel. Ophis cannot pause escrow or recover deposits."
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Content/NoOrders/OrdersTableNoOrdersContent.utils.tsx
 msgid "Try adjusting your search term"
@@ -3757,6 +3759,7 @@ msgstr "These wallet prompts use your local Ethereum fork. Every action re-reads
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 #: apps/cowswap-frontend/src/modules/orders/pure/OrderNotificationContent/index.tsx
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 msgid "Order"
 msgstr "Order"
 
@@ -3842,10 +3845,6 @@ msgstr "Connect wallet"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 msgid "Approve the token to proceed."
 msgstr "Approve the token to proceed."
-
-#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
-msgid "More about these risks"
-msgstr "More about these risks"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 msgid "This {protocolFeeBps} BPS fee incentivizes solvers to find better prices for users. It is only applied if the trade is executed."
@@ -4069,6 +4068,10 @@ msgstr "Search older orders"
 #: apps/cowswap-frontend/src/modules/hooksStore/containers/HooksStoreWidget/index.tsx
 msgid "With hooks you can add specific actions <0>before</0> and <1>after</1> your swap."
 msgstr "With hooks you can add specific actions <0>before</0> and <1>after</1> your swap."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Restricted Ethereum canary. Trades use real assets."
+msgstr "Restricted Ethereum canary. Trades use real assets."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/pure/SolanaQuoteCosts.pure.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/pure/SolanaReceipt.pure.tsx
@@ -4566,10 +4569,6 @@ msgstr "with"
 msgid "Transaction"
 msgstr "Transaction"
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
-msgid "The escrow contract is immutable and has no owner: Ophis cannot pause it, recover deposits, or modify existing orders. A maker's order stays fillable at its original price until it is filled or the maker cancels it, no matter how far the market moves. Order data shown here is verified directly against Ethereum before it is labeled verified; index data alone is never treated as settlement authority."
-msgstr "The escrow contract is immutable and has no owner: Ophis cannot pause it, recover deposits, or modify existing orders. A maker's order stays fillable at its original price until it is filled or the maker cancels it, no matter how far the market moves. Order data shown here is verified directly against Ethereum before it is labeled verified; index data alone is never treated as settlement authority."
-
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/SafeTxFields.tsx
 msgid "Safe contracts have a so-called \"nonce.\" This is to ensure that each transaction can be executed only once so no replay attacks are possible."
 msgstr "Safe contracts have a so-called \"nonce.\" This is to ensure that each transaction can be executed only once so no replay attacks are possible."
@@ -4671,10 +4670,6 @@ msgstr "Press the button below to search older orders, or create a new one!"
 msgid "<0>Note:</0> {symbol} specifically requires 2 approval transactions. The first resets your spending cap to 0, and the second sets your desired spending cap. To avoid this in the future, set your spending cap to Ophis's recommended default amount."
 msgstr "<0>Note:</0> {symbol} specifically requires 2 approval transactions. The first resets your spending cap to 0, and the second sets your desired spending cap. To avoid this in the future, set your spending cap to Ophis's recommended default amount."
 
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Fixed-price peer-to-peer orders."
-msgstr "Fixed-price peer-to-peer orders."
-
 #: apps/cowswap-frontend/src/modules/swap/containers/TradeButtons/swapTradeButtonsMap.tsx
 msgid "Swap with"
 msgstr "Swap with"
@@ -4734,6 +4729,10 @@ msgstr "clarity."
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 msgid "Executing"
 msgstr "Executing"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
+msgid "Filters"
+msgstr "Filters"
 
 #: apps/cowswap-frontend/src/modules/account/pure/OrderFillabilityWarning/index.tsx
 msgid "Another order has used up the approval amount. Set a new token approval to proceed with your order."
@@ -4945,7 +4944,7 @@ msgstr "Version"
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/TokensVirtualList/tokensVirtualListUtils.ts
 #: apps/cowswap-frontend/src/pages/Account/Tokens/TokensOverview.tsx
-#: apps/cowswap-frontend/src/pages/Otc/OtcBrowseFilters.tsx
+#: apps/cowswap-frontend/src/ophis/otc/OtcTokenSelect.pure.tsx
 msgid "All tokens"
 msgstr "All tokens"
 
@@ -5116,6 +5115,10 @@ msgstr "The fill price of this order is close or at the market price (<0>fills a
 msgid "of your sell amount! Therefore, your order is unlikely to execute."
 msgstr "of your sell amount! Therefore, your order is unlikely to execute."
 
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "OTC desk"
+msgstr "OTC desk"
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ContextMenu/OrderContextMenu.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
 msgid "Recreate"
@@ -5178,6 +5181,7 @@ msgstr "Insufficient token allowance"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/index.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWidget/tooltips.tsx
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 msgid "Rate"
 msgstr "Rate"
@@ -5393,10 +5397,6 @@ msgstr "Creating and cancelling orders costs Ethereum gas; nothing on this surfa
 msgid "Current market price is <0><1/></0> and needs to go {marketPriceDirection} by <2><3/></2> <4>(<5>{percentageDifferenceInvertedFormatted}%</5>)</4> to execute your order at <6><7/></6>."
 msgstr "Current market price is <0><1/></0> and needs to go {marketPriceDirection} by <2><3/></2> <4>(<5>{percentageDifferenceInvertedFormatted}%</5>)</4> to execute your order at <6><7/></6>."
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
-msgid "Copy"
-msgstr "Copy"
-
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/SellNativeWarningBanner/index.tsx
 msgid "Selling {nativeSymbol} is only supported on SWAP orders."
 msgstr "Selling {nativeSymbol} is only supported on SWAP orders."
@@ -5428,6 +5428,10 @@ msgstr "Please sign order"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderEstimatedExecutionPrice/OrderEstimatedExecutionPrice.pure.tsx
 msgid "Order unlikely to execute"
 msgstr "Order unlikely to execute"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Ethereum could not verify the order book."
+msgstr "Ethereum could not verify the order book."
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/Settings/LimitOrdersSettings.pure.tsx
 msgid "Choose where to display the limit price input."
@@ -5474,6 +5478,10 @@ msgstr "Out of range"
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWarnings/warnings/SmallPriceProtectionWarning.tsx
 msgid "Since prices can change significantly over time, we suggest increasing your price protection for orders with long deadlines."
 msgstr "Since prices can change significantly over time, we suggest increasing your price protection for orders with long deadlines."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
+msgid "Use a standard Ethereum account with at least one confirmed outgoing transaction."
+msgstr "Use a standard Ethereum account with at least one confirmed outgoing transaction."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/pure/SolanaQuoteCosts.pure.tsx
 msgid "Ophis base fee"
@@ -5821,10 +5829,6 @@ msgstr "Storage deposit returned to the wallet that paid it."
 msgid "Switch to the classic {wrappedSymbol} experience and benefit!"
 msgstr "Switch to the classic {wrappedSymbol} experience and benefit!"
 
-#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
-msgid "These transactions use real Ethereum assets and cost gas. Review both token amounts before approving or signing. Anyone can fill an open order in full; orders stay active until filled or cancelled by the maker."
-msgstr "These transactions use real Ethereum assets and cost gas. Review both token amounts before approving or signing. Anyone can fill an open order in full; orders stay active until filled or cancelled by the maker."
-
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/PermitHookApp/index.tsx
 msgid "Add {hookTypeText}-hook"
 msgstr "Add {hookTypeText}-hook"
@@ -5864,6 +5868,10 @@ msgstr "Bridged via"
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/RowQuoteId/RowQuoteId.container.tsx
 msgid "Copy full quote ID"
 msgstr "Copy full quote ID"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
+msgid "Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
+msgstr "Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaWalletAction.container.tsx
 msgid "Detected in this browser"
@@ -5907,6 +5915,7 @@ msgid "Add"
 msgstr "Add"
 
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 msgid "Wants"
 msgstr "Wants"
 
@@ -5939,6 +5948,10 @@ msgstr "Set the spending limit."
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 msgid "Limit orders on Ophis capture surplus - so if the price moves in your favor, you're likely to get more than you asked for."
 msgstr "Limit orders on Ophis capture surplus - so if the price moves in your favor, you're likely to get more than you asked for."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Trading on a local Ethereum fork."
+msgstr "Trading on a local Ethereum fork."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
 msgid "Local test network"
@@ -5990,6 +6003,7 @@ msgstr "From {PROTOCOL_FEE_START_DATETIME_UTC}, and pursuant to <0>CIP-74</0>, a
 msgid "Post Hooks"
 msgstr "Post Hooks"
 
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 msgid "Maker"
 msgstr "Maker"
@@ -6575,6 +6589,10 @@ msgstr "Contract verified against Circle's registry. USYC requires an eligible, 
 msgid "Order cannot be filled due to insufficient balance on the current account."
 msgstr "Order cannot be filled due to insufficient balance on the current account."
 
+#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
+msgid "Connect a wallet to see your orders."
+msgstr "Connect a wallet to see your orders."
+
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/ActivityDetails.tsx
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/ActivityDetails.tsx
 msgid "required"
@@ -6795,6 +6813,7 @@ msgstr "Transaction failed"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrdersTable.tsx
 msgid "Status"
 msgstr "Status"
@@ -7084,10 +7103,6 @@ msgstr "Loading {accountProxyLabel}"
 msgid "Manage"
 msgstr "Manage"
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
-msgid "Connect a wallet to see your orders. Viewing is read-only; connecting does not enable transactions."
-msgstr "Connect a wallet to see your orders. Viewing is read-only; connecting does not enable transactions."
-
 #: apps/cowswap-frontend/src/modules/zeroApproval/containers/ZeroApprovalModal/ZeroApprovalModal.tsx
 msgid "Reset {symbol} allowance to 0 before setting new spending cap"
 msgstr "Reset {symbol} allowance to 0 before setting new spending cap"
@@ -7365,10 +7380,6 @@ msgstr "Safe App License Fee"
 msgid "Smart order and Settlement contracts are not on the same chain"
 msgstr "Smart order and Settlement contracts are not on the same chain"
 
-#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
-msgid "Escrowed peer-to-peer orders - read the terms before interacting"
-msgstr "Escrowed peer-to-peer orders - read the terms before interacting"
-
 #: apps/cowswap-frontend/src/modules/advancedOrders/containers/AdvancedOrdersWidget/index.tsx
 msgid "Customize your order size, expiration, and number of parts"
 msgstr "Customize your order size, expiration, and number of parts"
@@ -7485,10 +7496,6 @@ msgstr "Filled"
 msgid "Back to tokens"
 msgstr "Back to tokens"
 
-#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
-msgid "Browse escrowed OTC orders settled on an external immutable Ethereum contract. This surface is read-only; order data is verified directly against Ethereum."
-msgstr "Browse escrowed OTC orders settled on an external immutable Ethereum contract. This surface is read-only; order data is verified directly against Ethereum."
-
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/index.tsx
 msgid "pool"
 msgstr "pool"
@@ -7540,3 +7547,51 @@ msgstr "Swap and bridge costs are at least {formattedFeePercentage}% of the swap
 #: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
 msgid "Orders created by the connected wallet"
 msgstr "Orders created by the connected wallet"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "The Ethereum provider is rate-limiting requests. Try again shortly."
+msgstr "The Ethereum provider is rate-limiting requests. Try again shortly."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "pausable"
+msgstr "pausable"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "configurable transfer fee"
+msgstr "configurable transfer fee"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "Frankencoin protocol contracts have spending privileges"
+msgstr "Frankencoin protocol contracts have spending privileges"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
+msgstr "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You escrow"
+msgstr "You escrow"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You request"
+msgstr "You request"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Requested amount"
+msgstr "Requested amount"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "Recorded deposit of {offeredAmount}."
+msgstr "Recorded deposit of {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcOrderTermsSummary.pure.tsx
+msgid "The order offers {offeredAmount}."
+msgstr "The order offers {offeredAmount}."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "An issuer can block transfers of its token, including refunds from escrow."
+msgstr "An issuer can block transfers of its token, including refunds from escrow."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
+msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
+msgstr "USDT transfer fees can change and reduce the amount delivered or refunded."
