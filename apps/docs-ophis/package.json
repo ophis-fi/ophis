@@ -84,7 +84,8 @@
       "source-map-js": "1.2.2",
       "tinypool": "2.1.2",
       "postcss-selector-parser@<7.1.6": "^7.1.6",
-      "follow-redirects": "^1.16.2"
+      "follow-redirects": "^1.16.2",
+      "cross-spawn": "^7.1.0"
     },
     "patchedDependencies": {
       "picomatch@2.3.2": "../../patches/picomatch@2.3.2.patch",
