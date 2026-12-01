@@ -710,7 +710,19 @@ export function isInsideNightlyQuietWindow(nowMs: number): boolean {
   return nextNightly - nowMs <= REFRESH_QUIET_BEFORE_NIGHTLY_MS;
 }
 
-async function refreshTick(): Promise<void> {
+// The trade-rewards tick takes the same pipeline lock every 5 minutes and this
+// poll runs every 10, both armed at boot, so every poll fires in the same instant
+// as a reward tick. The tick usually reaches the lock first (this function runs
+// three queries before trying) and holds it for under a second. With a single
+// try, a poll that lost that race waited a whole poll interval to lose it again:
+// measured on Cadia on 2026-12-01, nine polls in a row, more than two hours of
+// stale public data. Three tries 5 s apart outlast a reward tick; a
+// startup backfill or a nightly run still makes the poll give up, 10 s later.
+const REFRESH_LOCK_ATTEMPTS = 3;
+const REFRESH_LOCK_RETRY_MS = 5_000;
+
+/** One intraday poll. Exported as a SEAM for tests/refreshTick.test.ts. */
+export async function refreshTick(): Promise<void> {
   if (refreshStartedAt) {
     if (Date.now() - refreshStartedAt < REFRESH_MAX_RUNTIME_MS) return;
     log.error({ runningMs: Date.now() - refreshStartedAt }, 'intraday refresh presumed wedged; releasing the in-flight guard');
@@ -742,10 +754,22 @@ async function refreshTick(): Promise<void> {
   }
   refreshStartedAt = Date.now();
   try {
-    const ran = await withPipelineLock(async () => {
+    const refresh = async () => {
       await runRefreshSteps(boundary);
       await recordRefreshRun(boundary);
-    });
+    };
+    let ran = await withPipelineLock(refresh);
+    for (let attempt = 2; !ran && attempt <= REFRESH_LOCK_ATTEMPTS; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_LOCK_RETRY_MS));
+      // A retry is a new start, so it gets the same check on a fresh clock. Cadia
+      // suspends: the wait can end hours later, past 02:00.
+      const retryAt = Date.now();
+      if (isInsideNightlyQuietWindow(retryAt) || (await isNightlyDue(lastNightlyBoundary(retryAt)))) {
+        log.info('intraday refresh deferred: the nightly became due, or the quiet window opened, while retrying');
+        return;
+      }
+      ran = await withPipelineLock(refresh);
+    }
     if (!ran) log.info('intraday refresh skipped: pipeline busy');
   } catch (err: any) {
     log.error({ err: err?.message ?? err }, 'intraday refresh failed');
