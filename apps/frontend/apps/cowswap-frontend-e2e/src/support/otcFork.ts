@@ -48,6 +48,14 @@ const OTC_INTERFACE = new Interface([
   'function getOrder(uint256 orderId) view returns (tuple(address maker, bool active, address tokenA, uint256 amountA, address tokenB, uint256 amountB) order)',
 ])
 
+/** The app shell can load before Vite has served the lazy OTC route. */
+export function openOtcCreateView(): void {
+  cy.get('[role="group"][aria-label="OTC views"]', { timeout: 90_000 })
+    .should('be.visible')
+    .contains('button', /^Create$/)
+    .click()
+}
+
 /** Keep unrelated host balance hydration from exhausting the keyless fork upstream. */
 export function stubOtcHostTokenLists(): void {
   cy.intercept(/^https:\/\/(?:swap\.ophis|files\.cow)\.fi\/token-lists\/(?:ophis|CoinGecko\.1)\.json$/, {

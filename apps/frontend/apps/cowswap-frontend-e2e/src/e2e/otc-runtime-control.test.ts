@@ -1,4 +1,4 @@
-import { stubOtcHostTokenLists } from '../support/otcFork'
+import { openOtcCreateView, stubOtcHostTokenLists } from '../support/otcFork'
 
 const primaryAction = '#otc-create [data-testid="otc-primary-action"]'
 const mainnetDescribe =
@@ -24,14 +24,14 @@ mainnetDescribe('OTC Ethereum runtime shutdown', () => {
       })
     })
     cy.visit('/#/otc')
-    cy.contains('button', /^Create$/).click()
+    openOtcCreateView()
     cy.get(primaryAction, { timeout: 30_000 }).should('not.have.text', 'OTC writes disabled')
     cy.then(() => {
       enabled = false
     })
     cy.contains(primaryAction, 'OTC writes disabled', { timeout: 15_000 }).should('be.disabled')
     cy.reload()
-    cy.contains('button', /^Create$/).click()
+    openOtcCreateView()
     cy.contains(primaryAction, 'OTC writes disabled', { timeout: 30_000 }).should('be.disabled')
     cy.then(() => {
       enabled = true

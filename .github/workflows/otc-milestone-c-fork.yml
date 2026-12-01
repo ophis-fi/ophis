@@ -94,9 +94,8 @@ jobs:
           CYPRESS_OTC_FORK_RPC_URL: http://127.0.0.1:8545
           CYPRESS_SCREENSHOT_ON_RUN_FAILURE: 'true'
           CYPRESS_SCREENSHOTS_FOLDER: /tmp/otc-screenshots
-          # Routine host hydration is not fork evidence. The injected wallet,
-          # fixtures, action terms, preflight, sends, and receipts stay on Anvil.
-          REACT_APP_NETWORK_URL_1: https://eth.drpc.org
+          # The browser reader and injected wallet must see the same fork state.
+          REACT_APP_NETWORK_URL_1: http://127.0.0.1:8545
           REACT_APP_OTC_WRITE_FLAG: 'true'
           REACT_APP_OTC_WRITE_MODE: fork
         run: |
