@@ -16,6 +16,7 @@ overrides:
   '@graphql-mesh/http>fets': 0.5.0
   '@graphql-tools/executor-legacy-ws': 1.1.39
   follow-redirects: 1.16.2
+  cross-spawn: ^7.1.0
 
 patchedDependencies:
   '@graphql-tools/utils@12.1.0':
