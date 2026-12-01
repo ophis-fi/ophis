@@ -7,16 +7,23 @@ export interface OtcTokenMeta {
   address: Address
   symbol: string
   name: string
-  logoURI?: string
+  logoURI: string
   decimals: number
   escrowRisks: readonly string[]
 }
 
 export const OTC_CURATED_TOKENS: readonly OtcTokenMeta[] = Object.freeze(
   OTC_MAINNET_ASSETS.map(({ token, escrowRisks }) => {
-    const { symbol, name, decimals, logoURI } = token
+    const { symbol, name, decimals } = token
     if (!symbol || !name) throw new Error('OTC token metadata is incomplete')
-    return { address: getAddress(token.address), symbol, name, decimals, logoURI, escrowRisks }
+    return {
+      address: getAddress(token.address),
+      symbol,
+      name,
+      decimals,
+      logoURI: `/logos/token-${symbol.toLowerCase()}.png`,
+      escrowRisks,
+    }
   }),
 )
 

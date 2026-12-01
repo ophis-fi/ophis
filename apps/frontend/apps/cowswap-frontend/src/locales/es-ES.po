@@ -4350,7 +4350,7 @@ msgstr "Versión"
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/TokensVirtualList/tokensVirtualListUtils.ts
 #: apps/cowswap-frontend/src/pages/Account/Tokens/TokensOverview.tsx
-#: apps/cowswap-frontend/src/pages/Otc/OtcBrowseFilters.tsx
+#: apps/cowswap-frontend/src/ophis/otc/OtcTokenSelect.pure.tsx
 msgid "All tokens"
 msgstr "Todos los tokens"
 
@@ -7076,3 +7076,11 @@ msgstr "comisión de transferencia ajustable"
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
 msgid "Tether can change USDT transfer fees while this order is open."
 msgstr "Tether puede cambiar las comisiones de transferencia de USDT mientras esta orden esté abierta."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "Frankencoin protocol contracts have spending privileges"
+msgstr "Los contratos del protocolo Frankencoin tienen permisos de gasto"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
+msgstr "Frankencoin otorga a los contratos de su protocolo permisos de gasto sobre los ZCHF en depósito."

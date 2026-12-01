@@ -24,6 +24,8 @@ function EscrowRiskLabel({ risk }: { risk: string }): ReactNode {
   if (risk === 'blacklistable') return <Trans>blacklistable</Trans>
   if (risk === 'pausable') return <Trans>pausable</Trans>
   if (risk === 'configurable transfer fee') return <Trans>configurable transfer fee</Trans>
+  if (risk === 'privileged protocol spenders')
+    return <Trans>Frankencoin protocol contracts have spending privileges</Trans>
   return risk
 }
 

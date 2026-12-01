@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 
 import { OtcPageView } from './Otc.page'
-import { emptyState, MAKER, NOW_MS, OTHER, readyState, renderView, USDC } from './Otc.page.test.utils'
+import { emptyState, MAKER, NOW_MS, OTHER, readyState, renderView } from './Otc.page.test.utils'
 
 describe('OtcPageView', () => {
   it('shows a loading state', () => {
@@ -181,10 +181,18 @@ describe('OtcPageView', () => {
     expect(screen.queryByText('#2')).toBeNull()
 
     fireEvent.change(screen.getByLabelText('Filter by order id'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('Filter by token'), { target: { value: USDC } })
+    const tokenFilter = screen.getByRole('button', { name: /Filter by token/ })
+    fireEvent.mouseDown(tokenFilter)
+    const usdc = screen.getByRole('menuitemradio', { name: /USDC/ })
+    fireEvent.mouseMove(usdc, { clientY: 64 })
+    fireEvent.mouseUp(usdc)
+    expect(tokenFilter.textContent).toBe('USDC')
     expect(screen.getByText('#2')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('Filter by token'), { target: { value: '' } })
+    fireEvent.keyDown(tokenFilter, { key: 'ArrowDown' })
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Home' })
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+    expect(tokenFilter.textContent).toBe('All tokens')
     fireEvent.change(screen.getByLabelText('Filter by maker address'), { target: { value: OTHER } })
     expect(screen.queryByText('#2')).toBeNull()
   })

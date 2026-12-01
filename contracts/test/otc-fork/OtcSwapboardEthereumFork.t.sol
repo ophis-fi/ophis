@@ -157,6 +157,12 @@ contract OtcSwapboardEthereumForkTest is Test {
         _verifyListedToken(0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599, 8);
     }
 
+    function test_listed_ZCHF() public {
+        address zchf = 0xB58E61C3098d85632Df34EecfB899A1Ed80921cB;
+        assertEq(IERC20OtcFork(zchf).allowance(MAKER, BOARD), 0);
+        _verifyListedToken(zchf, 18);
+    }
+
     function test_listed_EURC() public {
         _verifyListedToken(0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c, 6);
     }

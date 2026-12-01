@@ -112,8 +112,7 @@ export const FilterField = styled.div`
     color: var(--cow-color-text);
   }
 
-  input,
-  select {
+  input {
     background: var(--cow-color-paper);
     border: 1px solid var(--cow-color-border);
     border-radius: 8px;

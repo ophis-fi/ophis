@@ -6,7 +6,7 @@ The existing immutable escrow supports open, full-fill orders. Anyone may fill a
 
 ## Ethereum assets
 
-The public desk accepts WETH, USDC, DAI, USDT, XAUt, PAXG, cbBTC, kBTC, WBTC and EURC on either side of an order. The three Bitcoin tokens have separate issuers and contract addresses. Amounts settle in the selected token. Network gas is paid in ETH.
+The public desk accepts WETH, USDC, DAI, USDT, XAUt, PAXG, cbBTC, kBTC, WBTC, EURC and ZCHF on either side of an order. The three Bitcoin tokens have separate issuers and contract addresses. Amounts settle in the selected token. Network gas is paid in ETH.
 
 | Added asset | Decimals | Issuer and transfer controls |
 | --- | ---: | --- |
@@ -17,10 +17,11 @@ The public desk accepts WETH, USDC, DAI, USDT, XAUt, PAXG, cbBTC, kBTC, WBTC and
 | [kBTC](https://support.kraken.com/articles/what-is-kbtc) | 8 | Kraken holds the BTC and can upgrade, pause or block token transfers. |
 | [WBTC](https://wbtc.network/transparency) | 8 | Custodian-backed BTC with an owner-controlled transfer pause. |
 | [EURC](https://developers.circle.com/stablecoins/eurc-contract-addresses) | 6 | Circle can upgrade, pause or block token transfers. |
+| [ZCHF](https://frankencoin.com/token/) | 18 | Collateral-backed Swiss franc token. Frankencoin grants implicit spending rights to its minters, their registered positions and its reserve. The OTC escrow uses ordinary exact approvals. |
 
 Issuer controls can interrupt fills or refunds after deposit. Before each new USDT approval, create or fill, the desk reads the fee rate and migration flag at the verified Ethereum block and requires both to be zero. The issuer can change either setting before mining or while an order is open. Swapboard measures the maker's deposit but does not check the amount delivered to the maker on fill. Cancellation and approval revocation remain available through the usual recovery flow.
 
-At Ethereum block 26,536,865 all seven additions passed exact approval, revocation, deposit, refund and settlement in both directions against USDC on a local fork of the deployed escrow. Repeat the fork suite when an issuer changes its implementation.
+At Ethereum block 26,536,865 all seven additions passed exact approval, revocation, deposit, refund and settlement in both directions against USDC on a local fork of the deployed escrow. ZCHF passed the same checks at block 26,537,143, including a zero default allowance for the desk. Repeat the fork suite when an issuer changes its implementation.
 
 A7A5 is excluded under Article 5ba and Annex LIII of Regulation (EU) 833/2014. JPYSC has an Ethereum contract, but its distributor still limits customer balances to SBI VC Trade accounts and does not support external withdrawals. Recheck public circulation before enabling it. [EU regulation](https://eur-lex.europa.eu/eli/reg/2025/2033/oj/eng) · [SBI transfer availability](https://home.sbivc.co.jp/services/service-overview)
 

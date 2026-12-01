@@ -1,6 +1,5 @@
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { cowprotocolTokenLogoUrl } from './cowprotocolTokenLogoUrl'
 import { EURC_MAINNET } from './mainnetTokens.const'
 import { WETH_MAINNET } from './nativeAndWrappedTokens'
 import { DAI, USDC_MAINNET, USDT, WBTC } from './tokens'
@@ -32,13 +31,15 @@ const cbbtc = new TokenWithLogo(
   'cbBTC',
   'Coinbase Wrapped BTC',
 )
-const kbtc = new TokenWithLogo(
-  cowprotocolTokenLogoUrl(kBtcAddress.toLowerCase(), mainnet),
+const kbtc = new TokenWithLogo('/logos/token-kbtc.png', mainnet, kBtcAddress, 8, 'kBTC', 'Kraken Wrapped Bitcoin')
+
+const zchf = new TokenWithLogo(
+  '/logos/token-zchf.png',
   mainnet,
-  kBtcAddress,
-  8,
-  'kBTC',
-  'Kraken Wrapped Bitcoin',
+  '0xB58E61C3098d85632Df34EecfB899A1Ed80921cB',
+  18,
+  'ZCHF',
+  'Frankencoin',
 )
 
 const issuerControls = ['upgradeable', 'blacklistable', 'pausable'] as const
@@ -54,4 +55,5 @@ export const OTC_MAINNET_ASSETS = [
   { token: kbtc, escrowRisks: issuerControls },
   { token: WBTC, escrowRisks: ['pausable'] },
   { token: EURC_MAINNET, escrowRisks: issuerControls },
+  { token: zchf, escrowRisks: ['privileged protocol spenders'] },
 ] as const

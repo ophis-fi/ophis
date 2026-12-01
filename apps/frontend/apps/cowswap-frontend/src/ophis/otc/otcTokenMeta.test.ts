@@ -1,6 +1,9 @@
 import { DAI, NATIVE_CURRENCY_ADDRESS, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { getTokenPolicyDecision, TokenPolicyProfile } from '@cowprotocol/tokens'
 
+import { existsSync } from 'fs'
+import { resolve } from 'path'
+
 import { getOtcTokenMeta, isOtcOrderDisplayReviewed, OTC_CURATED_TOKENS } from './otcTokenMeta'
 
 const ZAMM = '0xE9b1cFEA55BAA219e34301f2F31b9FD0921664ED'
@@ -14,6 +17,12 @@ describe('getOtcTokenMeta', () => {
       escrowRisks: ['upgradeable', 'blacklistable', 'pausable'],
     })
     expect(getOtcTokenMeta(DAI.address)).toMatchObject({ symbol: 'DAI', decimals: 18, escrowRisks: [] })
+  })
+
+  it('ships a local logo for every listed asset', () => {
+    for (const { logoURI } of OTC_CURATED_TOKENS) {
+      expect(existsSync(resolve(__dirname, '../../../public', '.' + logoURI))).toBe(true)
+    }
   })
 
   it('is case-insensitive on lookup', () => {
@@ -37,6 +46,7 @@ describe('getOtcTokenMeta', () => {
       ['kBTC', 8],
       ['WBTC', 8],
       ['EURC', 6],
+      ['ZCHF', 18],
     ])
     for (const { address } of OTC_CURATED_TOKENS) {
       expect(getOtcTokenMeta(address)).not.toBeNull()

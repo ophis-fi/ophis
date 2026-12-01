@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
-import { OTC_CURATED_TOKENS } from 'ophis/otc'
+import { getOtcTokenMeta, OtcTokenSelect } from 'ophis/otc'
 
 import { FilterBar, FilterField } from './Otc.styled'
 
@@ -21,20 +21,13 @@ export function BrowseFilterBar({
         <label htmlFor="otc-filter-token">
           <Trans>Filter by token</Trans>
         </label>
-        <select
+        <OtcTokenSelect
           id="otc-filter-token"
-          value={filters.token}
-          onChange={(event) => onChange({ ...filters, token: event.target.value })}
-        >
-          <option value="">
-            <Trans>All tokens</Trans>
-          </option>
-          {OTC_CURATED_TOKENS.map((token) => (
-            <option key={token.address} value={token.address}>
-              {token.symbol}
-            </option>
-          ))}
-        </select>
+          label={t`Filter by token`}
+          value={getOtcTokenMeta(filters.token)}
+          onSelect={(token) => onChange({ ...filters, token: token.address })}
+          onClear={() => onChange({ ...filters, token: '' })}
+        />
       </FilterField>
       <FilterField>
         <label htmlFor="otc-filter-maker">

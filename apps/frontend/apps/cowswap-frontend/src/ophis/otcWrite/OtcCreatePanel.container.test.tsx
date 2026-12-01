@@ -1,5 +1,3 @@
-import { DAI } from '@cowprotocol/common-const'
-
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -50,7 +48,13 @@ it('updates the displayed logo when the requested token changes', () => {
       <OtcCreatePanel />
     </I18nProvider>,
   )
-  const selector = screen.getByRole('combobox', { name: 'Requested token' })
-  fireEvent.change(selector, { target: { value: DAI.address } })
-  expect(selector.parentElement?.querySelector('img')?.getAttribute('src')).toBe(DAI.logoURI)
+  const selector = screen.getByRole('button', { name: /Requested token/ })
+  fireEvent.keyDown(selector, { key: 'ArrowDown' })
+  const menu = screen.getByRole('menu')
+  for (const option of screen.getAllByRole('menuitemradio')) expect(option.querySelector('img')).toBeTruthy()
+  expect(screen.getByRole('menuitemradio', { name: /WETH/ }).getAttribute('aria-disabled')).toBe('true')
+  fireEvent.keyDown(menu, { key: 'End' })
+  fireEvent.keyDown(menu, { key: 'Enter' })
+  expect(selector.querySelector('img')?.getAttribute('src')).toBe('/logos/token-zchf.png')
+  expect(selector.textContent).toBe('ZCHF')
 })

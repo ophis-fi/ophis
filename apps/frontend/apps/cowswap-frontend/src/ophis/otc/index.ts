@@ -30,3 +30,4 @@ export type {
   OtcReconciliationReport,
   OtcSnapshot,
 } from './otc.types'
+export { OtcTokenSelect } from './OtcTokenSelect.pure'

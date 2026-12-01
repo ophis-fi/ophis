@@ -5,7 +5,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
 import { Badge, Section } from 'ophis/ds'
-import { formatOtcAmount } from 'ophis/otc'
+import { formatOtcAmount, OtcTokenSelect } from 'ophis/otc'
 
 import { OtcActionControl } from './OtcActionControl.container'
 import { OtcUsdValue } from './OtcUsdValue.pure'
@@ -16,7 +16,7 @@ import { getOtcActionReviewKey } from './otcWriteOrder.utils'
 import { useOtcUsdAmount } from './useOtcUsdAmount'
 
 import type { OtcActionDefinition } from './useOtcActionController'
-import type { Address, Hex } from 'viem'
+import type { Address } from 'viem'
 
 interface OtcCreateFieldsProps {
   tokenA: OtcReviewedToken
@@ -41,20 +41,12 @@ function OtcCreateFields(props: OtcCreateFieldsProps): ReactNode {
     <styledEl.WriteGrid>
       <styledEl.WriteField>
         You escrow
-        <styledEl.TokenSelect>
-          <img src={tokenA.logoURI} width={24} height={24} alt="" />
-          <select
-            aria-label="Maker escrow token"
-            value={tokenA.address}
-            onChange={(event) => props.onTokenA(event.target.value as Address)}
-          >
-            {OTC_REVIEWED_TOKENS.map((token) => (
-              <option key={token.address} value={token.address} disabled={token.address === tokenB.address}>
-                {token.symbol} · {token.name}
-              </option>
-            ))}
-          </select>
-        </styledEl.TokenSelect>
+        <OtcTokenSelect
+          label="Maker escrow token"
+          value={tokenA}
+          disabledAddress={tokenB.address}
+          onSelect={(token) => props.onTokenA(token.address)}
+        />
         <input
           aria-label="Maker escrow amount"
           inputMode="decimal"
@@ -67,20 +59,12 @@ function OtcCreateFields(props: OtcCreateFieldsProps): ReactNode {
       </styledEl.WriteField>
       <styledEl.WriteField>
         You receive
-        <styledEl.TokenSelect>
-          <img src={tokenB.logoURI} width={24} height={24} alt="" />
-          <select
-            aria-label="Requested token"
-            value={tokenB.address}
-            onChange={(event) => props.onTokenB(event.target.value as Address)}
-          >
-            {OTC_REVIEWED_TOKENS.map((token) => (
-              <option key={token.address} value={token.address} disabled={token.address === tokenA.address}>
-                {token.symbol} · {token.name}
-              </option>
-            ))}
-          </select>
-        </styledEl.TokenSelect>
+        <OtcTokenSelect
+          label="Requested token"
+          value={tokenB}
+          disabledAddress={tokenA.address}
+          onSelect={(token) => props.onTokenB(token.address)}
+        />
         <input
           aria-label="Requested amount"
           inputMode="decimal"
@@ -119,12 +103,7 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
     draft?.amountB ?? amountB.trim(),
   ])
   const reviewed = reviewedKey === resetKey
-  const handleConfirmed = useCallback(
-    (_transactionHash: Hex) => {
-      onConfirmed?.()
-    },
-    [onConfirmed],
-  )
+  const handleConfirmed = useCallback(() => onConfirmed?.(), [onConfirmed])
   const definition = useMemo<OtcActionDefinition>(
     () => ({
       executeLabel: 'Create escrow order',
@@ -171,6 +150,11 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
           <p>
             Receive: {formatOtcAmount(draft.amountB, tokenB.decimals)} {tokenB.symbol}
           </p>
+          {tokenA.escrowRisks.includes('privileged protocol spenders') && (
+            <p>
+              <Trans>Frankencoin grants its protocol contracts spending rights over escrowed ZCHF.</Trans>
+            </p>
+          )}
           {[tokenA, tokenB].some((token) => token.escrowRisks.includes('configurable transfer fee')) && (
             <p>
               <Trans>Tether can change USDT transfer fees while this order is open.</Trans>

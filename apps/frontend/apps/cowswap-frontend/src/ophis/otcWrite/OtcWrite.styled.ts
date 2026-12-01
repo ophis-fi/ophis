@@ -23,26 +23,18 @@ export const WriteField = styled.div`
   color: var(--cow-color-text);
   font-size: 13px;
 
-  input,
-  select {
+  input {
     width: 100%;
     box-sizing: border-box;
-    border: 1px solid var(--cow-color-border);
-    border-radius: 10px;
-    background: var(--cow-color-paper);
+    min-height: 44px;
     color: var(--cow-color-text);
     font: inherit;
-    font-size: 16px;
-    padding: 11px 12px;
-    min-height: 44px;
     font-variant-numeric: tabular-nums;
 
     &:focus-visible {
       outline: 2px solid var(--cow-color-primary);
       outline-offset: 2px;
     }
-  }
-  input {
     border: 0;
     border-radius: 4px;
     background: transparent;
@@ -122,20 +114,4 @@ export const InlineStatus = styled.p`
   color: var(--cow-color-text);
   font-size: 13px;
   overflow-wrap: anywhere;
-`
-
-export const TokenSelect = styled.span`
-  position: relative;
-  display: flex;
-  align-items: center;
-
-  > img {
-    position: absolute;
-    left: 12px;
-    pointer-events: none;
-  }
-
-  select {
-    padding-left: 46px;
-  }
 `
