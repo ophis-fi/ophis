@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // 5 and 10 minutes, so EVERY poll fires in the same instant as a reward tick,
 // and the tick usually reaches the lock first: it goes straight to
 // withPipelineLock, while refreshTick runs three queries before trying.
-const state = vi.hoisted(() => ({ heldFor: 0, attempts: 0, recorded: [] as string[] }));
+const state = vi.hoisted(() => ({ heldFor: 0, attempts: 0, recorded: [] as string[], dueNightly: '' }));
 
 const NIGHTLY_KEY = '770045';
 
@@ -26,7 +26,9 @@ const sql = Object.assign(
       return [];
     }
     if (text.includes('FROM refresh_runs')) return [{ due: true }]; // a refresh is due
-    return []; // pipeline_runs: no nightly due
+    // pipeline_runs: a nightly is due only for the boundary named in dueNightly.
+    if (text.includes('FROM pipeline_runs')) return [{ due: String(vals[0]) === state.dueNightly }];
+    return [];
   }),
   { reserve: vi.fn(async () => Object.assign(lockSql, { release })) },
 );
@@ -49,6 +51,7 @@ describe('refreshTick against the trade-rewards tick', () => {
     state.heldFor = 0;
     state.attempts = 0;
     state.recorded = [];
+    state.dueNightly = '';
     vi.clearAllMocks();
     vi.useFakeTimers();
     // The first poll refused on Cadia on 2026-12-01, about 11 hours before the
@@ -96,6 +99,26 @@ describe('refreshTick against the trade-rewards tick', () => {
     state.heldFor = 1;
 
     const tick = refreshTick();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await tick;
+
+    expect(runFetcher).not.toHaveBeenCalled();
+    expect(state.attempts).toBe(1);
+  });
+
+  // Cadia suspends. A poll refused at 21:00 can wake from its 5 s wait after
+  // 02:00: outside the quiet window, with the nightly due. Taking the lock then
+  // would make the nightly burn its bounded wait and skip its money steps.
+  it('does not retry after a suspend that ends with the nightly due', async () => {
+    vi.setSystemTime(new Date('2026-12-01T21:00:00Z'));
+    state.heldFor = 1;
+    state.dueNightly = '2026-12-02T02:00:00.000Z';
+
+    const tick = refreshTick();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(state.attempts).toBe(1); // refused before the suspend
+
+    vi.setSystemTime(new Date('2026-12-02T02:30:00Z'));
     await vi.advanceTimersByTimeAsync(5_000);
     await tick;
 
