@@ -8,7 +8,7 @@ export interface OtcActionFacts {
   correctChain: boolean
   networkVerified: boolean | null
   mainnet: boolean
-  walletAdmitted: boolean | undefined
+  walletRestriction: string | null
   ready: boolean
   reviewed: boolean
   allowance: bigint | null
@@ -60,21 +60,9 @@ function pendingModel(facts: OtcActionFacts): MaybeActionModel {
   return { action: 'unavailable', label: pendingLabel(facts.pendingIntent), disabled: true, pending: true }
 }
 
-function lacksWalletAdmission({ mainnet, walletAdmitted }: OtcActionFacts): boolean {
-  return mainnet && walletAdmitted !== true
-}
-
 function environmentModel(facts: OtcActionFacts): MaybeActionModel {
   if (!facts.enabled) return { action: 'unavailable', label: 'OTC writes disabled', disabled: true, pending: false }
   if (!facts.connected) return { action: 'connect', label: 'Connect wallet', disabled: false, pending: false }
-  if (lacksWalletAdmission(facts)) {
-    return {
-      action: 'unavailable',
-      label: 'This wallet is not supported or admitted for OTC trading.',
-      disabled: true,
-      pending: false,
-    }
-  }
   if (!facts.correctChain) {
     return {
       action: 'switch',
@@ -82,6 +70,9 @@ function environmentModel(facts: OtcActionFacts): MaybeActionModel {
       disabled: false,
       pending: false,
     }
+  }
+  if (facts.walletRestriction) {
+    return { action: 'unavailable', label: facts.walletRestriction, disabled: true, pending: false }
   }
   if (facts.networkVerified === null) {
     return {

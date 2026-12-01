@@ -2,16 +2,16 @@ import { useAtomValue } from 'jotai'
 import { useEffect, useId, useMemo, useRef } from 'react'
 
 import { withTimeout } from '@cowprotocol/common-utils'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { atomWithQuery } from 'jotai-tanstack-query'
 import ms from 'ms.macro'
-import { usePublicClient } from 'wagmi'
+import { BaseError, HttpRequestError } from 'viem'
 
 import { OPHIS_ETHEREUM_OTC_MANIFEST } from './otc.const'
 import { computeIndexLag, fetchOtcIndexedOrders } from './otcSubgraph'
 import { readOtcSnapshot } from './readOtcSnapshot'
 import { reconcileOtcOrders } from './reconcileOtcOrders'
+import { useOtcPublicClient } from './useOtcPublicClient'
 
 import type {
   OtcDataState,
@@ -133,7 +133,7 @@ function hasInteriorHoles(orders: readonly { orderId: bigint }[], reconciliation
   return reconciliation.notIndexed.some((orderId) => orderId >= min && orderId <= max)
 }
 
-type WagmiPublicClient = NonNullable<ReturnType<typeof usePublicClient>>
+type WagmiPublicClient = NonNullable<ReturnType<typeof useOtcPublicClient>>
 
 /** Wrap a viem PublicClient into the narrow, transaction-free reader interface. */
 export function toOtcReaderClient(publicClient: WagmiPublicClient): OtcReaderClient {
@@ -159,7 +159,7 @@ const EMPTY_STATE = {
  * configured network provider, never the connected wallet's chain.
  */
 export function useOtcData(enabled: boolean, refreshSignal = 0): OtcDataState {
-  const publicClient = usePublicClient({ chainId: SupportedChainId.MAINNET })
+  const publicClient = useOtcPublicClient()
   const client = useMemo<OtcReaderClient | null>(
     () => (publicClient ? toOtcReaderClient(publicClient) : null),
     [publicClient],
@@ -181,7 +181,7 @@ export function useOtcData(enabled: boolean, refreshSignal = 0): OtcDataState {
       })),
     [client, enabled, mountId],
   )
-  const { data, error, refetch } = useAtomValue(dataQueryAtom)
+  const { data, error, isFetching, refetch } = useAtomValue(dataQueryAtom)
   const observedRefreshSignal = useRef(refreshSignal)
   useEffect(() => {
     if (observedRefreshSignal.current === refreshSignal) return
@@ -190,7 +190,13 @@ export function useOtcData(enabled: boolean, refreshSignal = 0): OtcDataState {
   }, [refetch, refreshSignal])
 
   return useMemo(() => {
-    if (error) return { status: 'unavailable', ...EMPTY_STATE }
+    if (error && !isFetching) {
+      const rateLimited =
+        error instanceof BaseError && !!error.walk((cause) => cause instanceof HttpRequestError && cause.status === 429)
+      return { status: 'unavailable', rateLimited, ...EMPTY_STATE }
+    }
+    if (enabled && !client) return { status: 'unavailable', ...EMPTY_STATE }
+    if (error) return { status: 'loading', ...EMPTY_STATE }
     if (!data) return { status: 'loading', ...EMPTY_STATE }
     return {
       status: data.degradedReason ? 'degraded' : 'ready',
@@ -200,5 +206,5 @@ export function useOtcData(enabled: boolean, refreshSignal = 0): OtcDataState {
       reconciliation: data.reconciliation,
       indexLagBlocks: data.indexLagBlocks,
     }
-  }, [data, error])
+  }, [client, data, enabled, error, isFetching])
 }

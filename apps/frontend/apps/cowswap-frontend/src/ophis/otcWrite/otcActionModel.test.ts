@@ -12,7 +12,7 @@ function facts(overrides: Partial<OtcActionFacts> = {}): OtcActionFacts {
     correctChain: true,
     networkVerified: true,
     mainnet: false,
-    walletAdmitted: undefined,
+    walletRestriction: null,
     ready: true,
     reviewed: true,
     allowance: 10n,
@@ -30,9 +30,10 @@ function facts(overrides: Partial<OtcActionFacts> = {}): OtcActionFacts {
 }
 
 describe('deriveOtcActionModel', () => {
-  it.each([false, undefined])('requires explicit canary admission (%s)', (walletAdmitted) => {
-    expect(deriveOtcActionModel(facts({ mainnet: true, walletAdmitted })).disabled).toBe(true)
-    expect(deriveOtcActionModel(facts({ mainnet: true, walletAdmitted: true })).action).toBe('execute')
+  it('offers the chain switch before checking the wallet on Ethereum', () => {
+    const restricted = facts({ mainnet: true, walletRestriction: 'Wallet type unverified' })
+    expect(deriveOtcActionModel({ ...restricted, correctChain: false }).action).toBe('switch')
+    expect(deriveOtcActionModel(restricted)).toMatchObject({ action: 'unavailable', disabled: true })
   })
 
   it('uses one primary action through connect, fork verification, approval, and execution', () => {

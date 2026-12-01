@@ -130,6 +130,7 @@ export type OtcDataStatus = 'loading' | 'ready' | 'degraded' | 'unavailable'
 export type OtcDegradedReason = 'index-unavailable' | 'index-stale' | 'index-corrupt' | 'node-stale'
 
 export interface OtcDataState {
+  rateLimited?: boolean
   status: OtcDataStatus
   degradedReason: OtcDegradedReason | null
   snapshot: OtcSnapshot | null

@@ -1,4 +1,4 @@
-import { Table } from 'ophis/ds'
+import { Table, steep } from 'ophis/ds'
 import styled from 'styled-components/macro'
 
 export const OtcStack = styled.div`
@@ -62,7 +62,7 @@ export const TabBar = styled.div`
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
-  align-self: flex-start;
+  align-self: center;
   max-width: 100%;
   padding: 4px;
   border: 1px solid var(--cow-color-border);
@@ -74,11 +74,15 @@ export const TabButton = styled.button<{ $active: boolean }>`
   appearance: none;
   border: 1px solid ${({ $active }) => ($active ? 'var(--cow-color-border)' : 'transparent')};
   border-radius: 8px;
-  background: ${({ $active }) => ($active ? 'var(--cow-color-paper)' : 'transparent')};
-  color: var(--cow-color-text);
+  background: ${({ theme, $active }) => ($active ? steep(theme).text : 'transparent')};
+  color: ${({ theme, $active }) => ($active ? steep(theme).card : steep(theme).text)};
   font: inherit;
   font-size: 14px;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
   padding: 8px 12px;
   cursor: pointer;
@@ -157,7 +161,7 @@ export const DisabledAction = styled.button`
 `
 
 export const OrdersTable = styled(Table)`
-  min-width: 960px;
+  min-width: 850px;
   th {
     font-size: 13px;
     font-weight: 500;
@@ -168,9 +172,79 @@ export const OrdersTable = styled(Table)`
     padding: 16px;
     vertical-align: middle;
   }
+
+  @media (max-width: 880px) {
+    display: block;
+    min-width: 0;
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    tbody {
+      display: block;
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 14px;
+      gap: 12px;
+    }
+    td {
+      display: block;
+      padding: 0;
+      min-width: 0;
+    }
+    td::before {
+      content: attr(data-label);
+      display: block;
+      color: ${({ theme }) => steep(theme).muted};
+      font-size: 12px;
+    }
+    td:first-child,
+    td:last-child {
+      grid-column: 1 / -1;
+    }
+    td:first-child {
+      font-weight: 600;
+    }
+    td:last-child > div {
+      max-width: none;
+      min-width: 0;
+    }
+  }
 `
 
 export const Amount = styled.span`
+  img {
+    margin-right: 6px;
+    vertical-align: middle;
+    border-radius: 50%;
+  }
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+`
+
+export const Toolbar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+`
+
+export const RetryButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  cursor: pointer;
 `

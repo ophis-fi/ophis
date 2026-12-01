@@ -20,11 +20,12 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Callout, PageShell } from 'ophis/ds'
 import { useOtcData } from 'ophis/otc'
 import { OtcCreatePanel } from 'ophis/otcWrite'
+import { CheckCircle, Grid, Layers, Plus, RefreshCw } from 'react-feather'
 import { Navigate } from 'react-router'
 
 import { Routes as RoutesEnum } from 'common/constants/routes'
 
-import { BadgeRow, OtcStack, TabBar, TabButton } from './Otc.styled'
+import { BadgeRow, OtcStack, Toolbar, RetryButton, TabBar, TabButton } from './Otc.styled'
 import { OtcDisclosure } from './OtcDisclosure'
 import { buildOtcDisplayRows, filterBrowseRows } from './otcDisplay'
 import { BrowsePanel, MyOrdersPanel, OtcStateNotices, ReadOnlyCreatePanel } from './OtcPagePanels'
@@ -35,6 +36,7 @@ import type { OtcDataState } from 'ophis/otc'
 
 type OtcTab = 'browse' | 'mine' | 'create'
 
+const TAB_ICONS = { browse: Grid, mine: Layers, create: Plus }
 const TABS: readonly OtcTab[] = ['browse', 'mine', 'create']
 
 function OtcTabLabel({ tab }: { tab: OtcTab }): ReactNode {
@@ -49,29 +51,15 @@ export interface OtcPageViewProps {
   nowMs: number
   createPanel?: ReactNode
   writeEnabled?: boolean
+  onRetry?(): void
   canary?: boolean
 }
 
 function OtcLede({ writeEnabled, canary }: { writeEnabled: boolean; canary: boolean }): ReactNode {
-  if (writeEnabled && process.env.REACT_APP_OTC_WRITE_MODE === 'public') {
-    return <Trans>Connect your wallet to create, fill, or cancel fixed-price ERC-20 orders on Ethereum.</Trans>
-  }
-  return writeEnabled && canary ? (
-    <Trans>
-      Create, fill, and cancel exact ERC-20 orders in the restricted Ethereum canary. Transactions use real assets and
-      cost gas.
-    </Trans>
-  ) : writeEnabled ? (
-    <Trans>
-      Test exact ERC-20 escrow actions against a local Ethereum fork. Every order read is verified directly against the
-      pinned contract.
-    </Trans>
-  ) : (
-    <Trans>
-      Browse escrowed OTC orders settled on an external immutable Ethereum contract. This surface is read-only; order
-      data is verified directly against Ethereum.
-    </Trans>
-  )
+  if (!writeEnabled) return <Trans>Browse fixed-price Ethereum orders in read-only mode.</Trans>
+  if (canary) return <Trans>Restricted Ethereum canary. Trades use real assets.</Trans>
+  if (process.env.REACT_APP_OTC_WRITE_MODE !== 'public') return <Trans>Trading on a local Ethereum fork.</Trans>
+  return <Trans>Set a price, escrow your tokens, or fill an open order on Ethereum.</Trans>
 }
 
 export function OtcPageView({
@@ -81,32 +69,46 @@ export function OtcPageView({
   createPanel,
   writeEnabled = false,
   canary = false,
+  onRetry,
 }: OtcPageViewProps): ReactNode {
   const { t } = useLingui()
-  const [tab, setTab] = useState<OtcTab>(writeEnabled ? 'create' : 'browse')
+  const [tab, setTab] = useState<OtcTab>('browse')
   const rows = buildOtcDisplayRows(state)
   const dataReady = state.status === 'ready' || state.status === 'degraded'
-  const showTabs = dataReady || writeEnabled
   const verifiedBlock = state.snapshot?.blockNumber.toString() ?? null
 
   return (
     <PageShell
       width="wide"
-      eyebrow="OTC"
-      title={<Trans>Fixed-price peer-to-peer orders.</Trans>}
+      title={<Trans>OTC desk</Trans>}
       lede={<OtcLede writeEnabled={writeEnabled} canary={canary} />}
     >
       <OtcStack>
-        {verifiedBlock && (
-          <BadgeRow>
-            <span aria-label={t`Verified at block ${verifiedBlock}`}>
+        <Toolbar>
+          <TabBar role="group" aria-label={t`OTC views`}>
+            {TABS.map((item) => {
+              const Icon = TAB_ICONS[item]
+              return (
+                <TabButton
+                  key={item}
+                  type="button"
+                  $active={tab === item}
+                  aria-pressed={tab === item}
+                  onClick={() => setTab(item)}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <OtcTabLabel tab={item} />
+                </TabButton>
+              )
+            })}
+          </TabBar>
+          {verifiedBlock && (
+            <BadgeRow>
+              <CheckCircle size={15} aria-hidden="true" />
               <Trans>Verified at block {verifiedBlock}</Trans>
-            </span>
-          </BadgeRow>
-        )}
-
-        <OtcDisclosure />
-
+            </BadgeRow>
+          )}
+        </Toolbar>
         {state.status === 'loading' && (
           <p role="status">
             <Trans>Loading OTC orders from Ethereum...</Trans>
@@ -116,35 +118,26 @@ export function OtcPageView({
         {state.status === 'unavailable' && (
           <Callout tone="warning" title={<Trans>OTC data unavailable</Trans>}>
             <p>
-              <Trans>
-                On-chain verification failed, so order data is hidden rather than shown unverified. Refresh to try
-                again.
-              </Trans>
+              {state.rateLimited ? (
+                <Trans>The Ethereum provider is rate-limiting requests. Try again shortly.</Trans>
+              ) : (
+                <Trans>Ethereum could not verify the order book.</Trans>
+              )}
             </p>
+            {onRetry && (
+              <RetryButton type="button" onClick={onRetry}>
+                <RefreshCw size={14} aria-hidden="true" />
+                <Trans>Retry</Trans>
+              </RetryButton>
+            )}
           </Callout>
         )}
 
-        {showTabs && (
-          <>
-            {dataReady && <OtcStateNotices state={state} />}
-            <TabBar role="group" aria-label={t`OTC views`}>
-              {TABS.map((item) => (
-                <TabButton
-                  key={item}
-                  type="button"
-                  $active={tab === item}
-                  aria-pressed={tab === item}
-                  onClick={() => setTab(item)}
-                >
-                  <OtcTabLabel tab={item} />
-                </TabButton>
-              ))}
-            </TabBar>
-            {dataReady && tab === 'browse' && <BrowsePanel rows={filterBrowseRows(rows)} nowMs={nowMs} />}
-            {dataReady && tab === 'mine' && <MyOrdersPanel rows={rows} account={account} nowMs={nowMs} />}
-            {tab === 'create' && (createPanel ?? <ReadOnlyCreatePanel />)}
-          </>
-        )}
+        {dataReady && <OtcStateNotices state={state} />}
+        {dataReady && tab === 'browse' && <BrowsePanel rows={filterBrowseRows(rows)} nowMs={nowMs} />}
+        {dataReady && tab === 'mine' && <MyOrdersPanel rows={rows} account={account} nowMs={nowMs} />}
+        {tab === 'create' && (createPanel ?? <ReadOnlyCreatePanel />)}
+        <OtcDisclosure />
       </OtcStack>
     </PageShell>
   )
@@ -166,6 +159,7 @@ export function OtcPage(): ReactNode {
       state={state}
       account={account}
       nowMs={nowMs}
+      onRetry={refresh}
       writeEnabled={writeEnabled}
       canary={process.env.REACT_APP_OTC_WRITE_MODE === 'canary'}
       createPanel={writeEnabled ? <OtcCreatePanel onConfirmed={refresh} /> : undefined}

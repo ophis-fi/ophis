@@ -10,10 +10,21 @@ describe('OtcPageView', () => {
   })
 
   it('fails closed visually when on-chain verification is unavailable', () => {
+    const retry = jest.fn()
     const { container } = renderView(
-      <OtcPageView state={emptyState('unavailable')} account={undefined} nowMs={NOW_MS} />,
+      <OtcPageView state={emptyState('unavailable')} account={undefined} nowMs={NOW_MS} onRetry={retry} />,
     )
-    expect(screen.getByText(/on-chain verification failed/i)).toBeTruthy()
+    expect(screen.getByText(/could not verify the order book/i)).toBeTruthy()
+    expect(container.querySelector('table')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('identifies throttling without displaying old orders', () => {
+    const { container } = renderView(
+      <OtcPageView state={{ ...emptyState('unavailable'), rateLimited: true }} account={undefined} nowMs={NOW_MS} />,
+    )
+    expect(screen.getByText(/rate-limiting requests/)).toBeTruthy()
     expect(container.querySelector('table')).toBeNull()
   })
 
@@ -162,6 +173,7 @@ describe('OtcPageView', () => {
   it('filters browse rows by token, maker, and order id', () => {
     renderView(<OtcPageView state={readyState()} account={undefined} nowMs={NOW_MS} />)
 
+    fireEvent.click(screen.getByText('Filters'))
     fireEvent.change(screen.getByLabelText('Filter by order id'), { target: { value: '2' } })
     expect(screen.getByText('#2')).toBeTruthy()
 
@@ -184,7 +196,7 @@ it('shows public trading without trial enrollment or fork labels', () => {
   try {
     renderView(<OtcPageView state={readyState()} account={undefined} nowMs={NOW_MS} writeEnabled />)
     expect(screen.queryByText('Public Ethereum trading')).toBeNull()
-    expect(screen.getByText(/Connect your wallet to create, fill, or cancel/)).toBeTruthy()
+    expect(screen.getByText(/Set a price, escrow your tokens/)).toBeTruthy()
     expect(screen.queryByText('Restricted Ethereum canary')).toBeNull()
     expect(screen.queryByText('Local fork writes')).toBeNull()
   } finally {

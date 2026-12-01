@@ -9,19 +9,17 @@
 import { useAtomValue } from 'jotai'
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
-
 import { atomWithQuery } from 'jotai-tanstack-query'
 import {
   readOtcOrder,
   toOtcReaderClient,
   useOtcData,
+  useOtcPublicClient,
   OPHIS_ETHEREUM_OTC_MANIFEST,
   OTC_DATA_REFRESH_INTERVAL,
 } from 'ophis/otc'
 import { OtcOrderActionPanel } from 'ophis/otcWrite'
 import { Navigate, useParams } from 'react-router'
-import { usePublicClient } from 'wagmi'
 
 import { Routes as RoutesEnum } from 'common/constants/routes'
 
@@ -47,7 +45,7 @@ function VerifiedOtcOrderDetailPage({
 }): ReactNode {
   const [refreshSignal, setRefreshSignal] = useState(0)
   const nowMs = useOtcNow()
-  const publicClient = usePublicClient({ chainId: SupportedChainId.MAINNET })
+  const publicClient = useOtcPublicClient()
   const client = useMemo<OtcReaderClient | null>(
     () => (publicClient ? toOtcReaderClient(publicClient) : null),
     [publicClient],
@@ -92,8 +90,8 @@ function VerifiedOtcOrderDetailPage({
   return (
     <OtcOrderDetailView
       orderId={orderId}
-      loading={!error && (!data || freshnessPending)}
-      failed={Boolean(error)}
+      loading={!!client && !error && (!data || freshnessPending)}
+      failed={!client || Boolean(error)}
       freshness={freshness}
       order={order}
       blockNumber={data?.blockNumber ?? null}

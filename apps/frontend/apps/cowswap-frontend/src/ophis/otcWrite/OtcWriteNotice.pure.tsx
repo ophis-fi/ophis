@@ -13,15 +13,11 @@ export function OtcWriteNotice(): ReactNode {
       <Callout tone="info" title={t`Ethereum transactions`}>
         <p>
           <Trans>
-            These transactions use real Ethereum assets and cost gas. Review both token amounts before approving or
-            signing. Anyone can fill an open order in full; orders stay active until filled or cancelled by the maker.
+            Trade WETH, USDC or DAI. Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled.
           </Trans>
         </p>
         <p>
-          <Trans>
-            Use a standard Ethereum wallet with at least one confirmed outgoing transaction. Contract wallets are not
-            supported.
-          </Trans>
+          <Trans>Use a standard Ethereum account with at least one confirmed outgoing transaction.</Trans>
         </p>
       </Callout>
     )

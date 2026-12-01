@@ -14,6 +14,7 @@ export interface OtcTokenMeta {
   address: string
   symbol: string
   name: string
+  logoURI?: string
   decimals: number
   escrowRisks: readonly string[]
 }
@@ -22,6 +23,7 @@ const CURATED_TOKENS: readonly OtcTokenMeta[] = [
   {
     address: WETH_MAINNET.address,
     symbol: 'WETH',
+    logoURI: WETH_MAINNET.logoURI,
     name: 'Wrapped Ether',
     decimals: 18,
     escrowRisks: [],
@@ -29,6 +31,7 @@ const CURATED_TOKENS: readonly OtcTokenMeta[] = [
   {
     address: USDC_MAINNET.address,
     symbol: 'USDC',
+    logoURI: USDC_MAINNET.logoURI,
     name: 'USD Coin',
     decimals: 6,
     escrowRisks: ['upgradeable', 'blacklistable'],
@@ -36,6 +39,7 @@ const CURATED_TOKENS: readonly OtcTokenMeta[] = [
   {
     address: DAI.address,
     symbol: 'DAI',
+    logoURI: DAI.logoURI,
     name: 'Dai Stablecoin',
     decimals: 18,
     escrowRisks: [],

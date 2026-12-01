@@ -6,7 +6,7 @@ export function useOtcActionModel(facts: OtcActionFacts): OtcActionModel {
   const {
     enabled,
     mainnet,
-    walletAdmitted,
+    walletRestriction,
     connected,
     correctChain,
     networkVerified,
@@ -28,7 +28,7 @@ export function useOtcActionModel(facts: OtcActionFacts): OtcActionModel {
       deriveOtcActionModel({
         enabled,
         mainnet,
-        walletAdmitted,
+        walletRestriction,
         connected,
         correctChain,
         networkVerified,
@@ -53,7 +53,7 @@ export function useOtcActionModel(facts: OtcActionFacts): OtcActionModel {
       correctChain,
       enabled,
       mainnet,
-      walletAdmitted,
+      walletRestriction,
       executeLabel,
       networkVerified,
       pendingIntent,

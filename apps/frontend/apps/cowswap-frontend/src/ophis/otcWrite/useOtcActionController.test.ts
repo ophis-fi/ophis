@@ -13,18 +13,18 @@ import { MAKER as mockMaker, mockOtcOrder, TX_HASH } from './prepareOtcTransacti
 import { useOtcActionController, type OtcActionDefinition } from './useOtcActionController'
 import { useOtcNetworkReads, type OtcNetworkReads } from './useOtcNetworkReads'
 
-let mockAccountType: AccountType | undefined = AccountType.EOA
+let mockAccountType: AccountType | 'unavailable' | undefined = AccountType.EOA
 let mockContractWallet: boolean | undefined = false
 let mockSafeApp = false
 
 let mockWriteMode: 'fork' | 'canary' | 'public' = 'fork'
 
 jest.mock('@cowprotocol/wallet', () => ({
-  useAccountType: () => mockAccountType,
   useWalletDetails: () => ({ isSmartContractWallet: mockContractWallet, isSafeApp: mockSafeApp }),
   useSwitchNetwork: () => jest.fn(),
   useWalletInfo: () => ({ account: mockMaker, chainId: 1 }),
 }))
+jest.mock('./useOtcAccountType', () => ({ useOtcAccountType: () => mockAccountType }))
 jest.mock('wagmi', () => ({ useWalletClient: () => ({ data: undefined }) }))
 jest.mock('legacy/state/application/hooks', () => ({ useToggleWalletModal: () => jest.fn() }))
 jest.mock('./otcWriteAuthorization', () => ({
@@ -127,6 +127,8 @@ it.each([
 it.each([
   { type: AccountType.SMART_CONTRACT, contract: true, safe: false },
   { type: undefined, contract: false, safe: false },
+  { type: 'unavailable' as const, contract: false, safe: false },
+  { type: AccountType.EIP7702EOA, contract: false, safe: false },
   { type: AccountType.EOA, contract: false, safe: true },
 ])('blocks public actions for unsupported or unknown wallet classification: %s', async ({ type, contract, safe }) => {
   mockWriteMode = 'public'
@@ -155,7 +157,15 @@ it.each([
     ),
   )
   expect(result.current.model.disabled).toBe(true)
-  expect(result.current.model.label).toContain('not supported or admitted')
+  expect(result.current.model.label).toContain(
+    type === undefined
+      ? 'Checking Ethereum account'
+      : type === 'unavailable'
+        ? 'unverified'
+        : type === AccountType.EIP7702EOA
+          ? 'Delegated accounts'
+          : 'Contract wallets',
+  )
   await act(() => result.current.runPrimary())
   expect(send).not.toHaveBeenCalled()
 })

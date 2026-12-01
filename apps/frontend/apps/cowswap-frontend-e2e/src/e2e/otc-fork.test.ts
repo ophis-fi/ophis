@@ -66,6 +66,7 @@ function connectForkWallet(panel: string, attempt = 0, reloads = 0): void {
     if (label === 'Local Anvil fork required') {
       if (reloads >= FORK_RELOAD_ATTEMPTS) throw new Error('Injected wallet did not verify as the local Anvil fork')
       cy.reload()
+      if (panel === '#otc-create') cy.contains('button', /^Create$/).click()
       cy.wait(500).then(() => connectForkWallet(panel, 0, reloads + 1))
     }
   })
@@ -137,6 +138,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
 
   it('approves the exact WETH amount and creates an ERC-20 escrow order', () => {
     cy.visit('/#/otc')
+    cy.contains('button', /^Create$/).click()
     cy.contains(WRITE_NOTICE, { timeout: 30_000 }).should('be.visible')
     connectForkWallet('#otc-create')
     cy.get('[aria-label="Maker escrow amount"]').type('1')
@@ -232,6 +234,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
   it('keeps the fork form keyboard-usable without narrow-screen overflow', () => {
     cy.viewport(390, 844)
     cy.visit('/#/otc')
+    cy.contains('button', /^Create$/).click()
     cy.contains(WRITE_NOTICE, { timeout: 30_000 }).should('be.visible')
     cy.get('#otc-create').should('be.visible')
     cy.get('[aria-label="Maker escrow amount"]').focus().should('have.focus')

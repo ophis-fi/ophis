@@ -101,7 +101,7 @@ it.each([
         <OtcWriteNotice />
       </I18nProvider>,
     )
-    expect(screen.getByText(new RegExp(assets))).toBeTruthy()
+    expect(screen.getByText(/WETH, USDC/)).toBeTruthy()
     expect(screen.queryByRole('listitem')).toBeNull()
     expect(screen.queryByText(/1970-01-01/)).toBeNull()
   },

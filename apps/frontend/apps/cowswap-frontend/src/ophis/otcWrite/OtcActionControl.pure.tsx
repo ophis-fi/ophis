@@ -143,14 +143,12 @@ export function OtcActionControlView(props: OtcActionControlViewProps): ReactNod
       >
         {controller.model.label}
       </styledEl.PrimaryAction>
-      {requiredAllowance !== null && requiredAllowance !== undefined && (
+      {requiredAllowance !== null && requiredAllowance !== undefined && controller.allowance !== null && (
         <styledEl.InlineStatus role="status" aria-live="polite" aria-atomic="true">
           Exact escrow allowance:{' '}
-          {controller.allowance === null
-            ? 'checking…'
-            : allowanceTokenDecimals !== undefined && allowanceTokenSymbol
-              ? `${formatOtcAmount(controller.allowance, allowanceTokenDecimals)} ${allowanceTokenSymbol}`
-              : controller.allowance.toString()}
+          {allowanceTokenDecimals !== undefined && allowanceTokenSymbol
+            ? `${formatOtcAmount(controller.allowance, allowanceTokenDecimals)} ${allowanceTokenSymbol}`
+            : controller.allowance.toString()}
         </styledEl.InlineStatus>
       )}
     </>
