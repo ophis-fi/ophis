@@ -8,6 +8,7 @@ minimumReleaseAge: 10080
 
 # Optional: Allow specific packages to update immediately
 minimumReleaseAgeExclude:
+  - websocket-driver@0.8.1
   # Reviewed security patch releases; overrides pin the compatible release lines.
   - follow-redirects@1.16.2
   - decode-uri-component@0.5.1
