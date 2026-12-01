@@ -7569,6 +7569,10 @@ msgid "Frankencoin grants its protocol contracts spending rights over escrowed Z
 msgstr "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
 
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You escrow"
+msgstr "You escrow"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
 msgid "You request"
 msgstr "You request"
 

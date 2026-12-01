@@ -7011,7 +7011,7 @@ msgstr "Условия эскроу"
 
 #: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
 msgid "Browse fixed-price Ethereum orders in read-only mode."
-msgstr "Просмотр ордеров с фиксированной ценой в Ethereum."
+msgstr "Ордера с фиксированной ценой в Ethereum доступны только для просмотра."
 
 #: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
 msgid "Trading is paused. You can still browse verified orders."
@@ -7080,6 +7080,10 @@ msgstr "Контракты протокола Frankencoin имеют право 
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
 msgstr "Frankencoin предоставляет контрактам своего протокола право расходовать ZCHF, находящиеся в эскроу."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You escrow"
+msgstr "Вы вносите в эскроу"
 
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
 msgid "You request"

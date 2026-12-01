@@ -1,10 +1,12 @@
-import { isAddressEqual, maxUint256, parseUnits } from 'viem'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
+import { maxUint256, parseUnits } from 'viem'
 
 import type { OtcCreateDraft } from './otcWrite.types'
-import type { OtcTokenMeta as OtcReviewedToken } from '../otc/otcTokenMeta'
+import type { OtcTokenMeta as OtcReviewedToken } from 'ophis/otc'
 
-export { getOtcTokenMeta as reviewedOtcToken, OTC_CURATED_TOKENS as OTC_REVIEWED_TOKENS } from '../otc/otcTokenMeta'
-export type { OtcTokenMeta as OtcReviewedToken } from '../otc/otcTokenMeta'
+export { getOtcTokenMeta as reviewedOtcToken, OTC_CURATED_TOKENS as OTC_REVIEWED_TOKENS } from 'ophis/otc'
+export type { OtcTokenMeta as OtcReviewedToken } from 'ophis/otc'
 
 const HUMAN_AMOUNT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/
 const MAX_HUMAN_AMOUNT_LENGTH = 80
@@ -38,7 +40,7 @@ export interface OtcCreateFormValues {
 }
 
 export function parseOtcCreateDraft(values: OtcCreateFormValues): OtcCreateDraft | null {
-  if (isAddressEqual(values.tokenA.address, values.tokenB.address)) return null
+  if (areAddressesEqual(values.tokenA.address, values.tokenB.address)) return null
   const amountA = parseOtcHumanAmount(values.amountA, values.tokenA.decimals)
   const amountB = parseOtcHumanAmount(values.amountB, values.tokenB.decimals)
   if (amountA === null || amountB === null) return null

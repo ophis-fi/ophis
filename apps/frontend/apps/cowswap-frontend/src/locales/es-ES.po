@@ -7011,7 +7011,7 @@ msgstr "Condiciones del depósito en garantía"
 
 #: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
 msgid "Browse fixed-price Ethereum orders in read-only mode."
-msgstr "Consulta las órdenes a precio fijo en Ethereum."
+msgstr "Consulta las órdenes a precio fijo en Ethereum en modo de solo lectura."
 
 #: apps/cowswap-frontend/src/pages/Otc/OtcPagePanels.tsx
 msgid "Trading is paused. You can still browse verified orders."
@@ -7080,6 +7080,10 @@ msgstr "Los contratos del protocolo Frankencoin tienen permisos de gasto"
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "Frankencoin grants its protocol contracts spending rights over escrowed ZCHF."
 msgstr "Frankencoin otorga a los contratos de su protocolo permisos de gasto sobre los ZCHF en depósito."
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "You escrow"
+msgstr "Depositas en custodia"
 
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
 msgid "You request"

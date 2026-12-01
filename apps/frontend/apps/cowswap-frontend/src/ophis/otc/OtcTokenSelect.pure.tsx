@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import { useLingui } from '@lingui/react/macro'
 import { Menu, MenuItem, MenuItems } from '@reach/menu-button'
 import { Check, ChevronDown, Layers } from 'react-feather'
@@ -47,23 +49,26 @@ export function OtcTokenSelect({
               {!value && <Check size={16} aria-hidden="true" />}
             </MenuItem>
           )}
-          {OTC_CURATED_TOKENS.map((token) => (
-            <MenuItem
-              key={token.address}
-              role="menuitemradio"
-              aria-checked={value?.address === token.address}
-              disabled={disabledAddress === token.address}
-              valueText={token.symbol}
-              onSelect={() => onSelect(token)}
-            >
-              <img src={token.logoURI} alt="" width={26} height={26} />
-              <span>
-                <strong>{token.symbol}</strong>
-                {token.name !== token.symbol && <small>{token.name}</small>}
-              </span>
-              {value?.address === token.address && <Check size={16} aria-hidden="true" />}
-            </MenuItem>
-          ))}
+          {OTC_CURATED_TOKENS.map((token) => {
+            const selected = !!value && areAddressesEqual(value.address, token.address)
+            return (
+              <MenuItem
+                key={token.address}
+                role="menuitemradio"
+                aria-checked={selected}
+                disabled={!!disabledAddress && areAddressesEqual(disabledAddress, token.address)}
+                valueText={token.symbol}
+                onSelect={() => onSelect(token)}
+              >
+                <img src={token.logoURI} alt="" width={26} height={26} />
+                <span>
+                  <strong>{token.symbol}</strong>
+                  {token.name !== token.symbol && <small>{token.name}</small>}
+                </span>
+                {selected && <Check size={16} aria-hidden="true" />}
+              </MenuItem>
+            )
+          })}
         </MenuItems>
       </styledEl.Popup>
     </Menu>

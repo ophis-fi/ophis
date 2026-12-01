@@ -41,7 +41,7 @@ function OtcCreateFields(props: OtcCreateFieldsProps): ReactNode {
   return (
     <styledEl.WriteGrid>
       <styledEl.WriteField>
-        You escrow
+        <Trans>You escrow</Trans>
         <OtcTokenSelect
           label="Maker escrow token"
           value={tokenA}
