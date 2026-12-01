@@ -1,38 +1,10 @@
-import { DAI, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
-
-import { isAddressEqual, parseUnits, type Address } from 'viem'
+import { isAddressEqual, parseUnits } from 'viem'
 
 import type { OtcCreateDraft } from './otcWrite.types'
+import type { OtcTokenMeta as OtcReviewedToken } from '../otc/otcTokenMeta'
 
-export interface OtcReviewedToken {
-  address: Address
-  symbol: string
-  name: string
-  decimals: number
-  logoURI?: string
-}
-
-export const OTC_REVIEWED_TOKENS: readonly OtcReviewedToken[] = Object.freeze([
-  {
-    address: WETH_MAINNET.address,
-    symbol: 'WETH',
-    name: 'Wrapped Ether',
-    decimals: WETH_MAINNET.decimals,
-    logoURI: WETH_MAINNET.logoURI,
-  },
-  {
-    address: USDC_MAINNET.address,
-    symbol: 'USDC',
-    name: 'USD Coin',
-    decimals: USDC_MAINNET.decimals,
-    logoURI: USDC_MAINNET.logoURI,
-  },
-  { address: DAI.address, symbol: 'DAI', name: 'Dai Stablecoin', decimals: DAI.decimals, logoURI: DAI.logoURI },
-])
-
-export function reviewedOtcToken(address: Address): OtcReviewedToken | null {
-  return OTC_REVIEWED_TOKENS.find((token) => isAddressEqual(token.address, address)) ?? null
-}
+export { getOtcTokenMeta as reviewedOtcToken, OTC_CURATED_TOKENS as OTC_REVIEWED_TOKENS } from '../otc/otcTokenMeta'
+export type { OtcTokenMeta as OtcReviewedToken } from '../otc/otcTokenMeta'
 
 const HUMAN_AMOUNT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/
 const MAX_HUMAN_AMOUNT_LENGTH = 80

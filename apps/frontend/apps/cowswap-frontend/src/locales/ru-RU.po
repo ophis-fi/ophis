@@ -7050,8 +7050,8 @@ msgid "Use a standard Ethereum account with at least one confirmed outgoing tran
 msgstr "Используйте обычный аккаунт Ethereum хотя бы с одной подтверждённой исходящей транзакцией."
 
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
-msgid "Trade WETH, USDC or DAI. Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
-msgstr "Обменивайте WETH, USDC или DAI. Газ оплачивается в ETH. Ордер можно исполнить только целиком. Он остаётся открытым до исполнения или отмены."
+msgid "Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
+msgstr "Газ оплачивается в ETH. Ордер можно исполнить только целиком. Он остаётся открытым до исполнения или отмены."
 
 #: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
 msgid "Trading on a local Ethereum fork."
@@ -7064,3 +7064,15 @@ msgstr "Подключите кошелёк для просмотра своих
 #: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
 msgid "The Ethereum provider is rate-limiting requests. Try again shortly."
 msgstr "Провайдер Ethereum ограничил частоту запросов. Повторите попытку чуть позже."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "pausable"
+msgstr "переводы могут быть приостановлены"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "configurable transfer fee"
+msgstr "изменяемая комиссия за перевод"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Tether can change USDT transfer fees while this order is open."
+msgstr "Tether может изменить комиссию за перевод USDT, пока ордер открыт."

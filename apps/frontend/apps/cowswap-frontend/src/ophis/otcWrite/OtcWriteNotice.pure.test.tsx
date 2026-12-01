@@ -39,6 +39,7 @@ it.each([
     'siguen activas',
     'No limitan tu exposición total',
     'fork local de Ethereum',
+    'El gas se paga en ETH',
   ],
   [
     'ru-RU',
@@ -47,10 +48,11 @@ it.each([
     'остаются активными',
     'не ограничивают общий объём',
     'локальный форк Ethereum',
+    'Газ оплачивается в ETH',
   ],
 ])(
   'renders the actual %s safety catalog and interpolates limits and expiry',
-  async (locale, assets, maximum, orders, limits, fork) => {
+  async (locale, assets, maximum, orders, limits, fork, gas) => {
     // Lingui's PO loader uses native imports; compile in Node outside Jest's VM.
     const source = execFileSync(
       process.execPath,
@@ -101,7 +103,7 @@ it.each([
         <OtcWriteNotice />
       </I18nProvider>,
     )
-    expect(screen.getByText(/WETH, USDC/)).toBeTruthy()
+    expect(screen.getByText(new RegExp(gas))).toBeTruthy()
     expect(screen.queryByRole('listitem')).toBeNull()
     expect(screen.queryByText(/1970-01-01/)).toBeNull()
   },

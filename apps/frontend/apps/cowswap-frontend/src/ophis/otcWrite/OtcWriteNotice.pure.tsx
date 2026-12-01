@@ -12,9 +12,7 @@ export function OtcWriteNotice(): ReactNode {
     return (
       <Callout tone="info" title={t`Ethereum transactions`}>
         <p>
-          <Trans>
-            Trade WETH, USDC or DAI. Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled.
-          </Trans>
+          <Trans>Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled.</Trans>
         </p>
         <p>
           <Trans>Use a standard Ethereum account with at least one confirmed outgoing transaction.</Trans>

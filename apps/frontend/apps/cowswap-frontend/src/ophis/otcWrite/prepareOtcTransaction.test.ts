@@ -1,4 +1,6 @@
-import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { USDC_MAINNET, USDT, WETH_MAINNET } from '@cowprotocol/common-const'
+
+import { toFunctionSelector, zeroHash } from 'viem'
 
 import { OTC_FILL_DEADLINE_WINDOW_SECONDS } from './buildOtcTransaction'
 import { prepareOtcTransaction } from './prepareOtcTransaction'
@@ -11,9 +13,47 @@ import {
   type MockOtcPreflightState,
 } from './prepareOtcTransactionTest.utils'
 
+import type { OtcWriteIntent } from './otcWrite.types'
+
 const TAKER = '0x1111111111111111111111111111111111111111'
 
 describe('Milestone C transaction preflight', () => {
+  it.each([
+    ['basisPointsRate()', zeroHash, true],
+    ['basisPointsRate()', `0x${'1'.padStart(64, '0')}`, false],
+    ['deprecated()', `0x${'1'.padStart(64, '0')}`, false],
+    ['deprecated()', '0x', false],
+  ] as const)('checks the pinned USDT terms for both trading legs (%s, %s)', async (getter, result, allowed) => {
+    const draft = { tokenA: WETH_MAINNET.address, tokenB: USDT.address, amountA: 1n, amountB: 1n }
+    for (const pair of [draft, { ...draft, tokenA: draft.tokenB, tokenB: draft.tokenA }]) {
+      const terms = [toFunctionSelector('deprecated()'), toFunctionSelector('basisPointsRate()')]
+      const order = mockOtcOrder(pair)
+      const intents: OtcWriteIntent[] = [
+        { kind: 'approve-create', account: MAKER, draft: pair },
+        { kind: 'create', account: MAKER, draft: pair },
+        { kind: 'approve-fill', account: TAKER, order },
+        { kind: 'fill', account: TAKER, order, deadline: NOW + 180n },
+        { kind: 'cancel', account: MAKER, order },
+        { kind: 'revoke-create', account: MAKER, draft: pair },
+        { kind: 'revoke-fill', account: TAKER, order },
+      ]
+      for (const intent of intents) {
+        const approval = intent.kind === 'approve-create' || intent.kind === 'approve-fill'
+        const recovery = intent.kind === 'cancel' || intent.kind === 'revoke-create' || intent.kind === 'revoke-fill'
+        const state = mockOtcWriteClient({ current: order, allowance: approval ? 0n : 1n })
+        const originalCall = state.call
+        state.call = async (req) => {
+          if (req.to !== USDT.address || !terms.includes(req.data)) return originalCall(req)
+          expect(req.blockNumber).toBe(200n)
+          return { data: req.data === toFunctionSelector(getter) ? result : zeroHash }
+        }
+        const prepared = prepareOtcTransaction(state, intent, mockOtcManifest())
+        if (allowed || recovery) await expect(prepared).resolves.toHaveProperty('simulatedAtBlock', 200n)
+        else await expect(prepared).rejects.toThrow('USDT transfer terms changed')
+      }
+    }
+  })
+
   it('fails a stalled preflight closed within the bounded timeout', async () => {
     jest.useFakeTimers()
     try {

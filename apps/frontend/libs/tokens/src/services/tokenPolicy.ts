@@ -2,6 +2,7 @@ import {
   DAI,
   isBridgeOnlyDestinationChain,
   NATIVE_CURRENCY_ADDRESS,
+  OTC_MAINNET_ASSETS,
   USDC_MAINNET,
   WETH_MAINNET,
 } from '@cowprotocol/common-const'
@@ -43,7 +44,7 @@ const APPROVED_ETHEREUM_ASSETS = new Set(
  * ETH reaches the escrow contract solely through its reviewed WETH
  * convenience functions, never as a policy-approved order leg.
  */
-const OTC_ESCROW_ETHEREUM_ASSETS = new Set([WETH_MAINNET.address, USDC_MAINNET.address, DAI.address].map(getAddressKey))
+const OTC_ESCROW_ETHEREUM_ASSETS = new Set(OTC_MAINNET_ASSETS.map(({ token }) => getAddressKey(token.address)))
 
 /**
  * Existing settlement routes retain their established token support and

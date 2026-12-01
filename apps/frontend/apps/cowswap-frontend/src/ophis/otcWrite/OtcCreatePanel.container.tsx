@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
+import { Trans } from '@lingui/react/macro'
 import { Badge, Section } from 'ophis/ds'
 import { formatOtcAmount } from 'ophis/otc'
 
@@ -170,6 +171,11 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
           <p>
             Receive: {formatOtcAmount(draft.amountB, tokenB.decimals)} {tokenB.symbol}
           </p>
+          {[tokenA, tokenB].some((token) => token.escrowRisks.includes('configurable transfer fee')) && (
+            <p>
+              <Trans>Tether can change USDT transfer fees while this order is open.</Trans>
+            </p>
+          )}
         </styledEl.WriteSummary>
       )}
       <OtcWriteNotice />

@@ -22,6 +22,8 @@ const ETHERSCAN = 'https://etherscan.io/address'
 function EscrowRiskLabel({ risk }: { risk: string }): ReactNode {
   if (risk === 'upgradeable') return <Trans>upgradeable</Trans>
   if (risk === 'blacklistable') return <Trans>blacklistable</Trans>
+  if (risk === 'pausable') return <Trans>pausable</Trans>
+  if (risk === 'configurable transfer fee') return <Trans>configurable transfer fee</Trans>
   return risk
 }
 

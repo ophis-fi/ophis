@@ -1,8 +1,28 @@
 # Public Ethereum OTC desk
 
-Public mode lets users connect their own standard Ethereum account wallets (EOAs) that already have at least one confirmed outgoing Ethereum transaction, select WETH, USDC or DAI, choose both exact amounts, approve only the required amount, then create or fill an order. Makers can cancel their active orders. No wallet registration, operator-assigned pair cap or trial expiry applies. Safe, other contract wallets, delegated accounts with code, native ETH and wallet batching are not supported in this release.
+Public mode lets users connect their own standard Ethereum account wallets (EOAs) that already have at least one confirmed outgoing Ethereum transaction, select two listed Ethereum tokens, choose both exact amounts, approve only the required amount, then create or fill an order. Makers can cancel their active orders. No wallet registration, operator-assigned pair cap or trial expiry applies. Safe, other contract wallets, delegated accounts with code, native ETH and wallet batching are not supported in this release.
 
 The existing immutable escrow supports open, full-fill orders. Anyone may fill an active order; there is no private counterparty or automatic order expiry. A fill transaction has a short execution deadline, which does not expire the order. Orders remain active until filled or cancelled, and pending fills can race cancellations. The UI discloses these terms before signing.
+
+## Ethereum assets
+
+The public desk accepts WETH, USDC, DAI, USDT, XAUt, PAXG, cbBTC, kBTC, WBTC and EURC on either side of an order. The three Bitcoin tokens have separate issuers and contract addresses. Amounts settle in the selected token. Network gas is paid in ETH.
+
+| Added asset | Decimals | Issuer and transfer controls |
+| --- | ---: | --- |
+| [USDT](https://tether.to/en/supported-protocols/) | 6 | Tether can freeze, pause, migrate or enable transfer fees. Its approval returns no data and requires clearing a previous allowance. |
+| [XAUt](https://dev.alloy.tether.to/deployments/ethereum-mainnet) | 6 | Tether Gold is an upgradeable gold-backed token with address blocking. |
+| [PAXG](https://www.paxos.com/pax-gold) | 18 | Paxos can upgrade, pause, freeze and wipe balances. The reviewed implementation moves exact amounts on ordinary ERC-20 transfers. |
+| [cbBTC](https://www.coinbase.com/cbbtc) | 8 | Coinbase holds the BTC and can upgrade, pause or block token transfers. |
+| [kBTC](https://support.kraken.com/articles/what-is-kbtc) | 8 | Kraken holds the BTC and can upgrade, pause or block token transfers. |
+| [WBTC](https://wbtc.network/transparency) | 8 | Custodian-backed BTC with an owner-controlled transfer pause. |
+| [EURC](https://developers.circle.com/stablecoins/eurc-contract-addresses) | 6 | Circle can upgrade, pause or block token transfers. |
+
+Issuer controls can interrupt fills or refunds after deposit. Before each new USDT approval, create or fill, the desk reads the fee rate and migration flag at the verified Ethereum block and requires both to be zero. The issuer can change either setting before mining or while an order is open. Swapboard measures the maker's deposit but does not check the amount delivered to the maker on fill. Cancellation and approval revocation remain available through the usual recovery flow.
+
+At Ethereum block 26,536,865 all seven additions passed exact approval, revocation, deposit, refund and settlement in both directions against USDC on a local fork of the deployed escrow. Repeat the fork suite when an issuer changes its implementation.
+
+A7A5 is excluded under Article 5ba and Annex LIII of Regulation (EU) 833/2014. JPYSC has an Ethereum contract, but its distributor still limits customer balances to SBI VC Trade accounts and does not support external withdrawals. Recheck public circulation before enabling it. [EU regulation](https://eur-lex.europa.eu/eli/reg/2025/2033/oj/eng) · [SBI transfer availability](https://home.sbivc.co.jp/services/service-overview)
 
 ## Operation
 

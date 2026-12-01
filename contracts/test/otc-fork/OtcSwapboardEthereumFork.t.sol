@@ -4,10 +4,16 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 
 interface IERC20OtcFork {
+    function decimals() external view returns (uint8);
     function approve(address spender, uint256 amount) external returns (bool);
     function transfer(address recipient, uint256 amount) external returns (bool);
     function allowance(address owner, address spender) external view returns (uint256);
     function balanceOf(address account) external view returns (uint256);
+}
+
+// Ethereum USDT returns no data from approve. Verify the resulting allowance for every token.
+interface IOtcForkApproval {
+    function approve(address spender, uint256 amount) external;
 }
 
 interface IWethOtcFork is IERC20OtcFork {
@@ -73,6 +79,86 @@ contract OtcSwapboardEthereumForkTest is Test {
     function _fundUsdc(address recipient, uint256 amount) internal {
         // Isolate fixture funding from live whale balances and blacklist changes.
         deal(USDC, recipient, IERC20OtcFork(USDC).balanceOf(recipient) + amount);
+    }
+
+    function _approve(address token, address owner, uint256 amount) internal {
+        vm.prank(owner);
+        IOtcForkApproval(token).approve(BOARD, amount);
+        assertEq(IERC20OtcFork(token).allowance(owner, BOARD), amount);
+    }
+
+    function _verifyListedToken(address asset, uint8 decimals) internal {
+        IERC20OtcFork token = IERC20OtcFork(asset);
+        assertEq(token.decimals(), decimals);
+        uint256 amount = 11 * 10 ** uint256(decimals) + 1;
+        uint256 payment = 123e6;
+        uint256 escrowBefore = token.balanceOf(BOARD);
+        deal(asset, MAKER, amount);
+        deal(asset, TAKER, 0);
+        deal(USDC, MAKER, 0);
+        deal(USDC, TAKER, payment);
+
+        _approve(asset, MAKER, amount);
+        _approve(asset, MAKER, 0);
+        _approve(asset, MAKER, amount);
+        vm.prank(MAKER);
+        uint256 id = board.createOrder(asset, amount, USDC, payment);
+        assertEq(token.balanceOf(BOARD), escrowBefore + amount);
+        assertEq(token.allowance(MAKER, BOARD), 0);
+        vm.prank(MAKER);
+        board.cancelOrder(id);
+        assertEq(token.balanceOf(MAKER), amount);
+        assertEq(token.balanceOf(BOARD), escrowBefore);
+
+        _approve(asset, MAKER, amount);
+        vm.prank(MAKER);
+        id = board.createOrder(asset, amount, USDC, payment);
+        _approve(USDC, TAKER, payment);
+        vm.prank(TAKER);
+        board.fillOrder(id, block.timestamp + 180);
+        assertEq(token.balanceOf(MAKER), 0);
+        assertEq(token.balanceOf(TAKER), amount);
+        assertEq(token.balanceOf(BOARD), escrowBefore);
+        assertEq(IERC20OtcFork(USDC).balanceOf(MAKER), payment);
+
+        _approve(USDC, MAKER, payment);
+        vm.prank(MAKER);
+        id = board.createOrder(USDC, payment, asset, amount);
+        _approve(asset, TAKER, amount);
+        vm.prank(TAKER);
+        board.fillOrder(id, block.timestamp + 180);
+        assertEq(token.balanceOf(MAKER), amount);
+        assertEq(token.balanceOf(TAKER), 0);
+        assertEq(token.allowance(TAKER, BOARD), 0);
+        assertEq(IERC20OtcFork(USDC).balanceOf(TAKER), payment);
+    }
+
+    function test_listed_USDT() public {
+        _verifyListedToken(0xdAC17F958D2ee523a2206206994597C13D831ec7, 6);
+    }
+
+    function test_listed_XAUt() public {
+        _verifyListedToken(0x68749665FF8D2d112Fa859AA293F07A622782F38, 6);
+    }
+
+    function test_listed_PAXG() public {
+        _verifyListedToken(0x45804880De22913dAFE09f4980848ECE6EcbAf78, 18);
+    }
+
+    function test_listed_cbBTC() public {
+        _verifyListedToken(0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf, 8);
+    }
+
+    function test_listed_kBTC() public {
+        _verifyListedToken(0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98, 8);
+    }
+
+    function test_listed_WBTC() public {
+        _verifyListedToken(0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599, 8);
+    }
+
+    function test_listed_EURC() public {
+        _verifyListedToken(0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c, 6);
     }
 
     function test_pinned_identity_and_reviewed_tokens() public view {

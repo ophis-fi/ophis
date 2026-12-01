@@ -5870,8 +5870,8 @@ msgid "Copy full quote ID"
 msgstr "Copy full quote ID"
 
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcWriteNotice.pure.tsx
-msgid "Trade WETH, USDC or DAI. Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
-msgstr "Trade WETH, USDC or DAI. Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
+msgid "Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
+msgstr "Pay gas in ETH. Open orders fill in full and stay open until filled or cancelled."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaWalletAction.container.tsx
 msgid "Detected in this browser"
@@ -7551,3 +7551,15 @@ msgstr "Orders created by the connected wallet"
 #: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
 msgid "The Ethereum provider is rate-limiting requests. Try again shortly."
 msgstr "The Ethereum provider is rate-limiting requests. Try again shortly."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "pausable"
+msgstr "pausable"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "configurable transfer fee"
+msgstr "configurable transfer fee"
+
+#: apps/cowswap-frontend/src/ophis/otcWrite/OtcCreatePanel.container.tsx
+msgid "Tether can change USDT transfer fees while this order is open."
+msgstr "Tether can change USDT transfer fees while this order is open."

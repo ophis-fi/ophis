@@ -14,7 +14,7 @@ import { TokenWithLogo } from './types'
 
 // Mainnet
 export const USDT = new TokenWithLogo(
-  cowprotocolTokenLogoUrl('0xdAC17F958D2ee523a2206206994597C13D831ec7', SupportedChainId.MAINNET),
+  cowprotocolTokenLogoUrl('0xdac17f958d2ee523a2206206994597c13d831ec7', SupportedChainId.MAINNET),
   SupportedChainId.MAINNET,
   '0xdAC17F958D2ee523a2206206994597C13D831ec7',
   6,

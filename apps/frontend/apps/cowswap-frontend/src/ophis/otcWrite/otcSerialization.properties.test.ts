@@ -39,9 +39,11 @@ const NOW = 1_755_792_000n
 
 function draftAt(index: number): OtcCreateDraft {
   return {
-    tokenA: OTC_REVIEWED_TOKENS[index % 3].address,
+    tokenA: OTC_REVIEWED_TOKENS[index % OTC_REVIEWED_TOKENS.length].address,
     amountA: AMOUNTS[index],
-    tokenB: OTC_REVIEWED_TOKENS[(index + 1 + (index % 2)) % 3].address,
+    tokenB:
+      OTC_REVIEWED_TOKENS[(index + 1 + (index % (OTC_REVIEWED_TOKENS.length - 1))) % OTC_REVIEWED_TOKENS.length]
+        .address,
     amountB: AMOUNTS[AMOUNTS.length - index - 1],
   }
 }
@@ -121,7 +123,7 @@ function fetchRows(orders: Record<string, unknown>[]): ReturnType<typeof fetchOt
 }
 
 describe('OTC deterministic serialization properties', () => {
-  it.each([0, 6, 18])('roundtrips all uint256 samples exactly with %i decimals', (decimals) => {
+  it.each([0, 6, 8, 18])('roundtrips all uint256 samples exactly with %i decimals', (decimals) => {
     for (const amount of AMOUNTS) {
       const formatted = formatOtcAmount(amount, decimals)
       expect(parseOtcHumanAmount(formatted, decimals)).toBe(amount)
@@ -146,7 +148,7 @@ describe('OTC deterministic serialization properties', () => {
   it.each(['', '0', '-1', '+1', '01', '.1', '1.', '1e3', '0x10', '1,000', 'NaN', 'Infinity', '١', '1\u0000'])(
     'rejects noncanonical unsigned decimal input %j',
     (value) => {
-      for (const decimals of [0, 6, 18]) expect(parseOtcHumanAmount(value, decimals)).toBeNull()
+      for (const decimals of [0, 6, 8, 18]) expect(parseOtcHumanAmount(value, decimals)).toBeNull()
     },
   )
 

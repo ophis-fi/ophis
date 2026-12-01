@@ -35,6 +35,10 @@ interface OtcErrorRule {
 
 const OTC_ERROR_RULES: readonly OtcErrorRule[] = [
   {
+    pattern: /usdt transfer terms changed/,
+    message: 'USDT trading is unavailable because its transfer fee or contract migration settings changed.',
+  },
+  {
     pattern: /requires a prior confirmed Ethereum transaction/i,
     message: 'Use a standard Ethereum wallet with at least one confirmed outgoing transaction.',
   },

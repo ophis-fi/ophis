@@ -1,8 +1,9 @@
+import { USDT } from '@cowprotocol/common-const'
 import { isLocal as runtimeIsLocal } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import { OPHIS_ETHEREUM_OTC_MANIFEST, readOtcOrder, verifyOtcContract } from 'ophis/otc'
-import { type Address, type Hex } from 'viem'
+import { toFunctionSelector, zeroHash, type Address, type Hex } from 'viem'
 
 import { buildOtcTransaction, OTC_FILL_DEADLINE_WINDOW_SECONDS } from './buildOtcTransaction'
 import { assertOtcWritePolicy } from './otcCanaryPolicy'
@@ -51,6 +52,24 @@ function preflightAllowance(intent: OtcWriteIntent): AllowanceRequirement | null
   if (intent.kind === 'revoke-create') return { token: intent.draft.tokenA, positive: true }
   if (intent.kind === 'revoke-fill') return { token: intent.order.tokenB, positive: true }
   return null
+}
+
+const USDT_TERMS_SELECTORS = [toFunctionSelector('basisPointsRate()'), toFunctionSelector('deprecated()')]
+
+async function verifyUsdtTransferTerms(
+  client: OtcWriteClient,
+  intent: OtcWriteIntent,
+  blockNumber: bigint,
+): Promise<void> {
+  if (intent.kind === 'cancel' || intent.kind === 'revoke-create' || intent.kind === 'revoke-fill') return
+  const { tokenA, tokenB } = 'draft' in intent ? intent.draft : intent.order
+  if (![tokenA, tokenB].some((address) => areAddressesEqual(address, USDT.address))) return
+
+  // Swapboard checks incoming escrow, but does not measure what the maker receives on a fill.
+  const terms = await Promise.all(
+    USDT_TERMS_SELECTORS.map((data) => client.call({ to: USDT.address, data, gas: 60_000n, blockNumber })),
+  )
+  if (!terms.every((result) => result.data === zeroHash)) throw new Error('Ophis OTC USDT transfer terms changed')
 }
 
 function withVerifiedDeadline(intent: OtcWriteIntent, blockTimestamp: bigint): OtcWriteIntent {
@@ -105,6 +124,7 @@ async function runOtcTransactionPreflight(
   if (verifiedBlock.timestamp < 0n) throw new Error('Ophis OTC block timestamp rejected')
   const preparedIntent = withVerifiedDeadline(intent, verifiedBlock.timestamp)
   const request = buildOtcTransaction(preparedIntent, verifiedBlock.timestamp)
+  await verifyUsdtTransferTerms(client, preparedIntent, blockNumber)
   const requiredAllowance = preflightAllowance(preparedIntent)
   if (requiredAllowance) {
     const allowance = await readOtcAllowanceAtBlock(

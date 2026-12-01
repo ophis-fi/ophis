@@ -1,4 +1,4 @@
-import { DAI, NATIVE_CURRENCY_ADDRESS, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { DAI, NATIVE_CURRENCY_ADDRESS, OTC_MAINNET_ASSETS, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import {
   AdditionalTargetChainId,
   BTC_CURRENCY_ADDRESS,
@@ -18,6 +18,13 @@ const PINNED_OTC_ASSETS = [
   '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
   '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
   '0x6B175474E89094C44Da98b954EedeAC495271d0F',
+  '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+  '0x68749665FF8D2d112Fa859AA293F07A622782F38',
+  '0x45804880De22913dAFE09f4980848ECE6EcbAf78',
+  '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf',
+  '0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98',
+  '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599',
+  '0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c',
 ] as const
 
 describe('Ophis token policy', () => {
@@ -78,7 +85,7 @@ describe('Ophis token policy', () => {
 
 describe('Ophis token policy — OTC escrow profile', () => {
   it('pins the shared constants to the independently reviewed escrow addresses', () => {
-    expect([WETH_MAINNET.address, USDC_MAINNET.address, DAI.address]).toEqual(PINNED_OTC_ASSETS)
+    expect(OTC_MAINNET_ASSETS.map(({ token }) => token.address)).toEqual(PINNED_OTC_ASSETS)
   })
 
   it.each(PINNED_OTC_ASSETS)('allows reviewed Ethereum escrow asset %s under the OTC escrow profile', (address) => {
@@ -98,7 +105,7 @@ describe('Ophis token policy — OTC escrow profile', () => {
     ).toEqual({ allowed: false, reason: 'token-not-reviewed' })
     expect(
       getTokenPolicyDecision(
-        { chainId: SupportedChainId.MAINNET, address: '0xdAC17F958D2ee523a2206206994597C13D831ec7' },
+        { chainId: SupportedChainId.MAINNET, address: '0x6781d5631BFe47432b089e64e3EaB3b6eDd26177' },
         TokenPolicyProfile.OTC_ESCROW,
       ),
     ).toEqual({ allowed: false, reason: 'token-not-reviewed' })
