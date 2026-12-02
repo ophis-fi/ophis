@@ -11,7 +11,7 @@ import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { useOphisWalletFlag } from 'ophis/hooks/useOphisWalletFlag'
 import { MobileSwapHeader } from 'ophis/mobile/MobileSwapHeader.container'
 import { MobileSwapTheme } from 'ophis/mobile/MobileSwapTheme.container'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useMatch } from 'react-router'
 import styled from 'styled-components/macro'
 
 // Ophis: route-aware chrome.
@@ -20,13 +20,14 @@ import styled from 'styled-components/macro'
 // Cowswap's AppMenu, hiring banner, cow scene, snowfall, AMM banner are
 // dropped wholesale. See apps/frontend/.ophis-divergences.md.
 
+import { AccountElement } from 'legacy/components/Header/AccountElement'
 import { URLWarning } from 'legacy/components/Header/URLWarning'
 
-import { OrdersPanel, useToggleAccountModal } from 'modules/account'
+import { OrdersPanel } from 'modules/account'
 import { useInjectedWidgetMetaData } from 'modules/injectedWidget'
 import { useInitializeUtm } from 'modules/utm'
-import { Web3Status } from 'modules/wallet'
 
+import { Routes } from 'common/constants/routes'
 import { InvalidLocalTimeWarning } from 'common/containers/InvalidLocalTimeWarning'
 import { useCustomTheme } from 'common/hooks/useCustomTheme'
 import { useGetMarketDimension } from 'common/hooks/useGetMarketDimension'
@@ -64,11 +65,7 @@ const OphisBodyWrapper = styled.div`
   }
 `
 
-// Open Trade CTA — shown in the header right-slot on non-trade routes
-// (about, tiers, legal, etc.) so users always have a one-click path
-// back to the swap form. On actual trade routes, the existing
-// NetworkAndAccountControls (chain dropdown + wallet button) takes the
-// slot because users on those pages need the network/wallet UI to act.
+// Information pages have a direct link back to the trading workspace.
 const OpenTradeCTA = styled(Link)`
   min-height: 44px;
   display: inline-flex;
@@ -96,15 +93,7 @@ const OpenTradeCTA = styled(Link)`
   }
 `
 
-// Trade route detection — pathname patterns the upstream cowswap
-// modes use: /:chainId/(swap|limit|advanced|yield)/... — note `hooks`
-// is `/swap/hooks` (matched via `swap`), not a top-level segment.
-// `(?:/|$)` boundary prevents accidental matches like `/swapfoo` or
-// `/advanced-orders`.
-//
-// Used to decide whether the header right-slot renders the
-// network+wallet controls (trade routes) or the Open Trade CTA (info
-// routes like /about, /tiers, /legal, etc.).
+// Hooks lives under /swap/hooks. Match whole segments so /advanced-orders stays a redirect.
 const TRADE_ROUTE_REGEX = /^\/(?:\d+\/)?(?:swap|limit|advanced|yield)(?:\/|$)/
 
 function useIsTradeRoute(): boolean {
@@ -154,8 +143,9 @@ export function AppContainer({ children }: AppContainerProps): ReactNode {
   const isTradeRoute = useIsTradeRoute()
   const isOphisSwap = useIsOphisSwap()
   const { pathname } = useLocation()
-  const isOtcRoute = /^\/otc(?:\/|$)/.test(pathname)
-  const toggleAccountModal = useToggleAccountModal()
+  const isOtcRoute = !!useMatch({ path: Routes.OTC, end: false })
+  const isProfileRoute = !!useMatch(Routes.PROFILE)
+  const showTradingNavigation = isTradeRoute || isOtcRoute || isProfileRoute
   const { chainId, account } = useWalletInfo()
   const { walletName } = useWalletDetails()
   const cowAnalytics = useCowAnalytics()
@@ -229,14 +219,14 @@ export function AppContainer({ children }: AppContainerProps): ReactNode {
           {isOphisSwap ? (
             <MobileSwapHeader />
           ) : (
-            <OphisHeader walletConnected={!!account && isTradeRoute}>
+            <OphisHeader
+              navigationHeader={showTradingNavigation ? MobileSwapHeader : undefined}
+              walletConnected={!!account && isTradeRoute}
+            >
               {isTradeRoute ? (
                 <NetworkAndAccountControls />
-              ) : isOtcRoute ? (
-                <>
-                  <OpenTradeCTA to="/1/swap">Open Swap</OpenTradeCTA>
-                  <Web3Status hideConnectButton={!account} onClick={account ? toggleAccountModal : undefined} />
-                </>
+              ) : showTradingNavigation ? (
+                <AccountElement />
               ) : (
                 <OpenTradeCTA to="/1/swap/_/_">Open Trade →</OpenTradeCTA>
               )}

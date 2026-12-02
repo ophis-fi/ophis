@@ -11,6 +11,8 @@ import { AccountElement } from 'legacy/components/Header/AccountElement'
 
 import { TradeWidgetLinks } from 'modules/trade'
 
+import { Routes } from 'common/constants/routes'
+
 const Header = styled.header`
   display: flex;
   align-items: center;
@@ -20,12 +22,12 @@ const Header = styled.header`
   max-width: 1200px;
   padding: 16px 24px;
   margin: 0 auto;
-  background: #fff;
+  background: ${({ theme }) => theme.background};
   > a {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: #17191c;
+    color: ${({ theme }) => theme.text};
     text-decoration: none;
     font-size: 15px;
   }
@@ -50,42 +52,19 @@ const Header = styled.header`
     border-bottom: 1px solid transparent;
     background: transparent;
     border-radius: 0;
-    color: #686d78;
+    color: ${({ theme }) => (theme.darkMode ? theme.text4 : '#686d78')};
     text-decoration: none;
     font-size: 14px;
     padding: 12px 0;
   }
   nav a[aria-current='page'] {
-    color: #17191c;
+    color: ${({ theme }) => theme.text};
     border-bottom: 1px solid currentColor;
   }
   nav .lucide {
     flex: none;
   }
-  @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-    max-width: 480px;
-    padding: 16px;
-    nav {
-      margin: 0 0 0 auto;
-      gap: 0;
-    }
-    nav > :not(.profile-link),
-    .profile-link span {
-      display: none;
-    }
-    nav .profile-link {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      svg {
-        width: 20px;
-        height: 20px;
-      }
-    }
-  }
-  @media (min-width: 721px) and (max-width: 960px) {
+  @media (max-width: 960px), (pointer: coarse) and (max-height: 500px) {
     flex-wrap: wrap;
     nav {
       flex: 1 0 100%;
@@ -95,13 +74,34 @@ const Header = styled.header`
       margin: 0;
     }
   }
+  @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+    padding: 8px 12px;
+    gap: 4px;
+    nav {
+      flex-wrap: wrap;
+      gap: 0;
+    }
+    nav > div {
+      display: contents;
+    }
+    nav a {
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 4px;
+      font-size: 12px;
+    }
+  }
   > a img {
     width: 24px;
     height: 24px;
+    filter: ${({ theme }) => (theme.darkMode ? 'invert(1)' : 'none')};
   }
 `
 
-export function MobileSwapHeader(): ReactNode {
+export function MobileSwapHeader({ children = <AccountElement /> }: { children?: ReactNode }): ReactNode {
   const { isOtcEnabled } = useFeatureFlags()
   return (
     <Header data-testid="mobile-swap-header">
@@ -112,12 +112,12 @@ export function MobileSwapHeader(): ReactNode {
       <nav aria-label="Ophis">
         <TradeWidgetLinks navigation />
         {isOtcEnabled && (
-          <NavLink to="/otc">
+          <NavLink to={Routes.OTC}>
             <Handshake size={16} aria-hidden="true" />
             OTC
           </NavLink>
         )}
-        <NavLink to="/profile" className="profile-link" aria-label="Profile">
+        <NavLink to={Routes.PROFILE}>
           <UserRound size={16} aria-hidden="true" />
           <span>
             <Trans>Profile</Trans>
@@ -128,7 +128,7 @@ export function MobileSwapHeader(): ReactNode {
           <Trans>Explorer</Trans>
         </a>
       </nav>
-      <AccountElement />
+      {children}
     </Header>
   )
 }

@@ -1,12 +1,5 @@
-/**
- * Ophis-branded site header. Used on every route.
- *
- * The right side accepts arbitrary children — the landing supplies its
- * own nav links + Open-Swap button; other routes supply cowswap's
- * NetworkAndAccountControls so users can connect their wallet from
- * within the manual-swap surface.
- */
-import { ReactNode } from 'react'
+/** Site header with the Arc announcement and route-specific controls. */
+import { type ComponentType, type PropsWithChildren, ReactNode } from 'react'
 
 import { ARC_CHAIN_ID, ARC_ENABLED } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
@@ -22,6 +15,7 @@ interface Props {
   children?: ReactNode
   /** Render with a transparent background to overlay a hero. */
   transparent?: boolean
+  navigationHeader?: ComponentType<PropsWithChildren>
   walletConnected?: boolean
 }
 
@@ -194,11 +188,22 @@ const OtcNavLink = styled(Link)<{ $transparent: boolean }>`
   }
 `
 
-export function OphisHeader({ children, transparent = false, walletConnected = false }: Props): ReactNode {
+export function OphisHeader({
+  children,
+  transparent = false,
+  navigationHeader: NavigationHeader,
+  walletConnected = false,
+}: Props): ReactNode {
   const { pathname } = useLocation()
   const isOtcRoute = /^\/otc(?:\/|$)/.test(pathname)
   const scrolled = useScrollClass(40)
   const { isOtcEnabled } = useFeatureFlags()
+
+  const solanaLink = OPHIS_SOLANA_CONFIG && pathname !== '/solana' && (
+    <OtcNavLink to="/solana" $transparent={transparent}>
+      Solana
+    </OtcNavLink>
+  )
 
   return (
     <HeaderStack $transparent={transparent}>
@@ -208,31 +213,34 @@ export function OphisHeader({ children, transparent = false, walletConnected = f
           Arc is live on Ophis. <span>Trade now →</span>
         </Announcement>
       )}
-      <Bar
-        $transparent={transparent}
-        $walletConnected={walletConnected}
-        className={`ophis-header-root${scrolled ? ' scrolled' : ''}`}
-      >
-        <Wordmark to="/" aria-label="Ophis, home" $transparent={transparent}>
-          <Mark src="/ophis-icon.svg" alt="" aria-hidden="true" $transparent={transparent} />
-          <WordmarkText>
-            ophis<WordmarkAccent>.</WordmarkAccent>
-          </WordmarkText>
-        </Wordmark>
-        <Right $walletConnected={walletConnected}>
-          {isOtcEnabled && !isOtcRoute ? (
-            <OtcNavLink to="/otc" $transparent={transparent}>
-              Open OTC
-            </OtcNavLink>
-          ) : null}
-          {OPHIS_SOLANA_CONFIG && pathname !== '/solana' && (
-            <OtcNavLink to="/solana" $transparent={transparent}>
-              Solana
-            </OtcNavLink>
-          )}
+      {NavigationHeader ? (
+        <NavigationHeader>
+          {solanaLink}
           {children}
-        </Right>
-      </Bar>
+        </NavigationHeader>
+      ) : (
+        <Bar
+          $transparent={transparent}
+          $walletConnected={walletConnected}
+          className={`ophis-header-root${scrolled ? ' scrolled' : ''}`}
+        >
+          <Wordmark to="/" aria-label="Ophis, home" $transparent={transparent}>
+            <Mark src="/ophis-icon.svg" alt="" aria-hidden="true" $transparent={transparent} />
+            <WordmarkText>
+              ophis<WordmarkAccent>.</WordmarkAccent>
+            </WordmarkText>
+          </Wordmark>
+          <Right $walletConnected={walletConnected}>
+            {isOtcEnabled && !isOtcRoute ? (
+              <OtcNavLink to="/otc" $transparent={transparent}>
+                Open OTC
+              </OtcNavLink>
+            ) : null}
+            {solanaLink}
+            {children}
+          </Right>
+        </Bar>
+      )}
     </HeaderStack>
   )
 }

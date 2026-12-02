@@ -42,6 +42,7 @@ async function assertSwapLayout(page, { width, phone, empty = false }) {
       nav: box(header.querySelector('nav')),
       navLinks: [...header.querySelectorAll('nav a')].map(box),
       headings: heading.map(box),
+      liveForm: !!document.querySelector('.swp-live-face #input-currency-input'),
       panels: ['input', 'output'].map((side) => box(document.getElementById(side + '-currency-input'))),
     }
   })
@@ -49,15 +50,17 @@ async function assertSwapLayout(page, { width, phone, empty = false }) {
   assert.ok(geometry.scroll <= width + 1, 'page overflow')
   assert.equal(geometry.scheme, 'light', 'standalone swap must stay light at every viewport')
   assert.ok(geometry.header.width > 0, 'swap header missing')
-  assert.equal(geometry.nav.width > 0, !phone, 'desktop navigation visibility disagrees with phone layout')
+  assert.ok(geometry.nav.width > 0, 'header navigation is missing')
   assert.equal(geometry.headings.length, 1, 'swap must have exactly one visible heading')
-  const panelHeight = phone ? 160 : 224
+  const panelHeight = geometry.liveForm ? 176 : phone ? 160 : 224
   for (const panel of geometry.panels) {
     assert.equal(panel.minHeight, panelHeight + 'px', 'incorrect responsive panel minimum height')
     assert.ok(panel.height >= panelHeight, 'swap panel collapsed')
     assert.ok(panel.x >= -1 && panel.x + panel.width <= width + 1, 'swap panel overflow')
-    if (empty) assert.equal(panel.height, panelHeight, 'empty swap panel has unexpected height')
+    if (empty && !geometry.liveForm) assert.equal(panel.height, panelHeight, 'empty swap panel has unexpected height')
   }
+  if (empty && geometry.liveForm)
+    assert.equal(geometry.panels[0].height, geometry.panels[1].height, 'uneven asset panels')
   if (!phone) {
     for (let i = 1; i < geometry.navLinks.length; i++) {
       const previous = geometry.navLinks[i - 1]
@@ -186,6 +189,58 @@ async function check(engine, size, connected) {
     await browser.close()
   }
 }
+async function checkTradingNavigation(engine) {
+  const browser = await engine.launch({ headless: true, ...(engine === chromium ? { channel: 'chrome' } : {}) })
+  try {
+    for (const width of [1440, 320]) {
+      const page = await browser.newPage({
+        ...(width === 320 ? devices['iPhone 13'] : {}),
+        viewport: { width, height: 900 },
+        locale: 'en-US',
+      })
+      await page.addInitScript(() => localStorage.setItem('ophis_consent', 'denied'))
+      const nav = page.getByRole('navigation', { name: 'Ophis', exact: true })
+      const link = (name) => nav.getByRole('link', { name, exact: true })
+      const active = (name) => nav.getByRole('link', { name, exact: true, current: 'page' }).waitFor()
+      await page.goto(base + '/#/1/swap', { waitUntil: 'domcontentloaded' })
+      await page.locator('#input-currency-input').waitFor()
+      for (const name of ['Limit', 'TWAP', 'OTC', 'Profile']) {
+        await link(name).click()
+        await active(name)
+        await page.goBack()
+        await active('Trade')
+        await page.goForward()
+        await active(name)
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await active(name)
+        assert.equal(await nav.locator('[aria-current="page"]').count(), 1)
+        for (const category of ['Trade', 'Limit', 'TWAP', 'OTC', 'Profile', 'Explorer']) {
+          const box = await link(category).boundingBox()
+          assert.ok(box && box.width && box.x >= 0 && box.x + box.width <= width + 1, category + ' is off screen')
+        }
+        if (name === 'Profile') {
+          await page
+            .getByTestId('mobile-swap-header')
+            .screenshot({ path: join(artifacts, engine.name() + '-' + width + '-profile-nav.png') })
+        }
+        await link('Trade').click()
+        await active('Trade')
+      }
+      for (const name of ['OTC', 'Limit', 'TWAP', 'Profile']) {
+        await link(name).click()
+        await active(name)
+      }
+      for (const name of ['TWAP', 'Limit', 'OTC', 'Trade']) {
+        await page.goBack()
+        await active(name)
+      }
+      console.log('PASS', engine.name(), width, 'header navigation, direct entry, Back and Forward')
+      await page.close()
+    }
+  } finally {
+    await browser.close()
+  }
+}
 async function checkDesign(engine) {
   const browser = await engine.launch({ headless: true, ...(engine === chromium ? { channel: 'chrome' } : {}) })
   const page = await browser.newPage({
@@ -230,7 +285,10 @@ async function checkDesign(engine) {
     await assertSwapLayout(page, { width: 768, phone: false, empty: true })
     await page.setViewportSize({ width: 390, height: 844 })
     await assertSwapLayout(page, { width: 390, phone: true, empty: true })
-    await page.locator('footer nav').getByRole('link', { name: 'Profile', exact: true }).click()
+    await page
+      .getByRole('navigation', { name: 'Ophis', exact: true })
+      .getByRole('link', { name: 'Profile', exact: true })
+      .click()
     await page.waitForFunction(() => getComputedStyle(document.documentElement).colorScheme === 'dark')
     console.log(
       'PASS',
@@ -243,6 +301,8 @@ async function checkDesign(engine) {
 }
 ;(async () => {
   for (const engine of [chromium, webkit]) {
+    await checkTradingNavigation(engine)
+    if (process.argv.includes('--navigation-only')) continue
     if (!process.argv.includes('--design-only')) {
       for (const size of sizes.filter(([width]) => !process.argv.includes('--landscape-only') || width === 844))
         await check(engine, size, size[0] <= 412)
