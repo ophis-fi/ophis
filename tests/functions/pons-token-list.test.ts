@@ -208,7 +208,7 @@ test('RPC quorum binds verification to the exact factory-token request', async (
       );
     };
 
-    const verified = await verifyLaunchesOnchain(
+    const { verified } = await verifyLaunchesOnchain(
       [launch(), launch({ factory: otherFactory })],
       new AbortController().signal,
     );
@@ -233,7 +233,7 @@ test('fast mirror failures do not abort a pending authoritative verification', a
       );
     };
 
-    const verified = await verifyLaunchesOnchain([launch()], new AbortController().signal);
+    const { verified } = await verifyLaunchesOnchain([launch()], new AbortController().signal);
     assert.equal(verified.length, 1);
   } finally {
     globalThis.fetch = originalFetch;
@@ -253,7 +253,7 @@ test('requires both mirrors when the official RPC is rate limited', async (t) =>
       requests.map(({ id }) => ({ jsonrpc: '2.0', id, result: verifiedResult() })),
     );
   });
-  assert.equal((await verifyLaunchesOnchain([launch()], new AbortController().signal)).length, 1);
+  assert.equal((await verifyLaunchesOnchain([launch()], new AbortController().signal)).verified.length, 1);
   publicNodeAvailable = false;
   await assert.rejects(
     verifyLaunchesOnchain([launch()], new AbortController().signal),
@@ -277,7 +277,7 @@ test('mirror agreement cannot override a slower authoritative response', async (
       );
     };
 
-    const verified = await verifyLaunchesOnchain([launch()], new AbortController().signal);
+    const { verified } = await verifyLaunchesOnchain([launch()], new AbortController().signal);
     assert.deepEqual(verified, []);
   } finally {
     globalThis.fetch = originalFetch;
@@ -429,9 +429,10 @@ test('keeps verified discovery when a later RPC batch is rate limited', async (t
       })),
     );
   });
-  const verified = await verifyLaunchesOnchain(launches, new AbortController().signal);
-  assert.deepEqual(verified, launches.slice(0, 5));
-  assert.ok(!verified.includes(launches[5]!));
+  assert.deepEqual(await verifyLaunchesOnchain(launches, new AbortController().signal), {
+    verified: launches.slice(0, 5),
+    complete: false,
+  });
   cancelOnLaterBatch = new AbortController();
   await assert.rejects(
     verifyLaunchesOnchain(launches, cancelOnLaterBatch.signal),
@@ -444,6 +445,65 @@ test('keeps verified discovery when a later RPC batch is rate limited', async (t
   );
 });
 
+test('a later RPC outage serves the last complete list and leaves a cold-cache prefix uncached', async (t) => {
+  const launches = Array.from({ length: 6 }, (_, index) =>
+    launch({ token: `0x${(index + 1).toString(16).padStart(40, '0')}` }),
+  );
+  const addresses = [TOKEN, ...launches.map(({ token }) => token)];
+  let outage: 'none' | 'later' | 'all' = 'none';
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    if (isCatalog(input)) return Response.json({ items: launches.map(catalogItem) });
+    const requests = JSON.parse(String(init?.body)) as { id: number; params: { data: string }[] }[];
+    if (outage === 'all' || (outage === 'later' && requests[0]!.id > 0)) {
+      return new Response(null, { status: 429 });
+    }
+    return Response.json(requests.map(({ id, params }) => ({
+      id, result: `0x${params[0]!.data.slice(-64)}${verifiedResult().slice(66)}`,
+    })));
+  });
+  const request = new Request('https://swap.ophis.fi/api/pons-token-list');
+  const entries = new Map<string, Response>([
+    [request.url, Response.json({ tokens: [] })],
+    [request.url + '.__last_known_good', Response.json({ tokens: [] })],
+  ]);
+  const cacheStore = globalThis as { caches?: unknown };
+  const saved = cacheStore.caches;
+  cacheStore.caches = { default: {
+    match: async (key: Request) => entries.get(key.url)?.clone(),
+    put: async (key: Request, response: Response) => { entries.set(key.url, response); },
+  } };
+  const pending: Promise<unknown>[] = [];
+  const read = async () => {
+    const response = await onRequestGet({
+      request, waitUntil: (work: Promise<unknown>) => pending.push(work),
+    } as Parameters<typeof onRequestGet>[0]);
+    await Promise.all(pending.splice(0));
+    return response;
+  };
+  const tokens = async (response: Response) =>
+    (await response.json()).tokens.map(({ address }: { address: string }) => address);
+  try {
+    assert.deepEqual(await tokens(await read()), addresses);
+    entries.delete(request.url + '.__v2'); // Expire the five-minute copy.
+    outage = 'later';
+    assert.deepEqual(await tokens(await read()), addresses);
+    outage = 'all';
+    assert.deepEqual(await tokens(await read()), addresses);
+    entries.clear();
+    outage = 'later';
+    const partial = await read();
+    assert.deepEqual(await tokens(partial), addresses.slice(0, 5));
+    assert.equal(partial.headers.get('cache-control'), 'no-store');
+    assert.equal(entries.size, 0);
+    outage = 'all';
+    const unavailable = await read();
+    assert.equal(unavailable.status, 503);
+    assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+  } finally {
+    cacheStore.caches = saved;
+  }
+});
+
 test('starts discovery within small edge RPC budgets without exceeding five batches', async (t) => {
   const sizes: number[] = [];
   const launches = Array.from({ length: 76 }, () => launch());
@@ -452,7 +512,10 @@ test('starts discovery within small edge RPC budgets without exceeding five batc
     if (String(input) === 'https://rpc.mainnet.chain.robinhood.com') sizes.push(requests.length);
     return Response.json(requests.map(({ id }) => ({ id, result: verifiedResult() })));
   });
-  assert.equal((await verifyLaunchesOnchain(launches, new AbortController().signal)).length, 76);
+  assert.deepEqual(await verifyLaunchesOnchain(launches, new AbortController().signal), {
+    verified: launches,
+    complete: true,
+  });
   assert.deepEqual(sizes, [5, 20, 20, 20, 11]);
 });
 
@@ -510,8 +573,8 @@ test('fills the candidate budget from a second catalog page and keeps page one i
         void puts.push(`${new URL(request.url).pathname} ${response.headers.get('cache-control')}`),
     },
   };
-  const FIVE_MINUTES = '/api/pons-token-list public, max-age=300';
-  const LAST_KNOWN_GOOD = '/api/pons-token-list.__last_known_good public, max-age=86400';
+  const FIVE_MINUTES = '/api/pons-token-list.__v2 public, max-age=300';
+  const LAST_KNOWN_GOOD = '/api/pons-token-list.__v2.__last_known_good public, max-age=86400';
   const cacheWrites = async () => {
     await Promise.all(pending.splice(0));
     return puts.splice(0).sort();
