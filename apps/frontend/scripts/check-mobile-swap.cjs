@@ -1,7 +1,7 @@
 // Run with Playwright installed: node scripts/check-mobile-swap.cjs http://127.0.0.1:3017
 const assert = require('node:assert/strict')
 const { chromium, webkit, devices } = require('playwright')
-const base = process.argv[2] || 'http://127.0.0.1:3017'
+const base = process.argv.slice(2).find((arg) => !arg.startsWith('-')) || 'http://127.0.0.1:3017'
 const { mkdirSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
