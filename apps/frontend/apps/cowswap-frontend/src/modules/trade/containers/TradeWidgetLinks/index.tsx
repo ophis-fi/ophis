@@ -8,7 +8,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import IMAGE_CARET from 'assets/icon/caret.svg'
 import { ArrowLeftRight, SlidersHorizontal, Timer, TrendingUp, Unplug, type LucideIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
-import { Link as RouterLink, matchPath, useLocation } from 'react-router'
+import { Link as RouterLink, useLocation } from 'react-router'
 
 import { useInjectedWidgetParams } from 'modules/injectedWidget'
 
@@ -20,6 +20,7 @@ import * as styledEl from './styled'
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
 import { useTradeRouteContext } from '../../hooks/useTradeRouteContext'
 import { useGetTradeStateByRoute } from '../../hooks/useTradeState'
+import { useTradeTypeInfoFromUrl } from '../../hooks/useTradeTypeInfoFromUrl'
 import { getDefaultTradeRawState, TradeUrlParams } from '../../types'
 import { addChainIdToRoute, parameterizeTradeRoute } from '../../utils/parameterizeTradeRoute'
 
@@ -57,6 +58,7 @@ interface TradeWidgetLinksProps {
 export function TradeWidgetLinks({ isDropdown = false, navigation = false }: TradeWidgetLinksProps) {
   const tradeContext = useTradeRouteContext()
   const location = useLocation()
+  const currentRoute = useTradeTypeInfoFromUrl()?.route
   const [isDropdownVisible, setDropdownVisible] = useState(false)
   const { enabledTradeTypes } = useInjectedWidgetParams()
   const menuItems = useMenuItems()
@@ -97,9 +99,7 @@ export function TradeWidgetLinks({ isDropdown = false, navigation = false }: Tra
           ? addChainIdToRoute(item.route, chainId)
           : parameterizeTradeRoute(tradeUrlParams, item.route, !isCurrentPathYield)
 
-      const isActive = navigation
-        ? !!matchPath(item.route, location.pathname)
-        : location.pathname.startsWith(routePath.split('?')[0])
+      const isActive = navigation ? currentRoute === item.route : location.pathname.startsWith(routePath.split('?')[0])
 
       return (
         <MenuItem
@@ -114,6 +114,7 @@ export function TradeWidgetLinks({ isDropdown = false, navigation = false }: Tra
       )
     })
   }, [
+    currentRoute,
     navigation,
     isDropdown,
     isDropdownVisible,

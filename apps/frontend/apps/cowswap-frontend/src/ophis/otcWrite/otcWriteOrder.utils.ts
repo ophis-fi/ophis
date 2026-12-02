@@ -1,7 +1,7 @@
-import { getAddressKey } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { getOtcTokenMeta, OPHIS_ETHEREUM_OTC_MANIFEST } from 'ophis/otc'
-import { isAddressEqual, maxUint256 } from 'viem'
+import { maxUint256 } from 'viem'
 
 import { otcFillAmountAllowed } from './otcOrderTerms'
 
@@ -38,7 +38,7 @@ export function isReviewedOtcOrder(order: OtcOrder): boolean {
   return (
     order.amountA > 0n &&
     order.amountB > 0n &&
-    !isAddressEqual(order.tokenA, order.tokenB) &&
+    !areAddressesEqual(order.tokenA, order.tokenB) &&
     !!getOtcTokenMeta(order.tokenA) &&
     !!getOtcTokenMeta(order.tokenB)
   )

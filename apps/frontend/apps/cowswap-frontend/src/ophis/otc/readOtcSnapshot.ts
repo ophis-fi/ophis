@@ -1,6 +1,7 @@
 import { withTimeout } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
-import { decodeFunctionResult, encodeFunctionData, isAddressEqual, keccak256, type Address, type Hex } from 'viem'
+import { decodeFunctionResult, encodeFunctionData, keccak256, type Address, type Hex } from 'viem'
 
 import { OTC_READ_ABI } from './otc.abi'
 import { OPHIS_ETHEREUM_OTC_MANIFEST } from './otc.const'
@@ -52,7 +53,7 @@ async function requireWethWiring(client: OtcReaderClient, manifest: OtcManifest,
     SMALL_RETURN_BYTES,
   )
   const wethAddress = decodeFunctionResult({ abi: OTC_READ_ABI, functionName: 'weth', data })
-  if (!isAddressEqual(wethAddress, manifest.wethAddress)) throw new Error('Ophis OTC wiring mismatch')
+  if (!areAddressesEqual(wethAddress, manifest.wethAddress)) throw new Error('Ophis OTC wiring mismatch')
 }
 
 async function readNextOrderId(client: OtcReaderClient, manifest: OtcManifest, blockNumber: bigint): Promise<bigint> {

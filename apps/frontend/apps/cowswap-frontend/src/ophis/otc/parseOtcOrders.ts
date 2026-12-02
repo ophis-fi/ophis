@@ -1,4 +1,6 @@
-import { getAddress, isAddressEqual, maxUint256, zeroAddress, type Address } from 'viem'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
+import { getAddress, maxUint256, zeroAddress, type Address } from 'viem'
 
 import type { OtcOrder } from './otc.types'
 
@@ -68,7 +70,7 @@ export function parseOtcOrders(decoded: unknown, requestedIds: readonly bigint[]
   for (const [index, value] of decoded.entries()) {
     const raw = asRawOrderRow(value)
     const maker = asChecksummedAddress(raw.maker)
-    if (isAddressEqual(maker, zeroAddress)) continue
+    if (areAddressesEqual(maker, zeroAddress)) continue
     if (typeof raw.active !== 'boolean') throw rejected()
 
     orders.push(

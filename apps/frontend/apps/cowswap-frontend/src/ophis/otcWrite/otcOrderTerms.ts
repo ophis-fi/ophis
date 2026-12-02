@@ -1,5 +1,7 @@
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import { OPHIS_ETHEREUM_OTC_MANIFEST, SWAPBOARD_V1_ADDRESS } from 'ophis/otc'
-import { encodeAbiParameters, isAddressEqual, keccak256, maxUint256, parseAbiParameters, type Hex } from 'viem'
+import { encodeAbiParameters, keccak256, maxUint256, parseAbiParameters, type Hex } from 'viem'
 
 import type { OtcManifest, OtcOrder } from 'ophis/otc'
 
@@ -21,7 +23,7 @@ export function reviewedOtcTermsHash(order: OtcOrder, manifest: OtcManifest): He
 }
 
 export function assertOtcEscrowVersion(manifest: OtcManifest): void {
-  const legacyAddress = isAddressEqual(manifest.contract.address, SWAPBOARD_V1_ADDRESS)
+  const legacyAddress = areAddressesEqual(manifest.contract.address, SWAPBOARD_V1_ADDRESS)
   if (manifest.version !== (legacyAddress ? 'swapboard-v1' : 'ophis-fees-v2')) {
     throw new Error('Ophis OTC escrow version and address disagree')
   }

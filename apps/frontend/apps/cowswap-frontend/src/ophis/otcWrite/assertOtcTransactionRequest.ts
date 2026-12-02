@@ -1,7 +1,8 @@
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { assertTradeTokenPolicy, TokenPolicyProfile } from '@cowprotocol/tokens'
 
 import { OPHIS_ETHEREUM_OTC_MANIFEST } from 'ophis/otc'
-import { decodeFunctionData, getAddress, isAddressEqual, type Address, type Hex } from 'viem'
+import { decodeFunctionData, getAddress, type Address, type Hex } from 'viem'
 
 import { buildOtcTransaction } from './buildOtcTransaction'
 import { OTC_APPROVE_ABI, OTC_ERC20_WRITE_ABI, OTC_FEE_FILL_ABI } from './otcWrite.abi'
@@ -35,7 +36,7 @@ function assertApprovalRequest(request: OtcTransactionRequest, manifest: OtcMani
   }
   if (decoded.functionName !== 'approve') reject('invalid approval function')
   const [spender, amount] = decoded.args
-  if (!isAddressEqual(spender, manifest.contract.address)) reject('invalid approval spender')
+  if (!areAddressesEqual(spender, manifest.contract.address)) reject('invalid approval spender')
   const revoke = request.kind === 'revoke-create' || request.kind === 'revoke-fill'
   if (revoke ? amount !== 0n : amount <= 0n) reject('invalid approval amount')
 }
@@ -43,12 +44,12 @@ function assertApprovalRequest(request: OtcTransactionRequest, manifest: OtcMani
 function assertCreateTerms(tokenA: Address, amountA: bigint, tokenB: Address, amountB: bigint): void {
   assertReviewedToken(tokenA)
   assertReviewedToken(tokenB)
-  if (isAddressEqual(tokenA, tokenB)) reject('token pair must differ')
+  if (areAddressesEqual(tokenA, tokenB)) reject('token pair must differ')
   if (amountA <= 0n || amountB <= 0n) reject('amount must be positive')
 }
 
 function assertContractRequest(request: OtcTransactionRequest, manifest: OtcManifest): void {
-  if (!isAddressEqual(request.to, manifest.contract.address)) reject('invalid contract target')
+  if (!areAddressesEqual(request.to, manifest.contract.address)) reject('invalid contract target')
   if (!manifest.enabledTransactionSelectors.includes(selector(request.data))) {
     reject('selector is not enabled')
   }
@@ -77,8 +78,8 @@ function assertCanonicalIntent(
   if (
     request.kind !== canonical.kind ||
     request.chainId !== canonical.chainId ||
-    !isAddressEqual(request.account, canonical.account) ||
-    !isAddressEqual(request.to, canonical.to) ||
+    !areAddressesEqual(request.account, canonical.account) ||
+    !areAddressesEqual(request.to, canonical.to) ||
     request.data.toLowerCase() !== canonical.data.toLowerCase() ||
     request.value !== canonical.value
   ) {
