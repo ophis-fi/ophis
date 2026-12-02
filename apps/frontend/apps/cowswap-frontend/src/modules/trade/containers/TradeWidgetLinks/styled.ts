@@ -4,7 +4,7 @@ import { NavLink } from 'react-router'
 import styled, { css } from 'styled-components/macro'
 
 const ItemWithIcon = css`
-  svg {
+  svg:not(.lucide) {
     width: 10px;
     height: 10px;
     margin: 0 auto;
@@ -20,12 +20,12 @@ const ItemWithIcon = css`
     color: inherit;
     text-decoration: none;
 
-    svg > path {
+    svg:not(.lucide) > path {
       fill: currentColor;
     }
   }
 
-  svg > path {
+  svg:not(.lucide) > path {
     fill: currentColor;
   }
 `
