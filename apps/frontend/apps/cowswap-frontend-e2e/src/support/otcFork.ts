@@ -117,9 +117,9 @@ async function pinnedCall(
   return rpc<Hex>('eth_call', [{ to, data, gas: PINNED_READ_GAS }, blockNumber])
 }
 
-async function prewarmOtcIdentity(blockNumber: Hex): Promise<void> {
-  await rpc<Hex>('eth_getCode', [OTC_ESCROW, blockNumber])
-  await pinnedCall(OTC_ESCROW, OTC_INTERFACE, 'weth', [], blockNumber)
+async function prewarmOtcIdentity(escrow: Address, blockNumber: Hex): Promise<void> {
+  await rpc<Hex>('eth_getCode', [escrow, blockNumber])
+  await pinnedCall(escrow, OTC_INTERFACE, 'weth', [], blockNumber)
 }
 
 async function sendUnlocked(from: Address, to: Address, data: Hex, value?: bigint): Promise<void> {
@@ -192,25 +192,25 @@ export async function fundForkGas(account: Address): Promise<void> {
 }
 
 /** Warm Anvil's remote storage cache; the app still repeats every verified read itself. */
-export async function prewarmOtcFork(account: Address): Promise<void> {
+export async function prewarmOtcFork(account: Address, escrow: Address): Promise<void> {
   const block = await rpc<RpcBlock>('eth_getBlockByNumber', ['latest', false])
-  await prewarmOtcIdentity(block.number)
-  const nextOrderId = await getNextOtcOrderId()
+  await prewarmOtcIdentity(escrow, block.number)
+  const nextOrderId = await getNextOtcOrderId(escrow)
   const orderCount = nextOrderId < MAX_PREWARMED_ORDERS ? nextOrderId : MAX_PREWARMED_ORDERS
   const firstOrderId = nextOrderId - orderCount
   const orderIds = Array.from({ length: Number(orderCount) }, (_, offset) => firstOrderId + BigInt(offset))
   for (let offset = 0; offset < orderIds.length; offset += 64) {
-    await call(OTC_ESCROW, OTC_INTERFACE, 'getOrders', [orderIds.slice(offset, offset + 64)])
+    await call(escrow, OTC_INTERFACE, 'getOrders', [orderIds.slice(offset, offset + 64)])
   }
-  await pinnedCall(WETH, ERC20_INTERFACE, 'allowance', [account, OTC_ESCROW], block.number)
-  await pinnedCall(USDC, ERC20_INTERFACE, 'allowance', [account, OTC_ESCROW], block.number)
+  await pinnedCall(WETH, ERC20_INTERFACE, 'allowance', [account, escrow], block.number)
+  await pinnedCall(USDC, ERC20_INTERFACE, 'allowance', [account, escrow], block.number)
   await rpc<RpcBlock>('eth_getBlockByNumber', [block.number, false])
 }
 
 /** Prewarm the exact direct-read shape without substituting for the app's verification. */
 export async function prewarmOtcForkOrder(account: Address, orderId: bigint): Promise<void> {
   const block = await rpc<RpcBlock>('eth_getBlockByNumber', ['latest', false])
-  await prewarmOtcIdentity(block.number)
+  await prewarmOtcIdentity(OTC_ESCROW, block.number)
   await pinnedCall(OTC_ESCROW, OTC_INTERFACE, 'getOrder', [orderId], block.number)
   await pinnedCall(USDC, ERC20_INTERFACE, 'allowance', [account, OTC_ESCROW], block.number)
   await rpc<RpcBlock>('eth_getBlockByNumber', [block.number, false])

@@ -1,17 +1,4 @@
-/**
- * OtcPage — Ethereum OTC surface with separately gated wallet actions.
- *
- * Browse and inspect fixed-price escrow orders on the external immutable
- * Swapboard contract. Production defaults to read-only. Wallet actions mount
- * only when an explicitly configured write mode passes its gates; signing stays isolated in ophis/otcWrite.
- *
- * Data flow: on-chain snapshot (settlement authority, fail-closed) +
- * subgraph enrichment (ages/history, optional). Rows are labeled
- * "Verified on-chain" only after direct reconciliation.
- *
- * AGENTS.md compliance: named exports, page logic in *.page.tsx with a pure
- * view (OtcPageView) testable without hooks.
- */
+/** New Ethereum OTC orders use the Ophis fee escrow. Existing orders remain in Swapboard. */
 import { useCallback, useState, type ReactNode } from 'react'
 
 import { useWalletInfo } from '@cowprotocol/wallet'
@@ -64,6 +51,26 @@ function OtcLede({ writeEnabled, canary }: { writeEnabled: boolean; canary: bool
   if (canary) return <Trans>Restricted Ethereum canary. Trades use real assets.</Trans>
   if (process.env.REACT_APP_OTC_WRITE_MODE !== 'public') return <Trans>Trading on a local Ethereum fork.</Trans>
   return <Trans>Set a price, escrow your tokens, or fill an open order on Ethereum.</Trans>
+}
+
+function OtcUnavailableNotice({ rateLimited, onRetry }: { rateLimited?: boolean; onRetry?(): void }): ReactNode {
+  return (
+    <Callout tone="warning" title={<Trans>OTC data unavailable</Trans>}>
+      <p>
+        {rateLimited ? (
+          <Trans>The Ethereum provider is rate-limiting requests. Try again shortly.</Trans>
+        ) : (
+          <Trans>Ethereum could not verify the order book.</Trans>
+        )}
+      </p>
+      {onRetry && (
+        <RetryButton type="button" onClick={onRetry}>
+          <RefreshCw size={14} aria-hidden="true" />
+          <Trans>Retry</Trans>
+        </RetryButton>
+      )}
+    </Callout>
+  )
 }
 
 export function OtcPageView({
@@ -120,23 +127,7 @@ export function OtcPageView({
           </p>
         )}
 
-        {state.status === 'unavailable' && (
-          <Callout tone="warning" title={<Trans>OTC data unavailable</Trans>}>
-            <p>
-              {state.rateLimited ? (
-                <Trans>The Ethereum provider is rate-limiting requests. Try again shortly.</Trans>
-              ) : (
-                <Trans>Ethereum could not verify the order book.</Trans>
-              )}
-            </p>
-            {onRetry && (
-              <RetryButton type="button" onClick={onRetry}>
-                <RefreshCw size={14} aria-hidden="true" />
-                <Trans>Retry</Trans>
-              </RetryButton>
-            )}
-          </Callout>
-        )}
+        {state.status === 'unavailable' && <OtcUnavailableNotice rateLimited={state.rateLimited} onRetry={onRetry} />}
 
         {dataReady && <OtcStateNotices state={state} />}
         {dataReady && tab === 'browse' && <BrowsePanel rows={filterBrowseRows(rows)} nowMs={nowMs} />}
