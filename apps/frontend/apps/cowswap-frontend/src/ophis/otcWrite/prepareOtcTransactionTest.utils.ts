@@ -16,6 +16,7 @@ export const MAKER = '0x9a50A078d80F36E38EDfAE85AfFa2B8aB458e2C9'
 export const NOW = 1_755_792_000n
 
 export interface MockOtcPreflightState {
+  finalized?: OtcOrder
   current?: OtcOrder
   simulated?: OtcTransactionRequest[]
   allowance?: bigint
@@ -43,14 +44,19 @@ export function mockOtcOrder(overrides: Partial<OtcOrder> = {}): OtcOrder {
   }
 }
 
-export function mockOtcWriteClient(state: MockOtcPreflightState = {}): OtcWriteClient {
+export function mockOtcWriteClient(state: MockOtcPreflightState = {}, manifest = mockOtcManifest()): OtcWriteClient {
   const current = state.current ?? mockOtcOrder()
   let blockReads = 0
   return {
     getChainId: async () => 1,
+    getFinalizedBlock: async () => ({
+      number: 190n,
+      hash: BLOCK_HASH,
+      timestamp: (state.blockTimestamp ?? NOW) - 120n,
+    }),
     getLatestBlock: async () => ({ number: 200n, hash: BLOCK_HASH, timestamp: state.blockTimestamp ?? NOW }),
     getBlockByNumber: async (blockNumber) => {
-      blockReads += 1
+      if (blockNumber === 200n) blockReads += 1
       return {
         number: blockNumber,
         hash: blockReads > 2 ? (state.finalBlockHash ?? BLOCK_HASH) : BLOCK_HASH,
@@ -59,7 +65,7 @@ export function mockOtcWriteClient(state: MockOtcPreflightState = {}): OtcWriteC
     },
     getCode: async () => MOCK_CODE,
     call: async (request) => {
-      if (request.to !== OPHIS_ETHEREUM_OTC_MANIFEST.contract.address) {
+      if (request.to !== manifest.contract.address) {
         const decoded = decodeFunctionData({ abi: OTC_ALLOWANCE_ABI, data: request.data })
         if (decoded.functionName !== 'allowance') throw new Error(`unexpected token call: ${decoded.functionName}`)
         return {
@@ -81,18 +87,12 @@ export function mockOtcWriteClient(state: MockOtcPreflightState = {}): OtcWriteC
         }
       }
       if (decoded.functionName === 'getOrder') {
+        const order = request.blockNumber === 190n ? (state.finalized ?? current) : current
         return {
           data: encodeFunctionResult({
             abi: OTC_READ_ABI,
             functionName: 'getOrder',
-            result: {
-              maker: current.maker,
-              active: current.active,
-              tokenA: current.tokenA,
-              amountA: current.amountA,
-              tokenB: current.tokenB,
-              amountB: current.amountB,
-            },
+            result: order,
           }),
         }
       }

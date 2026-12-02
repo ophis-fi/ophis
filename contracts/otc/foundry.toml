@@ -1,0 +1,20 @@
+[profile.default]
+src = "src"
+test = "test/unit"
+libs = ["node_modules", "../lib"]
+auto_detect_remappings = false
+remappings = ["@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/", "forge-std/=../lib/forge-std/src/"]
+solc_version = "0.8.33"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 10000
+deny = "warnings"
+ignored_warnings_from = ["../lib/forge-std"]
+
+[invariant]
+runs = 128
+depth = 48
+fail_on_revert = true
+
+[profile.fork]
+test = "test/fork"

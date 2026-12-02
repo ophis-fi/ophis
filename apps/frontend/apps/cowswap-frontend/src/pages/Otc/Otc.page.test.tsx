@@ -53,7 +53,7 @@ describe('OtcPageView', () => {
 
     // each row links to its detail route and offers copy + explorer actions
     const detailLink = screen.getByRole('link', { name: 'Order 2 details' })
-    expect(detailLink.getAttribute('href')).toBe('/otc/2')
+    expect(detailLink.getAttribute('href')).toBe('/otc/1/0x000000fF3D7A2d373615141d7489Ca66683DbecF/2')
     expect(screen.getAllByRole('button', { name: /Copy maker address 0x/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: /on Etherscan$/ }).length).toBeGreaterThan(0)
   })

@@ -3,7 +3,7 @@ import { ReactNode } from 'react'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 
 import { Trans } from '@lingui/react/macro'
-import { User } from 'react-feather'
+import { Compass, Handshake, UserRound } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import styled from 'styled-components/macro'
 
@@ -38,8 +38,16 @@ const Header = styled.header`
   }
   nav > div {
     gap: inherit;
+    padding: 0;
+    background: transparent;
   }
   nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    border: 0;
+    border-bottom: 1px solid transparent;
     background: transparent;
     border-radius: 0;
     color: #686d78;
@@ -51,8 +59,8 @@ const Header = styled.header`
     color: #17191c;
     border-bottom: 1px solid currentColor;
   }
-  .profile-link svg {
-    display: none;
+  nav .lucide {
+    flex: none;
   }
   @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
     max-width: 480px;
@@ -71,9 +79,10 @@ const Header = styled.header`
       width: 44px;
       height: 44px;
       padding: 0;
-    }
-    .profile-link svg {
-      display: block;
+      svg {
+        width: 20px;
+        height: 20px;
+      }
     }
   }
   @media (min-width: 721px) and (max-width: 960px) {
@@ -101,15 +110,21 @@ export function MobileSwapHeader(): ReactNode {
         <Trans>Ophis</Trans>
       </Link>
       <nav aria-label="Ophis">
-        <TradeWidgetLinks />
+        <TradeWidgetLinks navigation />
+        {isOtcEnabled && (
+          <NavLink to="/otc">
+            <Handshake size={16} aria-hidden="true" />
+            OTC
+          </NavLink>
+        )}
         <NavLink to="/profile" className="profile-link" aria-label="Profile">
-          <User size={20} aria-hidden="true" />
+          <UserRound size={16} aria-hidden="true" />
           <span>
             <Trans>Profile</Trans>
           </span>
         </NavLink>
-        {isOtcEnabled && <NavLink to="/otc">OTC</NavLink>}
         <a href="https://explorer.ophis.fi">
+          <Compass size={16} aria-hidden="true" />
           <Trans>Explorer</Trans>
         </a>
       </nav>

@@ -1,12 +1,13 @@
 import { withTimeout } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
-import { decodeFunctionResult, encodeFunctionData, isAddressEqual, keccak256, type Address, type Hex } from 'viem'
+import { decodeFunctionResult, encodeFunctionData, keccak256, type Address, type Hex } from 'viem'
 
 import { OTC_READ_ABI } from './otc.abi'
 import { OPHIS_ETHEREUM_OTC_MANIFEST } from './otc.const'
 import { parseOtcOrders } from './parseOtcOrders'
 
-import type { OtcManifest, OtcOrder, OtcReadCall, OtcReaderClient, OtcSnapshot } from './otc.types'
+import type { OtcBlock, OtcManifest, OtcOrder, OtcReadCall, OtcReaderClient, OtcSnapshot } from './otc.types'
 
 const SMALL_CALL_GAS = 60_000n
 const SMALL_RETURN_BYTES = 256
@@ -52,7 +53,7 @@ async function requireWethWiring(client: OtcReaderClient, manifest: OtcManifest,
     SMALL_RETURN_BYTES,
   )
   const wethAddress = decodeFunctionResult({ abi: OTC_READ_ABI, functionName: 'weth', data })
-  if (!isAddressEqual(wethAddress, manifest.wethAddress)) throw new Error('Ophis OTC wiring mismatch')
+  if (!areAddressesEqual(wethAddress, manifest.wethAddress)) throw new Error('Ophis OTC wiring mismatch')
 }
 
 async function readNextOrderId(client: OtcReaderClient, manifest: OtcManifest, blockNumber: bigint): Promise<bigint> {
@@ -109,6 +110,7 @@ async function readOrderBatch(
 
 export interface OtcOrderReadResult {
   order: OtcOrder | null
+  timestamp: bigint
   blockNumber: bigint
   blockHash: Hex
 }
@@ -148,9 +150,10 @@ export function readOtcOrder(
   client: OtcReaderClient,
   orderId: bigint,
   manifest: OtcManifest = OPHIS_ETHEREUM_OTC_MANIFEST,
+  atBlock?: OtcBlock,
 ): Promise<OtcOrderReadResult> {
   return withTimeout(
-    readVerifiedOtcOrder(client, orderId, manifest),
+    readVerifiedOtcOrder(client, orderId, manifest, atBlock),
     manifest.readTimeoutMs,
     'Ophis OTC order read timed out',
   )
@@ -160,9 +163,10 @@ async function readVerifiedOtcOrder(
   client: OtcReaderClient,
   orderId: bigint,
   manifest: OtcManifest,
+  atBlock?: OtcBlock,
 ): Promise<OtcOrderReadResult> {
   await requirePinnedChain(client, manifest)
-  const block = await client.getLatestBlock()
+  const block = atBlock ?? (await client.getLatestBlock())
   if (!block.hash) throw new Error('Ophis OTC block is not identifiable')
 
   await requirePinnedCode(client, manifest.contract.address, manifest.contract.runtimeCodeHash, block.number)
@@ -186,7 +190,7 @@ async function readVerifiedOtcOrder(
     throw new Error('Ophis OTC block changed')
   }
 
-  return { order: orders[0] ?? null, blockNumber: block.number, blockHash: block.hash }
+  return { order: orders[0] ?? null, timestamp: block.timestamp, blockNumber: block.number, blockHash: block.hash }
 }
 
 /**

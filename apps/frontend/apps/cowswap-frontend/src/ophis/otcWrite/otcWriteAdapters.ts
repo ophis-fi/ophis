@@ -49,6 +49,7 @@ function assertOtcSigningContext(intent: OtcWriteIntent, mainnet: boolean, isCur
 export function toOtcWriteClient(publicClient: WagmiPublicClient): OtcWriteClient {
   return {
     ...toOtcReaderClient(publicClient),
+    getFinalizedBlock: () => publicClient.getBlock({ blockTag: 'finalized' }),
     simulate: async (request, blockNumber) => {
       await publicClient.call({
         account: request.account,
@@ -150,6 +151,10 @@ function toOtcLegacyWriteClient(provider: Web3Provider): OtcWriteClient {
     getChainId: async () => (await provider.getNetwork()).chainId,
     getLatestBlock: async () => {
       const block = await provider.getBlock('latest')
+      return { number: BigInt(block.number), hash: block.hash as Hex | null, timestamp: BigInt(block.timestamp) }
+    },
+    getFinalizedBlock: async () => {
+      const block = await provider.getBlock('finalized')
       return { number: BigInt(block.number), hash: block.hash as Hex | null, timestamp: BigInt(block.timestamp) }
     },
     getBlockByNumber: async (blockNumber) => {

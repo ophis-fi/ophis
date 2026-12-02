@@ -195,6 +195,7 @@ const lazyRoutes: LazyRouteProps[] = [
   { route: RoutesEnum.LEADERBOARD, element: <LeaderboardPage /> },
   // Read-only OTC surface (enabled for B; pages still redirect when rolled back).
   { route: RoutesEnum.OTC, element: <OtcPage /> },
+  { route: RoutesEnum.OTC_ESCROW_ORDER, element: <OtcOrderDetailPage /> },
   { route: RoutesEnum.OTC_ORDER, element: <OtcOrderDetailPage /> },
   { route: RoutesEnum.PARTNER, element: <PartnerPage /> },
   { route: RoutesEnum.REWARDS, element: <RewardsPage /> },

@@ -1,5 +1,5 @@
 import type { OtcSubmissionProof } from 'entities/otc'
-import type { OtcOrder, OtcReaderClient } from 'ophis/otc'
+import type { OtcBlock, OtcOrder, OtcReaderClient } from 'ophis/otc'
 import type { Address, Hex } from 'viem'
 
 export interface OtcCreateDraft {
@@ -69,6 +69,7 @@ export interface OtcTransactionRequest {
 }
 
 export interface OtcWriteClient extends OtcReaderClient {
+  getFinalizedBlock(): Promise<OtcBlock>
   simulate(request: OtcTransactionRequest, blockNumber: bigint): Promise<void>
 }
 

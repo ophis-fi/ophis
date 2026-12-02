@@ -9,6 +9,8 @@
 import { useAtomValue } from 'jotai'
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import { atomWithQuery } from 'jotai-tanstack-query'
 import {
   readOtcOrder,
@@ -16,6 +18,7 @@ import {
   useOtcData,
   useOtcPublicClient,
   OPHIS_ETHEREUM_OTC_MANIFEST,
+  SWAPBOARD_V1_ADDRESS,
   OTC_DATA_REFRESH_INTERVAL,
 } from 'ophis/otc'
 import { OtcOrderActionPanel } from 'ophis/otcWrite'
@@ -106,10 +109,13 @@ function VerifiedOtcOrderDetailPage({
 export function OtcOrderDetailPage(): ReactNode {
   const enabled = useOtcPageEnabled()
   const writeEnabled = useOtcWriteEnabled()
-  const rawOrderId = useParams().orderId ?? ''
+  const { chainId = '1', escrow = SWAPBOARD_V1_ADDRESS, orderId: rawOrderId = '' } = useParams()
+  const supportedEscrow =
+    chainId === String(OPHIS_ETHEREUM_OTC_MANIFEST.chainId) &&
+    areAddressesEqual(escrow, OPHIS_ETHEREUM_OTC_MANIFEST.contract.address)
   const orderId = parseOtcOrderId(rawOrderId)
 
   if (!enabled) return <Navigate to={RoutesEnum.HOME} replace />
-  if (orderId === null) return <Navigate to={RoutesEnum.OTC} replace />
+  if (!supportedEscrow || orderId === null) return <Navigate to={RoutesEnum.OTC} replace />
   return <VerifiedOtcOrderDetailPage rawOrderId={rawOrderId} orderId={orderId} writeEnabled={writeEnabled} />
 }

@@ -9,6 +9,8 @@ import { formatOtcAmount, OtcTokenSelect } from 'ophis/otc'
 
 import { OtcActionControl } from './OtcActionControl.container'
 import { OtcIssuerNotice } from './OtcIssuerNotice.pure'
+import { otcFillAmountAllowed } from './otcOrderTerms'
+import { OtcFeeSummary } from './OtcOrderTermsSummary.pure'
 import { OtcUsdValue } from './OtcUsdValue.pure'
 import * as styledEl from './OtcWrite.styled'
 import { OTC_REVIEWED_TOKENS, parseOtcCreateDraft, reviewedOtcToken, type OtcReviewedToken } from './otcWriteForm'
@@ -108,7 +110,7 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
   const definition = useMemo<OtcActionDefinition>(
     () => ({
       executeLabel: 'Create escrow order',
-      ready: draft !== null,
+      ready: draft !== null && otcFillAmountAllowed(draft.amountB),
       reviewed,
       resetKey,
       executeIntent: account && draft ? { kind: 'create', account, draft } : null,
@@ -151,6 +153,7 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
           <p>
             <Trans>Requested amount</Trans> {formatOtcAmount(draft.amountB, tokenB.decimals)} {tokenB.symbol}
           </p>
+          <OtcFeeSummary price={draft.amountB} token={tokenB} />
           <OtcIssuerNotice escrowToken={tokenA} paymentToken={tokenB} />
         </styledEl.WriteSummary>
       )}

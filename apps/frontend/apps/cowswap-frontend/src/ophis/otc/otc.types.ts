@@ -6,6 +6,7 @@ export interface OtcContractPin {
 }
 
 export interface OtcManifest {
+  version: 'swapboard-v1' | 'ophis-fees-v2'
   chainId: 1
   chainLabel: 'Ethereum'
   contract: OtcContractPin

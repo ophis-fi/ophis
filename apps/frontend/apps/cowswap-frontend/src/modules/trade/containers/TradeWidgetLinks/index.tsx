@@ -6,8 +6,9 @@ import type { TradeType } from '@cowprotocol/widget-lib'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import IMAGE_CARET from 'assets/icon/caret.svg'
+import { ArrowLeftRight, SlidersHorizontal, Timer, TrendingUp, Unplug, type LucideIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
-import { useLocation } from 'react-router'
+import { Link as RouterLink, useLocation } from 'react-router'
 
 import { useInjectedWidgetParams } from 'modules/injectedWidget'
 
@@ -19,6 +20,7 @@ import * as styledEl from './styled'
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
 import { useTradeRouteContext } from '../../hooks/useTradeRouteContext'
 import { useGetTradeStateByRoute } from '../../hooks/useTradeState'
+import { useTradeTypeInfoFromUrl } from '../../hooks/useTradeTypeInfoFromUrl'
 import { getDefaultTradeRawState, TradeUrlParams } from '../../types'
 import { addChainIdToRoute, parameterizeTradeRoute } from '../../utils/parameterizeTradeRoute'
 
@@ -37,16 +39,26 @@ const TRADE_TYPE_TO_ROUTE: Record<TradeType, string> = {
   yield: Routes.YIELD,
 }
 
+const NAV_ICONS: Partial<Record<RoutesValues, LucideIcon>> = {
+  [Routes.SWAP]: ArrowLeftRight,
+  [Routes.LIMIT_ORDERS]: SlidersHorizontal,
+  [Routes.ADVANCED_ORDERS]: Timer,
+  [Routes.HOOKS]: Unplug,
+  [Routes.YIELD]: TrendingUp,
+}
+
 interface TradeWidgetLinksProps {
+  navigation?: boolean
   isDropdown?: boolean
 }
 
 // TODO: Break down this large function into smaller functions
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function TradeWidgetLinks({ isDropdown = false }: TradeWidgetLinksProps) {
+export function TradeWidgetLinks({ isDropdown = false, navigation = false }: TradeWidgetLinksProps) {
   const tradeContext = useTradeRouteContext()
   const location = useLocation()
+  const currentRoute = useTradeTypeInfoFromUrl()?.route
   const [isDropdownVisible, setDropdownVisible] = useState(false)
   const { enabledTradeTypes } = useInjectedWidgetParams()
   const menuItems = useMenuItems()
@@ -87,11 +99,12 @@ export function TradeWidgetLinks({ isDropdown = false }: TradeWidgetLinksProps) 
           ? addChainIdToRoute(item.route, chainId)
           : parameterizeTradeRoute(tradeUrlParams, item.route, !isCurrentPathYield)
 
-      const isActive = location.pathname.startsWith(routePath.split('?')[0])
+      const isActive = navigation ? currentRoute === item.route : location.pathname.startsWith(routePath.split('?')[0])
 
       return (
         <MenuItem
           key={item.label}
+          icon={navigation ? NAV_ICONS[item.route] : undefined}
           routePath={routePath}
           item={item}
           isActive={isActive}
@@ -101,6 +114,8 @@ export function TradeWidgetLinks({ isDropdown = false }: TradeWidgetLinksProps) 
       )
     })
   }, [
+    currentRoute,
+    navigation,
     isDropdown,
     isDropdownVisible,
     enabledItems,
@@ -147,12 +162,14 @@ export function TradeWidgetLinks({ isDropdown = false }: TradeWidgetLinksProps) 
 }
 
 const MenuItem = ({
+  icon: Icon,
   routePath,
   item,
   isActive,
   onClick,
   isDropdownVisible,
 }: {
+  icon?: LucideIcon
   isActive: boolean
   isDropdownVisible: boolean
   item: MenuItemConfig
@@ -162,7 +179,12 @@ const MenuItem = ({
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 }) => (
   <styledEl.MenuItem isActive={isActive} onClick={onClick} isDropdownVisible={isDropdownVisible}>
-    <styledEl.Link to={routePath}>
+    <styledEl.Link
+      as={Icon ? RouterLink : undefined}
+      aria-current={Icon && isActive ? 'page' : undefined}
+      to={routePath}
+    >
+      {Icon && <Icon aria-hidden="true" size={16} />}
       {item.label}
       {(!isActive && item.badgeImage) || item.badge ? (
         <Badge {...(item.badgeType && { type: item.badgeType })}>

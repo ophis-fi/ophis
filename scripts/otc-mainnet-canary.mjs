@@ -170,8 +170,9 @@ export function extractFrontendManifest(source) {
     assert.equal(matches.length, 1, `frontend manifest field not found exactly once: ${name} (${matches.length})`);
     return matches[0][1];
   };
+  grab(/contract:\s*\{\s*address:\s*(SWAPBOARD_V1_ADDRESS)\s*,/, 'contract.address binding');
   return {
-    contract: grab(/address:\s*'(0x[0-9a-fA-F]{40})'/, 'contract.address'),
+    contract: grab(/export const SWAPBOARD_V1_ADDRESS = '(0x[0-9a-fA-F]{40})'/, 'Swapboard address'),
     runtimeCodeHash: grab(/runtimeCodeHash:\s*'(0x[0-9a-fA-F]{64})'/, 'runtimeCodeHash'),
     weth: grab(/wethAddress:\s*'(0x[0-9a-fA-F]{40})'/, 'wethAddress'),
     deploymentBlock: BigInt(grab(/deploymentBlock:\s*([0-9_]+)n/, 'deploymentBlock').replaceAll('_', '')),
@@ -263,6 +264,9 @@ function selfTest() {
   const mutated = source.replace(CONTRACT, '0x000000fF3D7A2d373615141d7489Ca66683DbecE');
   assert.notEqual(mutated, source, 'mutation did not apply');
   assert.throws(() => assertManifestAgreement(extractFrontendManifest(mutated)), /contract address drift/);
+
+  const miswired = source.replace('address: SWAPBOARD_V1_ADDRESS,', 'address: OTHER_ESCROW,');
+  assert.throws(() => extractFrontendManifest(miswired), /contract.address binding/);
 
   console.log('otc canary self-test OK: keccak vectors, fixture decode, manifest agreement, drift detection');
 }

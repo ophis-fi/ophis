@@ -4,6 +4,7 @@ import {
   createWethForUsdcOrder,
   depositForkWeth,
   fillOtcOrderDirectly,
+  finalizeForkFixtures,
   FORK_MAKER,
   FORK_RACER,
   fundForkGas,
@@ -132,6 +133,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
       mismatchedAllowanceOrderId = await createWethForUsdcOrder(FORK_MAKER)
       fillOrderId = await createWethForUsdcOrder(FORK_MAKER)
       racedOrderId = await createWethForUsdcOrder(FORK_MAKER)
+      await finalizeForkFixtures()
       createOrderId = await getNextOtcOrderId()
       await prewarmOtcFork(TEST_ACCOUNT)
     })
