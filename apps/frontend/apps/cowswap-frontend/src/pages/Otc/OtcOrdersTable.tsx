@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Badge, Tbody, Td, Th, Thead, Tr } from 'ophis/ds'
-import { formatOtcAmount, getOtcTokenMeta, OPHIS_ETHEREUM_OTC_MANIFEST } from 'ophis/otc'
+import { formatOtcAmount, getOtcTokenMeta, useOtcEscrow } from 'ophis/otc'
 import { Copy, ExternalLink } from 'react-feather'
 import { Link } from 'react-router'
 
@@ -121,12 +121,13 @@ function MakerCell({ maker }: { maker: string }): ReactNode {
 
 function OtcOrderRow({ row, nowMs }: { row: OtcDisplayRow; nowMs: number }): ReactNode {
   const orderId = row.order.orderId.toString()
+  const manifest = useOtcEscrow()
   const { t } = useLingui()
   return (
     <Tr>
       <Td data-label={t`Order`}>
         <Link
-          to={`/otc/${OPHIS_ETHEREUM_OTC_MANIFEST.chainId}/${OPHIS_ETHEREUM_OTC_MANIFEST.contract.address}/${orderId}`}
+          to={`/otc/${manifest.chainId}/${manifest.contract.address}/${orderId}`}
           aria-label={t`Order ${orderId} details`}
         >
           <Mono>#{orderId}</Mono>

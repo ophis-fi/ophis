@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 
 import { Trans } from '@lingui/react/macro'
 import { Accordion, Callout } from 'ophis/ds'
+import { useOtcEscrow } from 'ophis/otc'
 import { Lock } from 'react-feather'
 
 export function OtcDisclosure(): ReactNode {
+  const manifest = useOtcEscrow()
   return (
     <Callout
       tone="planned"
@@ -20,12 +22,21 @@ export function OtcDisclosure(): ReactNode {
         </Trans>
       </p>
       <Accordion summary={<Trans>How escrow works</Trans>}>
+        <a href={`https://etherscan.io/address/${manifest.contract.address}#code`} target="_blank" rel="noreferrer">
+          <Trans>Escrow contract on Etherscan</Trans>
+        </a>
         <ul>
           <li>
-            <Trans>
-              Assets in these orders are deposited into an external immutable escrow contract that Ophis does not
-              operate and cannot pause.
-            </Trans>
+            {manifest.version === 'ophis-fees-v2' ? (
+              <Trans>
+                The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the price on a successful fill.
+              </Trans>
+            ) : (
+              <Trans>
+                Assets in these orders are deposited into an external immutable escrow contract that Ophis does not
+                operate and cannot pause.
+              </Trans>
+            )}
           </li>
           <li>
             <Trans>Creating and cancelling orders costs Ethereum gas; nothing on this surface is gas-free.</Trans>

@@ -28,6 +28,9 @@ const CONTRACT = '0x000000fF3D7A2d373615141d7489Ca66683DbecF';
 const RUNTIME_CODE_HASH = '0x8d9ad2a9d3b3d47aaa832ecc21de8775509764409ab07cdf097640396d10eda1';
 const WETH = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2';
 const DEPLOYMENT_BLOCK = 24622661n;
+const FEE_CONTRACT = '0x153Ed5cf6911ed4180d37Aa6f93A8AC137fB3A33';
+const FEE_RUNTIME_HASH = '0x496a11d3b09baef0d1213b4980c23e5a1ebe1244051cf266513781057caf8f29';
+const FEE_SAFE = '0x858f0F5eE954846D47155F5203c04aF1819eCeF8';
 const SUBGRAPH_URL =
   'https://api.goldsky.com/api/public/project_cmp8sq4cilegn01ws0ldh325r/subgraphs/ophis-otc/1.0.0/gn';
 
@@ -214,7 +217,7 @@ async function rpc(method, params = []) {
   return body.result;
 }
 
-const ethCall = (data) => rpc('eth_call', [{ to: CONTRACT, data }, 'latest']);
+const ethCall = (data, to = CONTRACT) => rpc('eth_call', [{ to, data }, 'latest']);
 
 async function fetchSubgraphOrders(count) {
   const query = `{ _meta { block { number } } orders(first: ${count}, orderBy: orderId, orderDirection: desc) { orderId maker active amountA amountB tokenA { id } tokenB { id } } }`;
@@ -259,6 +262,10 @@ function selfTest() {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
   const source = readFileSync(join(repoRoot, FRONTEND_MANIFEST_PATH), 'utf8');
   assertManifestAgreement(extractFrontendManifest(source));
+  const feeSource = readFileSync(join(repoRoot, dirname(FRONTEND_MANIFEST_PATH), 'feeEscrow.const.ts'), 'utf8');
+  assert.ok(feeSource.includes(`address: '${FEE_CONTRACT}'`), 'fee escrow address drift');
+  assert.ok(feeSource.includes(`runtimeCodeHash: '${FEE_RUNTIME_HASH}'`), 'fee escrow runtime hash drift');
+  assert.ok(feeSource.includes('deploymentBlock: 26_545_400n'), 'fee escrow deployment block drift');
 
   // prove the gate can fail: a crafted drift MUST be detected
   const mutated = source.replace(CONTRACT, '0x000000fF3D7A2d373615141d7489Ca66683DbecE');
@@ -274,6 +281,17 @@ function selfTest() {
 async function live() {
   const chainId = BigInt(await rpc('eth_chainId'));
   assert.equal(chainId, CHAIN_ID, `wrong chain: ${chainId}`);
+
+  const [feeCode, feeWeth, recipient, fees] = await Promise.all([
+    rpc('eth_getCode', [FEE_CONTRACT, 'latest']),
+    ethCall(SELECTORS.weth, FEE_CONTRACT),
+    ethCall('0x46904840', FEE_CONTRACT), // feeRecipient()
+    ethCall('0x83d1db33' + (100_000n).toString(16).padStart(64, '0'), FEE_CONTRACT), // quoteFees(100000)
+  ]);
+  assert.equal(keccak256(hexToBytes(feeCode)), FEE_RUNTIME_HASH, 'fee escrow runtime mismatch');
+  assert.equal(decodeAddressWord(word(feeWeth, 0)), WETH.toLowerCase(), 'fee escrow WETH mismatch');
+  assert.equal(decodeAddressWord(word(recipient, 0)), FEE_SAFE.toLowerCase(), 'fee recipient mismatch');
+  assert.deepEqual([0, 1, 2, 3].map((i) => decodeUintWord(word(fees, i))), [50n, 100n, 99_950n, 100_100n]);
 
   const code = await rpc('eth_getCode', [CONTRACT, 'latest']);
   assert.ok(code && code !== '0x', 'escrow contract has no bytecode');

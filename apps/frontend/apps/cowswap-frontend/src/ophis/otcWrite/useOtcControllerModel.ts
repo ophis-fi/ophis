@@ -2,6 +2,8 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { AccountType } from '@cowprotocol/types'
 import { useWalletDetails } from '@cowprotocol/wallet'
 
+import { useOtcEscrow, type OtcManifest } from 'ophis/otc'
+
 import { getOtcCanaryRestriction, isOtcCanaryAccount } from './otcCanaryPolicy'
 import { isOtcMainnetMode } from './otcWriteMode.utils'
 import { useOtcAccountType } from './useOtcAccountType'
@@ -40,7 +42,8 @@ export function useOtcControllerModel(options: ControllerModelOptions): OtcActio
   const { definition, network, submission, enabled, account, chainId, writeMode, switching } = options
   const walletRestriction = useWalletRestriction(options)
   const allowance = network.allowanceResponse.data?.allowance ?? null
-  const restriction = canaryRestriction(writeMode === 'canary', definition)
+  const manifest = useOtcEscrow()
+  const restriction = canaryRestriction(writeMode === 'canary', definition, manifest)
   const networkVerified = networkStatus(account, chainId, network.networkResponse.data, network.networkResponse.error)
   return useOtcActionModel({
     enabled,
@@ -64,9 +67,9 @@ export function useOtcControllerModel(options: ControllerModelOptions): OtcActio
   })
 }
 
-function canaryRestriction(mainnet: boolean, definition: OtcActionDefinition): string | null {
+function canaryRestriction(mainnet: boolean, definition: OtcActionDefinition, manifest: OtcManifest): string | null {
   return mainnet && definition.executeIntent
-    ? getOtcCanaryRestriction(definition.executeIntent, BigInt(Math.floor(Date.now() / 1_000)))
+    ? getOtcCanaryRestriction(definition.executeIntent, BigInt(Math.floor(Date.now() / 1_000)), undefined, manifest)
     : null
 }
 

@@ -24,10 +24,10 @@ export interface MockOtcPreflightState {
   finalBlockHash?: Hex
 }
 
-export function mockOtcManifest(): OtcManifest {
+export function mockOtcManifest(base = OPHIS_ETHEREUM_OTC_MANIFEST): OtcManifest {
   return {
-    ...OPHIS_ETHEREUM_OTC_MANIFEST,
-    contract: { ...OPHIS_ETHEREUM_OTC_MANIFEST.contract, runtimeCodeHash: keccak256(MOCK_CODE) },
+    ...base,
+    contract: { ...base.contract, runtimeCodeHash: keccak256(MOCK_CODE) },
   }
 }
 

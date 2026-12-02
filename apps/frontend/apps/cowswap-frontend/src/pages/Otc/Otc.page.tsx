@@ -18,10 +18,10 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Callout, PageShell } from 'ophis/ds'
-import { useOtcData } from 'ophis/otc'
+import { OPHIS_ETHEREUM_OTC_MANIFEST, OPHIS_FEE_ESCROW, OtcEscrowContext, useOtcEscrow, useOtcData } from 'ophis/otc'
 import { OtcCreatePanel } from 'ophis/otcWrite'
 import { CheckCircle, Grid, Layers, Plus, RefreshCw } from 'react-feather'
-import { Navigate } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { Routes as RoutesEnum } from 'common/constants/routes'
 
@@ -39,10 +39,10 @@ type OtcTab = 'browse' | 'mine' | 'create'
 const TAB_ICONS = { browse: Grid, mine: Layers, create: Plus }
 const TABS: readonly OtcTab[] = ['browse', 'mine', 'create']
 
-function OtcTabLabel({ tab }: { tab: OtcTab }): ReactNode {
+function OtcTabLabel({ tab, recoveryOnly }: { tab: OtcTab; recoveryOnly: boolean }): ReactNode {
   if (tab === 'browse') return <Trans>Browse</Trans>
   if (tab === 'mine') return <Trans>My orders</Trans>
-  return <Trans>Create</Trans>
+  return recoveryOnly ? <Trans>Manage allowances</Trans> : <Trans>Create</Trans>
 }
 
 export interface OtcPageViewProps {
@@ -56,6 +56,10 @@ export interface OtcPageViewProps {
 }
 
 function OtcLede({ writeEnabled, canary }: { writeEnabled: boolean; canary: boolean }): ReactNode {
+  const manifest = useOtcEscrow()
+  if (manifest.version === 'swapboard-v1' && process.env.REACT_APP_OTC_WRITE_MODE === 'public') {
+    return <Trans>Manage existing Swapboard orders and token allowances.</Trans>
+  }
   if (!writeEnabled) return <Trans>Browse fixed-price Ethereum orders in read-only mode.</Trans>
   if (canary) return <Trans>Restricted Ethereum canary. Trades use real assets.</Trans>
   if (process.env.REACT_APP_OTC_WRITE_MODE !== 'public') return <Trans>Trading on a local Ethereum fork.</Trans>
@@ -72,6 +76,7 @@ export function OtcPageView({
   onRetry,
 }: OtcPageViewProps): ReactNode {
   const { t } = useLingui()
+  const manifest = useOtcEscrow()
   const [tab, setTab] = useState<OtcTab>('browse')
   const rows = buildOtcDisplayRows(state)
   const dataReady = state.status === 'ready' || state.status === 'degraded'
@@ -97,7 +102,7 @@ export function OtcPageView({
                   onClick={() => setTab(item)}
                 >
                   <Icon size={16} aria-hidden="true" />
-                  <OtcTabLabel tab={item} />
+                  <OtcTabLabel tab={item} recoveryOnly={writeEnabled && manifest.version === 'swapboard-v1'} />
                 </TabButton>
               )
             })}
@@ -137,6 +142,13 @@ export function OtcPageView({
         {dataReady && tab === 'browse' && <BrowsePanel rows={filterBrowseRows(rows)} nowMs={nowMs} />}
         {dataReady && tab === 'mine' && <MyOrdersPanel rows={rows} account={account} nowMs={nowMs} />}
         {tab === 'create' && (createPanel ?? <ReadOnlyCreatePanel />)}
+        <Link to={manifest.version === 'swapboard-v1' ? '/otc' : '/otc?escrow=swapboard'}>
+          {manifest.version === 'swapboard-v1' ? (
+            <Trans>Ophis fee escrow</Trans>
+          ) : (
+            <Trans>View previous Swapboard orders and allowances</Trans>
+          )}
+        </Link>
         <OtcDisclosure />
       </OtcStack>
     </PageShell>
@@ -144,6 +156,17 @@ export function OtcPageView({
 }
 
 export function OtcPage(): ReactNode {
+  const [params] = useSearchParams()
+  const legacy = params.get('escrow') === 'swapboard'
+  const manifest = legacy ? OPHIS_ETHEREUM_OTC_MANIFEST : OPHIS_FEE_ESCROW
+  return (
+    <OtcEscrowContext.Provider key={manifest.version} value={manifest}>
+      <OtcDesk />
+    </OtcEscrowContext.Provider>
+  )
+}
+
+function OtcDesk(): ReactNode {
   const enabled = useOtcPageEnabled()
   const writeEnabled = useOtcWriteEnabled()
   const { account } = useWalletInfo()

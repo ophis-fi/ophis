@@ -2,7 +2,7 @@ import { decodeFunctionData, maxUint256, zeroAddress, zeroHash } from 'viem'
 
 import { assertOtcTransactionRequest } from './assertOtcTransactionRequest'
 import { buildOtcTransaction } from './buildOtcTransaction'
-import { getOtcCanaryRestriction } from './otcCanaryPolicy'
+import { assertOtcWritePolicy, getOtcCanaryRestriction } from './otcCanaryPolicy'
 import { otcPaymentAmounts } from './otcOrderTerms'
 import { OTC_APPROVE_ABI, OTC_FEE_FILL_ABI } from './otcWrite.abi'
 import { getOtcActionReviewKey } from './otcWriteOrder.utils'
@@ -22,6 +22,22 @@ const account = '0x2222222222222222222222222222222222222222'
 const order = mockOtcOrder({ orderId: 0n })
 const fill = { kind: 'fill', account, order, deadline: NOW + 180n } as const
 const approve = { kind: 'approve-fill', account, order } as const
+
+it('permits legacy recovery and directs new public deposits to the fee escrow', () => {
+  const draft = { tokenA: order.tokenA, amountA: order.amountA, tokenB: order.tokenB, amountB: order.amountB }
+  for (const kind of ['create', 'approve-create'] as const) {
+    expect(() => assertOtcWritePolicy({ kind, account, draft }, NOW, 'public', legacy)).toThrow('fee escrow')
+    expect(() => assertOtcWritePolicy({ kind, account, draft }, NOW, 'public', fees)).not.toThrow()
+  }
+  for (const intent of [
+    fill,
+    approve,
+    { kind: 'cancel', account, order },
+    { kind: 'revoke-create', account, draft },
+  ] as const) {
+    expect(() => assertOtcWritePolicy(intent, NOW, 'public', legacy)).not.toThrow()
+  }
+})
 
 it.each([approve, fill])('holds a legacy $kind before simulation until the reviewed terms finalize', async (intent) => {
   for (const finalized of [

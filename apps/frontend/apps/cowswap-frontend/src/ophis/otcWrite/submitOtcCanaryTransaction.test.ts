@@ -1,3 +1,5 @@
+import { OPHIS_FEE_ESCROW } from 'ophis/otc'
+
 import { OTC_CANARY_POLICY } from './otcCanary.const'
 import { otcRequestHash } from './otcTransactionProof'
 import { submitOtcTransaction } from './prepareOtcTransaction'
@@ -41,6 +43,7 @@ function wallet(): jest.Mocked<OtcWalletSubmitter> {
 }
 
 describe.each(['canary', 'public'])('%s submission at the shared write sink', (mode) => {
+  const manifest = mockOtcManifest(mode === 'public' ? OPHIS_FEE_ESCROW : undefined)
   const canaryTest = mode === 'canary' ? it : it.skip
   beforeEach(() => {
     global.fetch = jest.fn(
@@ -77,17 +80,17 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
         ]
       if (reason === 'expiry') policy.expiresAt = NOW
       const authorization = { ...auth, readFlag: reason !== 'read flag', writeFlag: reason !== 'write flag' }
-      const client = mockOtcWriteClient({ allowance: order.amountA })
+      const client = mockOtcWriteClient({ allowance: order.amountA }, manifest)
       const read = jest.spyOn(client, 'getChainId')
       const submitter = wallet()
-      await expect(submitOtcTransaction(client, submitter, intent, authorization, mockOtcManifest())).rejects.toThrow()
+      await expect(submitOtcTransaction(client, submitter, intent, authorization, manifest)).rejects.toThrow()
       expect(read).not.toHaveBeenCalled()
       expect(submitter.sendTransaction).not.toHaveBeenCalled()
     },
   )
 
   it.each([false, true])('blocks runtime shutdown (after preflight: %s)', async (afterPreflight) => {
-    const client = mockOtcWriteClient({ allowance: order.amountA })
+    const client = mockOtcWriteClient({ allowance: order.amountA }, manifest)
     const pause = (): void => {
       global.fetch = jest.fn(async () => ({ ok: false }) as Response)
     }
@@ -95,19 +98,17 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
     else pause()
     const read = jest.spyOn(client, 'getChainId')
     const submitter = wallet()
-    await expect(submitOtcTransaction(client, submitter, intent, auth, mockOtcManifest())).rejects.toThrow(
-      'writes are disabled',
-    )
+    await expect(submitOtcTransaction(client, submitter, intent, auth, manifest)).rejects.toThrow('writes are disabled')
     if (!afterPreflight) expect(read).not.toHaveBeenCalled()
     expect(submitter.sendTransaction).not.toHaveBeenCalled()
   })
 
   it('executes the exact admitted intent only after preflight and a known receipt', async () => {
-    const client = mockOtcWriteClient({ allowance: order.amountA })
+    const client = mockOtcWriteClient({ allowance: order.amountA }, manifest)
     const simulated = jest.spyOn(client, 'simulate')
     const submitter = wallet()
     await expect(
-      submitOtcTransaction(client, submitter, intent, auth, mockOtcManifest(), undefined, undefined, jest.fn()),
+      submitOtcTransaction(client, submitter, intent, auth, manifest, undefined, undefined, jest.fn()),
     ).resolves.toMatchObject({
       transactionHash: TX_HASH,
     })
@@ -119,11 +120,11 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
   it('forwards the pre-prompt persistence callback through the shared sink', async () => {
     const onPrompt = jest.fn()
     await submitOtcTransaction(
-      mockOtcWriteClient({ allowance: order.amountA }),
+      mockOtcWriteClient({ allowance: order.amountA }, manifest),
       wallet(),
       intent,
       auth,
-      mockOtcManifest(),
+      manifest,
       () => true,
       () => undefined,
       onPrompt,
@@ -143,11 +144,11 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
       const onBroadcast = jest.fn()
       await expect(
         submitOtcTransaction(
-          mockOtcWriteClient({ allowance: order.amountA }),
+          mockOtcWriteClient({ allowance: order.amountA }, manifest),
           submitter,
           intent,
           auth,
-          mockOtcManifest(),
+          manifest,
           () => true,
           onBroadcast,
           onPrompt,
@@ -165,11 +166,11 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
     const onBroadcast = jest.fn()
     await expect(
       submitOtcTransaction(
-        mockOtcWriteClient({ allowance: order.amountA }),
+        mockOtcWriteClient({ allowance: order.amountA }, manifest),
         submitter,
         intent,
         auth,
-        mockOtcManifest(),
+        manifest,
         undefined,
         onBroadcast,
         jest.fn(),
@@ -190,11 +191,11 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
       const onPrompt = jest.fn()
       await expect(
         submitOtcTransaction(
-          mockOtcWriteClient({ allowance: order.amountA }),
+          mockOtcWriteClient({ allowance: order.amountA }, manifest),
           submitter,
           intent,
           auth,
-          mockOtcManifest(),
+          manifest,
           undefined,
           undefined,
           onPrompt,
@@ -206,12 +207,12 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
   )
 
   canaryTest('rechecks expiration after simulation, before contacting the wallet', async () => {
-    const client = mockOtcWriteClient({ allowance: order.amountA })
+    const client = mockOtcWriteClient({ allowance: order.amountA }, manifest)
     client.simulate = async () => {
       jest.setSystemTime(Number(policy.expiresAt) * 1_000)
     }
     const submitter = wallet()
-    await expect(submitOtcTransaction(client, submitter, intent, auth, mockOtcManifest())).rejects.toThrow('window')
+    await expect(submitOtcTransaction(client, submitter, intent, auth, manifest)).rejects.toThrow('window')
     expect(submitter.sendTransaction).not.toHaveBeenCalled()
   })
 
@@ -224,11 +225,11 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
     })
     await expect(
       submitOtcTransaction(
-        mockOtcWriteClient({ allowance: order.amountA }),
+        mockOtcWriteClient({ allowance: order.amountA }, manifest),
         submitter,
         intent,
         auth,
-        mockOtcManifest(),
+        manifest,
       ),
     ).rejects.toThrow('window')
     expect(submitter.waitForTransactionReceipt).not.toHaveBeenCalled()
@@ -239,11 +240,11 @@ describe.each(['canary', 'public'])('%s submission at the shared write sink', (m
     policy.pairs = []
     await expect(
       submitOtcTransaction(
-        mockOtcWriteClient(),
+        mockOtcWriteClient({}, manifest),
         wallet(),
         { kind: 'cancel', account: MAKER, order },
         auth,
-        mockOtcManifest(),
+        manifest,
         undefined,
         undefined,
         jest.fn(),

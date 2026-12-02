@@ -7595,3 +7595,27 @@ msgstr "An issuer can block transfers of its token, including refunds from escro
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
 msgstr "USDT transfer fees can change and reduce the amount delivered or refunded."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Manage allowances"
+msgstr "Manage allowances"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Manage existing Swapboard orders and token allowances."
+msgstr "Manage existing Swapboard orders and token allowances."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "Gross price before fees"
+msgstr "Gross price before fees"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Ophis fee escrow"
+msgstr "Ophis fee escrow"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "View previous Swapboard orders and allowances"
+msgstr "View previous Swapboard orders and allowances"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the price on a successful fill."
+msgstr "The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the price on a successful fill."

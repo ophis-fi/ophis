@@ -9,6 +9,7 @@ import {
   removeUncertainOtcTransaction,
   uncertainOtcTransactionsAtom,
 } from 'entities/otc'
+import { useOtcEscrow } from 'ophis/otc'
 
 import { isOtcMainnetMode } from './otcWriteMode.utils'
 import { useOtcAllowanceCooldown } from './useOtcAllowanceCooldown'
@@ -157,6 +158,7 @@ function useOtcUncertainTransaction(uncertainKey: string | null): OtcUncertainSt
 }
 
 export function useOtcSubmission(options: OtcSubmissionOptions): OtcSubmissionState {
+  const manifest = useOtcEscrow()
   const { writeClient, wallet, authorization, resetKey, account, refreshAllowance, onConfirmed } = options
   const [pendingIntent, setPendingIntent] = useState<OtcPendingIntent | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -184,6 +186,7 @@ export function useOtcSubmission(options: OtcSubmissionOptions): OtcSubmissionSt
 
   const submit = useOtcSubmitCallback({
     ...options,
+    manifest,
     contextGeneration,
     inFlightGeneration,
     beginAllowanceCooldown,

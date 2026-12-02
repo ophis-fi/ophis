@@ -15,6 +15,7 @@ import type {
 } from './otcWrite.types'
 import type { RefreshOtcAllowance } from './useOtcSubmission'
 import type { OtcSubmissionProof } from 'entities/otc'
+import type { OtcManifest } from 'ophis/otc'
 import type { Hex } from 'viem'
 
 export interface OtcSuccessfulTransaction {
@@ -23,6 +24,7 @@ export interface OtcSuccessfulTransaction {
 }
 
 export interface OtcSubmitCallbackOptions {
+  manifest?: OtcManifest
   writeClient: OtcWriteClient | null
   wallet: OtcWalletSubmitter | null
   authorization: OtcWriteRuntimeAuthorization
@@ -165,7 +167,7 @@ async function runOtcSubmission(
       options.wallet,
       intent,
       options.authorization,
-      undefined,
+      options.manifest,
       isCurrentContext,
       (hash) => {
         broadcastHash = hash

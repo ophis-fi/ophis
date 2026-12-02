@@ -6,7 +6,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { atomWithQuery } from 'jotai-tanstack-query'
 import { Section } from 'ophis/ds'
-import { OPHIS_ETHEREUM_OTC_MANIFEST, readOtcOrder } from 'ophis/otc'
+import { useOtcEscrow, readOtcOrder } from 'ophis/otc'
 import { useWalletClient } from 'wagmi'
 
 import { OtcActionControl } from './OtcActionControl.container'
@@ -24,7 +24,7 @@ import { useOtcUsdAmount } from './useOtcUsdAmount'
 
 import type { OtcConfirmedCallback } from './otcWrite.types'
 import type { OtcActionDefinition } from './useOtcActionController'
-import type { OtcOrder, OtcOrderReadResult } from 'ophis/otc'
+import type { OtcManifest, OtcOrder, OtcOrderReadResult } from 'ophis/otc'
 import type { Address, Hex } from 'viem'
 
 const ORDER_REFRESH_INTERVAL_MS = 5_000
@@ -38,8 +38,9 @@ function buildOrderActionDefinition(
   finalityIssue: string | null,
   paymentToken: OtcReviewedToken | null,
   receivedToken: OtcReviewedToken | null,
+  manifest: OtcManifest,
 ): OtcActionDefinition {
-  const reviewedTerms = !!paymentToken && !!receivedToken && (isMaker || !hasUnlimitedOtcAmount(order))
+  const reviewedTerms = !!paymentToken && !!receivedToken && (isMaker || !hasUnlimitedOtcAmount(order, manifest))
   return {
     executeLabel: isMaker ? 'Cancel order' : 'Fill entire order',
     unavailableLabel: finalityIssue ?? (order.active ? 'Order terms unavailable' : 'Order is inactive'),
@@ -56,7 +57,7 @@ function buildOrderActionDefinition(
     allowanceToken: !isMaker ? order.tokenB : null,
     allowanceTokenDecimals: paymentToken?.decimals,
     allowanceTokenSymbol: paymentToken?.symbol,
-    requiredAllowance: !isMaker && reviewedTerms ? otcPaymentAmounts(order.amountB).takerTotal : null,
+    requiredAllowance: !isMaker && reviewedTerms ? otcPaymentAmounts(order.amountB, manifest).takerTotal : null,
   }
 }
 
@@ -74,24 +75,21 @@ function VerifiedOtcOrderActionPanel({
   retryOrder(): void
 }): ReactNode {
   const { account } = useWalletInfo()
+  const manifest = useOtcEscrow()
   const [reviewedKey, setReviewedKey] = useState<string | null>(null)
   const isMaker = !!account && areAddressesEqual(account, order.maker)
   const paymentToken = reviewedOtcToken(order.tokenB)
   const receivedToken = reviewedOtcToken(order.tokenA)
   const paymentUsd = useOtcUsdAmount(
     isMaker ? null : paymentToken,
-    isMaker ? null : otcPaymentAmounts(order.amountB).takerTotal,
+    isMaker ? null : otcPaymentAmounts(order.amountB, manifest).takerTotal,
   )
   const receivedUsd = useOtcUsdAmount(isMaker ? null : receivedToken, isMaker ? null : order.amountA)
-  const resetKey = getOtcActionReviewKey(account, [
-    isMaker ? 'cancel' : 'fill',
-    order.orderId,
-    order.maker,
-    order.tokenA,
-    order.amountA,
-    order.tokenB,
-    order.amountB,
-  ])
+  const resetKey = getOtcActionReviewKey(
+    account,
+    [isMaker ? 'cancel' : 'fill', order.orderId, order.maker, order.tokenA, order.amountA, order.tokenB, order.amountB],
+    manifest,
+  )
   const reviewed = !orderUnavailable && !finalityIssue && reviewedKey === resetKey
   const definition = useMemo(
     () =>
@@ -104,8 +102,9 @@ function VerifiedOtcOrderActionPanel({
         finalityIssue,
         paymentToken,
         receivedToken,
+        manifest,
       ),
-    [account, finalityIssue, isMaker, order, paymentToken, receivedToken, resetKey, reviewed],
+    [account, finalityIssue, isMaker, manifest, order, paymentToken, receivedToken, resetKey, reviewed],
   )
 
   return (
@@ -119,6 +118,7 @@ function VerifiedOtcOrderActionPanel({
       {orderUnavailable && <OtcOrderReadError retryOrder={retryOrder} />}
       {!orderUnavailable && (
         <OtcOrderTermsSummary
+          manifest={manifest}
           isMaker={isMaker}
           order={order}
           paymentToken={paymentToken}
@@ -154,6 +154,7 @@ export function OtcOrderActionPanel({
   onConfirmed?: () => void
 }): ReactNode {
   const mountId = useId()
+  const manifest = useOtcEscrow()
   const [confirmedHash, setConfirmedHash] = useState<Hex | null>(null)
   const { account, chainId } = useWalletInfo()
   const { data: walletClient } = useWalletClient()
@@ -163,6 +164,7 @@ export function OtcOrderActionPanel({
       atomWithQuery<(OtcOrderReadResult & { finalityIssue: string | null }) | null, Error>(() => ({
         queryKey: [
           'ophis-otc-fork-order',
+          manifest.contract.address,
           network.transportId,
           network.networkResponse.data,
           account,
@@ -171,14 +173,16 @@ export function OtcOrderActionPanel({
         ],
         queryFn: async () => {
           if (!network.writeClient) return null
-          const head = await readOtcOrder(network.writeClient, orderId)
+          const head = await readOtcOrder(network.writeClient, orderId, manifest)
           const needsFinality =
-            OPHIS_ETHEREUM_OTC_MANIFEST.version === 'swapboard-v1' &&
+            manifest.version === 'swapboard-v1' &&
             head.order?.active &&
             account &&
             !areAddressesEqual(account, head.order.maker)
           const finalityIssue =
-            needsFinality && head.order ? await getOtcFinalityIssue(network.writeClient, head.order, head) : null
+            needsFinality && head.order
+              ? await getOtcFinalityIssue(network.writeClient, head.order, head, manifest)
+              : null
           return { ...head, finalityIssue }
         },
         enabled: !!network.networkResponse.data && !!account && !!network.writeClient,
@@ -186,7 +190,7 @@ export function OtcOrderActionPanel({
         refetchInterval: (query) => (query.state.error ? false : ORDER_REFRESH_INTERVAL_MS),
         refetchOnWindowFocus: false,
       })),
-    [account, mountId, network.networkResponse.data, network.transportId, network.writeClient, orderId],
+    [account, manifest, mountId, network.networkResponse.data, network.transportId, network.writeClient, orderId],
   )
   const forkOrderQuery = useAtomValue(forkOrderQueryAtom)
   const order = forkOrderQuery.data?.order ?? null
