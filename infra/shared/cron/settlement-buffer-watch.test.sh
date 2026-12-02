@@ -562,6 +562,24 @@ ckc "a report for the wrong Settlement alerts" "$out27" "ALERT:"
 ckc "and says which contract was actually measured" "$out27" "wrong contract"
 rm -rf "$W27"
 
+# An unavailable chain ID and a confirmed mismatch must page independently.
+chain_repo="$(mktemp -d)"
+rbh="$(report 0xRBH 0 "USDG:$ABOVE_USDC:ok")"
+make_repo "$chain_repo" \
+  "optimism-mainnet|$(report 0xOP 0)|0" \
+  "unichain-mainnet|$(report 0xUNI 0)|0" \
+  "robinhood-mainnet|$(jq -c '.chain_id = "unknown"' <<<"$rbh")|0"
+unavailable="$(run_watch "$chain_repo")"
+ckc "pages when Robinhood RPC cannot identify the chain" "$unavailable" "ALERT: robinhood: chain id unavailable"
+ckn "an unverified chain is not reported as the wrong network" "$unavailable" "wrong network"
+ckn "an unverified report cannot trigger a sweep alert" "$unavailable" "sweep threshold"
+make_repo "$chain_repo" "robinhood-mainnet|$(jq -c '.chain_id = 10' <<<"$rbh")|0"
+mismatch="$(run_watch "$chain_repo")"
+ckc "a numeric mismatch pages even after the unavailable alert" "$mismatch" "ALERT: robinhood: probe reported chain id '10', expected 4663"
+ckc "a numeric mismatch identifies the wrong network" "$mismatch" "wrong network"
+ckn "a mismatched report cannot trigger a sweep alert" "$mismatch" "sweep threshold"
+rm -rf "$chain_repo"
+
 # --- 26. per-chain RPC override reaches the probe ---------------------------
 # The three local proxies are not on one host: the Mac mini reaches OP's but not
 # Unichain's or Robinhood's. Without this the job pages hourly about two chains

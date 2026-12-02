@@ -35,7 +35,6 @@ const TIMEOUT_MS = 25_000;
 const CACHE_SECONDS = 300;
 const LAST_KNOWN_GOOD_SECONDS = 86_400;
 const RPC_BATCH_SIZE = 20;
-const RPC_CONCURRENCY = 1;
 const RPC_ATTEMPT_TIMEOUT_MS = 3_500;
 const RPC_QUORUM = 2;
 const REFERENCE_PONS: PonsLaunch = {
@@ -234,7 +233,7 @@ export function rpcResultsById(raw: unknown, expectedIds: number[]): Map<number,
 export async function verifyLaunchesOnchain(
   launches: PonsLaunch[],
   signal: AbortSignal,
-): Promise<PonsLaunch[]> {
+): Promise<{ verified: PonsLaunch[]; complete: boolean }> {
   const candidates = launches.filter(
     (launch) =>
       typeof launch.factory === 'string' &&
@@ -251,7 +250,6 @@ export async function verifyLaunchesOnchain(
     start += size;
   }
 
-  const verifiedChunks: PonsLaunch[][] = [];
   const verifyChunk = async (chunk: PonsLaunch[], chunkIndex: number): Promise<PonsLaunch[]> => {
     const requests = chunk.map((launch, itemIndex) => ({
       jsonrpc: '2.0',
@@ -356,20 +354,16 @@ export async function verifyLaunchesOnchain(
 
   // Robinhood's public RPC rate-limits shared Cloudflare egress. Sequential
   // batches keep the authoritative path below that limit.
-  for (let start = 0; start < chunks.length; start += RPC_CONCURRENCY) {
-    const group = chunks.slice(start, start + RPC_CONCURRENCY);
+  const verified: PonsLaunch[] = [];
+  for (const [index, chunk] of chunks.entries()) {
     try {
-      verifiedChunks.push(
-        ...(await Promise.all(group.map((chunk, offset) => verifyChunk(chunk, start + offset)))),
-      );
+      verified.push(...(await verifyChunk(chunk, index)));
     } catch (error) {
-      // Shared edge RPC limits can interrupt discovery after a successful batch.
-      // Keep only completed, verified batches; never publish the failing batch.
-      if (!signal.aborted && verifiedChunks.some((chunk) => chunk.length > 0)) break;
-      throw error;
+      if (signal.aborted || verified.length === 0) throw error;
+      return { verified, complete: false };
     }
   }
-  return verifiedChunks.flat();
+  return { verified, complete: true };
 }
 
 function json(body: unknown, status = 200): Response {
@@ -377,7 +371,10 @@ function json(body: unknown, status = 200): Response {
     status,
     headers: {
       'access-control-allow-origin': '*',
-      'cache-control': `public, max-age=60, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=86400`,
+      'cache-control':
+        status === 200
+          ? `public, max-age=60, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=86400`
+          : 'no-store',
       'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
       'x-content-type-options': 'nosniff',
     },
@@ -441,6 +438,8 @@ export const onRequestGet: PagesFunction = async (context) => {
     typeof caches === 'undefined' ? undefined : (caches as CloudflareCacheStorage).default;
   const cacheUrl = new URL(context.request.url);
   cacheUrl.search = '';
+  // Older cache entries can contain a prefix saved as a complete refresh.
+  cacheUrl.pathname += '.__v2';
   const cacheKey = new Request(cacheUrl, { method: 'GET' });
   const staleUrl = new URL(cacheUrl);
   staleUrl.pathname = `${staleUrl.pathname}.__last_known_good`;
@@ -498,7 +497,10 @@ export const onRequestGet: PagesFunction = async (context) => {
     }
     // The known PONS deployment still requires verification when discovery is unavailable.
     failureStage = 'verification';
-    const verified = await verifyLaunchesOnchain([REFERENCE_PONS, ...launches], controller.signal);
+    const { verified, complete: rpcComplete } = await verifyLaunchesOnchain(
+      [REFERENCE_PONS, ...launches],
+      controller.signal,
+    );
     const list = ponsTokenListFromResponse(verified);
     if (
       !list.tokens.some(
@@ -508,6 +510,12 @@ export const onRequestGet: PagesFunction = async (context) => {
       throw new Error('Reference Pons launch could not be verified');
     }
     const result = json(list);
+    if (!rpcComplete) {
+      const stale = await safeCacheMatch(cache, staleKey);
+      if (stale) return serveCached(stale);
+      result.headers.set('cache-control', 'no-store');
+      return result;
+    }
     context.waitUntil(
       Promise.all([
         safeCachePut(cache, cacheKey, cacheResponse(result, CACHE_SECONDS)),

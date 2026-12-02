@@ -297,8 +297,14 @@ for entry in "${CHAINS[@]}"; do
   # would validate the wrong network's zero balances as a clean pass.
   case "$label" in optimism) want_chain=10 ;; unichain) want_chain=130 ;; robinhood) want_chain=4663 ;; *) want_chain="" ;; esac
   got_chain="$(jq -r '.chain_id // ""' <<<"$report")"
+  if ! [[ "$got_chain" =~ ^(0|[1-9][0-9]*)$ ]]; then
+    FINDINGS+=("$label: chain id unavailable (expected $want_chain) - buffer balances are unverified")
+    KEYS+=("$label/chain-id-unavailable")
+    log "chain=$label chain id unavailable"
+    continue
+  fi
   if [[ -n "$want_chain" && "$got_chain" != "$want_chain" ]]; then
-    FINDINGS+=("$label: probe reported chain id '${got_chain:-<missing>}', expected $want_chain - the balances came from the wrong network")
+    FINDINGS+=("$label: probe reported chain id '$got_chain', expected $want_chain - the balances came from the wrong network")
     KEYS+=("$label/wrong-chain")
     log "chain=$label probe reported the wrong chain id"
     continue
