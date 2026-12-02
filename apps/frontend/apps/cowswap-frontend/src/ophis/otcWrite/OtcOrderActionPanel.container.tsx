@@ -5,7 +5,7 @@ import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { atomWithQuery } from 'jotai-tanstack-query'
-import { Callout, Section } from 'ophis/ds'
+import { Section } from 'ophis/ds'
 import { OPHIS_ETHEREUM_OTC_MANIFEST, readOtcOrder } from 'ophis/otc'
 import { useWalletClient } from 'wagmi'
 
@@ -18,6 +18,7 @@ import * as styledEl from './OtcWrite.styled'
 import { reviewedOtcToken, type OtcReviewedToken } from './otcWriteForm'
 import { OtcWriteNotice } from './OtcWriteNotice.pure'
 import { getOtcActionReviewKey, hasUnlimitedOtcAmount, shouldMountOtcOrderAction } from './otcWriteOrder.utils'
+import { UnverifiedOtcOrderActionPanel } from './UnverifiedOtcOrderActionPanel.container'
 import { useOtcNetworkReads } from './useOtcNetworkReads'
 import { useOtcUsdAmount } from './useOtcUsdAmount'
 
@@ -139,54 +140,6 @@ function VerifiedOtcOrderActionPanel({
             ? 'I reviewed the exact order and understand cancellation costs Ethereum gas.'
             : 'I reviewed both exact token amounts, allowance, escrow risks, and race risk.'}
         </styledEl.ReviewLabel>
-      )}
-      <OtcActionControl definition={definition} onConfirmed={onConfirmed} />
-    </Section>
-  )
-}
-
-function UnverifiedOtcOrderActionPanel({
-  orderId,
-  onConfirmed,
-  confirmedHash,
-  orderUnavailable,
-  retryOrder,
-}: {
-  orderId: bigint
-  onConfirmed?: OtcConfirmedCallback
-  confirmedHash: Hex | null
-  orderUnavailable: boolean
-  retryOrder(): void
-}): ReactNode {
-  const definition = useMemo<OtcActionDefinition>(
-    () => ({
-      executeLabel: 'Order action',
-      unavailableLabel: orderUnavailable ? 'Verified order unavailable' : 'Loading verified order...',
-      ready: false,
-      reviewed: false,
-      resetKey: `order:${orderId.toString()}:unverified`,
-      executeIntent: null,
-      approvalIntent: null,
-      revokeIntent: null,
-      allowanceToken: null,
-      requiredAllowance: null,
-    }),
-    [orderId, orderUnavailable],
-  )
-  return (
-    <Section id="otc-order-action" title="Order action">
-      {!orderUnavailable && (
-        <Callout tone="warning" title="Wallet network verification required">
-          <p>Connect a wallet and select the required network before the exact order terms can be loaded.</p>
-        </Callout>
-      )}
-      {orderUnavailable && <OtcOrderReadError retryOrder={retryOrder} />}
-      {confirmedHash && (
-        <div role="status" aria-live="polite" aria-atomic="true">
-          <Callout tone="success" title="Transaction confirmed">
-            <p>Transaction confirmation: {confirmedHash}</p>
-          </Callout>
-        </div>
       )}
       <OtcActionControl definition={definition} onConfirmed={onConfirmed} />
     </Section>

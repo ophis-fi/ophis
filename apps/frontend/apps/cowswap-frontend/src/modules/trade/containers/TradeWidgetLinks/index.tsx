@@ -8,7 +8,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import IMAGE_CARET from 'assets/icon/caret.svg'
 import { ArrowLeftRight, SlidersHorizontal, Timer, TrendingUp, Unplug, type LucideIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
-import { useLocation } from 'react-router'
+import { Link as RouterLink, matchPath, useLocation } from 'react-router'
 
 import { useInjectedWidgetParams } from 'modules/injectedWidget'
 
@@ -97,7 +97,9 @@ export function TradeWidgetLinks({ isDropdown = false, navigation = false }: Tra
           ? addChainIdToRoute(item.route, chainId)
           : parameterizeTradeRoute(tradeUrlParams, item.route, !isCurrentPathYield)
 
-      const isActive = location.pathname.startsWith(routePath.split('?')[0])
+      const isActive = navigation
+        ? !!matchPath(item.route, location.pathname)
+        : location.pathname.startsWith(routePath.split('?')[0])
 
       return (
         <MenuItem
@@ -176,7 +178,11 @@ const MenuItem = ({
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 }) => (
   <styledEl.MenuItem isActive={isActive} onClick={onClick} isDropdownVisible={isDropdownVisible}>
-    <styledEl.Link to={routePath}>
+    <styledEl.Link
+      as={Icon ? RouterLink : undefined}
+      aria-current={Icon && isActive ? 'page' : undefined}
+      to={routePath}
+    >
       {Icon && <Icon aria-hidden="true" size={16} />}
       {item.label}
       {(!isActive && item.badgeImage) || item.badge ? (

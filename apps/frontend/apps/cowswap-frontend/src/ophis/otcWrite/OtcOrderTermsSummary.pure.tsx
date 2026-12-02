@@ -23,6 +23,10 @@ export interface OtcOrderTermsSummaryProps {
   receivedUsdLoading: boolean
 }
 
+function paymentAmount(value: bigint, token: OtcReviewedToken): string {
+  return `${formatOtcAmount(value, token.decimals)} ${token.symbol}`
+}
+
 export function OtcFeeSummary({
   price,
   token,
@@ -34,11 +38,10 @@ export function OtcFeeSummary({
 }): ReactNode {
   if (manifest.version !== 'ophis-fees-v2') return null
   const { makerFee, takerFee, makerNet } = otcPaymentAmounts(price, manifest)
-  const amount = (value: bigint): string => `${formatOtcAmount(value, token.decimals)} ${token.symbol}`
   return (
     <p>
-      Gross price {amount(price)}. Taker fee {amount(takerFee)}. Maker fee {amount(makerFee)}. Maker receives{' '}
-      {amount(makerNet)}.
+      Gross price {paymentAmount(price, token)}. Taker fee {paymentAmount(takerFee, token)}. Maker fee{' '}
+      {paymentAmount(makerFee, token)}. Maker receives {paymentAmount(makerNet, token)}.
     </p>
   )
 }

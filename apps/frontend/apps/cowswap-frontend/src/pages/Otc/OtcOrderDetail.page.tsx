@@ -9,6 +9,8 @@
 import { useAtomValue } from 'jotai'
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import { atomWithQuery } from 'jotai-tanstack-query'
 import {
   readOtcOrder,
@@ -110,7 +112,7 @@ export function OtcOrderDetailPage(): ReactNode {
   const { chainId = '1', escrow = SWAPBOARD_V1_ADDRESS, orderId: rawOrderId = '' } = useParams()
   const supportedEscrow =
     chainId === String(OPHIS_ETHEREUM_OTC_MANIFEST.chainId) &&
-    escrow.toLowerCase() === OPHIS_ETHEREUM_OTC_MANIFEST.contract.address.toLowerCase()
+    areAddressesEqual(escrow, OPHIS_ETHEREUM_OTC_MANIFEST.contract.address)
   const orderId = parseOtcOrderId(rawOrderId)
 
   if (!enabled) return <Navigate to={RoutesEnum.HOME} replace />
