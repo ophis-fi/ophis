@@ -71,15 +71,17 @@ export function parseOtcOrders(decoded: unknown, requestedIds: readonly bigint[]
     if (isAddressEqual(maker, zeroAddress)) continue
     if (typeof raw.active !== 'boolean') throw rejected()
 
-    orders.push({
-      orderId: requestedIds[index],
-      maker,
-      active: raw.active,
-      tokenA: asChecksummedAddress(raw.tokenA),
-      amountA: asAmount(raw.amountA),
-      tokenB: asChecksummedAddress(raw.tokenB),
-      amountB: asAmount(raw.amountB),
-    })
+    orders.push(
+      Object.freeze({
+        orderId: requestedIds[index],
+        maker,
+        active: raw.active,
+        tokenA: asChecksummedAddress(raw.tokenA),
+        amountA: asAmount(raw.amountA),
+        tokenB: asChecksummedAddress(raw.tokenB),
+        amountB: asAmount(raw.amountB),
+      }),
+    )
   }
 
   return orders

@@ -227,12 +227,18 @@ describe('OTC wallet transport boundary', () => {
     expect(anvil.waitForTransaction).toHaveBeenCalledWith(HASH, 1, 120_000)
   })
 
-  forkIt('reads allowance through a real legacy provider on the browser fork', async () => {
-    const rpcUrl = process.env.OTC_BROWSER_FORK_RPC
-    if (!rpcUrl) throw new Error('OTC_BROWSER_FORK_RPC missing')
-    const provider = new JsonRpcProvider(rpcUrl) as unknown as LegacyProvider
-    const clients = toOtcLegacyForkClients(provider, ACCOUNT)
+  forkIt(
+    'reads allowance and the finalized checkpoint through a real legacy provider on the browser fork',
+    async () => {
+      const rpcUrl = process.env.OTC_BROWSER_FORK_RPC
+      if (!rpcUrl) throw new Error('OTC_BROWSER_FORK_RPC missing')
+      const provider = new JsonRpcProvider(rpcUrl) as unknown as LegacyProvider
+      const clients = toOtcLegacyForkClients(provider, ACCOUNT)
 
-    await expect(readOtcAllowance(clients.writeClient, TOKEN_WETH, ACCOUNT)).resolves.toMatchObject({ allowance: 0n })
-  })
+      const checkpoint = await clients.writeClient.getFinalizedBlock()
+      expect(checkpoint.number).toBeLessThan((await clients.writeClient.getLatestBlock()).number)
+      expect(checkpoint.hash).toEqual((await clients.writeClient.getBlockByNumber(checkpoint.number)).hash)
+      await expect(readOtcAllowance(clients.writeClient, TOKEN_WETH, ACCOUNT)).resolves.toMatchObject({ allowance: 0n })
+    },
+  )
 })

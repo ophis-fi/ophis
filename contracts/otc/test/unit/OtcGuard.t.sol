@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.33;
 
+import {reviewedTerms} from "../ReviewedTerms.sol";
+
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {OphisOtcEscrow} from "../../src/OphisOtcEscrow.sol";
 import {OtcFixture} from "./OtcFixtures.sol";
@@ -39,13 +41,14 @@ contract OtcGuardTest is OtcFixture {
         vm.startPrank(MAKER);
         token.approve(address(observed), 3);
         uint256 first = observed.createOrder(address(token), 1, address(payment), 10_000);
+        bytes32 terms = reviewedTerms(observed, first);
         uint256 second = observed.createOrder(address(token), 2, address(payment), 20_000);
         observed.cancelOrder(second);
         vm.stopPrank();
         payment.mint(TAKER, 10_010);
         vm.startPrank(TAKER);
         payment.approve(address(observed), 10_010);
-        observed.fillOrder(first, 0);
+        observed.fillOrder(first, 0, terms);
         vm.stopPrank();
         assertEq(token.guardedTransfers(), 4);
         assertFalse(observed.guardEntered());

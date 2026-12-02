@@ -9,6 +9,7 @@ pragma solidity 0.8.33;
 interface IOphisOtcEscrow {
     /// @notice Both fees settled in tokenB on a successful fill, indexed by order and payment token.
     event FeesPaid(uint256 indexed orderId, address indexed tokenB, uint256 makerFee, uint256 takerFee);
+    error OrderTermsMismatch(uint256 orderId);
     error PaymentTooLarge();
     error InvalidFeeRecipient();
     error InexactTransfer();
@@ -118,7 +119,8 @@ interface IOphisOtcEscrow {
     /// @dev Caller pays the gross price plus the taker fee. Maker receives the price less the maker fee.
     /// @param orderId The unique identifier of the order to fill
     /// @param deadline Unix timestamp after which the fill reverts (0 = no deadline)
-    function fillOrder(uint256 orderId, uint256 deadline) external;
+    /// @param expectedTermsHash Hash of the immutable terms reviewed by the taker, including chain, escrow and order ID.
+    function fillOrder(uint256 orderId, uint256 deadline, bytes32 expectedTermsHash) external;
 
     /// @notice Cancels an existing order and returns tokenA to maker
     /// @dev Only callable by the order's maker
@@ -156,7 +158,8 @@ interface IOphisOtcEscrow {
     /// @dev Requires order.tokenB == WETH and msg.value == the gross price plus the taker fee
     /// @param orderId The unique identifier of the order to fill
     /// @param deadline Unix timestamp after which the fill reverts (0 = no deadline)
-    function fillOrderWithEth(uint256 orderId, uint256 deadline) external payable;
+    /// @param expectedTermsHash Hash of the immutable terms reviewed by the taker, including chain, escrow and order ID.
+    function fillOrderWithEth(uint256 orderId, uint256 deadline, bytes32 expectedTermsHash) external payable;
 
     /// @notice Cancels an order where tokenA is WETH, returning ETH to maker
     /// @dev Only callable by the order's maker. Unwraps WETH to ETH.
@@ -167,5 +170,6 @@ interface IOphisOtcEscrow {
     /// @dev Pays tokenB normally, receives ETH after WETH unwrap
     /// @param orderId The unique identifier of the order to fill
     /// @param deadline Unix timestamp after which the fill reverts (0 = no deadline)
-    function fillOrderUnwrap(uint256 orderId, uint256 deadline) external;
+    /// @param expectedTermsHash Hash of the immutable terms reviewed by the taker, including chain, escrow and order ID.
+    function fillOrderUnwrap(uint256 orderId, uint256 deadline, bytes32 expectedTermsHash) external;
 }

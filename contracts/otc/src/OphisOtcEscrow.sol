@@ -83,37 +83,50 @@ contract OphisOtcEscrow is IOphisOtcEscrow, ReentrancyGuardTransient {
         emit OrderCreated(id, msg.sender, tokenA, amountA, tokenB, amountB);
     }
 
-    function fillOrder(uint256 id, uint256 deadline) external nonReentrant {
-        Order storage order = _takeOrder(id, deadline);
+    function fillOrder(uint256 id, uint256 deadline, bytes32 expectedTermsHash) external nonReentrant {
+        Order storage order = _takeReviewedOrder(id, deadline, expectedTermsHash);
         _pay(id, order, false);
         _moveExact(IERC20(order.tokenA), address(this), msg.sender, order.amountA);
         emit OrderFilled(id, msg.sender);
     }
 
-    function fillOrderWithEth(uint256 id, uint256 deadline) external payable nonReentrant {
-        Order storage order = _takeOrder(id, deadline);
+    function fillOrderWithEth(uint256 id, uint256 deadline, bytes32 expectedTermsHash) external payable nonReentrant {
+        Order storage order = _takeReviewedOrder(id, deadline, expectedTermsHash);
         if (order.tokenB != weth) revert NotWETH(weth, order.tokenB);
         _pay(id, order, true);
         _moveExact(IERC20(order.tokenA), address(this), msg.sender, order.amountA);
         emit OrderFilled(id, msg.sender);
     }
 
-    function fillOrderUnwrap(uint256 id, uint256 deadline) external nonReentrant {
-        Order storage order = _takeOrder(id, deadline);
+    function fillOrderUnwrap(uint256 id, uint256 deadline, bytes32 expectedTermsHash) external nonReentrant {
+        Order storage order = _takeReviewedOrder(id, deadline, expectedTermsHash);
         if (order.tokenA != weth) revert NotWETH(weth, order.tokenA);
         _pay(id, order, false);
         _unwrapToCaller(order.amountA);
         emit OrderFilled(id, msg.sender);
     }
 
-    function _takeOrder(uint256 id, uint256 deadline) private returns (Order storage order) {
+    function _takeReviewedOrder(uint256 id, uint256 deadline, bytes32 expectedTermsHash)
+        private
+        returns (Order storage order)
+    {
         // The taker supplies a Unix deadline, as in Swapboard v1.
         // forge-lint: disable-next-line(block-timestamp)
         if (deadline != 0 && block.timestamp > deadline) revert DeadlineExpired();
+        order = _activeOrder(id);
+        bytes32 terms = keccak256(
+            abi.encode(
+                block.chainid, address(this), id, order.maker, order.tokenA, order.amountA, order.tokenB, order.amountB
+            )
+        );
+        if (terms != expectedTermsHash) revert OrderTermsMismatch(id);
+        order.active = false;
+    }
+
+    function _activeOrder(uint256 id) private view returns (Order storage order) {
         order = orders[id];
         if (order.maker == address(0)) revert OrderNotFound(id);
         if (!order.active) revert OrderNotActive(id);
-        order.active = false;
     }
 
     function _pay(uint256 id, Order storage order, bool payWithEth) private {
@@ -148,8 +161,9 @@ contract OphisOtcEscrow is IOphisOtcEscrow, ReentrancyGuardTransient {
     }
 
     function _cancel(uint256 id) private returns (Order storage order) {
-        order = _takeOrder(id, 0);
+        order = _activeOrder(id);
         if (msg.sender != order.maker) revert NotMaker(id, msg.sender, order.maker);
+        order.active = false;
     }
 
     function _unwrapToCaller(uint256 amount) private {

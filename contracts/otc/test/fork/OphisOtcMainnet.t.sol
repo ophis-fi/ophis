@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.33;
 
+import {reviewedTerms} from "../ReviewedTerms.sol";
+
 import {Test} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {OphisOtcEscrow} from "../../src/OphisOtcEscrow.sol";
@@ -52,9 +54,10 @@ contract OphisOtcMainnetTest is Test {
         _approve(offered, MAKER, size);
         vm.prank(MAKER);
         id = board.createOrder(offered, size, payment, price);
+        bytes32 terms = reviewedTerms(board, id);
         _approve(payment, TAKER, total);
         vm.prank(TAKER);
-        board.fillOrder(id, block.timestamp + 180);
+        board.fillOrder(id, block.timestamp + 180, terms);
         assertEq(a.balanceOf(TAKER) - takerBefore, size);
         assertEq(b.balanceOf(MAKER) - makerBefore, net);
         assertEq(b.balanceOf(SAFE) - safeBefore, total - net);
@@ -113,11 +116,12 @@ contract OphisOtcMainnetTest is Test {
         _approve(USDC, MAKER, 1e6);
         vm.prank(MAKER);
         uint256 id = board.createOrder(USDC, 1e6, WETH, 1 ether);
+        bytes32 terms = reviewedTerms(board, id);
         uint256 safeBefore = IERC20(WETH).balanceOf(SAFE);
         uint256 makerBefore = IERC20(WETH).balanceOf(MAKER);
         vm.deal(TAKER, 1.001 ether);
         vm.prank(TAKER);
-        board.fillOrderWithEth{value: 1.001 ether}(id, block.timestamp);
+        board.fillOrderWithEth{value: 1.001 ether}(id, block.timestamp, terms);
         assertEq(IERC20(WETH).balanceOf(SAFE) - safeBefore, 0.0015 ether);
         assertEq(IERC20(WETH).balanceOf(MAKER) - makerBefore, 0.9995 ether);
         assertEq(IERC20(USDC).balanceOf(TAKER), 1e6);

@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react'
 
 import { Trans } from '@lingui/react/macro'
-import { formatOtcAmount } from 'ophis/otc'
+import { formatOtcAmount, OPHIS_ETHEREUM_OTC_MANIFEST } from 'ophis/otc'
 
 import { OtcIssuerNotice } from './OtcIssuerNotice.pure'
+import { otcPaymentAmounts } from './otcOrderTerms'
 import { OtcUsdValue } from './OtcUsdValue.pure'
 import * as styledEl from './OtcWrite.styled'
 
 import type { OtcReviewedToken } from './otcWriteForm'
-import type { OtcOrder } from 'ophis/otc'
+import type { OtcManifest, OtcOrder } from 'ophis/otc'
 
 export interface OtcOrderTermsSummaryProps {
+  manifest?: OtcManifest
   isMaker: boolean
   order: OtcOrder
   paymentToken: OtcReviewedToken | null
@@ -19,6 +21,26 @@ export interface OtcOrderTermsSummaryProps {
   paymentUsdLoading: boolean
   receivedUsdValue: string | null
   receivedUsdLoading: boolean
+}
+
+export function OtcFeeSummary({
+  price,
+  token,
+  manifest = OPHIS_ETHEREUM_OTC_MANIFEST,
+}: {
+  price: bigint
+  token: OtcReviewedToken
+  manifest?: OtcManifest
+}): ReactNode {
+  if (manifest.version !== 'ophis-fees-v2') return null
+  const { makerFee, takerFee, makerNet } = otcPaymentAmounts(price, manifest)
+  const amount = (value: bigint): string => `${formatOtcAmount(value, token.decimals)} ${token.symbol}`
+  return (
+    <p>
+      Gross price {amount(price)}. Taker fee {amount(takerFee)}. Maker fee {amount(makerFee)}. Maker receives{' '}
+      {amount(makerNet)}.
+    </p>
+  )
 }
 
 export function OtcOrderTermsSummary(props: OtcOrderTermsSummaryProps): ReactNode {
@@ -33,6 +55,7 @@ export function OtcOrderTermsSummary(props: OtcOrderTermsSummaryProps): ReactNod
     receivedUsdLoading,
   } = props
   if (!paymentToken || !receivedToken) return null
+  const { takerTotal } = otcPaymentAmounts(order.amountB, props.manifest)
   const offeredAmount = `${formatOtcAmount(order.amountA, receivedToken.decimals)} ${receivedToken.symbol}`
   if (isMaker) {
     return (
@@ -47,9 +70,10 @@ export function OtcOrderTermsSummary(props: OtcOrderTermsSummaryProps): ReactNod
   return (
     <styledEl.WriteSummary>
       <p>
-        Pay {formatOtcAmount(order.amountB, paymentToken.decimals)} {paymentToken.symbol}.
+        Pay {formatOtcAmount(takerTotal, paymentToken.decimals)} {paymentToken.symbol}.
       </p>
-      <OtcUsdValue amount={order.amountB} value={paymentUsdValue} isLoading={paymentUsdLoading} />
+      <OtcFeeSummary price={order.amountB} token={paymentToken} manifest={props.manifest} />
+      <OtcUsdValue amount={takerTotal} value={paymentUsdValue} isLoading={paymentUsdLoading} />
       <p>
         <Trans>The order offers {offeredAmount}.</Trans>
       </p>

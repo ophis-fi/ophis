@@ -7,6 +7,8 @@ import { toFunctionSelector, zeroHash, type Address, type Hex } from 'viem'
 
 import { buildOtcTransaction, OTC_FILL_DEADLINE_WINDOW_SECONDS } from './buildOtcTransaction'
 import { assertOtcWritePolicy } from './otcCanaryPolicy'
+import { getOtcFinalityIssue, sameOrder } from './otcOrderFinality'
+import { otcPaymentAmounts } from './otcOrderTerms'
 import { assertOtcReceipt } from './otcReceiptTracking.utils'
 import { OtcReceiptTrackingError } from './otcReceiptTrackingError'
 import { assertOtcRuntimeControl } from './otcRuntimeControl'
@@ -24,19 +26,7 @@ import type {
   PreparedOtcTransaction,
 } from './otcWrite.types'
 import type { OtcSubmissionProof } from 'entities/otc'
-import type { OtcManifest, OtcOrder } from 'ophis/otc'
-
-function sameOrder(expected: OtcOrder, current: OtcOrder): boolean {
-  return (
-    expected.orderId === current.orderId &&
-    areAddressesEqual(expected.maker, current.maker) &&
-    expected.active === current.active &&
-    areAddressesEqual(expected.tokenA, current.tokenA) &&
-    expected.amountA === current.amountA &&
-    areAddressesEqual(expected.tokenB, current.tokenB) &&
-    expected.amountB === current.amountB
-  )
-}
+import type { OtcManifest, OtcOrder, OtcVerifiedContract } from 'ophis/otc'
 
 function orderFromIntent(intent: OtcWriteIntent): OtcOrder | null {
   return intent.kind === 'approve-fill' || intent.kind === 'fill' || intent.kind === 'cancel' ? intent.order : null
@@ -44,11 +34,12 @@ function orderFromIntent(intent: OtcWriteIntent): OtcOrder | null {
 
 type AllowanceRequirement = { token: Address; exact: bigint } | { token: Address; positive: true }
 
-function preflightAllowance(intent: OtcWriteIntent): AllowanceRequirement | null {
+function preflightAllowance(intent: OtcWriteIntent, manifest: OtcManifest): AllowanceRequirement | null {
   if (intent.kind === 'approve-create') return { token: intent.draft.tokenA, exact: 0n }
   if (intent.kind === 'approve-fill') return { token: intent.order.tokenB, exact: 0n }
   if (intent.kind === 'create') return { token: intent.draft.tokenA, exact: intent.draft.amountA }
-  if (intent.kind === 'fill') return { token: intent.order.tokenB, exact: intent.order.amountB }
+  if (intent.kind === 'fill')
+    return { token: intent.order.tokenB, exact: otcPaymentAmounts(intent.order.amountB, manifest).takerTotal }
   if (intent.kind === 'revoke-create') return { token: intent.draft.tokenA, positive: true }
   if (intent.kind === 'revoke-fill') return { token: intent.order.tokenB, positive: true }
   return null
@@ -93,6 +84,24 @@ function assertRuntimeAuthorization(authorization: OtcWriteRuntimeAuthorization)
   if (!enabled) throw new Error('Ophis OTC writes are disabled')
 }
 
+async function verifyIntentBlock(
+  client: OtcWriteClient,
+  intent: OtcWriteIntent,
+  manifest: OtcManifest,
+): Promise<OtcVerifiedContract> {
+  const expectedOrder = orderFromIntent(intent)
+  if (!expectedOrder) return verifyOtcContract(client, manifest)
+  const current = await readOtcOrder(client, expectedOrder.orderId, manifest)
+  if (!current.order || !sameOrder(expectedOrder, current.order)) {
+    throw new Error('Ophis OTC order changed before submission')
+  }
+  if (manifest.version === 'swapboard-v1' && (intent.kind === 'approve-fill' || intent.kind === 'fill')) {
+    const issue = await getOtcFinalityIssue(client, expectedOrder, current, manifest)
+    if (issue) throw new Error(issue)
+  }
+  return current
+}
+
 /**
  * Re-verifies the deployed source, re-reads order terms where applicable, and
  * simulates the exact calldata at that verified block. No wallet call occurs.
@@ -102,30 +111,14 @@ async function runOtcTransactionPreflight(
   intent: OtcWriteIntent,
   manifest: OtcManifest = OPHIS_ETHEREUM_OTC_MANIFEST,
 ): Promise<PreparedOtcTransaction> {
-  const expectedOrder = orderFromIntent(intent)
-  let blockNumber: bigint
-  let blockHash: Hex
-
-  if (expectedOrder) {
-    const current = await readOtcOrder(client, expectedOrder.orderId, manifest)
-    if (!current.order || !sameOrder(expectedOrder, current.order)) {
-      throw new Error('Ophis OTC order changed before submission')
-    }
-    blockNumber = current.blockNumber
-    blockHash = current.blockHash
-  } else {
-    const verified = await verifyOtcContract(client, manifest)
-    blockNumber = verified.blockNumber
-    blockHash = verified.blockHash
-  }
-
+  const { blockNumber, blockHash } = await verifyIntentBlock(client, intent, manifest)
   const verifiedBlock = await client.getBlockByNumber(blockNumber)
   assertBlockIdentity(blockNumber, blockHash, verifiedBlock)
   if (verifiedBlock.timestamp < 0n) throw new Error('Ophis OTC block timestamp rejected')
   const preparedIntent = withVerifiedDeadline(intent, verifiedBlock.timestamp)
-  const request = buildOtcTransaction(preparedIntent, verifiedBlock.timestamp)
+  const request = buildOtcTransaction(preparedIntent, verifiedBlock.timestamp, manifest)
   await verifyUsdtTransferTerms(client, preparedIntent, blockNumber)
-  const requiredAllowance = preflightAllowance(preparedIntent)
+  const requiredAllowance = preflightAllowance(preparedIntent, manifest)
   if (requiredAllowance) {
     const allowance = await readOtcAllowanceAtBlock(
       client,
@@ -189,15 +182,15 @@ export async function submitOtcTransaction(
 ): Promise<OtcTransactionReceipt> {
   assertRuntimeAuthorization(authorization)
   if (isOtcMainnetMode(authorization.writeMode)) {
-    assertOtcWritePolicy(intent, BigInt(Math.floor(Date.now() / 1_000)), authorization.writeMode)
+    assertOtcWritePolicy(intent, BigInt(Math.floor(Date.now() / 1_000)), authorization.writeMode, manifest)
     await assertOtcRuntimeControl()
   }
   const prepared = await prepareOtcTransaction(client, intent, manifest)
   const isStillAuthorized = (): boolean => {
     assertRuntimeAuthorization(authorization)
     if (isOtcMainnetMode(authorization.writeMode)) {
-      assertOtcWritePolicy(prepared.intent, prepared.preparedAtTimestamp, authorization.writeMode)
-      assertOtcWritePolicy(prepared.intent, BigInt(Math.floor(Date.now() / 1_000)), authorization.writeMode)
+      assertOtcWritePolicy(prepared.intent, prepared.preparedAtTimestamp, authorization.writeMode, manifest)
+      assertOtcWritePolicy(prepared.intent, BigInt(Math.floor(Date.now() / 1_000)), authorization.writeMode, manifest)
     }
     return isCurrentContext()
   }

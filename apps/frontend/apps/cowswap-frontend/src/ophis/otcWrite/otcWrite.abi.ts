@@ -1,4 +1,4 @@
-import type { Abi } from 'viem'
+import { parseAbi, type Abi } from 'viem'
 
 /** ERC-20-only Swapboard write surface for Milestone C. No payable/native variants. */
 export const OTC_ERC20_WRITE_ABI = [
@@ -60,3 +60,7 @@ export const OTC_ALLOWANCE_ABI = [
     outputs: [{ name: '', type: 'uint256' }],
   },
 ] as const satisfies Abi
+
+export const OTC_FEE_FILL_ABI = parseAbi([
+  'function fillOrder(uint256 orderId, uint256 deadline, bytes32 expectedTermsHash)',
+])

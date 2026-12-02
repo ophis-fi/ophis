@@ -53,6 +53,7 @@ export const Routes = {
   // Ophis: '/otc/:orderId' = single-order detail; performs a direct getOrder
   // re-read against Ethereum before rendering terms.
   OTC_ORDER: '/otc/:orderId',
+  OTC_ESCROW_ORDER: '/otc/:chainId/:escrow/:orderId',
   // Ophis: '/profile' = wallet-aware trader identity page (Phase C1).
   // Replaces the upstream `/profile → /account` redirect alias.
   PROFILE: '/profile',

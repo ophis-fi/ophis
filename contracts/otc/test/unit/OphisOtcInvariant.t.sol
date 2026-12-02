@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.33;
 
+import {reviewedTerms} from "../ReviewedTerms.sol";
+
 import {Test} from "forge-std/Test.sol";
 import {OtcFixture, TestToken} from "./OtcFixtures.sol";
 import {OphisOtcEscrow} from "../../src/OphisOtcEscrow.sol";
@@ -39,12 +41,13 @@ contract OtcHandler is Test {
         uint256 id = openIds[index];
         IOphisOtcEscrow.Order memory order = board.getOrder(id);
         if (fill) {
+            bytes32 terms = reviewedTerms(board, id);
             uint256 fee = order.amountB * 10 / 10_000;
             uint256 total = order.amountB + fee;
             payment.mint(TAKER, total);
             vm.startPrank(TAKER);
             payment.approve(address(board), total);
-            board.fillOrder(id, 0);
+            board.fillOrder(id, 0, terms);
             vm.stopPrank();
             collectedFees += fee + order.amountB * 5 / 10_000;
         } else {

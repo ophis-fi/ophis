@@ -85,6 +85,14 @@ async function rpc<T>(method: string, params: readonly unknown[]): Promise<T> {
   return payload.result
 }
 
+export async function finalizeForkFixtures(): Promise<void> {
+  const { number } = await rpc<RpcBlock>('eth_getBlockByNumber', ['latest', false])
+  // Anvil's finalized tag trails its head by two 32-slot epochs.
+  await rpc('anvil_mine', ['0x40', '0x1'])
+  const finalized = await rpc<RpcBlock>('eth_getBlockByNumber', ['finalized', false])
+  if (BigInt(finalized.number) < BigInt(number)) throw new Error('Fork fixture orders have not finalized')
+}
+
 async function call(
   to: Address,
   contractInterface: Interface,

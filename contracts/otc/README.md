@@ -30,6 +30,12 @@ forge script script/DeployOphisOtcEscrow.s.sol:DeployOphisOtcEscrow \
   --fork-url "$OTC_FORK_RPC_URL" --fork-block-number 26537143
 ```
 
-The local eth.sh ABI and selector tools matched all 13 v1 function selectors, mutability and return types. The four added functions are read-only. Clients still need fee-aware amounts for approvals and ETH payment. A future desk integration should identify orders by chain, escrow address and order ID, display gross and net terms, and retain access to v1 orders and approvals.
+The three fill functions take `(uint256 orderId, uint256 deadline, bytes32 expectedTermsHash)`. Compute the hash from the order the taker reviewed, using token addresses and base-unit amounts.
+
+```solidity
+keccak256(abi.encode(chainId, escrowAddress, orderId, maker, tokenA, amountA, tokenB, amountB))
+```
+
+All three fills reject a mismatch before moving tokens, ETH or fees. Each retains v1’s deadline behavior. The remaining ten v1 function selectors match the original. The desk uses its legacy ABI for Swapboard, verifies the reviewed active order at both the head and Ethereum’s finalized checkpoint, and withholds taker actions when finality is unavailable or trails the head by more than 30 minutes. Maker cancellation and allowance revocation use their existing paths. The fee escrow has no active deployment in the desk manifest.
 
 Slither 0.11.5 flagged ETH sent to the caller during unwrapping. Both callers of the payout helper first consume a live WETH order and require either its maker’s cancellation or successful full payment. Each unwraps exactly that order’s deposit. The unit suite checks authorization, failed delivery, replay and isolation between two makers’ deposits. Slither also flagged the guarded WETH deposit before order publication, the user-supplied timestamp deadline and the checked native transfer. These checks cover the proposed fork. The upstream audit predates the Ophis changes.

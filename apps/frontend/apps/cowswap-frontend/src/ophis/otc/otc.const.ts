@@ -6,6 +6,8 @@ export const OTC_ORDER_BATCH_SIZE = 64
 export const OTC_READ_TIMEOUT_MS = 8_000
 export const OTC_SUBGRAPH_TIMEOUT_MS = 8_000
 
+export const SWAPBOARD_V1_ADDRESS = '0x000000fF3D7A2d373615141d7489Ca66683DbecF'
+
 /** Milestone C ERC-20-only contract calls. Native-ETH selectors stay disabled. */
 export const OTC_ERC20_WRITE_SELECTORS: readonly Hex[] = Object.freeze([
   '0xfc05ca31', // createOrder(address,uint256,address,uint256)
@@ -21,10 +23,11 @@ export const OTC_ERC20_WRITE_SELECTORS: readonly Hex[] = Object.freeze([
  * unverified source. Addresses are never taken from remote configuration.
  */
 export const OPHIS_ETHEREUM_OTC_MANIFEST: OtcManifest = {
+  version: 'swapboard-v1',
   chainId: 1,
   chainLabel: 'Ethereum',
   contract: {
-    address: '0x000000fF3D7A2d373615141d7489Ca66683DbecF',
+    address: SWAPBOARD_V1_ADDRESS,
     runtimeCodeHash: '0x8d9ad2a9d3b3d47aaa832ecc21de8775509764409ab07cdf097640396d10eda1',
   },
   wethAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
