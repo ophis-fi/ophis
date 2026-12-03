@@ -171,6 +171,7 @@ export function supportsOphisProtectedSwap(
   const feature = wallet.features['solana:signTransaction'];
   return (
     typeof feature?.signTransaction === 'function' &&
+    Array.isArray(feature.supportedTransactionVersions) &&
     feature.supportedTransactionVersions.includes(0) &&
     account.features.includes('solana:signTransaction')
   );

@@ -24,15 +24,15 @@ export interface OphisSolanaQuoteRequest {
 
 export const JITO_MARKER = address('jitodontfront111111111111111111111111111111');
 export function isOphisJitoPilotPair(sell: string, buy: string): boolean {
-  const eligible = (mint: string) =>
-    [
-      'SOL',
-      NATIVE_SOL,
-      WSOL,
-      'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-      'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
-    ].includes(mint);
-  return sell !== buy && eligible(sell) && eligible(buy);
+  const wrapped = (mint: string) => (mint === 'SOL' || mint === NATIVE_SOL ? WSOL : mint);
+  const eligible = [
+    WSOL,
+    'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+  ];
+  const from = wrapped(sell),
+    to = wrapped(buy);
+  return from !== to && eligible.includes(from) && eligible.includes(to);
 }
 export const JITO_PILOT_TIP = 10_000n;
 const tipRecipients: readonly Address[] = [

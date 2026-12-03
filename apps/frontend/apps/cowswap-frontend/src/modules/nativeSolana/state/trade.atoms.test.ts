@@ -229,7 +229,7 @@ it.each([false, true])(
     const cache = store.get(queryClientAtom)
     const key = walletHoldingsKey('own-genesis', 'owner')
     cache.setQueryData(key, [])
-    store.set(recordOrderActionAtom, { uid, signature, lastHeight: '10', status: 'confirmed' })
+    await store.set(recordOrderActionAtom, { uid, signature, lastHeight: '10', status: 'confirmed' })
     expect(store.get(savedNativeSolanaOrdersAtom)[uid].reclaimed).toBe(reclaim)
     expect(cache.getQueryState(key)?.isInvalidated).toBe(true)
   },

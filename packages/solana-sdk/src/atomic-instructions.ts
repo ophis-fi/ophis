@@ -144,10 +144,13 @@ export async function checkAtomicInstructions(input: {
       metas[1]?.address !== input.jitoTip.recipient ||
       metas[1].role !== 1 ||
       metas[2]?.address !== JITO_MARKER ||
-      metas[2].role !== 0 ||
-      instructions.some((ix, i) => i !== cursor && (refs(ix, recipient) || refs(ix, JITO_MARKER)))
+      metas[2].role !== 0
     )
       reject();
+    if (
+      instructions.some((ix, i) => i !== cursor && (refs(ix, recipient) || refs(ix, JITO_MARKER)))
+    )
+      throw Error('The Jito tip recipient or marker occurs outside the reviewed tip instruction.');
     cursor++;
   }
   // Only account deposits verified in the review may be fronted by the wallet.

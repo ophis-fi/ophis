@@ -11,6 +11,9 @@ import {
 import * as trade from '../services/trade.service'
 import { sellAmountStateAtom, walletAssetListAtom } from '../state/assets.atoms'
 import { nativeSolanaFormAtom, quoteFormAtom } from '../state/trade.atoms'
+import { mockWebLocks } from '../state/webLocks.test-utils'
+
+mockWebLocks()
 
 const ray = '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R'
 const orca = 'orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE'
@@ -238,6 +241,6 @@ it('defaults eligible quotes to protection, reserves the tip and remembers an op
     expect(store.get(quoteFormAtom).jitoProtection).toBe(false)
   } finally {
     wallet.mockReturnValue(false)
-    localStorage.removeItem('ophis:solana:jito-protection')
+    localStorage.removeItem('ophisSolanaJitoProtection:v0')
   }
 })

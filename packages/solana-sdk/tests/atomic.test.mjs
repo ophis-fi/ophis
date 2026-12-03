@@ -26,6 +26,8 @@ import { checkedQuoteOrderInput } from '../dist/checked-quote-order.js';
 import { findNativeSolBufferPda } from '../dist/settlement/generated/pdas/nativeSolBuffer.js';
 import {
   fetchOphisSolanaQuote,
+  isOphisJitoPilotPair,
+  supportsOphisProtectedSwap,
   getOphisNativeSellFeeCap,
   prepareOphisSolanaOrderFromQuote,
   prepareOphisSolanaOrder,
@@ -1297,7 +1299,6 @@ for (const [label, change] of [
       instructions[1].accounts[2].role = 1;
     },
   ],
-  ['duplicate tip', ({ instructions }) => instructions.unshift(instructions[1])],
 ])
   test('protected packet rejects changed ' + label, async (t) => {
     const f = await fixture(change, true, false, false, false, { jito: true });
@@ -1314,4 +1315,35 @@ test('protected swap requires SOL for the tip before requesting a signature', as
       : undefined,
   );
   await assert.rejects(prepareOphisWalletAtomicSwap(f.input), /Insufficient SOL/);
+});
+
+test('a second Jito account reference in the route is rejected without changing settlement indices', async (t) => {
+  const f = await fixture(
+    ({ instructions, route }) => route.accounts.push(instructions[1].accounts[1]),
+    true,
+    false,
+    false,
+    false,
+    { jito: true },
+  );
+  rpcMock(t, f);
+  await assert.rejects(
+    prepareOphisWalletAtomicSwap(f.input),
+    /occurs outside the reviewed tip instruction/,
+  );
+});
+
+test('protection requires distinct normalized mints and a declared v0 sign-only wallet capability', () => {
+  for (const sell of ['SOL', SOLANA_NATIVE_ASSET, WRAPPED_SOL_MINT]) {
+    for (const buy of ['SOL', SOLANA_NATIVE_ASSET, WRAPPED_SOL_MINT])
+      assert.equal(isOphisJitoPilotPair(sell, buy), false);
+    assert.equal(isOphisJitoPilotPair(sell, mint), true);
+  }
+  assert.equal(
+    supportsOphisProtectedSwap(
+      { features: { 'solana:signTransaction': { signTransaction() {} } } },
+      { features: ['solana:signTransaction'] },
+    ),
+    false,
+  );
 });

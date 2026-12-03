@@ -13,7 +13,12 @@ import {
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
-import { activeSolanaReceiptAtom, savedNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orders.atoms'
+import {
+  activeSolanaReceiptAtom,
+  savedNativeSolanaOrdersAtom,
+  updateSavedSolanaOrderAtom,
+  type SavedNativeSolanaOrder,
+} from './orders.atoms'
 import { createNativeSolanaOrderAtom } from './placeOrder.atoms'
 import {
   jitoPreferenceAtom,
@@ -25,6 +30,9 @@ import {
   nativeSolanaQuoteErrorAtom,
   requestNativeSolanaQuoteAtom,
 } from './trade.atoms'
+import { mockWebLocks } from './webLocks.test-utils'
+
+mockWebLocks()
 
 jest.mock(
   '@ophis/solana-sdk',
@@ -136,7 +144,7 @@ it('persists the unsigned recovery record at broadcast and replaces it with the 
   const snapshots: ReturnType<typeof ordersAfterReload>[] = []
   send.mockImplementationOnce(async ({ onBeforeBroadcast }) => {
     snapshots.push(ordersAfterReload())
-    onBeforeBroadcast?.()
+    await onBeforeBroadcast?.()
     snapshots.push(ordersAfterReload())
     return signature
   })
@@ -165,7 +173,7 @@ it('leaves no recovery record when the wallet rejects before broadcast', async (
 it('recovers an ambiguous broadcast and blocks a duplicate while its order account is missing', async () => {
   const store = await reviewedStore()
   send.mockImplementationOnce(async ({ onBeforeBroadcast }) => {
-    onBeforeBroadcast?.()
+    await onBeforeBroadcast?.()
     throw new Error('RPC timed out')
   })
   await store.set(createNativeSolanaOrderAtom)
@@ -260,7 +268,7 @@ it.each(['solana:devnet', 'solana:localnet'] as const)(
     type Atomic = Awaited<ReturnType<typeof prepareOphisWalletAtomicSwap>>
     const walletSend: Atomic['send'] = jest.fn<ReturnType<Atomic['send']>, Parameters<Atomic['send']>>(
       async (wallet) => {
-        wallet.onBeforeBroadcast?.()
+        await wallet.onBeforeBroadcast?.()
         return Promise.reject({ code: -32002, message: 'Transaction simulation failed: Blockhash not found' })
       },
     )
@@ -290,6 +298,7 @@ it.each(['solana:devnet', 'solana:localnet'] as const)(
 it('stops before asking the wallet to send if the wallet disconnects during preparation', async () => {
   const store = await reviewedStore()
   const placement = store.set(createNativeSolanaOrderAtom)
+  await Promise.resolve()
   expect(store.get(nativeSolanaBusyAtom)).toBe(true)
   store.set(solanaConnectionAtom, null)
   await placement
@@ -337,6 +346,23 @@ it('never places a durable order when preparation of the advertised wallet-paid 
   expect(store.get(nativeSolanaQuoteErrorAtom)).toBe('The route expired')
   expect(send).not.toHaveBeenCalled()
   expect(ordersAfterReload()).toEqual({})
+})
+
+it('uses a fresh protected quote when the cached rollout flag was off', async () => {
+  jest.replaceProperty(OPHIS_SOLANA_CONFIG!, 'chain', 'solana:mainnet')
+  const store = createStore()
+  store.set(solanaConnectionAtom, { wallet: { name: 'Fixture' }, account: { address: 'owner' } } as SolanaConnection)
+  store.set(nativeSolanaFormAtom, {
+    sellMint: 'SOL',
+    buyMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    amount: '1',
+    slippageBps: 50,
+  })
+  const context = { ...(await fetchOphisSolanaChainContext('https://example.org')), walletAtomic: true } as const
+  store.get(queryClientAtom).setQueryData(nativeSolanaContextQuery.queryKey, context)
+  jest.mocked(fetchOphisSolanaChainContext).mockResolvedValueOnce({ ...context, jitoProtection: true })
+  await store.set(requestNativeSolanaQuoteAtom)
+  expect(jest.mocked(prepareOphisWalletAtomicSwap).mock.lastCall?.[0].quote.jitoTip?.lamports).toBe('10000')
 })
 
 it('requires an explicit opt-out when the advertised protection becomes unavailable', async () => {
@@ -415,3 +441,15 @@ it.each([true, false])(
     }
   },
 )
+
+it('keeps both durable signatures when two wallet tabs save receipts concurrently', async () => {
+  const a = createStore()
+  const b = createStore()
+  const other = { ...savedOrder, uid: '0x' + '99'.repeat(32), signature: '3'.repeat(88) }
+  const first = { ...savedOrder, signature }
+  await Promise.all([
+    a.set(updateSavedSolanaOrderAtom, first.uid, () => first, true),
+    b.set(updateSavedSolanaOrderAtom, other.uid, () => other, true),
+  ])
+  expect(ordersAfterReload()).toEqual({ [first.uid]: first, [other.uid]: other })
+})

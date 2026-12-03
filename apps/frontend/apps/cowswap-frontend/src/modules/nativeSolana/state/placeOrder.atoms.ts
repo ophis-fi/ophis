@@ -13,8 +13,7 @@ import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type OphisSolanaConfig } fro
 import {
   activeSolanaReceiptAtom,
   lookupMissingCreation,
-  savedNativeSolanaOrdersAtom,
-  SOLANA_ORDERS_STORAGE_KEY,
+  updateSavedSolanaOrderAtom,
   visibleNativeSolanaOrdersAtom,
   type SavedNativeSolanaOrder,
 } from './orders.atoms'
@@ -149,29 +148,6 @@ async function prepareReceipt(
   return record
 }
 
-function pendingReceiptRecords(
-  saved: Record<string, SavedNativeSolanaOrder>,
-  record: SavedNativeSolanaOrder,
-  signature?: string,
-): Record<string, SavedNativeSolanaOrder> {
-  const pending = { ...record, signature: signature ?? null }
-  const records = { ...saved, [record.uid]: pending }
-  if (!signature) return records
-  // atomWithStorage can silently use memory when browser storage is unavailable.
-  try {
-    const disk = JSON.parse(window.localStorage.getItem(SOLANA_ORDERS_STORAGE_KEY) ?? '{}')
-    if (disk[record.uid]?.signature && disk[record.uid].signature !== signature)
-      throw Error('Conflicting receipt signature.')
-    const updated = { ...records, ...disk, [record.uid]: pending }
-    const serialized = JSON.stringify(updated)
-    window.localStorage.setItem(SOLANA_ORDERS_STORAGE_KEY, serialized)
-    if (window.localStorage.getItem(SOLANA_ORDERS_STORAGE_KEY) === serialized) return updated
-  } catch {
-    // A denied, failed or conflicting write must stop submission before the relay receives the transaction.
-  }
-  throw Error('Browser storage could not save the protected swap receipt. The signed swap has not been submitted.')
-}
-
 async function reviewedContext(
   config: OphisSolanaConfig,
   review: NativeSolanaReview,
@@ -207,12 +183,19 @@ const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance:
     const context = await reviewedContext(config, review)
     if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
     const record = await prepareReceipt(config, review, order, context)
-    const onBeforeBroadcast = (signature?: string): void => {
+    const onBeforeBroadcast = async (signature?: string): Promise<void> => {
+      await set(
+        updateSavedSolanaOrderAtom,
+        order.uid,
+        (previous) => {
+          if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
+          if (previous?.signature && signature && previous.signature !== signature)
+            throw Error('Conflicting receipt signature.')
+          return signature || !previous ? { ...record, signature: signature ?? null } : undefined
+        },
+        !!signature,
+      )
       if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
-      if (signature || !get(savedNativeSolanaOrdersAtom)[order.uid]) {
-        const records = pendingReceiptRecords(get(savedNativeSolanaOrdersAtom), record, signature)
-        set(savedNativeSolanaOrdersAtom, records)
-      }
       set(activeSolanaReceiptAtom, order.uid)
       awaitingAtomicReceipt = !!review.atomic
     }
@@ -227,8 +210,8 @@ const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance:
           expectedGenesisHash: config.genesis,
         })
     await submission.then(
-      (signature) => {
-        set(savedNativeSolanaOrdersAtom, { ...get(savedNativeSolanaOrdersAtom), [order.uid]: { ...record, signature } })
+      async (signature) => {
+        await set(updateSavedSolanaOrderAtom, order.uid, (previous) => ({ ...(previous ?? record), signature }))
       },
       (error: unknown) => {
         if (awaitingAtomicReceipt && review.quote.jitoTip) {

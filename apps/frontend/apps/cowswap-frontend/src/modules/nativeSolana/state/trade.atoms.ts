@@ -2,7 +2,7 @@ import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
-import { atomWithQuery } from 'jotai-tanstack-query'
+import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
 import { privateSettlementEnabled } from '../services/privateSettlement.service'
 import {
@@ -26,7 +26,7 @@ export const nativeSolanaFormAtom = atom<Omit<NativeSolanaForm, 'jitoProtection'
     ? privateUsdcToSol
     : { sellMint: 'SOL', buyMint: '', amount: '', slippageBps: 50 },
 )
-export const jitoPreferenceAtom = atomWithStorage('ophis:solana:jito-protection', true, undefined, { getOnInit: true })
+export const jitoPreferenceAtom = atomWithStorage('ophisSolanaJitoProtection:v0', true, undefined, { getOnInit: true })
 export const nativeSolanaContextQuery = {
   queryKey: [
     'solana-chain-context',
@@ -52,7 +52,7 @@ export const jitoAvailableAtom = atom((get) => {
     return false
   // Until the server capability arrives, the quote request resolves it from a fresh chain context.
   const context = get(contextAtom).data
-  return context && context.jitoProtection === true
+  return context?.jitoProtection || undefined
 })
 export const quoteFormAtom = atom((get) => ({
   ...get(nativeSolanaFormAtom),
@@ -88,7 +88,9 @@ export const requestNativeSolanaQuoteAtom = atom(null, async (get, set, signal?:
     !signal?.aborted && get(quoteFormAtom) === form && get(solanaConnectionAtom) === connection
   set(clearNativeSolanaReviewAtom)
   try {
-    const review = await loadNativeSolanaQuote(config, connection, form, signal)
+    const review = await loadNativeSolanaQuote(config, connection, form, signal, (context) => {
+      if (isCurrent()) get(queryClientAtom).setQueryData(nativeSolanaContextQuery.queryKey, context)
+    })
     if (!(Date.parse(review.quote.expiration) > Date.now()))
       throw Error('The quote expired. Refresh the quote to continue.')
     if (isCurrent()) set(reviewAtom, review)

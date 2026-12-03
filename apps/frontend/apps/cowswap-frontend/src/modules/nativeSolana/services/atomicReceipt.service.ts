@@ -41,7 +41,7 @@ async function lookupAtomicFill(order: SavedNativeSolanaOrder): Promise<SolanaOr
   return undefined
 }
 
-export async function checkAtomicReceipt(order: SavedNativeSolanaOrder): Promise<SolanaOrderResult> {
+async function readAtomicReceipt(order: SavedNativeSolanaOrder): Promise<SolanaOrderResult> {
   const rpc = balanceEndpoint(OPHIS_SOLANA_CONFIG)
   const lifetime = order.creationLifetime
   if (!rpc || !lifetime) throw Error('Wallet receipt service unavailable.')
@@ -59,6 +59,26 @@ export async function checkAtomicReceipt(order: SavedNativeSolanaOrder): Promise
     lifetime.blockhash,
   )
   return { status: status === 'confirmed' ? 'fulfilled' : status === 'expired' ? 'unconfirmed' : status }
+}
+
+export async function checkAtomicReceipt(order: SavedNativeSolanaOrder): Promise<SolanaOrderResult> {
+  if (!order.signature || !order.walletCosts?.jitoTipLamports) return readAtomicReceipt(order)
+  const key = `ophisSolanaFinalReceipt${order.genesis}For${order.uid}Tx${order.signature}:v0`
+  try {
+    const status = window.localStorage.getItem(key)
+    if (status === 'fulfilled' || status === 'failed' || status === 'unconfirmed') return { status }
+  } catch {
+    return readAtomicReceipt(order)
+  }
+  const receipt = await readAtomicReceipt(order)
+  if (receipt.status !== 'pending') {
+    try {
+      window.localStorage.setItem(key, receipt.status)
+    } catch {
+      // Storage is optional for confirmed outcomes. The next check can read the chain again.
+    }
+  }
+  return receipt
 }
 
 function unsignedRecoveryInterval(order: SavedNativeSolanaOrder): number | false {

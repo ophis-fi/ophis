@@ -86,6 +86,51 @@ export const savedNativeSolanaOrdersAtom = atomWithStorage<Record<string, SavedN
   SOLANA_ORDERS_STORAGE_KEY,
   {},
 )
+const receiptStorageError =
+  'Browser storage could not save the protected swap receipt. The signed swap has not been submitted.'
+
+function readSavedOrders(): Record<string, SavedNativeSolanaOrder> {
+  const disk = JSON.parse(window.localStorage.getItem(SOLANA_ORDERS_STORAGE_KEY) ?? '{}')
+  if (!disk || typeof disk !== 'object' || Array.isArray(disk)) throw Error('Invalid saved orders.')
+  return disk
+}
+
+export const updateSavedSolanaOrderAtom = atom(
+  null,
+  (
+    get,
+    set,
+    uid: string,
+    update: (previous?: SavedNativeSolanaOrder) => SavedNativeSolanaOrder | undefined,
+    durable = false,
+  ) => {
+    const write = (): SavedNativeSolanaOrder | undefined => {
+      let records = get(savedNativeSolanaOrdersAtom)
+      try {
+        records = { ...records, ...readSavedOrders() }
+      } catch (error) {
+        if (durable) throw Error(receiptStorageError, { cause: error })
+      }
+      const next = update(records[uid])
+      if (!next) return
+      try {
+        set(savedNativeSolanaOrdersAtom, { ...records, [uid]: next })
+        if (durable) {
+          if (JSON.stringify(readSavedOrders()[uid]) !== JSON.stringify(next))
+            throw Error('Receipt write did not persist.')
+        }
+      } catch (error) {
+        if (durable) throw Error(receiptStorageError, { cause: error })
+        throw error
+      }
+      return next
+    }
+    if (navigator.locks) return navigator.locks.request(SOLANA_ORDERS_STORAGE_KEY, write)
+    if (durable) throw Error(receiptStorageError)
+    return write()
+  },
+)
+
 export const activeSolanaReceiptAtom = atom<string | null>(null)
 export const visibleNativeSolanaOrdersAtom = atom((get) => {
   const owner = get(solanaConnectionAtom)?.account.address

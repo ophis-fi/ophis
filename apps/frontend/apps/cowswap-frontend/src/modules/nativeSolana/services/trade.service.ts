@@ -111,6 +111,7 @@ export function supportsJitoForSwap(
   form: Pick<NativeSolanaForm, 'sellMint' | 'buyMint'>,
 ): boolean {
   return (
+    typeof navigator.locks?.request === 'function' &&
     isOphisJitoPilotPair(form.sellMint, form.buyMint) &&
     supportsOphisProtectedSwap(connection.wallet, connection.account)
   )
@@ -120,8 +121,10 @@ function walletQuoteMode(
   context: Awaited<ReturnType<typeof nativeSolanaContext>>,
   connection: SolanaConnection,
   form: NativeSolanaForm,
+  onProtectionAvailable?: (context: Awaited<ReturnType<typeof nativeSolanaContext>>) => void,
 ): Pick<OphisSolanaQuoteRequest, 'executionMode' | 'jitoProtection' | 'slippageBps'> {
   const available = !!context.jitoProtection && supportsJitoForSwap(connection, form)
+  if (available && form.jitoProtection === undefined) onProtectionAvailable?.(context)
   if (form.jitoProtection && !available)
     throw Error('Sandwich protection is unavailable for this wallet or network. Review your swap settings.')
   return {
@@ -135,10 +138,11 @@ export async function loadNativeSolanaQuote(
   connection: SolanaConnection,
   form: NativeSolanaForm,
   signal?: AbortSignal,
+  onProtectionAvailable?: (context: Awaited<ReturnType<typeof nativeSolanaContext>>) => void,
 ): Promise<NativeSolanaReview> {
   const context = await nativeSolanaContext(config)
   signal?.throwIfAborted()
-  const mode = walletQuoteMode(context, connection, form)
+  const mode = walletQuoteMode(context, connection, form, onProtectionAvailable)
   const [sell, buy] = await Promise.all([
     mintMetadata(config.api, form.sellMint),
     mintMetadata(config.api, form.buyMint),

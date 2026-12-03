@@ -115,8 +115,8 @@ it('reads the wallet-paid settlement signature even after the order account has 
   const unsigned = { ...order, signature: null }
   const indexed = { uid, owner: order.owner, orderPda: order.orderPda, status: 'fulfilled' } as OphisSolanaOrder
   const lookup = jest.mocked(fetchOphisSolanaOrder)
-  lookup.mockResolvedValueOnce({ ...indexed, owner: 'someone-else' })
-  lookup.mockResolvedValueOnce({ ...indexed, orderPda: 'another-order' })
+  lookup.mockResolvedValueOnce({ ...indexed, owner: SOLANA_NATIVE_ASSET })
+  lookup.mockResolvedValueOnce({ ...indexed, orderPda: SOLANA_NATIVE_ASSET })
   lookup.mockResolvedValueOnce(indexed)
   expect(await checkAtomicReceipt(unsigned)).toEqual({ status: 'pending' })
   expect(await checkAtomicReceipt(unsigned)).toEqual({ status: 'pending' })
@@ -124,4 +124,39 @@ it('reads the wallet-paid settlement signature even after the order account has 
   expect(lookup).toHaveBeenCalledWith('https://example.org', uid)
   expect(orderPollInterval('unconfirmed', unsigned, true)).toBe(60_000)
   expect(orderPollInterval('unconfirmed', order, true)).toBe(false)
+})
+
+it.each([
+  ['confirmed', 'fulfilled'],
+  ['failed', 'failed'],
+  ['expired', 'unconfirmed'],
+] as const)('remembers a protected signature only after a terminal chain result (%s)', async (status, expected) => {
+  const order = {
+    uid: '0x' + 'a4'.repeat(32),
+    executionMode: 'walletAtomic' as const,
+    owner: 'owner',
+    program: 'program',
+    genesis: 'genesis',
+    createdBy: 'owner',
+    orderPda: 'pda',
+    intent: [],
+    signature: '2'.repeat(88),
+    reclaimed: false,
+    walletCosts: { jitoTipLamports: '10000', orderRent: '0', networkFee: '10000' },
+    creationLifetime: { height: '135', requestedAt: Date.now(), blockhash: '1'.repeat(32) },
+  }
+  localStorage.clear()
+  const lookup = jest.mocked(fetchOphisWalletActionReceipt).mockClear()
+  lookup
+    .mockRejectedValueOnce(Error('History unavailable'))
+    .mockResolvedValueOnce({ status: 'pending' })
+    .mockResolvedValueOnce({ status })
+  await expect(checkAtomicReceipt(order)).rejects.toThrow('History unavailable')
+  expect((await checkAtomicReceipt(order)).status).toBe('pending')
+  expect((await checkAtomicReceipt(order)).status).toBe(expected)
+  expect((await checkAtomicReceipt({ ...order })).status).toBe(expected)
+  expect(lookup).toHaveBeenCalledTimes(3)
+  lookup.mockResolvedValueOnce({ status: 'pending' })
+  expect((await checkAtomicReceipt({ ...order, signature: '3'.repeat(88) })).status).toBe('pending')
+  expect(lookup).toHaveBeenCalledTimes(4)
 })
