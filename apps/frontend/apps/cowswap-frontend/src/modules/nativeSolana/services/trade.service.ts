@@ -5,7 +5,6 @@ import {
   readOphisSellAllowance,
   checkedQuoteAppData,
   fetchOphisSolanaQuote,
-  isOphisJitoPilotPair,
   OPHIS_LOCAL_WALLET_RPC,
   OphisSolanaHttpError,
   ophisSolanaWalletSigner,
@@ -15,15 +14,14 @@ import {
   previewOphisLocalOrder,
   solanaAddress,
   SOLANA_NATIVE_ASSET,
-  supportsOphisProtectedSwap,
   TOKEN_PROGRAM_ADDRESS,
   type OphisSolanaMintMetadata,
   type OphisSolanaQuote,
-  type OphisSolanaQuoteRequest,
 } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, type OphisSolanaConfig, type SolanaConnection } from 'entities/solana'
 
 import { balanceEndpoint } from './assets.service'
+import { walletQuoteMode } from './jito.service'
 
 export interface NativeSolanaForm {
   sellMint: string
@@ -104,33 +102,6 @@ export function checkLocalBackpackRpc(config: OphisSolanaConfig, connection: Sol
     throw Error(
       `Backpack is using a different RPC. In Backpack, open Solana → RPC Connection → Custom, enter ${OPHIS_LOCAL_WALLET_RPC}, then reconnect to this preview.`,
     )
-}
-
-export function supportsJitoForSwap(
-  connection: SolanaConnection,
-  form: Pick<NativeSolanaForm, 'sellMint' | 'buyMint'>,
-): boolean {
-  return (
-    typeof navigator.locks?.request === 'function' &&
-    isOphisJitoPilotPair(form.sellMint, form.buyMint) &&
-    supportsOphisProtectedSwap(connection.wallet, connection.account)
-  )
-}
-
-function walletQuoteMode(
-  context: Awaited<ReturnType<typeof nativeSolanaContext>>,
-  connection: SolanaConnection,
-  form: NativeSolanaForm,
-  onProtectionAvailable?: (context: Awaited<ReturnType<typeof nativeSolanaContext>>) => void,
-): Pick<OphisSolanaQuoteRequest, 'executionMode' | 'jitoProtection' | 'slippageBps'> {
-  const available = !!context.jitoProtection && supportsJitoForSwap(connection, form)
-  if (available && form.jitoProtection === undefined) onProtectionAvailable?.(context)
-  if (form.jitoProtection && !available)
-    throw Error('Sandwich protection is unavailable for this wallet or network. Review your swap settings.')
-  return {
-    ...(context.walletAtomic && { executionMode: 'walletAtomic', slippageBps: form.slippageBps }),
-    ...(form.jitoProtection !== false && available && { jitoProtection: true }),
-  }
 }
 
 export async function loadNativeSolanaQuote(

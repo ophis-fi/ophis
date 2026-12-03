@@ -22,7 +22,8 @@ import {
 } from 'entities/solana'
 import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
-import { updateSavedSolanaOrderAtom, visibleNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orders.atoms'
+import { visibleNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orders.atoms'
+import { updateSavedSolanaOrderAtom } from './orderStorage.atoms'
 import { nativeSolanaBusyAtom } from './trade.atoms'
 
 import { balanceEndpoint, walletHoldingsKey } from '../services/assets.service'

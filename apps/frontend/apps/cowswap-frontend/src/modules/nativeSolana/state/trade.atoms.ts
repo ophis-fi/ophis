@@ -4,12 +4,12 @@ import { atomWithStorage } from 'jotai/utils'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
 import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
+import { supportsJitoForSwap } from '../services/jito.service'
 import { privateSettlementEnabled } from '../services/privateSettlement.service'
 import {
   loadNativeSolanaQuote,
   nativeSolanaContext,
   nativeSolanaErrorMessage,
-  supportsJitoForSwap,
   type NativeSolanaForm,
   type NativeSolanaReview,
 } from '../services/trade.service'

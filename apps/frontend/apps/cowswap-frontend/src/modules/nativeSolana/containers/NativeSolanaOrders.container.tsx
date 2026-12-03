@@ -20,13 +20,13 @@ import { solanaMainnetCatalogAtom, walletAssetListAtom } from '../state/assets.a
 import { orderActionReceiptAtom } from '../state/orderActions.atoms'
 import {
   activeSolanaReceiptAtom,
-  savedNativeSolanaOrdersAtom,
   nativeSolanaOrderQueryAtom,
   visibleNativeSolanaOrdersAtom,
   type SavedNativeSolanaOrder,
   type SolverAttemptState,
   type SolanaOrderResult,
 } from '../state/orders.atoms'
+import { updateSavedSolanaOrderAtom } from '../state/orderStorage.atoms'
 import { clearNativeSolanaReviewAtom, nativeSolanaErrorAtom } from '../state/trade.atoms'
 
 import type { OphisSolanaTrade } from '@ophis/solana-sdk'
@@ -192,13 +192,14 @@ export function NativeSolanaOrders({ children }: { children?: ReactNode }): Reac
   const clearError = useSetAtom(nativeSolanaErrorAtom)
   const orders = useAtomValue(visibleNativeSolanaOrdersAtom)
   const owner = useAtomValue(solanaConnectionAtom)?.account.address
-  const save = useSetAtom(savedNativeSolanaOrdersAtom)
+  const save = useSetAtom(updateSavedSolanaOrderAtom)
   useEffect(() => {
     if (!privateSettlementEnabled || !owner) return
     let current = true
     void privateAction<SavedNativeSolanaOrder | null>('previous-order', { owner })
-      .then((order) => {
-        if (current && order?.owner === owner) save((all) => (all[order.uid] ? all : { ...all, [order.uid]: order }))
+      .then(async (order) => {
+        if (current && order?.owner === owner)
+          await save(order.uid, (existing) => (current && !existing ? order : undefined))
       })
       .catch(() => undefined)
     return () => {

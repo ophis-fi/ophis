@@ -13,10 +13,10 @@ import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type OphisSolanaConfig } fro
 import {
   activeSolanaReceiptAtom,
   lookupMissingCreation,
-  updateSavedSolanaOrderAtom,
   visibleNativeSolanaOrdersAtom,
   type SavedNativeSolanaOrder,
 } from './orders.atoms'
+import { updateSavedSolanaOrderAtom } from './orderStorage.atoms'
 import {
   clearNativeSolanaReviewAtom,
   nativeSolanaBusyAtom,
