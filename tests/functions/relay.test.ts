@@ -20,7 +20,7 @@ function call(action = 'quote', data: unknown = body(), bindings: Context['env']
   return onRequest({ request, env: bindings, params: { action } } as unknown as Context);
 }
 async function withFetch(run: (calls: { url: string; init?: RequestInit }[]) => Promise<void>, response: unknown = {
-  requestId: ID, protocol: {}, details: { currencyOut: {}, timeEstimate: 10, expandedPriceImpact: { app: { usd: '-0.003' } } },
+  requestId: ID, protocol: {}, fees: { app: { usd: '-0.003' } }, details: { currencyOut: {}, timeEstimate: 10 },
 }): Promise<void> {
   const original = globalThis.fetch;
   const calls: { url: string; init?: RequestInit }[] = [];
@@ -35,7 +35,7 @@ test('only server credentials reach Relay; browser cannot override fee or reques
   await withFetch(async (calls) => {
     const response = await call('quote', { ...body(), appFees: [{ recipient: ADDRESS, fee: '9999' }], txs: [{}], usePermit: true, explicitDeposit: false });
     assert.equal(response.status, 200);
-    assert.equal(calls[0].url, 'https://api.relay.link/quote/v2');
+    assert.equal(calls[0].url, 'https://api.relay.link/quote/v3');
     assert.equal(calls[0].init?.redirect, 'manual');
     assert.equal(new Headers(calls[0].init?.headers).get('x-api-key'), KEY);
     const sent = JSON.parse(String(calls[0].init?.body));
@@ -154,7 +154,9 @@ test('chain discovery coalesces before read admission, shares the status budget 
 });
 
 test('rejects a quote where Relay silently omitted the requested app fee', async () => {
-  await withFetch(async () => { assert.equal((await call()).status, 502); }, { details: { expandedPriceImpact: { app: { usd: '0' } } } });
+  // Zero, unpriced (null) and the retired v2 location of the fee all fail closed.
+  for (const response of [{ fees: { app: { usd: '0' } } }, { fees: { app: { usd: null } } }, { details: { expandedPriceImpact: { app: { usd: '-0.003' } } } }])
+    await withFetch(async () => { assert.equal((await call()).status, 502); }, { requestId: ID, protocol: {}, details: {}, ...response });
 });
 
 test('upstream failures expose a generic error and never expose the server key', async () => {
@@ -181,7 +183,7 @@ test('upstream redirects fail closed without following or exposing credentials',
       assert.deepEqual(await response.json(), { error: 'Relay is temporarily unavailable' });
     }
     assert.equal(calls.length, 5);
-    assert.ok(calls.every(({ url, init }) => url === 'https://api.relay.link/quote/v2' && init?.redirect === 'manual'));
+    assert.ok(calls.every(({ url, init }) => url === 'https://api.relay.link/quote/v3' && init?.redirect === 'manual'));
   } finally { globalThis.fetch = original; }
 });
 
@@ -193,4 +195,11 @@ test('status proxy only accepts fixed request ids and strips raw upstream errors
     assert.equal(calls[0].url, `https://api.relay.link/intents/status/v3?requestId=${ID}`);
     assert.deepEqual(await response.json(), { status: 'failure', refundFailReason: 'MANUAL_REFUND_REQUIRED' });
   }, { status: 'failure', refundFailReason: 'MANUAL_REFUND_REQUIRED', revertReason: 'https://phishing.example' });
+});
+
+test('status proxy does not report the "N/A" placeholder as a failed refund', async () => {
+  await withFetch(async () => {
+    const response = await onRequest({ request: new Request(`https://swap.ophis.fi/api/relay/status?requestId=${ID}`), env: env(), params: { action: 'status' } } as unknown as Context);
+    assert.deepEqual(await response.json(), { status: 'failure' });
+  }, { status: 'failure', failReason: 'SLIPPAGE', refundFailReason: 'N/A' });
 });
