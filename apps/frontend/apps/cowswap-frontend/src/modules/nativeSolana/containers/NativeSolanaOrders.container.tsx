@@ -27,6 +27,7 @@ import {
   type SolanaOrderResult,
 } from '../state/orders.atoms'
 import { updateSavedSolanaOrderAtom } from '../state/orderStorage.atoms'
+import { recordTerminalReceiptAtom } from '../state/pendingOrders.atoms'
 import { clearNativeSolanaReviewAtom, nativeSolanaErrorAtom } from '../state/trade.atoms'
 
 import type { OphisSolanaTrade } from '@ophis/solana-sdk'
@@ -181,7 +182,11 @@ export function NativeSolanaOrderCard({
 }
 
 function OrderStatusObserver({ order }: { order: SavedNativeSolanaOrder }): null {
-  useAtomValue(nativeSolanaOrderQueryAtom(order.uid))
+  const status = useAtomValue(nativeSolanaOrderQueryAtom(order.uid)).data?.status
+  const record = useSetAtom(recordTerminalReceiptAtom)
+  useEffect(() => {
+    void record(order, status).catch(() => undefined)
+  }, [order, record, status])
   useWalletActionReceipt(order)
   return null
 }

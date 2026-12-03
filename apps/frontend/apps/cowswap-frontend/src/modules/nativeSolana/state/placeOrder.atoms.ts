@@ -1,22 +1,16 @@
 import { atom } from 'jotai'
 
 import {
-  getOrderIntentDecoder,
   getOrderIntentEncoder,
-  readOphisOrderAccount,
   readOphisSellAllowance,
   sendOphisSolanaWalletTransaction,
   solanaAddress,
 } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type OphisSolanaConfig } from 'entities/solana'
 
-import {
-  activeSolanaReceiptAtom,
-  lookupMissingCreation,
-  visibleNativeSolanaOrdersAtom,
-  type SavedNativeSolanaOrder,
-} from './orders.atoms'
+import { activeSolanaReceiptAtom, type SavedNativeSolanaOrder } from './orders.atoms'
 import { updateSavedSolanaOrderAtom } from './orderStorage.atoms'
+import { checkPendingOrdersAtom } from './pendingOrders.atoms'
 import {
   clearNativeSolanaReviewAtom,
   nativeSolanaBusyAtom,
@@ -25,7 +19,6 @@ import {
 } from './trade.atoms'
 
 import { balanceEndpoint } from '../services/assets.service'
-import { checkAtomicReceipt } from '../services/atomicReceipt.service'
 import { privateAction, privateSettlementEnabled } from '../services/privateSettlement.service'
 import {
   checkLocalBackpackRpc,
@@ -57,46 +50,6 @@ const recheckAllowanceAtom = atom(
     if (allowance && !replaceAllowance) throw Error('Review the existing token allowance before continuing.')
   },
 )
-
-async function checkPendingOrders(
-  rpc: string,
-  config: OphisSolanaConfig,
-  savedOrders: readonly SavedNativeSolanaOrder[],
-  sellTokenAccount: string,
-  nativeSale: boolean,
-): Promise<void> {
-  const live = savedOrders.filter((saved) => {
-    const intent = getOrderIntentDecoder().decode(Uint8Array.from(saved.intent))
-    const sameSource =
-      intent.sellTokenAccount === sellTokenAccount ||
-      (nativeSale && saved.executionMode === 'walletAtomic' && BigInt(saved.walletCosts?.nativeWrapRent ?? '0') > 0n)
-    return (
-      !saved.reclaimed &&
-      (saved.walletCosts?.jitoTipLamports !== undefined || Date.now() < intent.validTo * 1000) &&
-      sameSource
-    )
-  })
-  for (const saved of live) {
-    if (saved.executionMode === 'walletAtomic' && saved.creationLifetime) {
-      const state = await checkAtomicReceipt(saved)
-      if (state.status === 'pending')
-        throw Error('Your previous swap is still pending. Check its receipt before submitting another.')
-      continue
-    }
-    const { account: current } = await readOphisOrderAccount(
-      rpc,
-      config.genesis,
-      config.program,
-      saved.uid,
-      solanaAddress(saved.orderPda),
-    )
-    const pending = current
-      ? !current.cancelled && current.amountWithdrawn < current.intent.sellAmount
-      : saved.creationLifetime && (await lookupMissingCreation(saved)) === 'pending'
-    if (pending)
-      throw Error('This token account has a pending order. Let it finish or cancel it before placing another.')
-  }
-}
 
 function reviewedWalletCosts(review: NativeSolanaReview): SavedNativeSolanaOrder['walletCosts'] {
   if (!review.atomic) return undefined
@@ -173,13 +126,7 @@ const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance:
     const rpc = balanceEndpoint(config)
     if (!rpc) throw Error('Wallet balance service unavailable.')
     await set(recheckAllowanceAtom, rpc, config.genesis, review, replaceAllowance)
-    await checkPendingOrders(
-      rpc,
-      config,
-      get(visibleNativeSolanaOrdersAtom),
-      order.intent.sellTokenAccount,
-      review.form.sellMint === 'SOL',
-    )
+    await set(checkPendingOrdersAtom, rpc, config, order.intent.sellTokenAccount, review.form.sellMint === 'SOL')
     const context = await reviewedContext(config, review)
     if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
     const record = await prepareReceipt(config, review, order, context)

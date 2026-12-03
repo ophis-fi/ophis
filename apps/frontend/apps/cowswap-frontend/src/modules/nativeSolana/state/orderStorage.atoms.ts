@@ -19,6 +19,7 @@ export interface SavedNativeSolanaOrder {
   createdBy: string
   intent: number[]
   signature: string | null
+  terminalReceipt?: { signature: string; status: 'fulfilled' | 'failed' | 'unconfirmed' }
   creationLifetime?: { height: string; requestedAt: number; blockhash?: string }
   reclaimed: boolean
   walletAction?: {

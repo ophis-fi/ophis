@@ -11,6 +11,7 @@ import { solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { nativeSolanaOrderQueryAtom, savedNativeSolanaOrdersAtom } from './orders.atoms'
+import { reconcileAtomicReceiptAtom } from './pendingOrders.atoms'
 
 import { walletHoldingsKey } from '../services/assets.service'
 import { checkAtomicReceipt, orderPollInterval } from '../services/atomicReceipt.service'
@@ -146,17 +147,23 @@ it.each([
     creationLifetime: { height: '135', requestedAt: Date.now(), blockhash: '1'.repeat(32) },
   }
   localStorage.clear()
+  const store = createStore()
+  store.set(savedNativeSolanaOrdersAtom, { [order.uid]: order })
   const lookup = jest.mocked(fetchOphisWalletActionReceipt).mockClear()
   lookup
     .mockRejectedValueOnce(Error('History unavailable'))
     .mockResolvedValueOnce({ status: 'pending' })
     .mockResolvedValueOnce({ status })
-  await expect(checkAtomicReceipt(order)).rejects.toThrow('History unavailable')
-  expect((await checkAtomicReceipt(order)).status).toBe('pending')
-  expect((await checkAtomicReceipt(order)).status).toBe(expected)
-  expect((await checkAtomicReceipt({ ...order })).status).toBe(expected)
+  await expect(store.set(reconcileAtomicReceiptAtom, order)).rejects.toThrow('History unavailable')
+  expect((await store.set(reconcileAtomicReceiptAtom, order)).status).toBe('pending')
+  expect((await store.set(reconcileAtomicReceiptAtom, order)).status).toBe(expected)
+  const reloaded = createStore()
+  const stop = reloaded.sub(savedNativeSolanaOrdersAtom, () => {})
+  const saved = reloaded.get(savedNativeSolanaOrdersAtom)[order.uid]
+  stop()
+  expect((await checkAtomicReceipt(saved)).status).toBe(expected)
   expect(lookup).toHaveBeenCalledTimes(3)
   lookup.mockResolvedValueOnce({ status: 'pending' })
-  expect((await checkAtomicReceipt({ ...order, signature: '3'.repeat(88) })).status).toBe('pending')
+  expect((await checkAtomicReceipt({ ...saved, signature: '3'.repeat(88) })).status).toBe('pending')
   expect(lookup).toHaveBeenCalledTimes(4)
 })
