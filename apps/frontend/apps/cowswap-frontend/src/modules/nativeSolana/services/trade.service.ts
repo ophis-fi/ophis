@@ -5,6 +5,7 @@ import {
   readOphisSellAllowance,
   checkedQuoteAppData,
   fetchOphisSolanaQuote,
+  isOphisJitoPilotPair,
   OPHIS_LOCAL_WALLET_RPC,
   OphisSolanaHttpError,
   ophisSolanaWalletSigner,
@@ -105,19 +106,27 @@ export function checkLocalBackpackRpc(config: OphisSolanaConfig, connection: Sol
     )
 }
 
+export function supportsJitoForSwap(
+  connection: SolanaConnection,
+  form: Pick<NativeSolanaForm, 'sellMint' | 'buyMint'>,
+): boolean {
+  return (
+    isOphisJitoPilotPair(form.sellMint, form.buyMint) &&
+    supportsOphisProtectedSwap(connection.wallet, connection.account)
+  )
+}
+
 function walletQuoteMode(
   context: Awaited<ReturnType<typeof nativeSolanaContext>>,
   connection: SolanaConnection,
   form: NativeSolanaForm,
 ): Pick<OphisSolanaQuoteRequest, 'executionMode' | 'jitoProtection' | 'slippageBps'> {
-  if (
-    form.jitoProtection &&
-    (!context.jitoProtection || !supportsOphisProtectedSwap(connection.wallet, connection.account))
-  )
+  const available = !!context.jitoProtection && supportsJitoForSwap(connection, form)
+  if (form.jitoProtection && !available)
     throw Error('Sandwich protection is unavailable for this wallet or network. Review your swap settings.')
   return {
     ...(context.walletAtomic && { executionMode: 'walletAtomic', slippageBps: form.slippageBps }),
-    ...(form.jitoProtection && { jitoProtection: true }),
+    ...(form.jitoProtection !== false && available && { jitoProtection: true }),
   }
 }
 

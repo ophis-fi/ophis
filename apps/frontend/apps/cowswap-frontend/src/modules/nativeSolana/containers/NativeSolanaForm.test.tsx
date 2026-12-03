@@ -1,9 +1,16 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
-import { fetchOphisOrderSolReserve, renderForm, solanaAddress, solanaConnectionAtom } from './solanaForm.test-utils'
+import {
+  fetchOphisOrderSolReserve,
+  renderForm,
+  solanaAddress,
+  solanaConnectionAtom,
+  supportsOphisProtectedSwap,
+} from './solanaForm.test-utils'
 
-import { walletAssetListAtom } from '../state/assets.atoms'
-import { nativeSolanaFormAtom } from '../state/trade.atoms'
+import * as trade from '../services/trade.service'
+import { sellAmountStateAtom, walletAssetListAtom } from '../state/assets.atoms'
+import { nativeSolanaFormAtom, quoteFormAtom } from '../state/trade.atoms'
 
 const ray = '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R'
 const orca = 'orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE'
@@ -182,4 +189,55 @@ it('retries a failed SOL reserve estimate on Refresh balance and keeps manual en
   await waitFor(() => expect(max.hasAttribute('disabled')).toBe(false))
   fireEvent.click(max)
   expect(store.get(nativeSolanaFormAtom).amount).toBe('0.000175952')
+})
+
+it('defaults eligible quotes to protection, reserves the tip and remembers an opt-out across reloads', async () => {
+  const usdc = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+  const context = trade.nativeSolanaContext
+  jest.spyOn(trade, 'nativeSolanaContext').mockImplementation(async (config) => ({
+    ...(await context(config)),
+    walletAtomic: true,
+    jitoProtection: true,
+  }))
+  const wallet = jest.mocked(supportsOphisProtectedSwap)
+  wallet.mockReturnValue(true)
+  const load = jest.spyOn(trade, 'loadNativeSolanaQuote').mockRejectedValue(Error('Quote unavailable'))
+  const checkbox = { name: 'Sandwich protection via Jito (0.00001 SOL tip)' }
+  const input = { sellMint: 'SOL', buyMint: usdc, amount: '0.00001', slippageBps: 50 }
+  try {
+    let store = renderForm()
+    act(() => store.set(nativeSolanaFormAtom, input))
+    const setting = await screen.findByRole<HTMLInputElement>('checkbox', checkbox)
+    expect(setting.checked).toBe(true)
+    await waitFor(() => expect(load.mock.lastCall?.[2].jitoProtection).toBe(true))
+    const { getOphisNativeSellFeeCap } = jest.requireMock<typeof import('@ophis/solana-sdk')>('@ophis/solana-sdk')
+    const fixedReserve = (): bigint => {
+      const { reserve, spendable } = store.get(sellAmountStateAtom)
+      return reserve! - getOphisNativeSellFeeCap(spendable!, solanaAddress(usdc))
+    }
+    const protectedReserve = fixedReserve()
+    fireEvent.click(setting)
+    await waitFor(() => expect(load.mock.lastCall?.[2].jitoProtection).toBe(false))
+    expect(protectedReserve).toBe(fixedReserve() + 10_000n)
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh quote' }))
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(3))
+    expect(load.mock.lastCall?.[2].jitoProtection).toBe(false)
+    act(() => store.set(nativeSolanaFormAtom, { ...input, buyMint: ray }))
+    expect(screen.queryByRole('checkbox', checkbox)).toBeNull()
+    expect(store.get(quoteFormAtom).jitoProtection).toBe(false)
+    cleanup()
+    store = renderForm()
+    act(() => store.set(nativeSolanaFormAtom, input))
+    const restored = await screen.findByRole<HTMLInputElement>('checkbox', checkbox)
+    expect(restored.checked).toBe(false)
+    fireEvent.click(restored)
+    expect(store.get(quoteFormAtom).jitoProtection).toBe(true)
+    wallet.mockReturnValue(false)
+    act(() => store.set(solanaConnectionAtom, { ...store.get(solanaConnectionAtom)! }))
+    expect(screen.queryByRole('checkbox', checkbox)).toBeNull()
+    expect(store.get(quoteFormAtom).jitoProtection).toBe(false)
+  } finally {
+    wallet.mockReturnValue(false)
+    localStorage.removeItem('ophis:solana:jito-protection')
+  }
 })

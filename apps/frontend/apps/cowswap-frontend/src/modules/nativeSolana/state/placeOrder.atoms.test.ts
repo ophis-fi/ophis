@@ -10,12 +10,15 @@ import {
   sendOphisSolanaWalletTransaction,
   solanaAddress,
 } from '@ophis/solana-sdk'
-import { solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
+import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
+import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { activeSolanaReceiptAtom, savedNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orders.atoms'
 import { createNativeSolanaOrderAtom } from './placeOrder.atoms'
 import {
+  jitoPreferenceAtom,
   nativeSolanaBusyAtom,
+  nativeSolanaContextQuery,
   nativeSolanaErrorAtom,
   nativeSolanaFormAtom,
   nativeSolanaReviewAtom,
@@ -44,6 +47,7 @@ jest.mock(
     readOphisSellAllowance: jest.fn().mockResolvedValue(null),
     parseOphisSolanaAmount: () => 1000000000n,
     supportsOphisProtectedSwap: () => true,
+    isOphisJitoPilotPair: (_sell: string, buy: string) => buy === 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
     fetchOphisSolanaQuote: async (_url: string, input: { jitoProtection?: boolean }) => ({
       ...(input.jitoProtection && { jitoTip: { recipient: 'tip', lamports: '10000' } }),
       verified: true,
@@ -251,13 +255,15 @@ it.each(['solana:devnet', 'solana:localnet'] as const)(
   'follows the receipt on %s when the wallet reports a missing blockhash after handoff',
   async (chain) => {
     jest.replaceProperty(jest.requireMock('entities/solana').OPHIS_SOLANA_CONFIG, 'chain', chain)
-    const context = { ...(await fetchOphisSolanaChainContext('https://example.org')), walletAtomic: true }
+    const context = { ...(await fetchOphisSolanaChainContext('https://example.org')), walletAtomic: true } as const
     jest.mocked(fetchOphisSolanaChainContext).mockResolvedValueOnce(context).mockResolvedValueOnce(context)
     type Atomic = Awaited<ReturnType<typeof prepareOphisWalletAtomicSwap>>
-    const walletSend = jest.fn<ReturnType<Atomic['send']>, Parameters<Atomic['send']>>(async (wallet) => {
-      wallet.onBeforeBroadcast?.()
-      return Promise.reject({ code: -32002, message: 'Transaction simulation failed: Blockhash not found' })
-    })
+    const walletSend: Atomic['send'] = jest.fn<ReturnType<Atomic['send']>, Parameters<Atomic['send']>>(
+      async (wallet) => {
+        wallet.onBeforeBroadcast?.()
+        return Promise.reject({ code: -32002, message: 'Transaction simulation failed: Blockhash not found' })
+      },
+    )
     jest.mocked(prepareOphisWalletAtomicSwap).mockResolvedValueOnce({
       order: { uid, orderPda: 'pda', payer: 'owner', intent: { sellTokenAccount: 'sell-account' } },
       costs: { networkFee: 10_000n, orderRent: 1_991_360n, nativeWrapRent: 0n, solverInputRent: 1_488_440n },
@@ -333,23 +339,48 @@ it('never places a durable order when preparation of the advertised wallet-paid 
   expect(ordersAfterReload()).toEqual({})
 })
 
+it('requires an explicit opt-out when the advertised protection becomes unavailable', async () => {
+  jest.replaceProperty(OPHIS_SOLANA_CONFIG!, 'chain', 'solana:mainnet')
+  const store = createStore()
+  store.set(solanaConnectionAtom, { wallet: { name: 'Fixture' }, account: { address: 'owner' } } as SolanaConnection)
+  store.set(nativeSolanaFormAtom, {
+    sellMint: 'SOL',
+    buyMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    amount: '1',
+    slippageBps: 50,
+  })
+  const context = { ...(await fetchOphisSolanaChainContext('https://example.org')), walletAtomic: true } as const
+  store.get(queryClientAtom).setQueryData(nativeSolanaContextQuery.queryKey, { ...context, jitoProtection: true })
+  jest.mocked(fetchOphisSolanaChainContext).mockResolvedValueOnce(context).mockResolvedValueOnce(context)
+  await store.set(requestNativeSolanaQuoteAtom)
+  expect(store.get(nativeSolanaReviewAtom)).toBeNull()
+  expect(store.get(nativeSolanaQuoteErrorAtom)).toMatch(/protection is unavailable/)
+  expect(prepareOphisWalletAtomicSwap).not.toHaveBeenCalled()
+  store.set(jitoPreferenceAtom, false)
+  await store.set(requestNativeSolanaQuoteAtom)
+  expect(store.get(nativeSolanaReviewAtom)?.quote).toBeDefined()
+  expect(store.get(nativeSolanaReviewAtom)?.quote.jitoTip).toBeUndefined()
+  expect(send).not.toHaveBeenCalled()
+})
+
 it.each([true, false])(
   'requires durable signature storage before protected submission (storage available %s)',
   async (available) => {
+    jest.replaceProperty(OPHIS_SOLANA_CONFIG!, 'chain', 'solana:mainnet')
     const store = createStore()
     store.set(solanaConnectionAtom, { wallet: { name: 'Fixture' }, account: { address: 'owner' } } as SolanaConnection)
     store.set(nativeSolanaFormAtom, {
       sellMint: 'SOL',
-      buyMint: 'buy',
+      buyMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
       amount: '1',
       slippageBps: 50,
-      jitoProtection: true,
     })
     const context = {
       ...(await fetchOphisSolanaChainContext('https://example.org')),
       walletAtomic: true,
       jitoProtection: true,
     } as const
+    store.get(queryClientAtom).setQueryData(nativeSolanaContextQuery.queryKey, context)
     jest.mocked(fetchOphisSolanaChainContext).mockResolvedValueOnce(context).mockResolvedValueOnce(context)
     const submit = jest.fn(() => {
       throw Error('relay timeout')

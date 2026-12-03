@@ -8,7 +8,12 @@ import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { NativeSolanaForm } from './NativeSolanaForm.container'
 
-export { fetchOphisOrderSolReserve, fetchOphisWalletHoldings, solanaAddress } from '@ophis/solana-sdk'
+export {
+  fetchOphisOrderSolReserve,
+  fetchOphisWalletHoldings,
+  solanaAddress,
+  supportsOphisProtectedSwap,
+} from '@ophis/solana-sdk'
 export { solanaConnectionAtom } from 'entities/solana'
 
 jest.mock(
@@ -16,6 +21,10 @@ jest.mock(
   () => ({
     SOLANA_NATIVE_ASSET: '11111111111111111111111111111111',
     OPHIS_MAINNET_PROGRAM: 'program',
+    JITO_PILOT_TIP: 10_000n,
+    isOphisJitoPilotPair: (sell: string, buy: string) =>
+      sell === 'SOL' && buy === 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    supportsOphisProtectedSwap: jest.fn().mockReturnValue(false),
     fetchOphisMarketSellMints: jest.fn().mockResolvedValue([]),
     fetchOphisWalletSwapCosts: jest
       .fn()

@@ -16,9 +16,9 @@ import {
   solanaAddress,
 } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
-import { atomWithQuery } from 'jotai-tanstack-query'
+import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
-import { nativeSolanaFormAtom, nativeSolanaReviewAtom } from './trade.atoms'
+import { nativeSolanaContextQuery, nativeSolanaFormAtom, nativeSolanaReviewAtom, quoteFormAtom } from './trade.atoms'
 
 import {
   balanceEndpoint,
@@ -30,7 +30,7 @@ import {
   walletMint,
 } from '../services/assets.service'
 import { privateAction, privateSettlementEnabled } from '../services/privateSettlement.service'
-import { minimumSolanaBuyAmount, nativeSolanaContext, type NativeSolanaReview } from '../services/trade.service'
+import { minimumSolanaBuyAmount, type NativeSolanaReview } from '../services/trade.service'
 
 export const solanaNetworkAssetsAtom = atomWithQuery(() => ({
   queryKey: ['solana-market-tokens', OPHIS_SOLANA_CONFIG?.genesis],
@@ -107,6 +107,7 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
   const rpc = balanceEndpoint(config)
   const owner = get(solanaConnectionAtom)?.account.address
   const { sellMint, buyMint } = get(nativeSolanaFormAtom)
+  const client = get(queryClientAtom)
   const solver =
     config?.chain === 'solana:mainnet' && config.program === OPHIS_MAINNET_PROGRAM
       ? process.env.REACT_APP_OPHIS_SOLANA_MARKET_SOLVER
@@ -116,7 +117,7 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
     enabled: !!(config && rpc && owner && buyMint && buyMint !== sellMint),
     queryFn: async () => {
       if (!config || !rpc || !owner) throw Error('Wallet balance service unavailable.')
-      const context = await nativeSolanaContext(config)
+      const context = await client.fetchQuery(nativeSolanaContextQuery)
       const args = [
         rpc,
         config.genesis,
@@ -129,16 +130,12 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
           fixed: await fetchOphisOrderSolReserve(...args),
           returnedBeforeFee: 0n,
           walletAtomic: false,
-          jitoProtection: false,
         }
       const solverInput =
         solver && sellMint
           ? { solver: solanaAddress(solver), sellMint: sellMint === 'SOL' ? WRAPPED_SOL_MINT : solanaAddress(sellMint) }
           : undefined
-      return {
-        ...atomicReserve(await fetchOphisWalletSwapCosts(...args, 2, solverInput)),
-        jitoProtection: !!context.jitoProtection,
-      }
+      return atomicReserve(await fetchOphisWalletSwapCosts(...args, 2, solverInput))
     },
     staleTime: 30_000,
     retry: false,
@@ -253,7 +250,7 @@ const currentReserveAtom = atom((get) => {
   if (prepared) return atomicReserve(prepared.costs)
   const estimate = get(orderSolReserveAtom)
   if (estimate.isError || !estimate.data) return undefined
-  return get(nativeSolanaFormAtom).jitoProtection
+  return get(quoteFormAtom).jitoProtection
     ? { ...estimate.data, fixed: estimate.data.fixed + JITO_PILOT_TIP }
     : estimate.data
 })
