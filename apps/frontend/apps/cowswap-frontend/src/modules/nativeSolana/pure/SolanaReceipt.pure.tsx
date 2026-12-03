@@ -73,6 +73,35 @@ function Detail({ label, children }: { label: ReactNode; children: ReactNode }):
   )
 }
 
+function WalletTransactionCosts({
+  walletCosts,
+  status,
+}: {
+  walletCosts: SavedNativeSolanaOrder['walletCosts']
+  status: ReceiptStatus
+}): ReactNode {
+  if (!walletCosts) return null
+  return (
+    <>
+      {(status === 'fulfilled' || status === 'failed') && (
+        <Detail label={<Trans>Solana network fee</Trans>}>
+          {formatOphisSolanaAmount(BigInt(walletCosts.networkFee), 9)} SOL
+        </Detail>
+      )}
+      {walletCosts.jitoTipLamports && status === 'fulfilled' && (
+        <Detail label={<Trans>Jito tip</Trans>}>
+          {formatOphisSolanaAmount(BigInt(walletCosts.jitoTipLamports), 9)} SOL
+        </Detail>
+      )}
+      {status === 'fulfilled' && (
+        <Detail label={<Trans>Storage deposits returned</Trans>}>
+          {formatOphisSolanaAmount(returnedStorageDeposit(walletCosts), 9)} SOL
+        </Detail>
+      )}
+    </>
+  )
+}
+
 function ReceiptDetails({
   intent,
   data,
@@ -109,16 +138,7 @@ function ReceiptDetails({
           {formatOphisSolanaAmount(BigInt(walletCosts.maxProtocolFeeLamports), 9)} SOL
         </Detail>
       )}
-      {walletCosts && (status === 'fulfilled' || status === 'failed') && (
-        <Detail label={<Trans>Solana network fee</Trans>}>
-          {formatOphisSolanaAmount(BigInt(walletCosts.networkFee), 9)} SOL
-        </Detail>
-      )}
-      {walletCosts && status === 'fulfilled' && (
-        <Detail label={<Trans>Storage deposits returned</Trans>}>
-          {formatOphisSolanaAmount(returnedStorageDeposit(walletCosts), 9)} SOL
-        </Detail>
-      )}
+      <WalletTransactionCosts walletCosts={walletCosts} status={status} />
       {data?.creationDate && (
         <Detail label={<Trans>Placed</Trans>}>
           <time dateTime={data.creationDate}>{new Date(data.creationDate).toLocaleString()}</time>

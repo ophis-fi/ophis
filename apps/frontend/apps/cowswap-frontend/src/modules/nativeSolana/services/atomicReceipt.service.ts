@@ -22,6 +22,7 @@ function validWalletCosts(costs: SavedNativeSolanaOrder['walletCosts']): boolean
   if (!costs) return true
   const amounts = [
     costs.networkFee,
+    costs.jitoTipLamports ?? '0',
     costs.orderRent,
     costs.nativeWrapRent ?? '0',
     costs.solverInputRent ?? '0',
@@ -54,7 +55,7 @@ export async function checkAtomicReceipt(order: SavedNativeSolanaOrder): Promise
     order.genesis,
     order.signature,
     BigInt(lifetime.height),
-    'confirmed',
+    order.walletCosts?.jitoTipLamports ? 'finalized' : 'confirmed',
     lifetime.blockhash,
   )
   return { status: status === 'confirmed' ? 'fulfilled' : status === 'expired' ? 'unconfirmed' : status }

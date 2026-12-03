@@ -88,6 +88,14 @@ export function SolanaQuoteCosts({ review, buySymbol }: { review: NativeSolanaRe
         </dt>
         <dd title={review.buy.address}>{minimum}</dd>
         <NativeQuoteFees review={review} />
+        {review.quote.jitoTip && (
+          <>
+            <dt>
+              <Trans>Jito tip paid by your wallet</Trans>
+            </dt>
+            <dd>{formatBuyAmount(review.quote.jitoTip.lamports, 9, 'SOL')}</dd>
+          </>
+        )}
         {atomic ? (
           <>
             <dt>

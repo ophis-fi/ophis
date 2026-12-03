@@ -21,6 +21,7 @@ export interface SavedNativeSolanaOrder {
   executionMode?: 'walletAtomic'
   walletCosts?: {
     networkFee: string
+    jitoTipLamports?: string
     orderRent: string
     nativeWrapRent?: string
     solverInputRent?: string
@@ -80,8 +81,9 @@ function isSavedOrder(value: unknown): value is SavedNativeSolanaOrder {
 }
 
 // Only public order data is persisted, including the exact intent needed after a reload.
+export const SOLANA_ORDERS_STORAGE_KEY = 'ophisSolanaOrders:v0'
 export const savedNativeSolanaOrdersAtom = atomWithStorage<Record<string, SavedNativeSolanaOrder>>(
-  'ophisSolanaOrders:v0',
+  SOLANA_ORDERS_STORAGE_KEY,
   {},
 )
 export const activeSolanaReceiptAtom = atom<string | null>(null)

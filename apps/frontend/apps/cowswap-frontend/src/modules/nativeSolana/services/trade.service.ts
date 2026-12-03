@@ -14,9 +14,11 @@ import {
   previewOphisLocalOrder,
   solanaAddress,
   SOLANA_NATIVE_ASSET,
+  supportsOphisProtectedSwap,
   TOKEN_PROGRAM_ADDRESS,
   type OphisSolanaMintMetadata,
   type OphisSolanaQuote,
+  type OphisSolanaQuoteRequest,
 } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, type OphisSolanaConfig, type SolanaConnection } from 'entities/solana'
 
@@ -26,6 +28,7 @@ export interface NativeSolanaForm {
   sellMint: string
   buyMint: string
   amount: string
+  jitoProtection?: boolean
   slippageBps: number
 }
 
@@ -102,6 +105,22 @@ export function checkLocalBackpackRpc(config: OphisSolanaConfig, connection: Sol
     )
 }
 
+function walletQuoteMode(
+  context: Awaited<ReturnType<typeof nativeSolanaContext>>,
+  connection: SolanaConnection,
+  form: NativeSolanaForm,
+): Pick<OphisSolanaQuoteRequest, 'executionMode' | 'jitoProtection' | 'slippageBps'> {
+  if (
+    form.jitoProtection &&
+    (!context.jitoProtection || !supportsOphisProtectedSwap(connection.wallet, connection.account))
+  )
+    throw Error('Sandwich protection is unavailable for this wallet or network. Review your swap settings.')
+  return {
+    ...(context.walletAtomic && { executionMode: 'walletAtomic', slippageBps: form.slippageBps }),
+    ...(form.jitoProtection && { jitoProtection: true }),
+  }
+}
+
 export async function loadNativeSolanaQuote(
   config: OphisSolanaConfig,
   connection: SolanaConnection,
@@ -110,6 +129,7 @@ export async function loadNativeSolanaQuote(
 ): Promise<NativeSolanaReview> {
   const context = await nativeSolanaContext(config)
   signal?.throwIfAborted()
+  const mode = walletQuoteMode(context, connection, form)
   const [sell, buy] = await Promise.all([
     mintMetadata(config.api, form.sellMint),
     mintMetadata(config.api, form.buyMint),
@@ -127,7 +147,7 @@ export async function loadNativeSolanaQuote(
   signal?.throwIfAborted()
   const quote = await fetchOphisSolanaQuote(config.api, {
     from: solanaAddress(connection.account.address),
-    ...(context.walletAtomic && { executionMode: 'walletAtomic' as const, slippageBps: form.slippageBps }),
+    ...mode,
     walletCreatesBuyTokenAccount: true,
     sellToken: sell.address,
     buyToken: buy.address,

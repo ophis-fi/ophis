@@ -43,7 +43,9 @@ jest.mock(
     verifyOphisMintMetadata: jest.fn(),
     readOphisSellAllowance: jest.fn().mockResolvedValue(null),
     parseOphisSolanaAmount: () => 1000000000n,
-    fetchOphisSolanaQuote: async () => ({
+    supportsOphisProtectedSwap: () => true,
+    fetchOphisSolanaQuote: async (_url: string, input: { jitoProtection?: boolean }) => ({
+      ...(input.jitoProtection && { jitoTip: { recipient: 'tip', lamports: '10000' } }),
       verified: true,
       quote: {
         nativeProtocolFee: {
@@ -330,3 +332,55 @@ it('never places a durable order when preparation of the advertised wallet-paid 
   expect(send).not.toHaveBeenCalled()
   expect(ordersAfterReload()).toEqual({})
 })
+
+it.each([true, false])(
+  'requires durable signature storage before protected submission (storage available %s)',
+  async (available) => {
+    const store = createStore()
+    store.set(solanaConnectionAtom, { wallet: { name: 'Fixture' }, account: { address: 'owner' } } as SolanaConnection)
+    store.set(nativeSolanaFormAtom, {
+      sellMint: 'SOL',
+      buyMint: 'buy',
+      amount: '1',
+      slippageBps: 50,
+      jitoProtection: true,
+    })
+    const context = {
+      ...(await fetchOphisSolanaChainContext('https://example.org')),
+      walletAtomic: true,
+      jitoProtection: true,
+    } as const
+    jest.mocked(fetchOphisSolanaChainContext).mockResolvedValueOnce(context).mockResolvedValueOnce(context)
+    const submit = jest.fn(() => {
+      throw Error('relay timeout')
+    })
+    type Atomic = Awaited<ReturnType<typeof prepareOphisWalletAtomicSwap>>
+    const signed: Atomic['send'] = async (wallet) => {
+      await wallet.onBeforeBroadcast?.(signature)
+      expect(ordersAfterReload()[uid]?.signature).toBe(signature)
+      return submit()
+    }
+    jest.mocked(prepareOphisWalletAtomicSwap).mockResolvedValueOnce({
+      order: { uid, orderPda: 'pda', payer: 'owner', intent: { sellTokenAccount: 'sell-account' } },
+      costs: { networkFee: 10000n, orderRent: 0n, nativeWrapRent: 0n, solverInputRent: 0n },
+      blockhash: '1'.repeat(32),
+      lastValidBlockHeight: 135n,
+      send: signed,
+    } as Atomic)
+    await store.set(requestNativeSolanaQuoteAtom)
+    const blocked = available
+      ? undefined
+      : jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+          throw Error('quota')
+        })
+    try {
+      await store.set(createNativeSolanaOrderAtom)
+      expect(submit).toHaveBeenCalledTimes(available ? 1 : 0)
+      expect(store.get(nativeSolanaErrorAtom)).toMatch(available ? /unconfirmed/ : /storage/)
+      if (available) expect(ordersAfterReload()[uid]?.walletCosts?.jitoTipLamports).toBe('10000')
+      expect(send).not.toHaveBeenCalled()
+    } finally {
+      blocked?.mockRestore()
+    }
+  },
+)

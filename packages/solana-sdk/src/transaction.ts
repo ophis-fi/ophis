@@ -14,6 +14,7 @@ import {
 
 export interface OphisSolanaChainContext {
   walletAtomic?: true;
+  jitoProtection?: true;
   programAddress: Address;
   genesisHash: string;
   blockhash: Blockhash;

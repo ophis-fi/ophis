@@ -14,6 +14,7 @@ import {
   activeSolanaReceiptAtom,
   lookupMissingCreation,
   savedNativeSolanaOrdersAtom,
+  SOLANA_ORDERS_STORAGE_KEY,
   visibleNativeSolanaOrdersAtom,
   type SavedNativeSolanaOrder,
 } from './orders.atoms'
@@ -70,7 +71,11 @@ async function checkPendingOrders(
     const sameSource =
       intent.sellTokenAccount === sellTokenAccount ||
       (nativeSale && saved.executionMode === 'walletAtomic' && BigInt(saved.walletCosts?.nativeWrapRent ?? '0') > 0n)
-    return !saved.reclaimed && Date.now() < intent.validTo * 1000 && sameSource
+    return (
+      !saved.reclaimed &&
+      (saved.walletCosts?.jitoTipLamports !== undefined || Date.now() < intent.validTo * 1000) &&
+      sameSource
+    )
   })
   for (const saved of live) {
     if (saved.executionMode === 'walletAtomic' && saved.creationLifetime) {
@@ -99,6 +104,7 @@ function reviewedWalletCosts(review: NativeSolanaReview): SavedNativeSolanaOrder
   const { networkFee, orderRent, nativeWrapRent, solverInputRent } = review.atomic.costs
   return {
     networkFee: String(networkFee),
+    ...(review.quote.jitoTip && { jitoTipLamports: review.quote.jitoTip.lamports }),
     orderRent: String(orderRent),
     nativeWrapRent: String(nativeWrapRent),
     solverInputRent: String(solverInputRent),
@@ -143,6 +149,40 @@ async function prepareReceipt(
   return record
 }
 
+function pendingReceiptRecords(
+  saved: Record<string, SavedNativeSolanaOrder>,
+  record: SavedNativeSolanaOrder,
+  signature?: string,
+): Record<string, SavedNativeSolanaOrder> {
+  const pending = { ...record, signature: signature ?? null }
+  const records = { ...saved, [record.uid]: pending }
+  if (!signature) return records
+  // atomWithStorage can silently use memory when browser storage is unavailable.
+  try {
+    const disk = JSON.parse(window.localStorage.getItem(SOLANA_ORDERS_STORAGE_KEY) ?? '{}')
+    if (disk[record.uid]?.signature && disk[record.uid].signature !== signature)
+      throw Error('Conflicting receipt signature.')
+    const updated = { ...records, ...disk, [record.uid]: pending }
+    const serialized = JSON.stringify(updated)
+    window.localStorage.setItem(SOLANA_ORDERS_STORAGE_KEY, serialized)
+    if (window.localStorage.getItem(SOLANA_ORDERS_STORAGE_KEY) === serialized) return updated
+  } catch {
+    // A denied, failed or conflicting write must stop submission before the relay receives the transaction.
+  }
+  throw Error('Browser storage could not save the protected swap receipt. The signed swap has not been submitted.')
+}
+
+async function reviewedContext(
+  config: OphisSolanaConfig,
+  review: NativeSolanaReview,
+): ReturnType<typeof nativeSolanaContext> {
+  const context = await nativeSolanaContext(config)
+  if (review.quote.jitoTip && !context.jitoProtection)
+    throw Error('Sandwich protection is unavailable. Get a fresh quote.')
+  if (!!context.walletAtomic !== !!review.atomic) throw Error('Swap execution changed. Get a fresh quote.')
+  return context
+}
+
 const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance: boolean) => {
   const review = get(nativeSolanaReviewAtom)
   const config = OPHIS_SOLANA_CONFIG
@@ -164,15 +204,16 @@ const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance:
       order.intent.sellTokenAccount,
       review.form.sellMint === 'SOL',
     )
-    const context = await nativeSolanaContext(config)
-    if (!!context.walletAtomic !== !!review.atomic) throw Error('Swap execution changed. Get a fresh quote.')
+    const context = await reviewedContext(config, review)
     if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
     const record = await prepareReceipt(config, review, order, context)
-    const onBeforeBroadcast = (): void => {
+    const onBeforeBroadcast = (signature?: string): void => {
       if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
+      if (signature || !get(savedNativeSolanaOrdersAtom)[order.uid]) {
+        const records = pendingReceiptRecords(get(savedNativeSolanaOrdersAtom), record, signature)
+        set(savedNativeSolanaOrdersAtom, records)
+      }
       set(activeSolanaReceiptAtom, order.uid)
-      if (!get(savedNativeSolanaOrdersAtom)[order.uid])
-        set(savedNativeSolanaOrdersAtom, { ...get(savedNativeSolanaOrdersAtom), [order.uid]: record })
       awaitingAtomicReceipt = !!review.atomic
     }
     const wallet = { ...connection, chain: config.chain, onBeforeBroadcast }
@@ -190,6 +231,10 @@ const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance:
         set(savedNativeSolanaOrdersAtom, { ...get(savedNativeSolanaOrdersAtom), [order.uid]: { ...record, signature } })
       },
       (error: unknown) => {
+        if (awaitingAtomicReceipt && review.quote.jitoTip) {
+          set(clearNativeSolanaReviewAtom)
+          throw Error('Protected swap submission is unconfirmed. Track the original signature in your receipt.')
+        }
         if (awaitingAtomicReceipt && isMissingBlockhashError(error)) return
         throw error
       },

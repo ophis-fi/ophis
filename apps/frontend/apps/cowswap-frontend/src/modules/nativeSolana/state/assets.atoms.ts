@@ -5,6 +5,7 @@ import {
   fetchOphisWalletHoldings,
   fetchOphisOrderSolReserve,
   fetchOphisWalletSwapCosts,
+  JITO_PILOT_TIP,
   getOphisNativeSellFeeCap,
   OPHIS_LOCAL_WALLET_RPC,
   OPHIS_MAINNET_PROGRAM,
@@ -124,12 +125,20 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
         sellMint === 'SOL',
       ] as const
       if (!context.walletAtomic)
-        return { fixed: await fetchOphisOrderSolReserve(...args), returnedBeforeFee: 0n, walletAtomic: false }
+        return {
+          fixed: await fetchOphisOrderSolReserve(...args),
+          returnedBeforeFee: 0n,
+          walletAtomic: false,
+          jitoProtection: false,
+        }
       const solverInput =
         solver && sellMint
           ? { solver: solanaAddress(solver), sellMint: sellMint === 'SOL' ? WRAPPED_SOL_MINT : solanaAddress(sellMint) }
           : undefined
-      return atomicReserve(await fetchOphisWalletSwapCosts(...args, 2, solverInput))
+      return {
+        ...atomicReserve(await fetchOphisWalletSwapCosts(...args, 2, solverInput)),
+        jitoProtection: !!context.jitoProtection,
+      }
     },
     staleTime: 30_000,
     retry: false,
@@ -243,7 +252,10 @@ const currentReserveAtom = atom((get) => {
   const prepared = get(nativeSolanaReviewAtom)?.atomic
   if (prepared) return atomicReserve(prepared.costs)
   const estimate = get(orderSolReserveAtom)
-  return estimate.isError ? undefined : estimate.data
+  if (estimate.isError || !estimate.data) return undefined
+  return get(nativeSolanaFormAtom).jitoProtection
+    ? { ...estimate.data, fixed: estimate.data.fixed + JITO_PILOT_TIP }
+    : estimate.data
 })
 
 export const sellAmountStateAtom = atom((get) => {

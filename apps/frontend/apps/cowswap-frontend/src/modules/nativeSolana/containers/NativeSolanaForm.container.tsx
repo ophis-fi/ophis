@@ -2,6 +2,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Trans } from '@lingui/react/macro'
+import { isOphisJitoPilotPair, supportsOphisProtectedSwap } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
 import { useAssetVerificationResolver } from 'entities/verifiedAsset'
 import { AssetSwapFieldsLayout } from 'ophis/components/AssetSwap/AssetSwapFields'
@@ -17,6 +18,7 @@ import * as styledEl from '../pure/SwapForm.styled'
 import { solanaAssetIdentity } from '../services/assets.service'
 import { privateSettlementEnabled } from '../services/privateSettlement.service'
 import {
+  orderSolReserveAtom,
   sellAmountStateAtom,
   solanaCachedCatalogAtom,
   solanaMainnetCatalogAtom,
@@ -91,6 +93,7 @@ export function NativeSolanaForm({ onReview }: { onReview(review: NativeSolanaRe
             <option value={100}>1%</option>
           </select>
         </styledEl.Settings>
+        <SandwichProtectionSetting disabled={busy} />
         <AssetSwapFieldsLayout
           input={<SellPanel open={(event) => openPicker('sell', event.currentTarget)} />}
           output={<BuyPanel open={(event) => openPicker('buy', event.currentTarget)} />}
@@ -146,5 +149,28 @@ function SolanaNetworkHeader({ busy }: { busy: boolean }): ReactNode {
         </span>
       )}
     </styledEl.Line>
+  )
+}
+
+function SandwichProtectionSetting({ disabled }: { disabled: boolean }): ReactNode {
+  const [form, setForm] = useAtom(nativeSolanaFormAtom)
+  const owner = useAtomValue(solanaConnectionAtom)
+  const reserve = useAtomValue(orderSolReserveAtom)
+  const canProtect =
+    owner &&
+    reserve.data?.jitoProtection &&
+    isOphisJitoPilotPair(form.sellMint, form.buyMint) &&
+    supportsOphisProtectedSwap(owner.wallet, owner.account)
+  if (!canProtect && !form.jitoProtection) return null
+  return (
+    <label>
+      <input
+        type="checkbox"
+        checked={!!form.jitoProtection}
+        disabled={disabled}
+        onChange={(event) => setForm({ ...form, jitoProtection: event.target.checked })}
+      />
+      <Trans>Sandwich protection via Jito</Trans>
+    </label>
   )
 }
