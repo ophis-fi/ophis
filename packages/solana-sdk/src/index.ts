@@ -339,6 +339,7 @@ export {
   isOphisSolanaWallet,
   ophisSolanaWalletSigner,
   supportsOphisSolanaAccount,
+  supportsOphisProtectedSwap,
   sendOphisSolanaWalletTransaction,
   type OphisSolanaWallet,
   type OphisSolanaWalletAccount,
@@ -371,4 +372,5 @@ export { identifyOphisSolanaOrder } from './settlement/hooked.js';
 export { readOphisOrderAccount } from './local-rpc.js';
 export { readOphisSellAllowance, verifyOphisMintMetadata } from './holdings.js';
 
+export { JITO_PILOT_TIP, isOphisJitoPilotPair } from './api.js';
 export { prepareOphisWalletAtomicSwap } from './atomic.js';

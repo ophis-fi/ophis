@@ -13,15 +13,28 @@ import {
   type TransactionMessageBytesBase64,
   type V0CompiledTransactionMessage,
 } from '@solana/kit';
-import { atoms, key, record, request, readNativeProtocolFee } from './api.js';
+import {
+  atoms,
+  key,
+  record,
+  request,
+  OphisSolanaHttpError,
+  readJitoTip,
+  JITO_MARKER,
+  readNativeProtocolFee,
+} from './api.js';
 import { checkAtomicInstructions, sameBytes } from './atomic-instructions.js';
 import { checkedQuoteOrderInput } from './checked-quote-order.js';
 import { fetchOphisWalletSwapCosts } from './holdings.js';
 import { prepareOphisSolanaOrder } from './index.js';
 import { matchingRpc } from './local-rpc.js';
 
-import { TOKEN_PROGRAM_ADDRESS, TOKEN_2022_PROGRAM_ADDRESS } from './tokens.js';
-import { sendWalletBytes } from './wallet.js';
+import {
+  SOLANA_NATIVE_ASSET,
+  TOKEN_PROGRAM_ADDRESS,
+  TOKEN_2022_PROGRAM_ADDRESS,
+} from './tokens.js';
+import { sendWalletBytes, signProtectedSwap } from './wallet.js';
 
 type Rpc = Awaited<ReturnType<typeof matchingRpc>>;
 const confirmed = { commitment: 'confirmed' } as const;
@@ -108,6 +121,13 @@ export async function prepareOphisWalletAtomicSwap(
     appData: quote.quote.appData,
   });
   const packet = record(response);
+  const jitoTip = readJitoTip(packet.jitoTip);
+  if (
+    jitoTip?.recipient !== quote.jitoTip?.recipient ||
+    jitoTip?.lamports !== quote.jitoTip?.lamports ||
+    (jitoTip && genesis !== '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')
+  )
+    throw Error('Prepared swap does not match the reviewed protection.');
   const preparedFee = readNativeProtocolFee(packet.nativeProtocolFee);
   if (
     preparedFee.rateLamports !== feeTerms.rateLamports ||
@@ -135,6 +155,9 @@ export async function prepareOphisWalletAtomicSwap(
     compiled.lifetimeToken !== hash ||
     compiled.header.numSignerAccounts !== 2 ||
     compiled.header.numReadonlySignerAccounts !== 0 ||
+    (jitoTip &&
+      (!compiled.staticAccounts.includes(jitoTip.recipient) ||
+        !compiled.staticAccounts.includes(JITO_MARKER))) ||
     compiled.staticAccounts[0] !== owner ||
     compiled.staticAccounts[1] !== solver ||
     tx.signatures[owner] !== null ||
@@ -207,14 +230,28 @@ export async function prepareOphisWalletAtomicSwap(
     sellProgram: input.sellProgram,
     buyProgram: input.buyProgram ?? TOKEN_PROGRAM_ADDRESS,
     nativeFee: feeTerms,
+    jitoTip,
     temporaryNativeSource: nativeSell,
     temporarySolverInput: costs.solverInputRent > 0n,
     requiredReceiveAta: costs.tokenAccountRent > 0n ? order.intent.buyTokenAccount : undefined,
   });
+  if (jitoTip) {
+    if (new URL(api).protocol !== 'https:') throw Error('Protected swaps require HTTPS.');
+    const proceeds = quote.quote.buyToken === SOLANA_NATIVE_ASSET ? order.intent.buyAmount : 0n;
+    const remainingFee =
+      BigInt(feeTerms.maxLamports) - proceeds - costs.nativeWrapRent - costs.solverInputRent;
+    const required =
+      costs.reserve +
+      BigInt(jitoTip.lamports) +
+      (remainingFee > 0n ? remainingFee : 0n) +
+      (nativeSell ? order.intent.sellAmount : 0n);
+    if ((await rpc.getBalance(owner, confirmed).send()).value < required)
+      throw Error('Insufficient SOL for the protected swap, fees and account deposits.');
+  }
   const reviewDeadline = Math.min(Date.parse(quote.expiration), order.intent.validTo * 1000);
   return {
     order,
-    costs,
+    costs: jitoTip ? { ...costs, reserve: costs.reserve + BigInt(jitoTip.lamports) } : costs,
     blockhash: hash,
     lastValidBlockHeight,
     async send(connection: Parameters<typeof sendWalletBytes>[0]) {
@@ -224,7 +261,48 @@ export async function prepareOphisWalletAtomicSwap(
         Date.now() >= reviewDeadline
       )
         throw Error('This swap expired or the wallet changed. Get a fresh quote.');
-      return sendWalletBytes(connection, bytes.slice());
+      if (!jitoTip) return sendWalletBytes(connection, bytes.slice());
+      if (connection.chain !== 'solana:mainnet')
+        throw Error('Protected swap wallet network mismatch.');
+      if (!connection.onBeforeBroadcast) throw Error('Protected swaps require a pending receipt.');
+      const signed = await signProtectedSwap(connection, bytes);
+      if (
+        Date.now() >= reviewDeadline ||
+        !(await rpc.isBlockhashValid(hash, confirmed).send()).value
+      )
+        throw Error('This swap expired during signing. Get a fresh quote.');
+      await connection.onBeforeBroadcast(signed.signature);
+      const submit = () =>
+        request(api, 'api/v1/market/submit', {
+          quoteId: quote.id,
+          transaction: signed.transaction,
+        });
+      let result: unknown;
+      try {
+        result = await submit();
+      } catch (error) {
+        const retryable =
+          error instanceof OphisSolanaHttpError
+            ? error.status === 429 || error.status >= 500
+            : error instanceof TypeError ||
+              (error instanceof DOMException && error.name === 'TimeoutError');
+        if (!retryable) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+        if (
+          Date.now() >= reviewDeadline ||
+          !(await rpc.isBlockhashValid(hash, confirmed).send()).value
+        )
+          throw error;
+        result = await submit();
+      }
+      const submission = record(result);
+      if (
+        submission.signature !== signed.signature ||
+        typeof submission.bundleId !== 'string' ||
+        !/^[0-9a-f]{64}$/i.test(submission.bundleId)
+      )
+        throw Error('Check the original protected swap receipt.');
+      return signed.signature;
     },
   };
 }

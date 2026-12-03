@@ -9,7 +9,7 @@ import {
 } from '@solana/kit';
 import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS, findAssociatedTokenPda } from '@solana-program/token';
 import type { prepareOphisSolanaOrder } from './index.js';
-import type { NativeProtocolFee } from './api.js';
+import { JITO_MARKER, type NativeProtocolFee, type OphisSolanaQuote } from './api.js';
 import { findNativeSolBufferPda } from './settlement/generated/pdas/nativeSolBuffer.js';
 import {
   SOLANA_NATIVE_ASSET,
@@ -71,6 +71,7 @@ export async function checkAtomicInstructions(input: {
   instructions: readonly Instruction[];
   walletTokenAccounts: ReadonlySet<Address>;
   nativeFee: NativeProtocolFee;
+  jitoTip?: OphisSolanaQuote['jitoTip'];
   sellProgram: Address;
   buyProgram: Address;
   temporaryNativeSource?: boolean;
@@ -126,6 +127,30 @@ export async function checkAtomicInstructions(input: {
       data(limit).getUint32(1, true) > 1_400_000
     )
       reject();
+    cursor++;
+  }
+  if (input.jitoTip) {
+    const { recipient } = input.jitoTip;
+    const tip = instructions[cursor];
+    const metas = tip?.accounts;
+    if (
+      tip?.programAddress !== SOLANA_NATIVE_ASSET ||
+      tip.data?.length !== 12 ||
+      data(tip).getUint32(0, true) !== 2 ||
+      data(tip).getBigUint64(4, true) !== BigInt(input.jitoTip.lamports) ||
+      metas?.length !== 3 ||
+      metas[0]?.address !== payer ||
+      metas[0].role !== 3 ||
+      metas[1]?.address !== input.jitoTip.recipient ||
+      metas[1].role !== 1 ||
+      metas[2]?.address !== JITO_MARKER ||
+      metas[2].role !== 0
+    )
+      reject();
+    if (
+      instructions.some((ix, i) => i !== cursor && (refs(ix, recipient) || refs(ix, JITO_MARKER)))
+    )
+      throw Error('The Jito tip recipient or marker occurs outside the reviewed tip instruction.');
     cursor++;
   }
   // Only account deposits verified in the review may be fronted by the wallet.

@@ -22,7 +22,8 @@ import {
 } from 'entities/solana'
 import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
-import { savedNativeSolanaOrdersAtom, visibleNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orders.atoms'
+import { visibleNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orders.atoms'
+import { updateSavedSolanaOrderAtom } from './orderStorage.atoms'
 import { nativeSolanaBusyAtom } from './trade.atoms'
 
 import { balanceEndpoint, walletHoldingsKey } from '../services/assets.service'
@@ -87,7 +88,7 @@ export const orderActionReceiptAtom = atomFamily((uid: string) =>
 
 export const recordOrderActionAtom = atom(
   null,
-  (
+  async (
     get,
     set,
     result: {
@@ -97,25 +98,23 @@ export const recordOrderActionAtom = atom(
       status: 'confirmed' | 'failed' | 'expired'
     },
   ) => {
-    const all = get(savedNativeSolanaOrdersAtom)
-    const order = all[result.uid]
-    const action = order?.walletAction
-    if (
-      !action ||
-      action.signature !== result.signature ||
-      action.lastHeight !== result.lastHeight ||
-      action.status !== 'pending'
-    )
-      return
-    set(savedNativeSolanaOrdersAtom, {
-      ...all,
-      [result.uid]: {
-        ...order,
+    const order = await set(updateSavedSolanaOrderAtom, result.uid, (previous) => {
+      const action = previous?.walletAction
+      if (
+        !previous ||
+        !action ||
+        action.signature !== result.signature ||
+        action.lastHeight !== result.lastHeight ||
+        action.status !== 'pending'
+      )
+        return
+      return {
+        ...previous,
         walletAction: { ...action, status: result.status },
         reclaimed: action.reclaim && result.status === 'confirmed',
-      },
+      }
     })
-    if (result.status === 'confirmed') {
+    if (order && result.status === 'confirmed') {
       const client = get(queryClientAtom)
       void client.invalidateQueries({ queryKey: walletHoldingsKey(order.genesis, order.owner) })
       void client.invalidateQueries({
@@ -181,20 +180,22 @@ export const manageNativeSolanaOrderAtom = atom(null, async (get, set, action: {
     set(message, {
       text: action.reclaim ? 'Review the storage refund in your wallet.' : 'Review the cancellation in your wallet.',
     })
-    const saveAction = (signature: string | null): void => {
-      set(savedNativeSolanaOrdersAtom, (all) => ({
-        ...all,
-        [order.uid]: {
-          ...all[order.uid],
-          walletAction: {
-            reclaim: action.reclaim,
-            signature,
-            lastHeight: String(context.lastValidBlockHeight),
-            observedSlot: String(observedSlot),
-            status: 'pending',
+    const saveAction = async (signature: string | null): Promise<void> => {
+      await set(
+        updateSavedSolanaOrderAtom,
+        order.uid,
+        (previous) =>
+          previous && {
+            ...previous,
+            walletAction: {
+              reclaim: action.reclaim,
+              signature,
+              lastHeight: String(context.lastValidBlockHeight),
+              observedSlot: String(observedSlot),
+              status: 'pending',
+            },
           },
-        },
-      }))
+      )
     }
     const signature = await sendOphisSolanaWalletTransaction({
       onBeforeBroadcast: () => saveAction(null),
@@ -205,7 +206,7 @@ export const manageNativeSolanaOrderAtom = atom(null, async (get, set, action: {
       programAddress: config.program,
       expectedGenesisHash: config.genesis,
     })
-    saveAction(signature)
+    await saveAction(signature)
     set(message, null)
   } catch (error: unknown) {
     set(message, { text: nativeSolanaErrorMessage(error), error: true })

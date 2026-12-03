@@ -5,19 +5,18 @@ import {
   fetchOphisWalletHoldings,
   fetchOphisOrderSolReserve,
   fetchOphisWalletSwapCosts,
-  getOphisNativeSellFeeCap,
+  JITO_PILOT_TIP,
   OPHIS_LOCAL_WALLET_RPC,
   OPHIS_MAINNET_PROGRAM,
   SOLANA_NATIVE_ASSET,
   WRAPPED_SOL_MINT,
-  formatOphisSolanaAmount,
   parseOphisSolanaAmount,
   solanaAddress,
 } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
-import { atomWithQuery } from 'jotai-tanstack-query'
+import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
-import { nativeSolanaFormAtom, nativeSolanaReviewAtom } from './trade.atoms'
+import { nativeSolanaContextQuery, nativeSolanaFormAtom, nativeSolanaReviewAtom, quoteFormAtom } from './trade.atoms'
 
 import {
   balanceEndpoint,
@@ -29,7 +28,7 @@ import {
   walletMint,
 } from '../services/assets.service'
 import { privateAction, privateSettlementEnabled } from '../services/privateSettlement.service'
-import { minimumSolanaBuyAmount, nativeSolanaContext, type NativeSolanaReview } from '../services/trade.service'
+import { holdingBalance, quotedNativeFees, nativeSellBudget, tokenSellBudget } from '../services/sellBudget.service'
 
 export const solanaNetworkAssetsAtom = atomWithQuery(() => ({
   queryKey: ['solana-market-tokens', OPHIS_SOLANA_CONFIG?.genesis],
@@ -106,6 +105,7 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
   const rpc = balanceEndpoint(config)
   const owner = get(solanaConnectionAtom)?.account.address
   const { sellMint, buyMint } = get(nativeSolanaFormAtom)
+  const client = get(queryClientAtom)
   const solver =
     config?.chain === 'solana:mainnet' && config.program === OPHIS_MAINNET_PROGRAM
       ? process.env.REACT_APP_OPHIS_SOLANA_MARKET_SOLVER
@@ -115,7 +115,7 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
     enabled: !!(config && rpc && owner && buyMint && buyMint !== sellMint),
     queryFn: async () => {
       if (!config || !rpc || !owner) throw Error('Wallet balance service unavailable.')
-      const context = await nativeSolanaContext(config)
+      const context = await client.fetchQuery(nativeSolanaContextQuery)
       const args = [
         rpc,
         config.genesis,
@@ -124,7 +124,11 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
         sellMint === 'SOL',
       ] as const
       if (!context.walletAtomic)
-        return { fixed: await fetchOphisOrderSolReserve(...args), returnedBeforeFee: 0n, walletAtomic: false }
+        return {
+          fixed: await fetchOphisOrderSolReserve(...args),
+          returnedBeforeFee: 0n,
+          walletAtomic: false,
+        }
       const solverInput =
         solver && sellMint
           ? { solver: solanaAddress(solver), sellMint: sellMint === 'SOL' ? WRAPPED_SOL_MINT : solanaAddress(sellMint) }
@@ -135,97 +139,6 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
     retry: false,
   }
 })
-
-function spendableAfterReserve(balance?: bigint, reserve?: bigint): bigint | undefined {
-  if (balance === undefined || reserve === undefined) return undefined
-  return balance > reserve ? balance - reserve : 0n
-}
-
-function remainingFee(cap: bigint, credited: bigint): bigint {
-  return cap > credited ? cap - credited : 0n
-}
-
-function maxNativeSell(available: bigint, buy: ReturnType<typeof solanaAddress>, returnedBeforeFee: bigint): bigint {
-  // The cap scales with the amount sold. Deposits that return before collection can pay it.
-  let lower = 0n
-  let upper = available
-  while (lower < upper) {
-    const amount = (lower + upper + 1n) / 2n
-    if (amount + remainingFee(getOphisNativeSellFeeCap(amount, buy), returnedBeforeFee) <= available) lower = amount
-    else upper = amount - 1n
-  }
-  return lower
-}
-
-function holdingBalance(
-  holding: OphisWalletHolding | undefined,
-  known: boolean,
-  native: boolean,
-): {
-  balance: string
-  precision?: number
-  atoms?: bigint
-} {
-  return {
-    balance: holding ? formatOphisSolanaAmount(holding.atoms, holding.decimals) : '0',
-    precision: holding?.decimals ?? (native ? 9 : undefined),
-    atoms: known ? (holding?.atoms ?? 0n) : undefined,
-  }
-}
-
-function extraSolNeeded(required?: bigint, balance?: bigint): bigint | undefined {
-  return required !== undefined && balance !== undefined && required > balance ? required - balance : undefined
-}
-
-function quotedNativeFees(
-  review: NativeSolanaReview | null,
-  returnedBeforeFee: bigint,
-): { cap?: bigint; upfront: bigint } {
-  const terms = review?.quote.quote.nativeProtocolFee
-  if (!review || !terms) return { upfront: 0n }
-  const cap = BigInt(terms.maxLamports)
-  // SOL proceeds arrive before Ophis collects its fee. Wrapped SOL stays in the token account.
-  const proceeds = review.form.buyMint === 'SOL' ? minimumSolanaBuyAmount(review) : 0n
-  return { cap, upfront: remainingFee(cap, proceeds + returnedBeforeFee) }
-}
-
-interface SellBudget {
-  spendable?: bigint
-  maximumForEnteredAmount?: bigint
-  reserve?: bigint
-  solShortfall?: bigint
-}
-
-function nativeSellBudget(
-  balance: bigint | undefined,
-  fixed: bigint | undefined,
-  buyWithNativeFee: string | undefined,
-  quotedCap: bigint | undefined,
-  returnedBeforeFee: bigint,
-): SellBudget {
-  if (fixed === undefined || balance === undefined)
-    return { reserve: fixed, maximumForEnteredAmount: spendableAfterReserve(balance, 1n) }
-  const available = balance > fixed ? balance - fixed : 0n
-  const spendable = buyWithNativeFee
-    ? maxNativeSell(available, solanaAddress(buyWithNativeFee), returnedBeforeFee)
-    : available
-  const reserve = fixed + (quotedCap === undefined ? available - spendable : remainingFee(quotedCap, returnedBeforeFee))
-  return { reserve, spendable, maximumForEnteredAmount: spendableAfterReserve(balance, reserve) }
-}
-
-function tokenSellBudget(
-  tokenBalance: bigint | undefined,
-  nativeBalance: bigint | undefined,
-  fixed: bigint | undefined,
-  upfrontFee: bigint,
-): SellBudget {
-  const required = fixed === undefined ? undefined : fixed + upfrontFee
-  return {
-    spendable: tokenBalance,
-    maximumForEnteredAmount: tokenBalance,
-    solShortfall: extraSolNeeded(required, nativeBalance),
-  }
-}
 
 const inputBalancesAtom = atom((get) => {
   const { sellMint } = get(nativeSolanaFormAtom)
@@ -243,7 +156,10 @@ const currentReserveAtom = atom((get) => {
   const prepared = get(nativeSolanaReviewAtom)?.atomic
   if (prepared) return atomicReserve(prepared.costs)
   const estimate = get(orderSolReserveAtom)
-  return estimate.isError ? undefined : estimate.data
+  if (estimate.isError || !estimate.data) return undefined
+  return get(quoteFormAtom).jitoProtection
+    ? { ...estimate.data, fixed: estimate.data.fixed + JITO_PILOT_TIP }
+    : estimate.data
 })
 
 export const sellAmountStateAtom = atom((get) => {

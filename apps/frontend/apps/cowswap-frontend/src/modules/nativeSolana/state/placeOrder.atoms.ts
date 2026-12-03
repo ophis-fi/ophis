@@ -1,22 +1,16 @@
 import { atom } from 'jotai'
 
 import {
-  getOrderIntentDecoder,
   getOrderIntentEncoder,
-  readOphisOrderAccount,
   readOphisSellAllowance,
   sendOphisSolanaWalletTransaction,
   solanaAddress,
 } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type OphisSolanaConfig } from 'entities/solana'
 
-import {
-  activeSolanaReceiptAtom,
-  lookupMissingCreation,
-  savedNativeSolanaOrdersAtom,
-  visibleNativeSolanaOrdersAtom,
-  type SavedNativeSolanaOrder,
-} from './orders.atoms'
+import { activeSolanaReceiptAtom, type SavedNativeSolanaOrder } from './orders.atoms'
+import { updateSavedSolanaOrderAtom } from './orderStorage.atoms'
+import { checkPendingOrdersAtom } from './pendingOrders.atoms'
 import {
   clearNativeSolanaReviewAtom,
   nativeSolanaBusyAtom,
@@ -25,7 +19,6 @@ import {
 } from './trade.atoms'
 
 import { balanceEndpoint } from '../services/assets.service'
-import { checkAtomicReceipt } from '../services/atomicReceipt.service'
 import { privateAction, privateSettlementEnabled } from '../services/privateSettlement.service'
 import {
   checkLocalBackpackRpc,
@@ -58,47 +51,12 @@ const recheckAllowanceAtom = atom(
   },
 )
 
-async function checkPendingOrders(
-  rpc: string,
-  config: OphisSolanaConfig,
-  savedOrders: readonly SavedNativeSolanaOrder[],
-  sellTokenAccount: string,
-  nativeSale: boolean,
-): Promise<void> {
-  const live = savedOrders.filter((saved) => {
-    const intent = getOrderIntentDecoder().decode(Uint8Array.from(saved.intent))
-    const sameSource =
-      intent.sellTokenAccount === sellTokenAccount ||
-      (nativeSale && saved.executionMode === 'walletAtomic' && BigInt(saved.walletCosts?.nativeWrapRent ?? '0') > 0n)
-    return !saved.reclaimed && Date.now() < intent.validTo * 1000 && sameSource
-  })
-  for (const saved of live) {
-    if (saved.executionMode === 'walletAtomic' && saved.creationLifetime) {
-      const state = await checkAtomicReceipt(saved)
-      if (state.status === 'pending')
-        throw Error('Your previous swap is still pending. Check its receipt before submitting another.')
-      continue
-    }
-    const { account: current } = await readOphisOrderAccount(
-      rpc,
-      config.genesis,
-      config.program,
-      saved.uid,
-      solanaAddress(saved.orderPda),
-    )
-    const pending = current
-      ? !current.cancelled && current.amountWithdrawn < current.intent.sellAmount
-      : saved.creationLifetime && (await lookupMissingCreation(saved)) === 'pending'
-    if (pending)
-      throw Error('This token account has a pending order. Let it finish or cancel it before placing another.')
-  }
-}
-
 function reviewedWalletCosts(review: NativeSolanaReview): SavedNativeSolanaOrder['walletCosts'] {
   if (!review.atomic) return undefined
   const { networkFee, orderRent, nativeWrapRent, solverInputRent } = review.atomic.costs
   return {
     networkFee: String(networkFee),
+    ...(review.quote.jitoTip && { jitoTipLamports: review.quote.jitoTip.lamports }),
     orderRent: String(orderRent),
     nativeWrapRent: String(nativeWrapRent),
     solverInputRent: String(solverInputRent),
@@ -143,6 +101,17 @@ async function prepareReceipt(
   return record
 }
 
+async function reviewedContext(
+  config: OphisSolanaConfig,
+  review: NativeSolanaReview,
+): ReturnType<typeof nativeSolanaContext> {
+  const context = await nativeSolanaContext(config)
+  if (review.quote.jitoTip && !context.jitoProtection)
+    throw Error('Sandwich protection is unavailable. Get a fresh quote.')
+  if (!!context.walletAtomic !== !!review.atomic) throw Error('Swap execution changed. Get a fresh quote.')
+  return context
+}
+
 const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance: boolean) => {
   const review = get(nativeSolanaReviewAtom)
   const config = OPHIS_SOLANA_CONFIG
@@ -157,22 +126,24 @@ const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance:
     const rpc = balanceEndpoint(config)
     if (!rpc) throw Error('Wallet balance service unavailable.')
     await set(recheckAllowanceAtom, rpc, config.genesis, review, replaceAllowance)
-    await checkPendingOrders(
-      rpc,
-      config,
-      get(visibleNativeSolanaOrdersAtom),
-      order.intent.sellTokenAccount,
-      review.form.sellMint === 'SOL',
-    )
-    const context = await nativeSolanaContext(config)
-    if (!!context.walletAtomic !== !!review.atomic) throw Error('Swap execution changed. Get a fresh quote.')
+    await set(checkPendingOrdersAtom, rpc, config, order.intent.sellTokenAccount, review.form.sellMint === 'SOL')
+    const context = await reviewedContext(config, review)
     if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
     const record = await prepareReceipt(config, review, order, context)
-    const onBeforeBroadcast = (): void => {
+    const onBeforeBroadcast = async (signature?: string): Promise<void> => {
+      await set(
+        updateSavedSolanaOrderAtom,
+        order.uid,
+        (previous) => {
+          if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
+          if (previous?.signature && signature && previous.signature !== signature)
+            throw Error('Conflicting receipt signature.')
+          return signature || !previous ? { ...record, signature: signature ?? null } : undefined
+        },
+        !!signature,
+      )
       if (get(nativeSolanaReviewAtom) !== review) throw Error('The wallet or trade changed. Request a new quote.')
       set(activeSolanaReceiptAtom, order.uid)
-      if (!get(savedNativeSolanaOrdersAtom)[order.uid])
-        set(savedNativeSolanaOrdersAtom, { ...get(savedNativeSolanaOrdersAtom), [order.uid]: record })
       awaitingAtomicReceipt = !!review.atomic
     }
     const wallet = { ...connection, chain: config.chain, onBeforeBroadcast }
@@ -186,10 +157,14 @@ const placeNativeSolanaOrderAtom = atom(null, async (get, set, replaceAllowance:
           expectedGenesisHash: config.genesis,
         })
     await submission.then(
-      (signature) => {
-        set(savedNativeSolanaOrdersAtom, { ...get(savedNativeSolanaOrdersAtom), [order.uid]: { ...record, signature } })
+      async (signature) => {
+        await set(updateSavedSolanaOrderAtom, order.uid, (previous) => ({ ...(previous ?? record), signature }))
       },
       (error: unknown) => {
+        if (awaitingAtomicReceipt && review.quote.jitoTip) {
+          set(clearNativeSolanaReviewAtom)
+          throw Error('Protected swap submission is unconfirmed. Track the original signature in your receipt.')
+        }
         if (awaitingAtomicReceipt && isMissingBlockhashError(error)) return
         throw error
       },

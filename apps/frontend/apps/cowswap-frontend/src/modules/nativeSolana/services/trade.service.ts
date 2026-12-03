@@ -21,11 +21,13 @@ import {
 import { OPHIS_SOLANA_CONFIG, type OphisSolanaConfig, type SolanaConnection } from 'entities/solana'
 
 import { balanceEndpoint } from './assets.service'
+import { walletQuoteMode } from './jito.service'
 
 export interface NativeSolanaForm {
   sellMint: string
   buyMint: string
   amount: string
+  jitoProtection?: boolean
   slippageBps: number
 }
 
@@ -107,9 +109,11 @@ export async function loadNativeSolanaQuote(
   connection: SolanaConnection,
   form: NativeSolanaForm,
   signal?: AbortSignal,
+  onProtectionAvailable?: (context: Awaited<ReturnType<typeof nativeSolanaContext>>) => void,
 ): Promise<NativeSolanaReview> {
   const context = await nativeSolanaContext(config)
   signal?.throwIfAborted()
+  const mode = walletQuoteMode(context, connection, form, onProtectionAvailable)
   const [sell, buy] = await Promise.all([
     mintMetadata(config.api, form.sellMint),
     mintMetadata(config.api, form.buyMint),
@@ -127,7 +131,7 @@ export async function loadNativeSolanaQuote(
   signal?.throwIfAborted()
   const quote = await fetchOphisSolanaQuote(config.api, {
     from: solanaAddress(connection.account.address),
-    ...(context.walletAtomic && { executionMode: 'walletAtomic' as const, slippageBps: form.slippageBps }),
+    ...mode,
     walletCreatesBuyTokenAccount: true,
     sellToken: sell.address,
     buyToken: buy.address,

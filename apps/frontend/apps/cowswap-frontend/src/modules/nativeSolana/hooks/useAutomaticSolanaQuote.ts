@@ -4,14 +4,14 @@ import { useEffect } from 'react'
 import { solanaConnectionAtom } from 'entities/solana'
 
 import {
-  nativeSolanaFormAtom,
+  quoteFormAtom,
   nativeSolanaQuoteErrorAtom,
   nativeSolanaReviewAtom,
   requestNativeSolanaQuoteAtom,
 } from '../state/trade.atoms'
 
 export function useAutomaticSolanaQuote(canQuote: boolean): void {
-  const form = useAtomValue(nativeSolanaFormAtom)
+  const form = useAtomValue(quoteFormAtom)
   const owner = useAtomValue(solanaConnectionAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const quoteError = useAtomValue(nativeSolanaQuoteErrorAtom)

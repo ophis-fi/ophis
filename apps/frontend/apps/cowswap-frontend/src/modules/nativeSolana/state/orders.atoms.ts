@@ -1,5 +1,5 @@
 import { atom } from 'jotai'
-import { atomFamily, atomWithStorage } from 'jotai/utils'
+import { atomFamily } from 'jotai/utils'
 
 import {
   checkOphisSolanaCreation,
@@ -12,37 +12,13 @@ import {
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom, type OphisSolanaConfig } from 'entities/solana'
 import { atomWithQuery } from 'jotai-tanstack-query'
 
+import { savedNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orderStorage.atoms'
+
 import { balanceEndpoint, mainnetWalletRpc, walletHoldingsKey } from '../services/assets.service'
 import { checkAtomicReceipt, validAtomicOrder, orderPollInterval } from '../services/atomicReceipt.service'
 import { privateAction, privateSettlementEnabled } from '../services/privateSettlement.service'
 
-export interface SavedNativeSolanaOrder {
-  uid: string
-  executionMode?: 'walletAtomic'
-  walletCosts?: {
-    networkFee: string
-    orderRent: string
-    nativeWrapRent?: string
-    solverInputRent?: string
-    maxProtocolFeeLamports?: string
-  }
-  owner: string
-  program: string
-  genesis: string
-  orderPda: string
-  createdBy: string
-  intent: number[]
-  signature: string | null
-  creationLifetime?: { height: string; requestedAt: number; blockhash?: string }
-  reclaimed: boolean
-  walletAction?: {
-    reclaim: boolean
-    signature: string | null
-    lastHeight: string
-    observedSlot?: string
-    status: 'pending' | 'confirmed' | 'failed' | 'expired'
-  }
-}
+export { savedNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orderStorage.atoms'
 
 function isIntentBytes(value: unknown): value is number[] {
   return (
@@ -79,11 +55,6 @@ function isSavedOrder(value: unknown): value is SavedNativeSolanaOrder {
   )
 }
 
-// Only public order data is persisted, including the exact intent needed after a reload.
-export const savedNativeSolanaOrdersAtom = atomWithStorage<Record<string, SavedNativeSolanaOrder>>(
-  'ophisSolanaOrders:v0',
-  {},
-)
 export const activeSolanaReceiptAtom = atom<string | null>(null)
 export const visibleNativeSolanaOrdersAtom = atom((get) => {
   const owner = get(solanaConnectionAtom)?.account.address

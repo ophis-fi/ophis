@@ -22,6 +22,7 @@ function validWalletCosts(costs: SavedNativeSolanaOrder['walletCosts']): boolean
   if (!costs) return true
   const amounts = [
     costs.networkFee,
+    costs.jitoTipLamports ?? '0',
     costs.orderRent,
     costs.nativeWrapRent ?? '0',
     costs.solverInputRent ?? '0',
@@ -40,7 +41,7 @@ async function lookupAtomicFill(order: SavedNativeSolanaOrder): Promise<SolanaOr
   return undefined
 }
 
-export async function checkAtomicReceipt(order: SavedNativeSolanaOrder): Promise<SolanaOrderResult> {
+async function readAtomicReceipt(order: SavedNativeSolanaOrder): Promise<SolanaOrderResult> {
   const rpc = balanceEndpoint(OPHIS_SOLANA_CONFIG)
   const lifetime = order.creationLifetime
   if (!rpc || !lifetime) throw Error('Wallet receipt service unavailable.')
@@ -54,10 +55,27 @@ export async function checkAtomicReceipt(order: SavedNativeSolanaOrder): Promise
     order.genesis,
     order.signature,
     BigInt(lifetime.height),
-    'confirmed',
+    order.walletCosts?.jitoTipLamports ? 'finalized' : 'confirmed',
     lifetime.blockhash,
   )
   return { status: status === 'confirmed' ? 'fulfilled' : status === 'expired' ? 'unconfirmed' : status }
+}
+
+export function savedTerminalReceipt(order: SavedNativeSolanaOrder): SavedNativeSolanaOrder['terminalReceipt'] {
+  const receipt = order.terminalReceipt
+  if (
+    order.walletCosts?.jitoTipLamports &&
+    order.signature &&
+    receipt?.signature === order.signature &&
+    ['fulfilled', 'failed', 'unconfirmed'].includes(receipt.status)
+  )
+    return receipt
+  return undefined
+}
+
+export async function checkAtomicReceipt(order: SavedNativeSolanaOrder): Promise<SolanaOrderResult> {
+  const saved = savedTerminalReceipt(order)
+  return saved ? { status: saved.status } : readAtomicReceipt(order)
 }
 
 function unsignedRecoveryInterval(order: SavedNativeSolanaOrder): number | false {

@@ -1,3 +1,5 @@
+import './placeOrder.mocks'
+
 import { createStore } from 'jotai'
 
 import {
@@ -12,8 +14,9 @@ import {
 } from '@ophis/solana-sdk'
 import { solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
 
-import { activeSolanaReceiptAtom, savedNativeSolanaOrdersAtom, type SavedNativeSolanaOrder } from './orders.atoms'
+import { activeSolanaReceiptAtom, savedNativeSolanaOrdersAtom } from './orders.atoms'
 import { createNativeSolanaOrderAtom } from './placeOrder.atoms'
+import { uid, signature, savedOrder, ordersAfterReload } from './placeOrder.test-utils'
 import {
   nativeSolanaBusyAtom,
   nativeSolanaErrorAtom,
@@ -23,81 +26,6 @@ import {
   requestNativeSolanaQuoteAtom,
 } from './trade.atoms'
 
-jest.mock(
-  '@ophis/solana-sdk',
-  () => ({
-    OphisSolanaHttpError: class extends Error {},
-    solanaAddress: (address: string) => address,
-    SOLANA_NATIVE_ASSET: 'native',
-    OPHIS_LOCAL_WALLET_RPC: 'http://127.0.0.1:18899',
-    TOKEN_PROGRAM_ADDRESS: 'token',
-    fetchOphisSolanaMint: async (_api: string, address: string) => ({ address, tokenProgram: 'token', decimals: 6 }),
-    prepareOphisWalletAtomicSwap: jest.fn(),
-    fetchOphisWalletActionReceipt: jest.fn(),
-    fetchOphisSolanaOrder: jest.fn().mockRejectedValue(Error('Order not indexed')),
-    fetchOphisSolanaChainContext: jest.fn().mockResolvedValue({
-      programAddress: 'program',
-      genesisHash: 'genesis',
-      lastValidBlockHeight: 135n,
-    }),
-    verifyOphisMintMetadata: jest.fn(),
-    readOphisSellAllowance: jest.fn().mockResolvedValue(null),
-    parseOphisSolanaAmount: () => 1000000000n,
-    fetchOphisSolanaQuote: async () => ({
-      verified: true,
-      quote: {
-        nativeProtocolFee: {
-          estimatedLamports: '500',
-          maxLamports: '3405',
-          rateLamports: '10000000',
-          rateBuyAtoms: '1000000',
-        },
-      },
-      expiration: new Date(Date.now() + 60_000).toISOString(),
-    }),
-    checkedQuoteAppData: jest.fn(),
-    ophisSolanaWalletSigner: jest.fn(),
-    prepareOphisSolanaOrderFromQuote: async () => ({
-      uid: '0x' + '12'.repeat(32),
-      orderPda: 'pda',
-      payer: 'owner',
-      intent: { sellTokenAccount: 'sell-account' },
-      instructions: [],
-    }),
-    getOrderIntentEncoder: () => ({ encode: () => new Uint8Array(213).fill(13) }),
-    getOrderIntentDecoder: () => ({
-      decode: (raw: Uint8Array) => ({
-        sellTokenAccount: raw[0] === 42 ? 'other-temporary-source' : 'sell-account',
-        validTo: Math.floor(Date.now() / 1000) + 1800,
-      }),
-    }),
-    readOphisOrderAccount: jest.fn().mockResolvedValue({
-      account: { cancelled: false, amountWithdrawn: 0n, intent: { sellAmount: 10n } },
-      slot: 8n,
-    }),
-    sendOphisSolanaWalletTransaction: jest.fn(),
-  }),
-  { virtual: true },
-)
-jest.mock('entities/solana', () => ({
-  OPHIS_SOLANA_CONFIG: { api: 'https://example.org', genesis: 'genesis', program: 'program', chain: 'solana:devnet' },
-  solanaConnectionAtom: jest.requireActual<typeof import('jotai')>('jotai').atom(null),
-}))
-jest.mock('../services/privateSettlement.service', () => ({ privateSettlementEnabled: false }))
-
-const uid = '0x' + '12'.repeat(32)
-const signature = '1'.repeat(64)
-const savedOrder: SavedNativeSolanaOrder = {
-  uid,
-  owner: 'owner',
-  createdBy: 'owner',
-  program: 'program',
-  genesis: 'genesis',
-  orderPda: 'pda',
-  intent: new Array<number>(213).fill(13),
-  signature: null,
-  reclaimed: false,
-}
 const send = jest.mocked(sendOphisSolanaWalletTransaction)
 const allowance = jest.mocked(readOphisSellAllowance)
 
@@ -110,27 +38,12 @@ async function reviewedStore(): Promise<ReturnType<typeof createStore>> {
   return store
 }
 
-function ordersAfterReload(): Record<string, SavedNativeSolanaOrder> {
-  const store = createStore()
-  const unsubscribe = store.sub(savedNativeSolanaOrdersAtom, () => {})
-  const orders = store.get(savedNativeSolanaOrdersAtom)
-  unsubscribe()
-  return orders
-}
-
-afterEach(() => jest.restoreAllMocks())
-
-beforeEach(() => {
-  localStorage.clear()
-  jest.clearAllMocks()
-})
-
 it('persists the unsigned recovery record at broadcast and replaces it with the signed receipt on success', async () => {
   const store = await reviewedStore()
   const snapshots: ReturnType<typeof ordersAfterReload>[] = []
   send.mockImplementationOnce(async ({ onBeforeBroadcast }) => {
     snapshots.push(ordersAfterReload())
-    onBeforeBroadcast?.()
+    await onBeforeBroadcast?.()
     snapshots.push(ordersAfterReload())
     return signature
   })
@@ -159,7 +72,7 @@ it('leaves no recovery record when the wallet rejects before broadcast', async (
 it('recovers an ambiguous broadcast and blocks a duplicate while its order account is missing', async () => {
   const store = await reviewedStore()
   send.mockImplementationOnce(async ({ onBeforeBroadcast }) => {
-    onBeforeBroadcast?.()
+    await onBeforeBroadcast?.()
     throw new Error('RPC timed out')
   })
   await store.set(createNativeSolanaOrderAtom)
@@ -249,13 +162,15 @@ it.each(['solana:devnet', 'solana:localnet'] as const)(
   'follows the receipt on %s when the wallet reports a missing blockhash after handoff',
   async (chain) => {
     jest.replaceProperty(jest.requireMock('entities/solana').OPHIS_SOLANA_CONFIG, 'chain', chain)
-    const context = { ...(await fetchOphisSolanaChainContext('https://example.org')), walletAtomic: true }
+    const context = { ...(await fetchOphisSolanaChainContext('https://example.org')), walletAtomic: true } as const
     jest.mocked(fetchOphisSolanaChainContext).mockResolvedValueOnce(context).mockResolvedValueOnce(context)
     type Atomic = Awaited<ReturnType<typeof prepareOphisWalletAtomicSwap>>
-    const walletSend = jest.fn<ReturnType<Atomic['send']>, Parameters<Atomic['send']>>(async (wallet) => {
-      wallet.onBeforeBroadcast?.()
-      return Promise.reject({ code: -32002, message: 'Transaction simulation failed: Blockhash not found' })
-    })
+    const walletSend: Atomic['send'] = jest.fn<ReturnType<Atomic['send']>, Parameters<Atomic['send']>>(
+      async (wallet) => {
+        await wallet.onBeforeBroadcast?.()
+        return Promise.reject({ code: -32002, message: 'Transaction simulation failed: Blockhash not found' })
+      },
+    )
     jest.mocked(prepareOphisWalletAtomicSwap).mockResolvedValueOnce({
       order: { uid, orderPda: 'pda', payer: 'owner', intent: { sellTokenAccount: 'sell-account' } },
       costs: { networkFee: 10_000n, orderRent: 1_991_360n, nativeWrapRent: 0n, solverInputRent: 1_488_440n },
@@ -282,6 +197,7 @@ it.each(['solana:devnet', 'solana:localnet'] as const)(
 it('stops before asking the wallet to send if the wallet disconnects during preparation', async () => {
   const store = await reviewedStore()
   const placement = store.set(createNativeSolanaOrderAtom)
+  await Promise.resolve()
   expect(store.get(nativeSolanaBusyAtom)).toBe(true)
   store.set(solanaConnectionAtom, null)
   await placement

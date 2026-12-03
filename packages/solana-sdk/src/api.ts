@@ -13,12 +13,41 @@ export interface OphisSolanaQuoteRequest {
   buyToken: Address;
   receiver?: Address;
   executionMode?: 'walletAtomic';
+  jitoProtection?: boolean;
   /** Minimum received in the exact-input wallet preview uses this tolerance. */
   slippageBps?: number;
   walletCreatesBuyTokenAccount?: boolean;
   side: { kind: 'sell'; sellAmountBeforeFee: bigint } | { kind: 'buy'; buyAmountAfterFee: bigint };
   validFor?: number;
   priceQuality?: 'fast' | 'optimal' | 'verified';
+}
+
+export const JITO_MARKER = address('jitodontfront111111111111111111111111111111');
+export function isOphisJitoPilotPair(sell: string, buy: string): boolean {
+  const wrapped = (mint: string) => (mint === 'SOL' || mint === NATIVE_SOL ? WSOL : mint);
+  const eligible = [
+    WSOL,
+    'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+  ];
+  const from = wrapped(sell),
+    to = wrapped(buy);
+  return from !== to && eligible.includes(from) && eligible.includes(to);
+}
+export const JITO_PILOT_TIP = 10_000n;
+const tipRecipients: readonly Address[] = [
+  address('96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5'),
+  address('HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe'),
+];
+type JitoTip = { recipient: Address; lamports: string };
+
+export function readJitoTip(value: unknown): JitoTip | undefined {
+  if (value === undefined) return undefined;
+  const tip = record(value);
+  const recipient = key(tip.recipient);
+  if (!tipRecipients.includes(recipient) || tip.lamports !== String(JITO_PILOT_TIP))
+    throw Error('Invalid Jito tip on the protected swap.');
+  return { recipient, lamports: tip.lamports };
 }
 
 export interface NativeProtocolFee {
@@ -31,6 +60,7 @@ export interface NativeProtocolFee {
 
 export interface OphisSolanaQuote {
   executionMode?: 'walletAtomic';
+  jitoTip?: JitoTip;
   /** Retains the user's original choice between native SOL and an existing wSOL balance. */
   sellFromNativeSol?: boolean;
   solver?: Address;
@@ -214,7 +244,10 @@ export async function request(baseUrl: string, path: string, body?: unknown): Pr
   )
     throw Error('Supply a public Ophis orderbook base URL');
   base.pathname = `${base.pathname.replace(/\/$/, '')}/`;
+  const signed = path === 'api/v1/market/submit';
+  if (signed && base.protocol !== 'https:') throw Error('Protected swaps require HTTPS.');
   const response = await fetch(new URL(path, base), {
+    ...(signed && { redirect: 'error', cache: 'no-store', credentials: 'omit' }),
     method: body === undefined ? 'GET' : 'POST',
     ...(body === undefined
       ? {}
@@ -267,6 +300,7 @@ export async function fetchOphisSolanaQuote(
     await request(baseUrl, 'api/v1/quote', {
       from,
       sellToken,
+      ...(input.jitoProtection && { jitoProtection: true }),
       ...(input.executionMode && { executionMode: input.executionMode }),
       ...(input.slippageBps !== undefined && { slippageBps: input.slippageBps }),
       ...(input.sellToken === NATIVE_SOL ? { sellFromNativeSol: true } : {}),
@@ -287,6 +321,9 @@ export async function fetchOphisSolanaQuote(
     (input.executionMode || value.executionMode === 'walletAtomic')
   )
     throw Error('The quote did not match the requested Solana execution mode');
+  const jitoTip = readJitoTip(value.jitoTip);
+  if (!!input.jitoProtection !== !!jitoTip || (jitoTip && input.executionMode !== 'walletAtomic'))
+    throw Error('The quote did not match the requested sandwich protection.');
   const solver = input.executionMode ? key(value.solver) : undefined;
   if (
     solver &&
@@ -354,6 +391,7 @@ export async function fetchOphisSolanaQuote(
     };
   }
   const result: OphisSolanaQuote = {
+    ...(jitoTip && { jitoTip }),
     ...(solver && {
       executionMode: input.executionMode,
       solver,
@@ -433,6 +471,9 @@ export async function fetchOphisSolanaChainContext(
   if (value.walletAtomic !== undefined && typeof value.walletAtomic !== 'boolean')
     throw Error('Invalid Solana execution capability');
   return {
+    ...(value.walletAtomic === true && value.jitoProtection === true
+      ? { jitoProtection: true as const }
+      : {}),
     ...(value.walletAtomic === true ? { walletAtomic: true as const } : {}),
     programAddress: key(value.programAddress),
     genesisHash: key(value.genesisHash),

@@ -68,6 +68,7 @@ it('quotes wallet and pasted mints in both directions without a preexisting solv
         amount: '1.25',
       }),
       expect.anything(),
+      expect.any(Function),
     ),
   )
   expect((await screen.findByRole('alert')).textContent).toBe('No executable route')
@@ -84,6 +85,7 @@ it('quotes wallet and pasted mints in both directions without a preexisting solv
         amount: '0.5',
       }),
       expect.anything(),
+      expect.any(Function),
     ),
   )
   expect(fetchOphisWalletSwapCosts).toHaveBeenCalledWith(

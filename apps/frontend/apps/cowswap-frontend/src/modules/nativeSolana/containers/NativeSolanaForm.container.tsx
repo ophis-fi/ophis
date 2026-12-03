@@ -2,6 +2,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Trans } from '@lingui/react/macro'
+import { formatOphisSolanaAmount, JITO_PILOT_TIP } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
 import { useAssetVerificationResolver } from 'entities/verifiedAsset'
 import { AssetSwapFieldsLayout } from 'ophis/components/AssetSwap/AssetSwapFields'
@@ -25,6 +26,8 @@ import {
 } from '../state/assets.atoms'
 import {
   clearNativeSolanaReviewAtom,
+  jitoAvailableAtom,
+  jitoPreferenceAtom,
   nativeSolanaBusyAtom,
   nativeSolanaFormAtom,
   nativeSolanaQuoteErrorAtom,
@@ -91,6 +94,7 @@ export function NativeSolanaForm({ onReview }: { onReview(review: NativeSolanaRe
             <option value={100}>1%</option>
           </select>
         </styledEl.Settings>
+        <SandwichProtectionSetting disabled={busy} />
         <AssetSwapFieldsLayout
           input={<SellPanel open={(event) => openPicker('sell', event.currentTarget)} />}
           output={<BuyPanel open={(event) => openPicker('buy', event.currentTarget)} />}
@@ -146,5 +150,24 @@ function SolanaNetworkHeader({ busy }: { busy: boolean }): ReactNode {
         </span>
       )}
     </styledEl.Line>
+  )
+}
+
+function SandwichProtectionSetting({ disabled }: { disabled: boolean }): ReactNode {
+  const [preferred, setPreferred] = useAtom(jitoPreferenceAtom)
+  const available = useAtomValue(jitoAvailableAtom)
+  const review = useAtomValue(nativeSolanaReviewAtom)
+  if (!(available ?? review?.quote.jitoTip)) return null
+  const tip = formatOphisSolanaAmount(JITO_PILOT_TIP, 9)
+  return (
+    <label>
+      <input
+        type="checkbox"
+        checked={preferred !== false}
+        disabled={disabled}
+        onChange={(event) => setPreferred(event.target.checked)}
+      />
+      <Trans>Sandwich protection via Jito ({tip} SOL tip)</Trans>
+    </label>
   )
 }

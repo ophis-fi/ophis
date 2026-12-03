@@ -9,6 +9,7 @@ import {
   createNoopSigner,
   createTransactionMessage,
   getAddressDecoder,
+  getBase58Decoder,
   getAddressEncoder,
   getTransactionDecoder,
   getTransactionEncoder,
@@ -25,6 +26,8 @@ import { checkedQuoteOrderInput } from '../dist/checked-quote-order.js';
 import { findNativeSolBufferPda } from '../dist/settlement/generated/pdas/nativeSolBuffer.js';
 import {
   fetchOphisSolanaQuote,
+  isOphisJitoPilotPair,
+  supportsOphisProtectedSwap,
   getOphisNativeSellFeeCap,
   prepareOphisSolanaOrderFromQuote,
   prepareOphisSolanaOrder,
@@ -59,6 +62,7 @@ async function fixture(
     buyProgram = TOKEN_PROGRAM_ADDRESS,
     newBuyMint = false,
     compact = true,
+    jito = false,
   } = {},
 ) {
   const user = keypair(),
@@ -114,8 +118,8 @@ async function fixture(
   };
   const input = {
     rpc: endpoint,
-    api: endpoint,
-    genesis,
+    api: jito ? 'https://orderbook.invalid' : endpoint,
+    genesis: jito ? '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d' : genesis,
     programAddress: program,
     owner: createNoopSigner(user.address),
     quote,
@@ -287,6 +291,26 @@ async function fixture(
     );
   finish.accounts.push(...keys([SOLANA_NATIVE_ASSET]));
   const instructions = [...before, begin, route, finish];
+  if (jito) {
+    quote.jitoTip = {
+      recipient: '96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5',
+      lamports: '10000',
+    };
+    const transfer = Buffer.alloc(12);
+    transfer.writeUInt32LE(2);
+    transfer.writeBigUInt64LE(10000n, 4);
+    instructions.splice(1, 0, {
+      programAddress: SOLANA_NATIVE_ASSET,
+      accounts: keys(
+        [user.address, 3],
+        [quote.jitoTip.recipient, 1],
+        ['jitodontfront111111111111111111111111111111'],
+      ),
+      data: transfer,
+    });
+    begin.data.writeUInt16LE(instructions.length - 1, 1);
+    finish.data.writeUInt16LE(instructions.indexOf(begin), 1);
+  }
   change?.({
     instructions,
     begin,
@@ -341,6 +365,7 @@ async function fixture(
   const packet = {
     executionMode: 'walletAtomic',
     quoteId: 1,
+    ...(jito && { jitoTip: quote.jitoTip }),
     nativeProtocolFee,
     orderUid: order.uid,
     solver: solver.address,
@@ -409,8 +434,13 @@ function rpcMock(
       });
       return Response.json(packet);
     }
+    if (String(url).endsWith('/api/v1/market/submit')) {
+      assert.equal(init.redirect, 'error');
+      return change(body);
+    }
     const values = {
-      getGenesisHash: genesis,
+      getGenesisHash: input.genesis,
+      getBalance: { context: { slot: 1 }, value: 1000000000 },
       getMultipleAccounts: {
         context: { slot: 1 },
         value: [
@@ -1136,6 +1166,25 @@ test('the quoted native SOL fee binds the estimate, upper limit and denomination
   for (const slippageBps of [-1, 5001, 0.5]) {
     await assert.rejects(fetchOphisSolanaQuote(endpoint, { ...request, slippageBps }), /Slippage/);
   }
+  await assert.rejects(
+    fetchOphisSolanaQuote(endpoint, { ...request, jitoProtection: true }),
+    /sandwich protection/,
+  );
+  response.jitoTip = {
+    recipient: '96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5',
+    lamports: '10000',
+  };
+  await assert.rejects(fetchOphisSolanaQuote(endpoint, request), /sandwich protection/);
+  assert.deepEqual(
+    (await fetchOphisSolanaQuote(endpoint, { ...request, jitoProtection: true })).jitoTip,
+    response.jitoTip,
+  );
+  response.jitoTip.lamports = '10001';
+  await assert.rejects(
+    fetchOphisSolanaQuote(endpoint, { ...request, jitoProtection: true }),
+    /Invalid Jito tip/,
+  );
+  delete response.jitoTip;
   const cap = getOphisNativeSellFeeCap(3000n, request.buyToken);
   assert.ok(cap >= BigInt(q.quote.nativeProtocolFee.maxLamports));
   for (const changed of [
@@ -1157,4 +1206,144 @@ test('native fee settlement requires the wallet-funded compact placement', async
   const f = await fixture(undefined, true, false, false, false, { compact: false });
   rpcMock(t, f);
   await assert.rejects(prepareOphisWalletAtomicSwap(f.input), /does not match/);
+});
+
+test('protected swap binds both signatures and persists the signature before private submission', async (t) => {
+  const f = await fixture(undefined, true, false, false, false, { jito: true });
+  const account = {
+    address: f.user.address,
+    publicKey: f.user.bytes,
+    chains: ['solana:mainnet'],
+    features: ['solana:signTransaction', 'solana:signAndSendTransaction'],
+  };
+  let saved,
+    submits = 0,
+    mutation,
+    firstPacket;
+  const wallet = {
+    accounts: [account],
+    chains: account.chains,
+    features: {
+      'standard:connect': { connect() {} },
+      'standard:events': { on() {} },
+      'solana:signAndSendTransaction': {
+        supportedTransactionVersions: [0],
+        signAndSendTransaction: assert.fail,
+      },
+      'solana:signTransaction': {
+        supportedTransactionVersions: [0],
+        signTransaction: async ({ transaction }) => {
+          transaction.set(
+            sign(null, getTransactionDecoder().decode(transaction).messageBytes, f.user.privateKey),
+            1,
+          );
+          if (mutation !== undefined) transaction[mutation] ^= 1;
+          return [{ signedTransaction: transaction }];
+        },
+      },
+    },
+  };
+  rpcMock(t, f, (body) => {
+    if (!body.transaction) return;
+    submits++;
+    assert.equal(body.quoteId, 1);
+    const wire = Buffer.from(body.transaction, 'base64');
+    assert.equal(getBase58Decoder().decode(wire.subarray(1, 65)), saved);
+    assert.deepEqual(wire.subarray(65), Buffer.from(f.packet.transaction, 'base64').subarray(65));
+    assert.ok(saved);
+    if (submits === 1) {
+      firstPacket = body.transaction;
+      throw new TypeError('connection closed after Jito accepted the packet');
+    }
+    assert.equal(body.transaction, firstPacket);
+    return Response.json({ signature: saved, bundleId: 'a'.repeat(64) });
+  });
+  const prepared = await prepareOphisWalletAtomicSwap(f.input);
+  const connection = {
+    wallet,
+    account,
+    chain: 'solana:mainnet',
+    onBeforeBroadcast: (sig) => {
+      saved = sig;
+    },
+  };
+  for (mutation of [1, 65, 136]) await assert.rejects(prepared.send(connection));
+  assert.equal(submits, 0);
+  assert.equal(saved, undefined);
+  mutation = undefined;
+  await assert.rejects(
+    prepared.send({
+      ...connection,
+      onBeforeBroadcast: async () => {
+        throw Error('storage unavailable');
+      },
+    }),
+    /storage unavailable/,
+  );
+  assert.equal(submits, 0);
+  assert.equal(await prepared.send(connection), saved);
+  assert.equal(submits, 2);
+});
+
+for (const [label, change] of [
+  ['amount', ({ instructions }) => instructions[1].data.writeBigUInt64LE(10001n, 4)],
+  [
+    'recipient',
+    ({ instructions }) => {
+      instructions[1].accounts[1].address = keypair().address;
+    },
+  ],
+  [
+    'marker privilege',
+    ({ instructions }) => {
+      instructions[1].accounts[2].role = 1;
+    },
+  ],
+])
+  test('protected packet rejects changed ' + label, async (t) => {
+    const f = await fixture(change, true, false, false, false, { jito: true });
+    rpcMock(t, f);
+    await assert.rejects(prepareOphisWalletAtomicSwap(f.input));
+  });
+
+test('protected swap requires SOL for the tip before requesting a signature', async (t) => {
+  const f = await fixture(undefined, true, false, false, false, { jito: true });
+  const regularReserve = 650240n + 1991360n + networkFee;
+  rpcMock(t, f, (call) =>
+    call.method === 'getBalance'
+      ? { context: { slot: 1 }, value: Number(regularReserve + 9999n) }
+      : undefined,
+  );
+  await assert.rejects(prepareOphisWalletAtomicSwap(f.input), /Insufficient SOL/);
+});
+
+test('a second Jito account reference in the route is rejected without changing settlement indices', async (t) => {
+  const f = await fixture(
+    ({ instructions, route }) => route.accounts.push(instructions[1].accounts[1]),
+    true,
+    false,
+    false,
+    false,
+    { jito: true },
+  );
+  rpcMock(t, f);
+  await assert.rejects(
+    prepareOphisWalletAtomicSwap(f.input),
+    /occurs outside the reviewed tip instruction/,
+  );
+});
+
+test('protection requires distinct normalized mints and a declared v0 sign-only wallet capability', () => {
+  for (const sell of ['SOL', SOLANA_NATIVE_ASSET, WRAPPED_SOL_MINT]) {
+    for (const buy of ['SOL', SOLANA_NATIVE_ASSET, WRAPPED_SOL_MINT])
+      assert.equal(isOphisJitoPilotPair(sell, buy), false);
+    assert.equal(isOphisJitoPilotPair(sell, mint), true);
+  }
+  assert.equal(
+    supportsOphisProtectedSwap(
+      { features: { 'solana:signTransaction': { signTransaction() {} } } },
+      { features: ['solana:signTransaction'] },
+    ),
+    false,
+  );
 });

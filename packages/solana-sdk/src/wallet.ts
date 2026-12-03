@@ -79,7 +79,7 @@ export async function sendOphisSolanaWalletTransaction(input: {
   programAddress: OphisSolanaChainContext['programAddress'];
   expectedGenesisHash: string;
   /** Persist recovery data before the first operation that can broadcast the order. */
-  onBeforeBroadcast?: () => void;
+  onBeforeBroadcast?: (signature?: string) => void | Promise<void>;
 }): Promise<string> {
   const { wallet, chain } = input;
   const account = checkedWalletAccount(input);
@@ -139,7 +139,7 @@ export async function sendOphisSolanaWalletTransaction(input: {
       throw Error(
         'Your local transaction expired while awaiting approval. Request a fresh quote and approve it again.',
       );
-    input.onBeforeBroadcast?.();
+    await input.onBeforeBroadcast?.();
     const signature = await localRpc
       .sendTransaction(getBase64EncodedWireTransaction(signed), {
         encoding: 'base64',
@@ -161,8 +161,66 @@ type WalletConnection = {
   wallet: OphisSolanaWallet;
   account: OphisSolanaWalletAccount;
   chain: OphisSolanaWalletChain;
-  onBeforeBroadcast?: () => void;
+  onBeforeBroadcast?: (signature?: string) => void | Promise<void>;
 };
+
+export function supportsOphisProtectedSwap(
+  wallet: OphisSolanaWallet,
+  account: OphisSolanaWalletAccount,
+): boolean {
+  const feature = wallet.features['solana:signTransaction'];
+  return (
+    typeof feature?.signTransaction === 'function' &&
+    Array.isArray(feature.supportedTransactionVersions) &&
+    feature.supportedTransactionVersions.includes(0) &&
+    account.features.includes('solana:signTransaction')
+  );
+}
+
+export async function signProtectedSwap(input: WalletConnection, original: Uint8Array) {
+  const account = checkedWalletAccount(input);
+  const signing = input.wallet.features['solana:signTransaction'];
+  if (!signing || !supportsOphisProtectedSwap(input.wallet, account))
+    throw Error('This wallet cannot sign a protected swap.');
+  const outputs = await signing.signTransaction({
+    transaction: original.slice(),
+    account,
+    chain: input.chain,
+  });
+  const returned = outputs[0]?.signedTransaction;
+  if (
+    outputs.length !== 1 ||
+    !(returned instanceof Uint8Array) ||
+    returned.length !== original.length
+  )
+    throw Error('Wallet returned an invalid protected transaction.');
+  const wire = Uint8Array.from(returned);
+  if (
+    original[0] !== 2 ||
+    wire[0] !== 2 ||
+    !original.subarray(65).every((b, i) => b === wire[i + 65])
+  )
+    throw Error('The wallet changed the protected swap.');
+  const signed = getTransactionDecoder().decode(wire);
+  assertIsFullySignedTransaction(signed);
+  const signature = Uint8Array.from(wire.subarray(1, 65));
+  const key = await crypto.subtle.importKey(
+    'raw',
+    Uint8Array.from(account.publicKey),
+    'Ed25519',
+    false,
+    ['verify'],
+  );
+  if (
+    !(await crypto.subtle.verify('Ed25519', key, signature, Uint8Array.from(signed.messageBytes)))
+  )
+    throw Error('Invalid trader signature on the protected swap.');
+  checkedWalletAccount(input);
+  return {
+    signature: getBase58Decoder().decode(signature),
+    transaction: getBase64EncodedWireTransaction(signed),
+  };
+}
 
 function checkedWalletAccount(input: WalletConnection): OphisSolanaWalletAccount {
   const { wallet, chain } = input;
@@ -185,7 +243,7 @@ export async function sendWalletBytes(
 ): Promise<string> {
   const { wallet, chain } = input;
   const account = checkedWalletAccount(input);
-  input.onBeforeBroadcast?.();
+  await input.onBeforeBroadcast?.();
   const message = Uint8Array.from(getTransactionDecoder().decode(transaction).messageBytes);
   const outputs = await wallet.features['solana:signAndSendTransaction'].signAndSendTransaction({
     transaction,

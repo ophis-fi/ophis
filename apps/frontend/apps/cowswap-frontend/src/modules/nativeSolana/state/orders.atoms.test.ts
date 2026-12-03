@@ -11,6 +11,7 @@ import { solanaConnectionAtom, type SolanaConnection } from 'entities/solana'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { nativeSolanaOrderQueryAtom, savedNativeSolanaOrdersAtom } from './orders.atoms'
+import { reconcileAtomicReceiptAtom } from './pendingOrders.atoms'
 
 import { walletHoldingsKey } from '../services/assets.service'
 import { checkAtomicReceipt, orderPollInterval } from '../services/atomicReceipt.service'
@@ -115,8 +116,8 @@ it('reads the wallet-paid settlement signature even after the order account has 
   const unsigned = { ...order, signature: null }
   const indexed = { uid, owner: order.owner, orderPda: order.orderPda, status: 'fulfilled' } as OphisSolanaOrder
   const lookup = jest.mocked(fetchOphisSolanaOrder)
-  lookup.mockResolvedValueOnce({ ...indexed, owner: 'someone-else' })
-  lookup.mockResolvedValueOnce({ ...indexed, orderPda: 'another-order' })
+  lookup.mockResolvedValueOnce({ ...indexed, owner: SOLANA_NATIVE_ASSET })
+  lookup.mockResolvedValueOnce({ ...indexed, orderPda: SOLANA_NATIVE_ASSET })
   lookup.mockResolvedValueOnce(indexed)
   expect(await checkAtomicReceipt(unsigned)).toEqual({ status: 'pending' })
   expect(await checkAtomicReceipt(unsigned)).toEqual({ status: 'pending' })
@@ -124,4 +125,45 @@ it('reads the wallet-paid settlement signature even after the order account has 
   expect(lookup).toHaveBeenCalledWith('https://example.org', uid)
   expect(orderPollInterval('unconfirmed', unsigned, true)).toBe(60_000)
   expect(orderPollInterval('unconfirmed', order, true)).toBe(false)
+})
+
+it.each([
+  ['confirmed', 'fulfilled'],
+  ['failed', 'failed'],
+  ['expired', 'unconfirmed'],
+] as const)('remembers a protected signature only after a terminal chain result (%s)', async (status, expected) => {
+  const order = {
+    uid: '0x' + 'a4'.repeat(32),
+    executionMode: 'walletAtomic' as const,
+    owner: 'owner',
+    program: 'program',
+    genesis: 'genesis',
+    createdBy: 'owner',
+    orderPda: 'pda',
+    intent: [],
+    signature: '2'.repeat(88),
+    reclaimed: false,
+    walletCosts: { jitoTipLamports: '10000', orderRent: '0', networkFee: '10000' },
+    creationLifetime: { height: '135', requestedAt: Date.now(), blockhash: '1'.repeat(32) },
+  }
+  localStorage.clear()
+  const store = createStore()
+  store.set(savedNativeSolanaOrdersAtom, { [order.uid]: order })
+  const lookup = jest.mocked(fetchOphisWalletActionReceipt).mockClear()
+  lookup
+    .mockRejectedValueOnce(Error('History unavailable'))
+    .mockResolvedValueOnce({ status: 'pending' })
+    .mockResolvedValueOnce({ status })
+  await expect(store.set(reconcileAtomicReceiptAtom, order)).rejects.toThrow('History unavailable')
+  expect((await store.set(reconcileAtomicReceiptAtom, order)).status).toBe('pending')
+  expect((await store.set(reconcileAtomicReceiptAtom, order)).status).toBe(expected)
+  const reloaded = createStore()
+  const stop = reloaded.sub(savedNativeSolanaOrdersAtom, () => {})
+  const saved = reloaded.get(savedNativeSolanaOrdersAtom)[order.uid]
+  stop()
+  expect((await checkAtomicReceipt(saved)).status).toBe(expected)
+  expect(lookup).toHaveBeenCalledTimes(3)
+  lookup.mockResolvedValueOnce({ status: 'pending' })
+  expect((await checkAtomicReceipt({ ...saved, signature: '3'.repeat(88) })).status).toBe('pending')
+  expect(lookup).toHaveBeenCalledTimes(4)
 })
