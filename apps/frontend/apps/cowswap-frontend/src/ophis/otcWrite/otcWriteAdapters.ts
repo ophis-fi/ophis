@@ -1,7 +1,7 @@
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import type { Web3Provider } from '@ethersproject/providers'
 
-import { toOtcReaderClient } from 'ophis/otc'
+import { OPHIS_ETHEREUM_OTC_MANIFEST, toOtcReaderClient, type OtcManifest } from 'ophis/otc'
 import {
   publicActions,
   type Account,
@@ -39,10 +39,15 @@ function safeBlockNumber(blockNumber: bigint): number {
   return value
 }
 
-function assertOtcSigningContext(intent: OtcWriteIntent, mainnet: boolean, isCurrentContext: () => boolean): void {
+function assertOtcSigningContext(
+  intent: OtcWriteIntent,
+  mainnet: boolean,
+  isCurrentContext: () => boolean,
+  manifest: OtcManifest,
+): void {
   if (!isCurrentContext()) throw new Error('Ophis OTC action context changed')
   if (mainnet)
-    assertOtcWritePolicy(intent, BigInt(Math.floor(Date.now() / 1_000)), process.env.REACT_APP_OTC_WRITE_MODE)
+    assertOtcWritePolicy(intent, BigInt(Math.floor(Date.now() / 1_000)), process.env.REACT_APP_OTC_WRITE_MODE, manifest)
 }
 
 /** Extends the already-pinned reader adapter with exact eth_call simulation. */
@@ -71,6 +76,7 @@ export function toOtcWalletSubmitter(
   publicClient: WagmiPublicClient,
   expectedForkId?: Hex,
   canaryClient?: WagmiPublicClient,
+  manifest: OtcManifest = OPHIS_ETHEREUM_OTC_MANIFEST,
 ): OtcWalletSubmitter {
   return {
     sendTransaction: async (
@@ -81,10 +87,10 @@ export function toOtcWalletSubmitter(
       onSignatureRequested = () => undefined,
     ) => {
       const checkedRequest = Object.freeze({ ...request })
-      assertOtcTransactionRequest(checkedRequest, intent, nowSeconds)
+      assertOtcTransactionRequest(checkedRequest, intent, nowSeconds, manifest)
       if (canaryClient) {
         await verifyOtcCanaryNetwork(toOtcReaderClient(publicClient), toOtcReaderClient(canaryClient))
-        assertOtcWritePolicy(intent, nowSeconds, process.env.REACT_APP_OTC_WRITE_MODE)
+        assertOtcWritePolicy(intent, nowSeconds, process.env.REACT_APP_OTC_WRITE_MODE, manifest)
       } else if (!(await verifyOtcLocalForkWallet(walletClient))) {
         throw new Error('Ophis OTC local fork verification failed')
       }
@@ -104,7 +110,7 @@ export function toOtcWalletSubmitter(
         publicClient.getTransactionCount({ address: checkedRequest.account, blockTag: 'pending' }),
       )
       if (canaryClient) await assertOtcRuntimeControl()
-      assertOtcSigningContext(intent, !!canaryClient, isCurrentContext)
+      assertOtcSigningContext(intent, !!canaryClient, isCurrentContext, manifest)
       onSignatureRequested(proof)
       return walletClient.sendTransaction({
         account: walletClient.account,
@@ -130,6 +136,7 @@ export function toOtcForkClients(
   walletClient: WagmiWalletClient,
   expectedForkId?: Hex,
   canaryClient?: WagmiPublicClient,
+  manifest: OtcManifest = OPHIS_ETHEREUM_OTC_MANIFEST,
 ): {
   writeClient: OtcWriteClient
   connectedReader: OtcWriteClient
@@ -142,7 +149,7 @@ export function toOtcForkClients(
   return {
     writeClient: toOtcWriteClient(canaryClient ?? publicClient),
     connectedReader: toOtcWriteClient(publicClient),
-    wallet: toOtcWalletSubmitter(walletClient, publicClient, expectedForkId, canaryClient),
+    wallet: toOtcWalletSubmitter(walletClient, publicClient, expectedForkId, canaryClient, manifest),
   }
 }
 
@@ -183,6 +190,7 @@ export function toOtcLegacyForkClients(
   account: Address,
   expectedForkId?: Hex,
   canaryClient?: WagmiPublicClient,
+  manifest: OtcManifest = OPHIS_ETHEREUM_OTC_MANIFEST,
 ): { writeClient: OtcWriteClient; connectedReader: OtcWriteClient; wallet: OtcWalletSubmitter } {
   const connectedReader = toOtcLegacyWriteClient(provider)
   const wallet: OtcWalletSubmitter = {
@@ -194,10 +202,10 @@ export function toOtcLegacyForkClients(
       onSignatureRequested = () => undefined,
     ) => {
       const checkedRequest = Object.freeze({ ...request })
-      assertOtcTransactionRequest(checkedRequest, intent, nowSeconds)
+      assertOtcTransactionRequest(checkedRequest, intent, nowSeconds, manifest)
       if (canaryClient) {
         await verifyOtcCanaryNetwork(connectedReader, toOtcReaderClient(canaryClient))
-        assertOtcWritePolicy(intent, nowSeconds, process.env.REACT_APP_OTC_WRITE_MODE)
+        assertOtcWritePolicy(intent, nowSeconds, process.env.REACT_APP_OTC_WRITE_MODE, manifest)
       } else if (!(await verifyOtcLocalForkProvider(provider))) {
         throw new Error('Ophis OTC local fork verification failed')
       }
@@ -215,7 +223,7 @@ export function toOtcLegacyForkClients(
         provider.getTransactionCount(checkedRequest.account, 'pending'),
       )
       if (canaryClient) await assertOtcRuntimeControl()
-      assertOtcSigningContext(intent, !!canaryClient, isCurrentContext)
+      assertOtcSigningContext(intent, !!canaryClient, isCurrentContext, manifest)
       onSignatureRequested(proof)
       const transaction = await signer.sendTransaction({
         to: checkedRequest.to,

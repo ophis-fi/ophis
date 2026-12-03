@@ -4,6 +4,9 @@ export {
   OTC_ERC20_WRITE_SELECTORS,
   OTC_KNOWN_WRITE_SELECTORS,
 } from './otc.const'
+export { OPHIS_FEE_ESCROW } from './feeEscrow.const'
+export { OtcEscrowContext } from './OtcEscrowContext'
+export { useOtcEscrow } from './useOtcEscrow'
 export { OTC_READ_ABI, OTC_EVENT_ABI } from './otc.abi'
 export { parseOtcOrders } from './parseOtcOrders'
 export { readOtcSnapshot, readOtcOrder, verifyOtcContract } from './readOtcSnapshot'

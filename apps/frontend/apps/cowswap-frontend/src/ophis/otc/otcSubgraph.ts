@@ -137,7 +137,9 @@ export async function fetchOtcIndexedOrders(
   const response = await fetchImpl(manifest.subgraphUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: ORDERS_QUERY }),
+    body: JSON.stringify({
+      query: manifest.version === 'swapboard-v1' ? ORDERS_QUERY : '{ _meta { block { number } } }',
+    }),
     signal: AbortSignal.timeout(manifest.subgraphTimeoutMs),
   })
   if (!response.ok) throw requestFailed()
@@ -147,6 +149,7 @@ export async function fetchOtcIndexedOrders(
 
   const data = body.data as Record<string, unknown>
   const indexedBlock = parseIndexedBlock(data)
+  if (manifest.version === 'ophis-fees-v2') return { orders: [], droppedRows: 0, indexedBlock }
   return { ...parseIndexedPage(data.orders), indexedBlock }
 }
 

@@ -122,9 +122,9 @@ describe('Ophis OTC write boundary', () => {
 
   it('sources rendered action terms from the active wallet-fork reader', () => {
     const source = readFileSync(join(WRITE_DIR, 'OtcOrderActionPanel.container.tsx'), 'utf8')
-    expect(source).toContain('readOtcOrder(network.writeClient, orderId)')
+    expect(source).toContain('readOtcOrder(network.writeClient, orderId, manifest)')
     expect(source).toMatch(
-      /queryKey:\s*\[\s*'ophis-otc-fork-order',\s*network\.transportId,\s*network\.networkResponse\.data,\s*account,\s*orderId\.toString\(\),\s*mountId,?\s*\]/,
+      /queryKey:\s*\[\s*'ophis-otc-fork-order',\s*manifest\.contract\.address,\s*network\.transportId,\s*network\.networkResponse\.data,\s*account,\s*orderId\.toString\(\),\s*mountId,?\s*\]/,
     )
     expect(source).toContain('forkOrderQuery.error !== null')
     expect(source).toContain('void refetchForkOrder()')

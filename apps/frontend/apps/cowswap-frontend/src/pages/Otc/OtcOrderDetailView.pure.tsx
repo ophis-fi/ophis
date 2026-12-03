@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Accordion, Badge, Callout, KeyValueList, PageShell, Section, TextLink } from 'ophis/ds'
-import { formatOtcAmount, getOtcTokenMeta, OPHIS_ETHEREUM_OTC_MANIFEST } from 'ophis/otc'
+import { formatOtcAmount, getOtcTokenMeta, useOtcEscrow } from 'ophis/otc'
 import { ArrowLeft } from 'react-feather'
 import { Link } from 'react-router'
 
@@ -104,6 +104,7 @@ function OrderTermsSection({
 }: Pick<OtcOrderDetailViewProps, 'order' | 'blockNumber' | 'indexed' | 'nowMs'> & { order: OtcOrder }): ReactNode {
   const { t, i18n } = useLingui()
   const verifiedBlock = blockNumber?.toLocaleString(i18n.locale) ?? null
+  const manifest = useOtcEscrow()
   return (
     <Section id="otc-order-terms" title={<Trans>Terms</Trans>}>
       <BadgeRow>
@@ -122,7 +123,11 @@ function OrderTermsSection({
         )}
       </BadgeRow>
       <TokenLeg label={t`Maker sells`} token={order.tokenA} amount={order.amountA} />
-      <TokenLeg label={t`Maker wants`} token={order.tokenB} amount={order.amountB} />
+      <TokenLeg
+        label={manifest.version === 'ophis-fees-v2' ? t`Gross price before fees` : t`Maker wants`}
+        token={order.tokenB}
+        amount={order.amountB}
+      />
       <p>
         <strong>
           <Trans>Maker:</Trans>
@@ -142,9 +147,10 @@ function OrderTermsSection({
 }
 
 function TechnicalDetailsSection({ order, blockNumber }: { order: OtcOrder; blockNumber: bigint | null }): ReactNode {
+  const manifest = useOtcEscrow()
   const { t } = useLingui()
   const technicalRows: KeyValueRow[] = [
-    { label: t`Escrow contract`, value: <Mono>{OPHIS_ETHEREUM_OTC_MANIFEST.contract.address}</Mono> },
+    { label: t`Escrow contract`, value: <Mono>{manifest.contract.address}</Mono> },
     { label: t`Order id`, value: order.orderId.toString() },
     { label: t`Verified at block`, value: blockNumber ? blockNumber.toString() : '-' },
   ]
@@ -152,7 +158,7 @@ function TechnicalDetailsSection({ order, blockNumber }: { order: OtcOrder; bloc
     <Accordion id="otc-order-technical" summary={<Trans>Technical details</Trans>}>
       <KeyValueList items={technicalRows} />
       <p>
-        <TextLink href={`${ETHERSCAN}/${OPHIS_ETHEREUM_OTC_MANIFEST.contract.address}`} external>
+        <TextLink href={`${ETHERSCAN}/${manifest.contract.address}`} external>
           <Trans>Escrow contract on Etherscan</Trans>
         </TextLink>
       </p>
@@ -209,6 +215,7 @@ function DetailBody({
 }
 
 export function OtcOrderDetailView(props: OtcOrderDetailViewProps): ReactNode {
+  const manifest = useOtcEscrow()
   const { orderId, loading, failed, freshness, writeEnabled = false } = props
   const orderIdText = orderId.toString()
 
@@ -216,7 +223,7 @@ export function OtcOrderDetailView(props: OtcOrderDetailViewProps): ReactNode {
     <PageShell
       width="narrow"
       eyebrow={
-        <Link to={Routes.OTC}>
+        <Link to={manifest.version === 'swapboard-v1' ? Routes.OTC + '?escrow=swapboard' : Routes.OTC}>
           <ArrowLeft size={12} aria-hidden="true" /> <Trans>OTC desk</Trans>
         </Link>
       }

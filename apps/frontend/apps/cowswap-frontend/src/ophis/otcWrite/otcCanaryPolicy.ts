@@ -72,6 +72,13 @@ export function assertOtcWritePolicy(
   mode: string | undefined,
   manifest: OtcManifest = OPHIS_ETHEREUM_OTC_MANIFEST,
 ): void {
+  if (
+    mode === 'public' &&
+    manifest.version === 'swapboard-v1' &&
+    (intent.kind === 'create' || intent.kind === 'approve-create')
+  ) {
+    throw new Error('New public orders use the Ophis fee escrow')
+  }
   if (mode === 'public') return
   if (mode !== 'canary') throw new Error('Ophis OTC writes are disabled')
   const restriction = getOtcCanaryRestriction(intent, nowSeconds, OTC_CANARY_POLICY, manifest)

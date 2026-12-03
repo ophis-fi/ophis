@@ -7108,3 +7108,27 @@ msgstr "Эмитент может заблокировать переводы с
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
 msgstr "Комиссия за перевод USDT может измениться и уменьшить полученную или возвращённую сумму."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Manage allowances"
+msgstr "Управление разрешениями"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Manage existing Swapboard orders and token allowances."
+msgstr "Управляйте существующими ордерами Swapboard и разрешениями на расходование токенов."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "Gross price before fees"
+msgstr "Цена до вычета комиссий"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Ophis fee escrow"
+msgstr "Эскроу-контракт Ophis с комиссиями"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "View previous Swapboard orders and allowances"
+msgstr "Посмотреть прежние ордера и разрешения Swapboard"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the price on a successful fill."
+msgstr "При исполнении ордера неизменяемый эскроу-контракт Ophis взимает с мейкера 0,05 % от цены, а с тейкера — 0,10 %."

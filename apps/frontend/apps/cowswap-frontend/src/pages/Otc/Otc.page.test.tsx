@@ -1,9 +1,23 @@
 import { fireEvent, screen } from '@testing-library/react'
+import { OtcEscrowContext, OPHIS_FEE_ESCROW } from 'ophis/otc'
 
 import { OtcPageView } from './Otc.page'
 import { emptyState, MAKER, NOW_MS, OTHER, readyState, renderView } from './Otc.page.test.utils'
 
 describe('OtcPageView', () => {
+  it('links fee-escrow orders to their own address and discloses both fees', () => {
+    renderView(
+      <OtcEscrowContext.Provider value={OPHIS_FEE_ESCROW}>
+        <OtcPageView state={readyState()} account={undefined} nowMs={NOW_MS} />
+      </OtcEscrowContext.Provider>,
+    )
+    expect(screen.getByRole('link', { name: 'Order 2 details' }).getAttribute('href')).toBe(
+      `/otc/1/${OPHIS_FEE_ESCROW.contract.address}/2`,
+    )
+    expect(screen.getByText(/makers 0.05% and takers 0.10%/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /previous Swapboard/ }).getAttribute('href')).toBe('/otc?escrow=swapboard')
+  })
+
   it('shows a loading state', () => {
     renderView(<OtcPageView state={emptyState('loading')} account={undefined} nowMs={NOW_MS} />)
     expect(screen.getByText(/Loading OTC orders/)).toBeTruthy()
@@ -202,7 +216,11 @@ it('shows public trading without trial enrollment or fork labels', () => {
   const originalMode = process.env.REACT_APP_OTC_WRITE_MODE
   process.env.REACT_APP_OTC_WRITE_MODE = 'public'
   try {
-    renderView(<OtcPageView state={readyState()} account={undefined} nowMs={NOW_MS} writeEnabled />)
+    renderView(
+      <OtcEscrowContext.Provider value={OPHIS_FEE_ESCROW}>
+        <OtcPageView state={readyState()} account={undefined} nowMs={NOW_MS} writeEnabled />
+      </OtcEscrowContext.Provider>,
+    )
     expect(screen.queryByText('Public Ethereum trading')).toBeNull()
     expect(screen.getByText(/Set a price, escrow your tokens/)).toBeTruthy()
     expect(screen.queryByText('Restricted Ethereum canary')).toBeNull()

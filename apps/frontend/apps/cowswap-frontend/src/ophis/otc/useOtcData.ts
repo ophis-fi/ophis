@@ -11,6 +11,7 @@ import { OPHIS_ETHEREUM_OTC_MANIFEST } from './otc.const'
 import { computeIndexLag, fetchOtcIndexedOrders } from './otcSubgraph'
 import { readOtcSnapshot } from './readOtcSnapshot'
 import { reconcileOtcOrders } from './reconcileOtcOrders'
+import { useOtcEscrow } from './useOtcEscrow'
 import { useOtcPublicClient } from './useOtcPublicClient'
 
 import type {
@@ -71,6 +72,17 @@ export async function loadOtcData(client: OtcReaderClient, options: LoadOtcDataO
   const enrichment: OtcEnrichment = {
     byOrderId: new Map(orders.map((order) => [order.orderId.toString(), order])),
     indexedBlock,
+  }
+  // The Swapboard index provides only its Ethereum checkpoint for the fee escrow.
+  if (manifest.version === 'ophis-fees-v2') {
+    const indexLagBlocks = computeIndexLag(indexedBlock, snapshot.blockNumber)
+    const degradedReason =
+      indexedBlock > snapshot.blockNumber + manifest.maxIndexLagBlocks
+        ? 'node-stale'
+        : indexLagBlocks > manifest.maxIndexLagBlocks
+          ? 'index-stale'
+          : null
+    return { snapshot, enrichment, reconciliation: null, indexLagBlocks, degradedReason }
   }
   const reconciliation = reconcileOtcOrders(orders, snapshot)
   const indexLagBlocks = computeIndexLag(indexedBlock, snapshot.blockNumber)
@@ -159,6 +171,7 @@ const EMPTY_STATE = {
  * configured network provider, never the connected wallet's chain.
  */
 export function useOtcData(enabled: boolean, refreshSignal = 0): OtcDataState {
+  const manifest = useOtcEscrow()
   const publicClient = useOtcPublicClient()
   const client = useMemo<OtcReaderClient | null>(
     () => (publicClient ? toOtcReaderClient(publicClient) : null),
@@ -172,14 +185,14 @@ export function useOtcData(enabled: boolean, refreshSignal = 0): OtcDataState {
   const dataQueryAtom = useMemo(
     () =>
       atomWithQuery<LoadedOtcData | null, Error>(() => ({
-        queryKey: ['ophis-otc-data', mountId],
-        queryFn: async () => (client ? loadOtcData(client) : null),
+        queryKey: ['ophis-otc-data', manifest.contract.address, mountId],
+        queryFn: async () => (client ? loadOtcData(client, { manifest }) : null),
         enabled: enabled && !!client,
         refetchInterval: OTC_DATA_REFRESH_INTERVAL,
         refetchIntervalInBackground: false,
         refetchOnWindowFocus: false,
       })),
-    [client, enabled, mountId],
+    [client, enabled, manifest, mountId],
   )
   const { data, error, isFetching, refetch } = useAtomValue(dataQueryAtom)
   const observedRefreshSignal = useRef(refreshSignal)

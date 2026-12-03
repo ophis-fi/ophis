@@ -84,6 +84,20 @@ function createMockClient(blockNumber: bigint = CHAIN_BLOCK): OtcReaderClient {
 }
 
 describe('loadOtcData', () => {
+  it('uses the index checkpoint without attributing old orders to the fee escrow', async () => {
+    const fetchImpl = jest.fn(subgraphFetch())
+    const result = await loadOtcData(createMockClient(), {
+      manifest: testManifest({ version: 'ophis-fees-v2' }),
+      fetchImpl,
+    })
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body)).query).not.toContain('orders')
+    expect(result.enrichment?.indexedBlock).toBeGreaterThan(0n)
+    expect(result.enrichment?.byOrderId.size).toBe(0)
+    expect(result.snapshot.orders.length).toBeGreaterThan(0)
+    expect(result.reconciliation).toBeNull()
+    expect(result.degradedReason).toBeNull()
+  })
+
   it('combines the on-chain snapshot with subgraph enrichment and reconciliation', async () => {
     const result = await loadOtcData(createMockClient(), { manifest: testManifest(), fetchImpl: subgraphFetch() })
 

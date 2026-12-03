@@ -7108,3 +7108,27 @@ msgstr "El emisor puede bloquear las transferencias de su token, incluidas las d
 #: apps/cowswap-frontend/src/ophis/otcWrite/OtcIssuerNotice.pure.tsx
 msgid "USDT transfer fees can change and reduce the amount delivered or refunded."
 msgstr "Las comisiones de transferencia de USDT pueden cambiar y reducir el importe recibido o devuelto."
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Manage allowances"
+msgstr "Gestionar autorizaciones"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Manage existing Swapboard orders and token allowances."
+msgstr "Gestiona las órdenes existentes de Swapboard y las autorizaciones de tokens."
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
+msgid "Gross price before fees"
+msgstr "Precio bruto antes de comisiones"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "Ophis fee escrow"
+msgstr "Contrato de custodia de Ophis con comisiones"
+
+#: apps/cowswap-frontend/src/pages/Otc/Otc.page.tsx
+msgid "View previous Swapboard orders and allowances"
+msgstr "Ver las órdenes y autorizaciones anteriores de Swapboard"
+
+#: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
+msgid "The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the price on a successful fill."
+msgstr "Al ejecutarse una orden, el contrato de custodia inmutable de Ophis cobra al creador el 0,05 % del precio y al tomador el 0,10 %."

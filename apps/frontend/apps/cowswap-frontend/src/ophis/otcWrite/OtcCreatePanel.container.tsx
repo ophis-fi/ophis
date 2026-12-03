@@ -5,7 +5,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
 import { Badge, Section } from 'ophis/ds'
-import { formatOtcAmount, OtcTokenSelect } from 'ophis/otc'
+import { formatOtcAmount, OtcTokenSelect, useOtcEscrow } from 'ophis/otc'
 
 import { OtcActionControl } from './OtcActionControl.container'
 import { OtcIssuerNotice } from './OtcIssuerNotice.pure'
@@ -84,6 +84,8 @@ function OtcCreateFields(props: OtcCreateFieldsProps): ReactNode {
 
 export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): ReactNode {
   const { account } = useWalletInfo()
+  const manifest = useOtcEscrow()
+  const legacyRecovery = manifest.version === 'swapboard-v1'
   const [tokenAAddress, setTokenAAddress] = useState<Address>(WETH_MAINNET.address)
   const [tokenBAddress, setTokenBAddress] = useState<Address>(USDC_MAINNET.address)
   const [amountA, setAmountA] = useState('')
@@ -99,22 +101,22 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
   const parsedAmountB = draft?.amountB ?? null
   const usdAmountA = useOtcUsdAmount(tokenA, parsedAmountA)
   const usdAmountB = useOtcUsdAmount(tokenB, parsedAmountB)
-  const resetKey = getOtcActionReviewKey(account, [
-    tokenA.address,
-    draft?.amountA ?? amountA.trim(),
-    tokenB.address,
-    draft?.amountB ?? amountB.trim(),
-  ])
+  const resetKey = getOtcActionReviewKey(
+    account,
+    [tokenA.address, draft?.amountA ?? amountA.trim(), tokenB.address, draft?.amountB ?? amountB.trim()],
+    manifest,
+  )
   const reviewed = reviewedKey === resetKey
   const handleConfirmed = useCallback(() => onConfirmed?.(), [onConfirmed])
   const definition = useMemo<OtcActionDefinition>(
     () => ({
       executeLabel: 'Create escrow order',
-      ready: draft !== null && otcFillAmountAllowed(draft.amountB),
+      ready: !legacyRecovery && draft !== null && otcFillAmountAllowed(draft.amountB, manifest),
+      unavailableLabel: legacyRecovery ? 'No allowance to revoke' : undefined,
       reviewed,
       resetKey,
-      executeIntent: account && draft ? { kind: 'create', account, draft } : null,
-      approvalIntent: account && draft ? { kind: 'approve-create', account, draft } : null,
+      executeIntent: !legacyRecovery && account && draft ? { kind: 'create', account, draft } : null,
+      approvalIntent: !legacyRecovery && account && draft ? { kind: 'approve-create', account, draft } : null,
       revokeIntent: account
         ? { kind: 'revoke-create', account, draft: { tokenA: tokenA.address, tokenB: tokenB.address } }
         : null,
@@ -123,11 +125,11 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
       allowanceTokenSymbol: tokenA.symbol,
       requiredAllowance: draft?.amountA ?? null,
     }),
-    [account, draft, resetKey, reviewed, tokenA.address, tokenA.decimals, tokenA.symbol, tokenB.address],
+    [account, draft, legacyRecovery, manifest, resetKey, reviewed, tokenA, tokenB],
   )
 
   return (
-    <Section id="otc-create" title="Create escrow order">
+    <Section id="otc-create" title={legacyRecovery ? 'Manage previous allowances' : 'Create escrow order'}>
       <OtcCreateFields
         tokenA={tokenA}
         tokenB={tokenB}
@@ -153,7 +155,7 @@ export function OtcCreatePanel({ onConfirmed }: { onConfirmed?: () => void }): R
           <p>
             <Trans>Requested amount</Trans> {formatOtcAmount(draft.amountB, tokenB.decimals)} {tokenB.symbol}
           </p>
-          <OtcFeeSummary price={draft.amountB} token={tokenB} />
+          <OtcFeeSummary price={draft.amountB} token={tokenB} manifest={manifest} />
           <OtcIssuerNotice escrowToken={tokenA} paymentToken={tokenB} />
         </styledEl.WriteSummary>
       )}

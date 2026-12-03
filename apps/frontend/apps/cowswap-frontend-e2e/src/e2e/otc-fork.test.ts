@@ -11,14 +11,19 @@ import {
   getNextOtcOrderId,
   isOtcOrderActive,
   openOtcCreateView,
+  OTC_ESCROW,
+  SWAPBOARD,
   prewarmOtcFork,
   prewarmOtcForkOrder,
   readOtcAllowance,
+  readFeeSafeUsdc,
   setForkTokenBalance,
   setOtcAllowance,
   stubOtcHostTokenLists,
   TWO_THOUSAND_USDC,
+  TAKER_TOTAL,
   USDC,
+  WETH,
   type Address,
 } from '../support/otcFork'
 
@@ -99,7 +104,7 @@ function waitForStableEmptyForm(attempt = 0): void {
 }
 
 function visitForkOrder(orderId: bigint): void {
-  cy.visit(`/#/otc/${orderId.toString()}`)
+  cy.visit(`/#/otc/1/${OTC_ESCROW}/${orderId.toString()}`)
   cy.contains(`Order #${orderId.toString()}`, { timeout: 30_000 }).should('be.visible')
   cy.get('#otc-order-action', { timeout: 30_000 }).should('be.visible')
 }
@@ -107,6 +112,7 @@ function visitForkOrder(orderId: bigint): void {
 forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
   let createOrderId = 0n
   let cancelOrderId = 0n
+  let legacyOrderId = 0n
   let mismatchedAllowanceOrderId = 0n
   let fillOrderId = 0n
   let racedOrderId = 0n
@@ -127,15 +133,18 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
       await fundForkGas(FORK_MAKER)
       await fundForkGas(FORK_RACER)
       await setForkTokenBalance(USDC, TEST_ACCOUNT, TWO_THOUSAND_USDC * 3n)
-      await setForkTokenBalance(USDC, FORK_RACER, TWO_THOUSAND_USDC)
+      await setForkTokenBalance(USDC, FORK_RACER, TAKER_TOTAL)
       await depositForkWeth(TEST_ACCOUNT)
       cancelOrderId = await createWethForUsdcOrder(TEST_ACCOUNT)
+      legacyOrderId = await createWethForUsdcOrder(TEST_ACCOUNT, SWAPBOARD)
+      await setOtcAllowance(TEST_ACCOUNT, 1n, SWAPBOARD, WETH)
       mismatchedAllowanceOrderId = await createWethForUsdcOrder(FORK_MAKER)
       fillOrderId = await createWethForUsdcOrder(FORK_MAKER)
       racedOrderId = await createWethForUsdcOrder(FORK_MAKER)
       await finalizeForkFixtures()
       createOrderId = await getNextOtcOrderId()
-      await prewarmOtcFork(TEST_ACCOUNT)
+      await prewarmOtcFork(TEST_ACCOUNT, OTC_ESCROW)
+      await prewarmOtcFork(TEST_ACCOUNT, SWAPBOARD)
     })
   })
 
@@ -171,7 +180,31 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
     cy.then(async () => expect(await isOtcOrderActive(cancelOrderId)).to.equal(false))
   })
 
+  it('cancels through an old Swapboard link and revokes its leftover allowance', () => {
+    cy.visit(`/#/otc/${legacyOrderId}`)
+    cy.get('#otc-order-action', { timeout: 30_000 }).should('be.visible')
+    connectForkWallet('#otc-order-action')
+    cy.contains('label', 'I reviewed the exact order').find('input').check()
+    reachPrimaryAction('#otc-order-action', 'Cancel order')
+    primaryButton('#otc-order-action').click()
+    cy.contains('#otc-order-action', 'This order is inactive.', { timeout: FORK_UI_TIMEOUT }).should('be.visible')
+    cy.then(async () => expect(await isOtcOrderActive(legacyOrderId, SWAPBOARD)).to.equal(false))
+    cy.visit('/#/otc?escrow=swapboard')
+    cy.get('[role="group"][aria-label="OTC views"]', { timeout: 90_000 })
+      .contains('button', 'Manage allowances')
+      .click()
+    connectForkWallet('#otc-create')
+    reachPrimaryAction('#otc-create', 'Revoke unused allowance')
+    primaryButton('#otc-create').click()
+    cy.contains('#otc-create', 'Transaction confirmation:', { timeout: FORK_UI_TIMEOUT }).should('be.visible')
+    cy.then(async () => expect(await readOtcAllowance(TEST_ACCOUNT, SWAPBOARD, WETH)).to.equal(0n))
+  })
+
   it('fills an entire order with exact USDC approval', () => {
+    let feeBalanceBefore = 0n
+    cy.then(async () => {
+      feeBalanceBefore = await readFeeSafeUsdc()
+    })
     visitForkOrder(fillOrderId)
     connectForkWallet('#otc-order-action')
     cy.contains('label', 'I reviewed both exact token amounts').find('input').check()
@@ -185,12 +218,13 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
     assertAccessibleAnnouncement('status', 'Transaction confirmation:', FORK_UI_TIMEOUT)
     cy.then(async () => {
       expect(await isOtcOrderActive(fillOrderId)).to.equal(false)
+      expect((await readFeeSafeUsdc()) - feeBalanceBefore).to.equal(3_000_000n)
       expect(await readOtcAllowance(TEST_ACCOUNT)).to.equal(0n)
     })
   })
 
   it('clears a mismatched USDC allowance before offering exact approval', () => {
-    cy.then(() => setOtcAllowance(TEST_ACCOUNT, TWO_THOUSAND_USDC + 1n))
+    cy.then(() => setOtcAllowance(TEST_ACCOUNT, TAKER_TOTAL + 1n))
     visitForkOrder(mismatchedAllowanceOrderId)
     connectForkWallet('#otc-order-action')
     cy.contains('label', 'I reviewed both exact token amounts').find('input').check()
@@ -221,7 +255,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
     assertAccessibleAnnouncement('alert', 'Token allowance must be cleared', FORK_UI_TIMEOUT)
     cy.then(async () => {
       expect(await isOtcOrderActive(racedOrderId)).to.equal(false)
-      expect(await readOtcAllowance(TEST_ACCOUNT)).to.equal(TWO_THOUSAND_USDC)
+      expect(await readOtcAllowance(TEST_ACCOUNT)).to.equal(TAKER_TOTAL)
     })
     visitForkOrder(racedOrderId)
     reachPrimaryAction('#otc-order-action', 'Revoke unused allowance')

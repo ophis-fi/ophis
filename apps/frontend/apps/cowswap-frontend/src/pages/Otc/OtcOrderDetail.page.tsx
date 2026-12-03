@@ -18,6 +18,9 @@ import {
   useOtcData,
   useOtcPublicClient,
   OPHIS_ETHEREUM_OTC_MANIFEST,
+  OPHIS_FEE_ESCROW,
+  OtcEscrowContext,
+  useOtcEscrow,
   SWAPBOARD_V1_ADDRESS,
   OTC_DATA_REFRESH_INTERVAL,
 } from 'ophis/otc'
@@ -47,6 +50,7 @@ function VerifiedOtcOrderDetailPage({
   writeEnabled: boolean
 }): ReactNode {
   const [refreshSignal, setRefreshSignal] = useState(0)
+  const manifest = useOtcEscrow()
   const nowMs = useOtcNow()
   const publicClient = useOtcPublicClient()
   const client = useMemo<OtcReaderClient | null>(
@@ -62,14 +66,14 @@ function VerifiedOtcOrderDetailPage({
   const orderQueryAtom = useMemo(
     () =>
       atomWithQuery<Awaited<ReturnType<typeof readOtcOrder>> | null, Error>(() => ({
-        queryKey: ['ophis-otc-order', rawOrderId, mountId],
-        queryFn: async () => (client ? readOtcOrder(client, orderId) : null),
+        queryKey: ['ophis-otc-order', manifest.contract.address, rawOrderId, mountId],
+        queryFn: async () => (client ? readOtcOrder(client, orderId, manifest) : null),
         enabled: !!client,
         refetchInterval: OTC_DATA_REFRESH_INTERVAL,
         refetchIntervalInBackground: false,
         refetchOnWindowFocus: false,
       })),
-    [client, mountId, orderId, rawOrderId],
+    [client, manifest, mountId, orderId, rawOrderId],
   )
   const { data, error, refetch } = useAtomValue(orderQueryAtom)
   const refresh = useCallback(() => {
@@ -86,7 +90,7 @@ function VerifiedOtcOrderDetailPage({
   const freshness: OtcNodeFreshness = assessDetailFreshness(
     state,
     data?.blockNumber ?? null,
-    OPHIS_ETHEREUM_OTC_MANIFEST.maxIndexLagBlocks,
+    manifest.maxIndexLagBlocks,
   )
   const order = data?.order ?? null
 
@@ -110,12 +114,16 @@ export function OtcOrderDetailPage(): ReactNode {
   const enabled = useOtcPageEnabled()
   const writeEnabled = useOtcWriteEnabled()
   const { chainId = '1', escrow = SWAPBOARD_V1_ADDRESS, orderId: rawOrderId = '' } = useParams()
-  const supportedEscrow =
-    chainId === String(OPHIS_ETHEREUM_OTC_MANIFEST.chainId) &&
-    areAddressesEqual(escrow, OPHIS_ETHEREUM_OTC_MANIFEST.contract.address)
+  const manifest = [OPHIS_ETHEREUM_OTC_MANIFEST, OPHIS_FEE_ESCROW].find(
+    (candidate) => chainId === String(candidate.chainId) && areAddressesEqual(escrow, candidate.contract.address),
+  )
   const orderId = parseOtcOrderId(rawOrderId)
 
   if (!enabled) return <Navigate to={RoutesEnum.HOME} replace />
-  if (!supportedEscrow || orderId === null) return <Navigate to={RoutesEnum.OTC} replace />
-  return <VerifiedOtcOrderDetailPage rawOrderId={rawOrderId} orderId={orderId} writeEnabled={writeEnabled} />
+  if (!manifest || orderId === null) return <Navigate to={RoutesEnum.OTC} replace />
+  return (
+    <OtcEscrowContext.Provider key={manifest.version} value={manifest}>
+      <VerifiedOtcOrderDetailPage rawOrderId={rawOrderId} orderId={orderId} writeEnabled={writeEnabled} />
+    </OtcEscrowContext.Provider>
+  )
 }

@@ -5,7 +5,7 @@ import { withTimeout } from '@cowprotocol/common-utils'
 import { useWalletProvider } from '@cowprotocol/wallet-provider'
 
 import { atomWithQuery, type AtomWithQueryResult } from 'jotai-tanstack-query'
-import { toOtcReaderClient } from 'ophis/otc'
+import { toOtcReaderClient, useOtcEscrow } from 'ophis/otc'
 import { usePublicClient } from 'wagmi'
 
 import {
@@ -28,7 +28,6 @@ const ALLOWANCE_READ_TIMEOUT_MS = 30_000
 const LOCAL_FORK_VERIFICATION_ATTEMPTS = 10
 const LOCAL_FORK_VERIFICATION_RETRY_MS = 750
 const LOCAL_FORK_VERIFICATION_TIMEOUT_MS = 10_000
-const OPHIS_ESCROW_KEY = 'swapboard-v1-mainnet'
 const WALLET_TRANSPORT_IDS = new WeakMap<object, number>()
 let nextWalletTransportId = 1
 
@@ -121,6 +120,8 @@ export function useOtcNetworkReads(
   allowanceToken: Address | null,
 ): OtcNetworkReads {
   const legacyProvider = useWalletProvider()
+  const manifest = useOtcEscrow()
+  const escrow = manifest.contract.address
   const canaryMode = isOtcMainnetMode(process.env.REACT_APP_OTC_WRITE_MODE)
   const { canaryClient, baseClients } = useOtcBaseClients(account, walletClient, legacyProvider)
   const walletSource = walletClient ?? legacyProvider
@@ -163,25 +164,25 @@ export function useOtcNetworkReads(
   const forkId = networkId && networkId !== 'ethereum-mainnet' ? networkId : undefined
   const clients = useMemo(() => {
     if (canaryMode) return baseClients
-    if (walletClient) return toOtcForkClients(walletClient, forkId)
-    if (legacyProvider && account) return toOtcLegacyForkClients(legacyProvider, account, forkId)
+    if (walletClient) return toOtcForkClients(walletClient, forkId, undefined, manifest)
+    if (legacyProvider && account) return toOtcLegacyForkClients(legacyProvider, account, forkId, undefined, manifest)
     return null
-  }, [account, baseClients, canaryMode, forkId, legacyProvider, walletClient])
+  }, [account, baseClients, canaryMode, forkId, legacyProvider, manifest, walletClient])
   const writeClient = clients?.writeClient ?? null
   const wallet = clients?.wallet ?? null
   const allowanceQueryAtom = useMemo(
     () =>
       atomWithQuery<AllowanceRead | null, Error>(() => ({
-        queryKey: ['ophis-otc-allowance', account, allowanceToken, OPHIS_ESCROW_KEY, chainId, transportId, networkId],
+        queryKey: ['ophis-otc-allowance', account, allowanceToken, escrow, chainId, transportId, networkId],
         queryFn: async () => {
           if (!account || !allowanceToken || !writeClient) return null
-          return withOtcAllowanceReadTimeout(readOtcAllowance(writeClient, allowanceToken, account))
+          return withOtcAllowanceReadTimeout(readOtcAllowance(writeClient, allowanceToken, account, manifest))
         },
         enabled: !!enabled && chainId === 1 && !!account && !!allowanceToken && !!writeClient,
         refetchInterval: ALLOWANCE_REFRESH_INTERVAL_MS,
         refetchOnWindowFocus: false,
       })),
-    [account, allowanceToken, chainId, enabled, networkId, transportId, writeClient],
+    [account, allowanceToken, chainId, enabled, escrow, manifest, networkId, transportId, writeClient],
   )
   const allowanceQuery = useAtomValue(allowanceQueryAtom)
   const networkResponse = useMemo(() => toOtcQueryResponse(networkQuery), [networkQuery])
