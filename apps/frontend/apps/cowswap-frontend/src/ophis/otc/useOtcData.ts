@@ -8,10 +8,10 @@ import ms from 'ms.macro'
 import { BaseError, HttpRequestError } from 'viem'
 
 import { OPHIS_ETHEREUM_OTC_MANIFEST } from './otc.const'
-import { useOtcEscrow } from './OtcEscrowContext'
 import { computeIndexLag, fetchOtcIndexedOrders } from './otcSubgraph'
 import { readOtcSnapshot } from './readOtcSnapshot'
 import { reconcileOtcOrders } from './reconcileOtcOrders'
+import { useOtcEscrow } from './useOtcEscrow'
 import { useOtcPublicClient } from './useOtcPublicClient'
 
 import type {
