@@ -161,6 +161,11 @@ Before explicitly enabling `REACT_APP_ENABLE_RELAY_BRIDGE=true`:
    `REACT_APP_` variable for the key. Neither the supplied key ID nor App ID is
    an authentication header. Missing secret or limiter makes the proxy fail
    closed. Explorer status reads use the swap proxy with CORS.
+   Quotes use `POST /quote/v3`, which answers `401 UNAUTHORIZED_QUOTE` to an
+   unknown or deactivated key. Chain discovery and status reads do not check
+   the key, so a wrong secret disables Relay quotes (the proxy returns 502)
+   while the rest still answers. After setting or rotating the key, request
+   one quote through `/api/relay/quote` to confirm it.
 3. Run the Relay unit/signing/proxy tests and the opt-in
    `ophisRelayHooks.fork.test.ts` against an isolated Optimism Anvil fork.
    Set `OPHIS_RELAY_FORK_RPC` and `REACT_APP_NETWORK_URL_10` to the same loopback

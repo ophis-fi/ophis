@@ -111,17 +111,20 @@ export const onRequest: PagesFunction<RelayEnv> = async ({ request, env, params 
       if (!identifier(requestId)) return json({ error: 'Invalid request id' }, 400)
       await admitted(limiter, 'relay:app:reads')
       const status = object(await upstream(`/intents/status/v3?requestId=${requestId}`, env.RELAY_API_KEY))
-      return json({ status: status.status, inTxHashes: status.inTxHashes, txHashes: status.txHashes, refundFailReason: status.refundFailReason })
+      // Relay documents "N/A" (or null) when no refund failed; clients read any other value as a failed refund.
+      const refundFailReason = status.refundFailReason === 'N/A' ? undefined : status.refundFailReason
+      return json({ status: status.status, inTxHashes: status.inTxHashes, txHashes: status.txHashes, refundFailReason })
     }
     const body = await request.text()
     if (new TextEncoder().encode(body).byteLength > 4096) return json({ error: 'Body too large' }, 413)
     const parsed = (() => { try { return quoteBody(JSON.parse(body) as unknown) } catch { return null } })()
     if (!parsed) return json({ error: 'Invalid bridge request' }, 400)
     await admitted(limiter, 'relay:app:quotes')
-    const quote = object(await upstream('/quote/v2', env.RELAY_API_KEY, parsed))
+    const quote = object(await upstream('/quote/v3', env.RELAY_API_KEY, parsed))
     const details = object(quote.details)
-    const impact = object(object(details.expandedPriceImpact).app)
-    if (!Number.isFinite(Number(impact.usd)) || Number(impact.usd) === 0) throw new Error('App fee missing')
+    // v3 reports an unpriced fee as null: Number(null) is 0, so unknown fails closed like a missing fee.
+    const appFee = object(object(quote.fees).app)
+    if (!Number.isFinite(Number(appFee.usd)) || Number(appFee.usd) === 0) throw new Error('App fee missing')
     return json({ requestId: quote.requestId, protocol: quote.protocol, details: { currencyOut: details.currencyOut, timeEstimate: details.timeEstimate } })
   } catch (error: unknown) {
     if (error instanceof RelayRateLimitError) return json({ error: 'Rate limited' }, 429)
