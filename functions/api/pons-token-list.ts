@@ -34,7 +34,9 @@ const MAX_TEXT_LENGTH = 100;
 const TIMEOUT_MS = 25_000;
 const CACHE_SECONDS = 300;
 const LAST_KNOWN_GOOD_SECONDS = 86_400;
-const RPC_BATCH_SIZE = 20;
+// Canonical Multicall3, deployed on Robinhood Chain: https://www.multicall3.com/deployments
+const MULTICALL3 = '0xca11bde05977b3631167028862be2a173976ca11';
+const AGGREGATE3_SELECTOR = '82ad56cb';
 const RPC_ATTEMPT_TIMEOUT_MS = 3_500;
 const RPC_QUORUM = 2;
 const REFERENCE_PONS: PonsLaunch = {
@@ -230,10 +232,56 @@ export function rpcResultsById(raw: unknown, expectedIds: number[]): Map<number,
   return byId;
 }
 
+const hexWord = (value: number): string => value.toString(16).padStart(64, '0');
+
+/** Multicall3.aggregate3 calldata; allowFailure is set so one reverting launch only drops itself. */
+export function encodeAggregate3(calls: { to: string; data: string }[]): string {
+  const heads: string[] = [];
+  const tails: string[] = [];
+  let offset = calls.length * 32;
+  for (const { to, data } of calls) {
+    const bytes = data.slice(2);
+    const tuple = `${to.slice(2).toLowerCase().padStart(64, '0')}${hexWord(1)}${hexWord(96)}${hexWord(bytes.length / 2)}${bytes.padEnd(Math.ceil(bytes.length / 64) * 64, '0')}`;
+    heads.push(hexWord(offset));
+    tails.push(tuple);
+    offset += tuple.length / 2;
+  }
+  return `0x${AGGREGATE3_SELECTOR}${hexWord(32)}${hexWord(calls.length)}${heads.join('')}${tails.join('')}`;
+}
+
+/** Decodes aggregate3's (bool success, bytes returnData)[]; a failed call decodes to undefined. */
+export function decodeAggregate3(raw: unknown, count: number): (string | undefined)[] {
+  if (typeof raw !== 'string' || !/^0x(?:[0-9a-fA-F]{64})*$/.test(raw)) {
+    throw new Error('Robinhood RPC returned a malformed multicall result');
+  }
+  const hex = raw.slice(2);
+  const uint = (byteOffset: number): number => {
+    const value = Number.parseInt(hex.slice(byteOffset * 2, byteOffset * 2 + 64) || 'x', 16);
+    if (!Number.isSafeInteger(value) || byteOffset * 2 + 64 > hex.length) {
+      throw new Error('Robinhood RPC returned a malformed multicall result');
+    }
+    return value;
+  };
+  const array = uint(0);
+  if (uint(array) !== count) throw new Error('Robinhood RPC returned an incomplete multicall result');
+  return Array.from({ length: count }, (_, index) => {
+    const tuple = array + 32 + uint(array + 32 + index * 32);
+    const success = uint(tuple);
+    if (success > 1) throw new Error('Robinhood RPC returned a malformed multicall result');
+    const bytesAt = tuple + uint(tuple + 32);
+    const length = uint(bytesAt);
+    const data = hex.slice((bytesAt + 32) * 2, (bytesAt + 32 + length) * 2);
+    if (data.length !== length * 2) throw new Error('Robinhood RPC returned a malformed multicall result');
+    return success === 1 ? `0x${data}` : undefined;
+  });
+}
+
 export async function verifyLaunchesOnchain(
   launches: PonsLaunch[],
   signal: AbortSignal,
-): Promise<{ verified: PonsLaunch[]; complete: boolean }> {
+): Promise<PonsLaunch[]> {
+  // The allowlist also keeps a catalog-supplied contract out of the shared
+  // multicall: allowFailure contains a revert, not a call that burns all gas.
   const candidates = launches.filter(
     (launch) =>
       typeof launch.factory === 'string' &&
@@ -241,129 +289,104 @@ export async function verifyLaunchesOnchain(
       typeof launch.token === 'string' &&
       ADDRESS_RE.test(launch.token),
   );
-  // A small first batch can fit shared-edge rate limits and seed verified
-  // discovery. Keep later batches large enough to fit the overall deadline.
-  const chunks: PonsLaunch[][] = [];
-  for (let start = 0; start < candidates.length; ) {
-    const size = start === 0 ? 5 : RPC_BATCH_SIZE;
-    chunks.push(candidates.slice(start, start + size));
-    start += size;
-  }
-
-  const verifyChunk = async (chunk: PonsLaunch[], chunkIndex: number): Promise<PonsLaunch[]> => {
-    const requests = chunk.map((launch, itemIndex) => ({
+  // Robinhood's public RPC rate-limits shared Cloudflare egress per call: five
+  // sequential batches (76 calls) never fit that budget from the edge, so no
+  // complete list was ever cached. Every launch now goes in ONE Multicall3
+  // eth_call per RPC, which either verifies the whole catalog or fails cleanly.
+  const requests = [
+    {
       jsonrpc: '2.0',
-      id: chunkIndex * RPC_BATCH_SIZE + itemIndex,
+      id: 0,
       method: 'eth_call',
       params: [
         {
-          to: launch.factory,
-          data: `0x${GET_LAUNCHED_TOKEN_SELECTOR}${String(launch.token).slice(2).toLowerCase().padStart(64, '0')}`,
+          to: MULTICALL3,
+          data: encodeAggregate3(
+            candidates.map((launch) => ({
+              to: String(launch.factory),
+              data: `0x${GET_LAUNCHED_TOKEN_SELECTOR}${String(launch.token).slice(2).toLowerCase().padStart(64, '0')}`,
+            })),
+          ),
         },
         'latest',
       ],
-    }));
-    const verifyWithRpc = async (rpc: string, attempt: AbortController): Promise<Set<number>> => {
-      if (signal.aborted) throw new Error('Robinhood RPC verification aborted');
-      const onOuterAbort = (): void => attempt.abort();
-      signal.addEventListener('abort', onOuterAbort, { once: true });
-      const attemptTimer = setTimeout(() => attempt.abort(), RPC_ATTEMPT_TIMEOUT_MS);
-      try {
-        const response = await fetch(rpc, {
-          method: 'POST',
-          signal: attempt.signal,
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(requests),
-        });
-        if (!response.ok) throw new Error('Robinhood RPC verification failed');
-        const raw: unknown = await response.json();
-        const byId = rpcResultsById(
-          raw,
-          requests.map(({ id }) => id),
-        );
-        return new Set(
-          chunk
-            .map((launch, itemIndex) => ({
-              id: chunkIndex * RPC_BATCH_SIZE + itemIndex,
-              launch,
-            }))
-            .filter(({ id, launch }) => isVerifiedLaunchResult(launch, byId.get(id)))
-            .map(({ id }) => id),
-        );
-      } finally {
-        clearTimeout(attemptTimer);
-        signal.removeEventListener('abort', onOuterAbort);
-      }
-    };
-
-    const attempts = ROBINHOOD_RPCS.map(() => new AbortController());
-    const pending = ROBINHOOD_RPCS.map((rpc, index) =>
-      verifyWithRpc(rpc, attempts[index]!).then(
-        (value) => ({ index, value }),
-        () => ({ index, value: undefined }),
-      ),
-    );
-    const remaining = new Map(pending.map((promise, index) => [index, promise]));
-    const verifiedSets: Set<number>[] = [];
-
-    while (remaining.size > 0) {
-      const settled = await Promise.race(remaining.values());
-      remaining.delete(settled.index);
-      if (settled.value) verifiedSets.push(settled.value);
-
-      // Robinhood's chain-operated endpoint is authoritative for current
-      // mainnet state. Public mirrors still provide a 2-of-2 fallback, but a
-      // mirror outage must not suppress tuples verified by the chain itself.
-      if (settled.value && ROBINHOOD_RPCS[settled.index] === TRUSTED_ROBINHOOD_RPC) {
-        for (const index of remaining.keys()) attempts[index]!.abort();
-        return chunk.filter((_launch, itemIndex) =>
-          settled.value?.has(chunkIndex * RPC_BATCH_SIZE + itemIndex),
-        );
-      }
-
-      const trustedIndex = ROBINHOOD_RPCS.indexOf(TRUSTED_ROBINHOOD_RPC);
-      const trustedPending = remaining.has(trustedIndex);
-      if (!trustedPending && verifiedSets.length + remaining.size < RPC_QUORUM) {
-        for (const index of remaining.keys()) attempts[index]!.abort();
-        throw new Error('Robinhood RPC quorum unavailable');
-      }
-      if (!settled.value) continue;
-
-      const matching = verifiedSets.find(
-        (candidate) =>
-          candidate !== settled.value &&
-          candidate.size === settled.value.size &&
-          [...candidate].every((token) => settled.value?.has(token)),
+    },
+  ];
+  const verifyWithRpc = async (rpc: string, attempt: AbortController): Promise<Set<number>> => {
+    if (signal.aborted) throw new Error('Robinhood RPC verification aborted');
+    const onOuterAbort = (): void => attempt.abort();
+    signal.addEventListener('abort', onOuterAbort, { once: true });
+    const attemptTimer = setTimeout(() => attempt.abort(), RPC_ATTEMPT_TIMEOUT_MS);
+    try {
+      const response = await fetch(rpc, {
+        method: 'POST',
+        signal: attempt.signal,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(requests),
+      });
+      if (!response.ok) throw new Error('Robinhood RPC verification failed');
+      const raw: unknown = await response.json();
+      const results = decodeAggregate3(rpcResultsById(raw, [0]).get(0), candidates.length);
+      return new Set(
+        candidates
+          .map((_launch, index) => index)
+          .filter((index) => isVerifiedLaunchResult(candidates[index]!, results[index])),
       );
-      if (matching) {
-        if (trustedPending) continue;
-        for (const index of remaining.keys()) attempts[index]!.abort();
-        return chunk.filter((_launch, itemIndex) =>
-          matching.has(chunkIndex * RPC_BATCH_SIZE + itemIndex),
-        );
-      }
+    } finally {
+      clearTimeout(attemptTimer);
+      signal.removeEventListener('abort', onOuterAbort);
     }
-
-    if (verifiedSets.length < RPC_QUORUM) throw new Error('Robinhood RPC quorum unavailable');
-
-    return chunk.filter((_launch, itemIndex) => {
-      const id = chunkIndex * RPC_BATCH_SIZE + itemIndex;
-      return verifiedSets.filter((verified) => verified.has(id)).length >= RPC_QUORUM;
-    });
   };
 
-  // Robinhood's public RPC rate-limits shared Cloudflare egress. Sequential
-  // batches keep the authoritative path below that limit.
-  const verified: PonsLaunch[] = [];
-  for (const [index, chunk] of chunks.entries()) {
-    try {
-      verified.push(...(await verifyChunk(chunk, index)));
-    } catch (error) {
-      if (signal.aborted || verified.length === 0) throw error;
-      return { verified, complete: false };
+  const attempts = ROBINHOOD_RPCS.map(() => new AbortController());
+  const pending = ROBINHOOD_RPCS.map((rpc, index) =>
+    verifyWithRpc(rpc, attempts[index]!).then(
+      (value) => ({ index, value }),
+      () => ({ index, value: undefined }),
+    ),
+  );
+  const remaining = new Map(pending.map((promise, index) => [index, promise]));
+  const verifiedSets: Set<number>[] = [];
+
+  while (remaining.size > 0) {
+    const settled = await Promise.race(remaining.values());
+    remaining.delete(settled.index);
+    if (settled.value) verifiedSets.push(settled.value);
+
+    // Robinhood's chain-operated endpoint is authoritative for current
+    // mainnet state. Public mirrors still provide a 2-of-2 fallback, but a
+    // mirror outage must not suppress tuples verified by the chain itself.
+    if (settled.value && ROBINHOOD_RPCS[settled.index] === TRUSTED_ROBINHOOD_RPC) {
+      for (const index of remaining.keys()) attempts[index]!.abort();
+      return candidates.filter((_launch, index) => settled.value?.has(index));
+    }
+
+    const trustedIndex = ROBINHOOD_RPCS.indexOf(TRUSTED_ROBINHOOD_RPC);
+    const trustedPending = remaining.has(trustedIndex);
+    if (!trustedPending && verifiedSets.length + remaining.size < RPC_QUORUM) {
+      for (const index of remaining.keys()) attempts[index]!.abort();
+      throw new Error('Robinhood RPC quorum unavailable');
+    }
+    if (!settled.value) continue;
+
+    const matching = verifiedSets.find(
+      (candidate) =>
+        candidate !== settled.value &&
+        candidate.size === settled.value.size &&
+        [...candidate].every((token) => settled.value?.has(token)),
+    );
+    if (matching) {
+      if (trustedPending) continue;
+      for (const index of remaining.keys()) attempts[index]!.abort();
+      return candidates.filter((_launch, index) => matching.has(index));
     }
   }
-  return { verified, complete: true };
+
+  if (verifiedSets.length < RPC_QUORUM) throw new Error('Robinhood RPC quorum unavailable');
+
+  return candidates.filter(
+    (_launch, index) => verifiedSets.filter((verified) => verified.has(index)).length >= RPC_QUORUM,
+  );
 }
 
 function json(body: unknown, status = 200): Response {
@@ -461,7 +484,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     let launches: PonsLaunch[] = [];
     // Only a complete catalog read may replace the 24-hour last-known-good copy.
     let complete = false;
-    // Both catalog pages share 5 seconds; reserve 20 seconds for at most five RPC batches (75 entries plus reference PONS).
+    // Both catalog pages share 5 seconds; the rest of the deadline covers one multicall per RPC (75 entries plus reference PONS).
     const catalogDeadline = AbortSignal.timeout(5_000);
     const catalogPage = async (cursor?: string): Promise<unknown> => {
       const url = cursor ? `${UPSTREAM_URL}&cursor=${encodeURIComponent(cursor)}` : UPSTREAM_URL;
@@ -497,10 +520,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     }
     // The known PONS deployment still requires verification when discovery is unavailable.
     failureStage = 'verification';
-    const { verified, complete: rpcComplete } = await verifyLaunchesOnchain(
-      [REFERENCE_PONS, ...launches],
-      controller.signal,
-    );
+    const verified = await verifyLaunchesOnchain([REFERENCE_PONS, ...launches], controller.signal);
     const list = ponsTokenListFromResponse(verified);
     if (
       !list.tokens.some(
@@ -510,12 +530,6 @@ export const onRequestGet: PagesFunction = async (context) => {
       throw new Error('Reference Pons launch could not be verified');
     }
     const result = json(list);
-    if (!rpcComplete) {
-      const stale = await safeCacheMatch(cache, staleKey);
-      if (stale) return serveCached(stale);
-      result.headers.set('cache-control', 'no-store');
-      return result;
-    }
     context.waitUntil(
       Promise.all([
         safeCachePut(cache, cacheKey, cacheResponse(result, CACHE_SECONDS)),
