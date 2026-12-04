@@ -57,7 +57,7 @@
       "elliptic": "^6.6.1",
       "form-data": "^2.5.6",
       "protobufjs": "^7.6.5",
-      "dompurify": "^3.4.17",
+      "dompurify": "^3.5.0",
       "astro": "7.4.7",
       "launch-editor": "^2.14.2",
       "@babel/core": "^7.29.6",
