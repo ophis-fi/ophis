@@ -13,7 +13,7 @@ minimumReleaseAge: 10080
 strictDepBuilds: true
 
 minimumReleaseAgeExclude:
-  - websocket-driver@0.8.2
+  - websocket-driver@0.8.3
   # Reviewed security patch releases already pinned in the lockfile; exact
   # versions, so every other release of these packages still waits 7 days.
   - joi@17.13.9
