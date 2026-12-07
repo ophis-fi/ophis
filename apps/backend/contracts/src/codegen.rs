@@ -67,6 +67,11 @@ anyhow = \"1.0.100\"
 
 [workspace.lints.clippy]
 all = \"warn\"
+
+[patch.crates-io]
+alloy-primitives = { path = \"../../vendor/alloy-primitives\" }
+alloy-consensus = { path = \"../../vendor/alloy-consensus\" }
+alloy-signer = { path = \"../../vendor/alloy-signer\" }
 ";
 
 /// Convert a PascalCase contract name to a kebab-case crate name.
