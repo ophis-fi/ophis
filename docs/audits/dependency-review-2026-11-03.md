@@ -1,5 +1,16 @@
 # Dependabot sweep: 2026-11-03
 
+## December 7 release review
+
+DOMPurify 3.5.1 and websocket-driver 0.8.3 carry the published fixes for the frontend and documentation toolchains. The four Rust lockfiles now resolve serde_json 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
+The Zod 3, GraphQL Tools 8/9 and libp2p peer-store 11 compatibility patches still apply to the pinned distributions. The checks match the exact package version and require a checked-in patch file for each affected copy. Frozen installs and the workspace dependency tests verify the installed builds. Review the version-based scanner exceptions again by January 6, 2027.
+
+The five legacy glob distributions in the frozen contracts lockfile compile each supplied ignore pattern directly in common.js. The root-prefix construction in GHSA-c6wh-w8c3-cv3g is absent from those distributions. The contracts scanner records the exact five version/advisory fingerprints.
+
+The existing deadline for crypto-bigint 0.5.5 remains in force. The locked elliptic-curve 0.13 dependency requires the 0.5 series. RustSec lists a fix in the 0.7 series. This review changes neither the signer nor its exception.
+
+
 ## Current status: 2026-11-19
 
 [PR #1650](https://github.com/ophis-fi/ophis/pull/1650) was merged and deployed on 18 November. The authenticated Dependabot inventory checked on 19 November at 14:20 UTC has **three open high-severity alerts**:
