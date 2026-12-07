@@ -14,6 +14,8 @@ use {
 pub enum Strategy {
     /// Arc USDC ERC20 atoms (6 decimals) share the holder native balance (18).
     ArcUsdc,
+    /// Paxos USDG V3 stores a uint64 balance alongside payout data at mapping slot 1.
+    PaxosUsdg { target_contract: Address },
     /// Balance override strategy for tokens whose balances are stored in a
     /// direct Solidity mapping from token holder to balance amount in the
     /// form `mapping(address holder => uint256 amount)`.
@@ -71,6 +73,9 @@ impl std::fmt::Display for TokenConfiguration {
         let format_entry =
             |f: &mut Formatter, (addr, strategy): (&Address, &Strategy)| match strategy {
                 Strategy::ArcUsdc => write!(f, "ArcUsdc({addr:?})"),
+                Strategy::PaxosUsdg { target_contract } => {
+                    write!(f, "PaxosUsdg({addr:?}: {target_contract:?})")
+                }
                 Strategy::SolidityMapping {
                     target_contract,
                     map_slot,

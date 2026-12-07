@@ -7,6 +7,7 @@ use {
         detector::{DetectionError, Detector},
     },
     alloy_primitives::{Address, B256, U256, keccak256, map::AddressMap},
+    alloy_provider::Provider,
     alloy_rpc_types::state::AccountOverride,
     cached::{Cached, SizedCache},
     configs::balance_overrides::Strategy,
@@ -53,9 +54,7 @@ pub struct BalanceOverrideRequest {
 #[async_trait::async_trait]
 trait StrategyExt {
     /// Computes the storage slot and value to override for a particular token
-    /// holder and amount. `web3` is only consulted by strategies that need
-    /// on-chain reads at override time (currently `AaveV3AToken`); other
-    /// variants ignore it and complete synchronously.
+    /// holder and amount. Strategies that need on-chain data use `web3`.
     async fn state_override(
         &self,
         web3: Option<&Web3>,
@@ -87,6 +86,25 @@ impl StrategyExt for Strategy {
                     },
                 ))
                 .collect();
+            }
+            Self::PaxosUsdg { target_contract } => {
+                let max_balance = U256::from(u64::MAX);
+                let Some(web3) = web3 else {
+                    return AddressMap::default();
+                };
+                if *amount > max_balance {
+                    return AddressMap::default();
+                }
+                let slot = mapping_slot_hash(holder, &U256::ONE.to_be_bytes());
+                let word = web3
+                    .provider
+                    .get_storage_at(*target_contract, slot.into())
+                    .await;
+                // Enrolled balances also contribute to payout-group totals.
+                if !word.is_ok_and(|word| word <= max_balance) {
+                    return AddressMap::default();
+                }
+                (*target_contract, slot)
             }
             Self::SolidityMapping {
                 target_contract,
@@ -169,12 +187,7 @@ pub struct BalanceOverrides {
     /// `Web3` handle for tracing and verification calls.
     pub detector: Option<(Detector, DetectorCache)>,
     /// `Web3` handle used by strategies that need on-chain reads at
-    /// override-resolution time (currently only `AaveV3AToken`, which
-    /// fetches the live liquidity index from the Aave pool). Kept separate
-    /// from the detector's own web3 so that hardcoded `AaveV3AToken`
-    /// entries still resolve when auto-detection is disabled. Both handles
-    /// typically point at the same underlying `Web3` instance; `Web3` is
-    /// cheaply cloneable, so the double-reference is just two `Arc` bumps.
+    /// override-resolution time, including when auto-detection is disabled.
     pub web3: Option<Web3>,
 }
 
@@ -229,7 +242,8 @@ impl BalanceOverrides {
                     .cache_set(cache_key, Some(strategy.clone()));
             } else {
                 // strategy is Err(DetectionError::NotFound)
-                poison_recovery::lock_or_recover(&cache, "balance_overrides::cache").cache_set((token, Some(holder)), None);
+                poison_recovery::lock_or_recover(&cache, "balance_overrides::cache")
+                    .cache_set((token, Some(holder)), None);
             }
         } else {
             tracing::warn!(
@@ -287,6 +301,42 @@ mod tests {
         ethrpc::mock,
         maplit::hashmap,
     };
+
+    #[tokio::test]
+    async fn paxos_usdg_only_overrides_unenrolled_uint64_balances() {
+        let token = address!("5fc5360D0400a0Fd4f2af552ADD042D716F1d168");
+        let holder = address!("0000000000000000000000000000000000020000");
+        let strategy = Strategy::PaxosUsdg {
+            target_contract: token,
+        };
+        let rpc = alloy_provider::mock::Asserter::new();
+        let web3 = Web3::with_asserter(rpc.clone());
+        let amount = U256::from(u64::MAX);
+
+        rpc.push_success(&U256::from(42));
+        let overrides = strategy.state_override(Some(&web3), &holder, &amount).await;
+        let slot = b256!("3c865ae8737df941fd0beda8482122f9276768856ef53385dce8ba7f9c0ca452");
+        assert_eq!(
+            overrides[&token].state_diff.as_ref().unwrap()[&slot],
+            B256::from(amount)
+        );
+
+        // Upper bits contain shares and payout metadata which must stay consistent.
+        rpc.push_success(&(U256::ONE << 128u32));
+        assert!(
+            strategy
+                .state_override(Some(&web3), &holder, &amount)
+                .await
+                .is_empty()
+        );
+        rpc.push_success(&U256::ZERO);
+        assert!(
+            strategy
+                .state_override(Some(&web3), &holder, &(amount + U256::ONE))
+                .await
+                .is_empty()
+        );
+    }
 
     #[tokio::test]
     async fn balance_override_computation() {
