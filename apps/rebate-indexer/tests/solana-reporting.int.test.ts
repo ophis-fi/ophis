@@ -89,6 +89,9 @@ beforeAll(async () => {
   await sql.unsafe(
     readFileSync(new URL('../migrations/0054_solana_settled_fills.sql', import.meta.url), 'utf8'),
   );
+  await sql.unsafe(
+    readFileSync(new URL('../migrations/0057_solana_protocol_fees.sql', import.meta.url), 'utf8'),
+  );
   await sql.unsafe(`
     CREATE SCHEMA solana;
     CREATE TABLE solana.indexer_state(singleton boolean,slot bigint,finalized_slot bigint);
@@ -320,6 +323,14 @@ it('verifies actual-output receipts before crediting volume or changing the elig
   expect(await imported()).toEqual([
     { value_usd: '2.701612', base_fee_atoms: '270', base_fee_usd: '0.00027' },
   ]);
+  // Simulate an existing, already-valued affiliate row after the additive migration.
+  await sql`UPDATE solana_settled_fills SET base_fee_usd = 0.000269,
+    protocol_fee_usd = NULL, protocol_fee_atoms = NULL, protocol_fee_mint = NULL WHERE order_uid=${orderUid}`;
+  await sql`UPDATE solana_fill_sync SET repair = NULL`;
+  for (let i = 0; i < 4; i++) await attempt(good);
+  const [repaired] = await sql`SELECT base_fee_usd, protocol_fee_usd FROM solana_settled_fills WHERE order_uid=${orderUid}`;
+  expect(Number(repaired?.base_fee_usd)).toBe(0.000269);
+  expect(Number(repaired?.protocol_fee_usd)).toBe(Number(fee) / 1e6);
   // Repairing a previously verified row cannot replace its on-chain fee with a
   // different amount merely because the source was subsequently edited.
   await sql`update solana.trades set actual_base_fee=271 where order_uid=${orderUid}`;
@@ -395,7 +406,7 @@ it.each(marketReceipts)(
     const price = async (coin: string, atoms: bigint) =>
       coin === 'solana:' + base58.encode(wrapped) ? solPrice(atoms) : 2.5;
     const run = () => importSolanaFills(reader, sql, rpc, price);
-    const rows = () => sql`select sell_atoms, buy_atoms, value_usd, base_fee_atoms, base_fee_usd
+    const rows = () => sql`select sell_atoms, buy_atoms, value_usd, base_fee_atoms, base_fee_usd, protocol_fee_atoms, protocol_fee_usd
     from solana_settled_fills where order_uid=${uid}`;
 
     const wrongRecipient = structuredClone(receipt);
@@ -419,6 +430,12 @@ it.each(marketReceipts)(
     expect(result[0]?.sell_atoms).toBe(String(sold));
     expect(result[0]?.buy_atoms).toBe(String(payout));
     expect(result[0]?.base_fee_atoms).toBe(String(baseFee));
+    expect(result[0]?.protocol_fee_atoms).toBe(String(protocolFee));
+    expect(Number(result[0]?.protocol_fee_usd)).toBeCloseTo(
+      nativeFees && !bytes(sample.buy).equals(Buffer.alloc(32))
+        ? solPrice(BigInt(protocolFee))
+        : ((sold / 1e6) * protocolFee) / gross, 12,
+    );
     expect(Number(result[0]?.value_usd)).toBe(sold / 1e6); // Each captured swap sold USDC.
     expect(Number(result[0]?.base_fee_usd)).toBeCloseTo(
       nativeFees && !bytes(sample.buy).equals(Buffer.alloc(32))

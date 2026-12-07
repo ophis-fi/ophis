@@ -9,7 +9,7 @@ import { getWalletStatus } from './tierer.js';
 import { renderTierPage } from './tier-page.js';
 import { renderStatsPage, CHAIN_ICON, PUBLIC_STATS_CHAIN_IDS, PRODUCTION_CHAIN_IDS, RETIRED_CHAIN_IDS, EXECUTION_FACTS, type PublicStats } from './stats-page.js';
 import { isDefiLlamaBackfillComplete } from './defillamaBackfill.js';
-import { computeDefiLlamaDay, computeDefiLlamaDayUsers, computePublicStats } from './stats.js';
+import { computeDefiLlamaDay, computeDefiLlamaDayUsers, computeDefiLlamaSolanaDay, computePublicStats } from './stats.js';
 import { readPublicDataFreshness, type PublicDataFreshness } from './freshness.js';
 import { getIntegratorEarnings } from './earnings.js';
 import { DECODER_ETHFLOW_OWNERS } from './fetcher.js';
@@ -26,6 +26,7 @@ import {
   FEE_SHARE_BPS,
   COW_TAKE_BPS,
   OPTIMISM_CHAIN_ID,
+  SOLANA_MAINNET_ID,
   SOVEREIGN_CHAIN_IDS,
   keepFractionBps,
   estimateEarningsFromNetFeeUsd,
@@ -614,22 +615,24 @@ export async function buildApiServer(): Promise<FastifyInstance> {
       return reply.code(400).send({ error: 'date must be a valid UTC calendar date' });
     }
     const rawChainIds = req.query.chainIds;
-    if (rawChainIds !== undefined && (typeof rawChainIds !== 'string' || !/^[1-9]\d*(,[1-9]\d*)*$/.test(rawChainIds))) {
+    if (rawChainIds !== undefined && (typeof rawChainIds !== 'string' || !/^(?:-1|[1-9]\d*)(?:,(?:-1|[1-9]\d*))*$/.test(rawChainIds))) {
       return reply.code(400).send({ error: 'chainIds must be a comma-separated list of supported production IDs' });
     }
     const scope = rawChainIds === undefined ? undefined : rawChainIds.split(',').map(Number);
-    if (scope && (new Set(scope).size !== scope.length || scope.some(id => !PRODUCTION_CHAIN_IDS.includes(id)))) {
+    if (scope && (new Set(scope).size !== scope.length || scope.some(id => !PUBLIC_STATS_CHAIN_IDS.includes(id)))) {
       return reply.code(400).send({ error: 'chainIds must contain unique supported production IDs' });
     }
-    const chainIds = scope ?? [...PRODUCTION_CHAIN_IDS];
-    if (!await isDefiLlamaBackfillComplete(scope)) {
+    // Keep the scope of existing unqualified EVM requests. Solana has its own finality watermark.
+    const evmScope = scope?.filter(id => id !== SOLANA_MAINNET_ID);
+    const chainIds = evmScope ?? [...PRODUCTION_CHAIN_IDS];
+    if (chainIds.length && !await isDefiLlamaBackfillComplete(evmScope)) {
       return reply.code(503).send({ error: 'DefiLlama settlement history backfill in progress' });
     }
-    if (scope !== undefined) {
+    if (evmScope?.length) {
       const { dataSources } = await readPublicDataFreshness(sql, Date.now(), 'current-sources');
       // Historical days need day-end coverage and a recent successful check,
       // even when that coverage is too old for the live stats freshness window.
-      if (scope.some(id => {
+      if (evmScope.some(id => {
         const source = dataSources?.find(s => s.chainId === id);
         return !source || (source.status !== 'fresh' && source.status !== 'stale')
           || !source.lastSuccessAt
@@ -641,14 +644,14 @@ export async function buildApiServer(): Promise<FastifyInstance> {
       }
     }
 
-    const chains = await computeDefiLlamaDay(
+    const chains = chainIds.length ? await computeDefiLlamaDay(
       sql,
       date,
       chainIds,
       [...SOVEREIGN_CHAIN_IDS],
       10_000 - COW_TAKE_BPS,
-    );
-    const protocolUsers = await computeDefiLlamaDayUsers(sql, date, chainIds);
+    ) : [];
+    const protocolUsers = chainIds.length ? await computeDefiLlamaDayUsers(sql, date, chainIds) : 0;
     const additiveTotals = chains.reduce(
       (sum, chain) => ({
         volumeUsd: sum.volumeUsd + chain.volumeUsd,
@@ -667,11 +670,26 @@ export async function buildApiServer(): Promise<FastifyInstance> {
         transactions: 0,
       },
     );
-    const totals = { ...additiveTotals, users: protocolUsers };
+    const solana = scope?.includes(SOLANA_MAINNET_ID)
+      ? await computeDefiLlamaSolanaDay(sql, parsed, new Date(parsed.getTime() + 86_400_000))
+      : undefined;
+    if (scope?.includes(SOLANA_MAINNET_ID) && !solana) {
+      return reply.code(503).send({ error: 'Solana settlement coverage or pricing incomplete for requested day' });
+    }
+    const totals = {
+      ...additiveTotals,
+      volumeUsd: additiveTotals.volumeUsd + (solana?.volumeUsd ?? 0),
+      feesUsd: solana?.feesUsd === null ? null : additiveTotals.feesUsd + (solana?.feesUsd ?? 0),
+      revenueUsd: solana?.revenueUsd === null ? null : additiveTotals.revenueUsd + (solana?.revenueUsd ?? 0),
+      trades: additiveTotals.trades + (solana?.trades ?? 0),
+      transactions: additiveTotals.transactions + (solana?.transactions ?? 0),
+      // The 32-byte Solana keyspace is disjoint from EVM's 20-byte addresses.
+      users: protocolUsers + (solana?.users ?? 0),
+    };
 
     return reply
       .header('cache-control', 'public, max-age=300')
-      .send({ ok: true, date, ...(scope === undefined ? {} : { chainIds: scope }), totals, chains });
+      .send({ ok: true, date, ...(scope === undefined ? {} : { chainIds: scope }), totals, chains: solana?.trades ? [...chains, solana] : chains });
   });
 
   // PUBLIC, keyless, per-appCode integrator earnings - the trust surface that lets an
