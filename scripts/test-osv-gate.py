@@ -62,6 +62,10 @@ with tempfile.TemporaryDirectory() as directory:
     check(document(rust), 1, *cargo_args)  # Same name from crates.io must block.
     cargo.write_text(cargo.read_text() + '[[package]]\nname = "example"\nversion = "1.0.0"\n')
     check(document(rust), 1, *cargo_args)  # Ambiguous local + registry must block.
+    cargo.write_text(cargo.read_text() + '[[package]]\nname = "alloy-signer-local"\nversion = "1.8.3"\n')
+    fork = finding()
+    fork['package'].update(name='alloy-signer-local', version='1.8.3', ecosystem='crates.io')
+    check(document(fork), 1, *cargo_args)
     info = finding('RUSTSEC-2099-0001', '')
     info['package']['ecosystem'] = 'crates.io'
     info['vulnerabilities'][0]['affected'] = [{'package': {'name': 'example', 'ecosystem': 'crates.io'},
@@ -81,4 +85,4 @@ with tempfile.TemporaryDirectory() as directory:
     check(document(info), 2, *cargo_args, '--ignore', 'RUSTSEC-2099-0002:2999-01-01')  # Other id: fails closed.
     cargo.write_text('broken TOML [')
     check(document(rust), 2, *cargo_args)
-print('osv gate: 29 regression checks passed')
+print('osv gate: regression checks passed')
