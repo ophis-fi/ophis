@@ -570,6 +570,12 @@ export async function importSolanaFills(
       for (const row of rows) {
         if (!row.order_pda || !row.wallet || row.auction_id === null)
           return { cursor, complete: false, stalled: true };
+        const next = {
+          slot: row.slot,
+          sig: row.tx_signature.toString('hex'),
+          ix: row.instruction_index,
+          uid: row.order_uid.toString('hex'),
+        };
         const [known] = await tx<
           {
             block_timestamp: Date;
@@ -611,11 +617,18 @@ export async function importSolanaFills(
               );
             timestamp = receiptTime(row, receipts.get(sig)!);
           } catch (err) {
-            // Keep prior verified rows and retry from this exact point next tick.
             logger.warn(
               { slot: row.slot, reason: err instanceof Error ? err.message : 'RPC unavailable' },
               'Solana fill awaiting verification',
             );
+            if (known && known.value_usd !== null) {
+              // The rotating repair scan retries the fee without holding up verified volume or later fills.
+              if (feeChanged && known.protocol_fee_usd !== null)
+                await tx`UPDATE solana_settled_fills SET protocol_fee_usd=NULL
+                  WHERE tx_signature=${row.tx_signature} AND instruction_index=${row.instruction_index} AND order_uid=${row.order_uid}`;
+              cursor = next;
+              continue;
+            }
             return { cursor, complete: false, stalled: true };
           }
         }
@@ -635,12 +648,7 @@ export async function importSolanaFills(
               base_fee_atoms=excluded.base_fee_atoms,base_fee_usd=excluded.base_fee_usd,
               protocol_fee_atoms=excluded.protocol_fee_atoms,protocol_fee_usd=excluded.protocol_fee_usd,protocol_fee_mint=excluded.protocol_fee_mint`;
         }
-        cursor = {
-          slot: row.slot,
-          sig: row.tx_signature.toString('hex'),
-          ix: row.instruction_index,
-          uid: row.order_uid.toString('hex'),
-        };
+        cursor = next;
       }
       return { cursor, complete: rows.length < PAGE, stalled: false };
     }

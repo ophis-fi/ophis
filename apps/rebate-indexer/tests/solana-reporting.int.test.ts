@@ -197,6 +197,21 @@ it('backfills partial fills, rejects invalid receipts, withholds unknown fees an
     )[0]!.price,
   ).toBe('3');
   expect(await count()).toBe(27);
+  const feeRow = () => sql`select value_usd, protocol_fee_atoms, protocol_fee_usd
+    from solana_settled_fills where tx_signature=${sig(1)}`;
+  receipts.delete(base58.encode(sig(1)));
+  await sql`update solana.executed_protocol_fees set protocol_fee=15 where tx_signature=${sig(1)}`;
+  await sql`update solana_fill_sync set repair=null, checked_at=to_timestamp(0)`;
+  await sql`update solana.indexer_state set finalized_slot=${firstSlot + 26}`;
+  for (let i = 0; i < 4; i++) await importSolanaFills(reader, sql, rpc, noPrices);
+  expect((await feeRow())[0]).toMatchObject({ value_usd: '1', protocol_fee_usd: null });
+  expect((await coverage()).covered_slot).toBe(String(firstSlot + 26));
+  expect((await sql`select checked_at > now() - interval '1 minute' as fresh from solana_fill_sync`)[0]!.fresh).toBe(true);
+
+  receipts.set(base58.encode(sig(1)), receipt(1));
+  for (let i = 0; i < 4; i++) await importSolanaFills(reader, sql, rpc, noPrices);
+  expect((await feeRow())[0]).toMatchObject({ value_usd: '1', protocol_fee_atoms: '15' });
+  expect((await feeRow())[0]!.protocol_fee_usd).not.toBeNull();
 });
 
 it('verifies actual-output receipts before crediting volume or changing the eligible base fee', async () => {
