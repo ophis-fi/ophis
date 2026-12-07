@@ -121,6 +121,26 @@ export async function computeDefiLlamaDay(
   });
 }
 
+/** Solana uses finalized program fills and 32-byte wallets in a separate ledger. */
+export async function computeDefiLlamaSolanaDay(sql: Sql, start: Date, end: Date) {
+  const [day] = await sql<{
+    volume: string; fees: string | null; trades: number; transactions: number; users: number;
+  }[]>`
+    SELECT coalesce(sum(value_usd), 0)::text AS volume,
+      CASE WHEN count(protocol_fee_usd) = count(*) THEN coalesce(sum(protocol_fee_usd), 0)::text END AS fees,
+      count(*)::int AS trades, count(DISTINCT tx_signature)::int AS transactions, count(DISTINCT wallet)::int AS users
+    FROM solana_settled_fills
+    WHERE block_timestamp >= ${start.toISOString()} AND block_timestamp < ${end.toISOString()}
+    HAVING count(value_usd) = count(*) AND EXISTS (
+      SELECT 1 FROM solana_fill_sync WHERE singleton AND covered_block_timestamp >= ${end.toISOString()}
+        AND checked_at >= now() - interval '26 hours'
+    )`;
+  if (!day) return undefined;
+  const fees = day.fees === null ? null : Number(day.fees);
+  return { chainId: SOLANA_MAINNET_ID, volumeUsd: Number(day.volume), feesUsd: fees, revenueUsd: fees,
+    supplySideRevenueUsd: 0, trades: day.trades, transactions: day.transactions, users: day.users };
+}
+
 /**
  * Compute the public cumulative stats from the indexed `trades` table, restricted to
  * the given production chain ids (testnet dust never inflates the figures).

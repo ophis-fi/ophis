@@ -511,28 +511,23 @@ async function prices(row: Fill, timestamp: number, price: Price) {
       valueUsd = await quote(buy, buyAtoms);
     }
   }
-  let baseFeeUsd: number | null = null;
-  if (row.base_fee_atoms !== null) {
-    if (isStable(feeMint)) baseFeeUsd = Number(row.base_fee_atoms) / 1e6;
-    else if (row.base_fee_atoms === '0') baseFeeUsd = 0;
-    else if (feeMint !== tradeFeeMint)
-      baseFeeUsd = await quote(feeMint, BigInt(row.base_fee_atoms));
-    else if (valueUsd !== null) {
-      // A cross-mint valuation uses the realized exchange rate before Ophis fees.
-      // The indexed sell amount is gross and the buy amount is net.
-      const fee = BigInt(row.protocol_fee!);
-      const grossBuy = row.actual_gross === null ? buyAtoms + fee : BigInt(row.actual_gross);
-      const feeSideAtoms =
-        row.kind === 'sell'
-          ? pricedSell
-            ? grossBuy
-            : buyAtoms
-          : sellAtoms - (pricedSell ? 0n : fee);
-      if (feeSideAtoms > 0n)
-        baseFeeUsd = (valueUsd * Number(row.base_fee_atoms)) / Number(feeSideAtoms);
-    }
+  async function priceFee(atoms: string | null): Promise<number | null> {
+    if (atoms === null || !row.fee_mint) return null;
+    if (atoms === '0') return 0;
+    if (isStable(feeMint)) return Number(atoms) / 1e6;
+    if (feeMint !== tradeFeeMint) return quote(feeMint, BigInt(atoms));
+    if (valueUsd === null || row.protocol_fee === null) return null;
+    // The indexed sell amount is gross and the buy amount is net.
+    const fee = BigInt(row.protocol_fee);
+    const grossBuy = row.actual_gross === null ? buyAtoms + fee : BigInt(row.actual_gross);
+    const denominator = row.kind === 'sell'
+      ? (pricedSell ? grossBuy : buyAtoms)
+      : sellAtoms - (pricedSell ? 0n : fee);
+    return denominator > 0n ? valueUsd * Number(atoms) / Number(denominator) : null;
   }
-  return { valueUsd, baseFeeUsd };
+  const baseFeeUsd = await priceFee(row.base_fee_atoms);
+  const protocolFeeUsd = row.protocol_fee === row.base_fee_atoms ? baseFeeUsd : await priceFee(row.protocol_fee);
+  return { valueUsd, baseFeeUsd, protocolFeeUsd };
 }
 
 type Sync = {
@@ -575,26 +570,39 @@ export async function importSolanaFills(
       for (const row of rows) {
         if (!row.order_pda || !row.wallet || row.auction_id === null)
           return { cursor, complete: false, stalled: true };
+        const next = {
+          slot: row.slot,
+          sig: row.tx_signature.toString('hex'),
+          ix: row.instruction_index,
+          uid: row.order_uid.toString('hex'),
+        };
         const [known] = await tx<
           {
             block_timestamp: Date;
             value_usd: string | null;
             base_fee_atoms: string | null;
             base_fee_usd: string | null;
+            protocol_fee_atoms: string | null;
+            protocol_fee_usd: string | null;
+            protocol_fee_mint: Buffer | null;
           }[]
         >`
-          SELECT block_timestamp,value_usd,base_fee_atoms,base_fee_usd FROM solana_settled_fills
+          SELECT block_timestamp,value_usd,base_fee_atoms,base_fee_usd,protocol_fee_atoms,protocol_fee_usd,protocol_fee_mint FROM solana_settled_fills
           WHERE tx_signature=${row.tx_signature} AND instruction_index=${row.instruction_index} AND order_uid=${row.order_uid}`;
         let timestamp = known ? Math.floor(new Date(known.block_timestamp).getTime() / 1000) : 0;
+        const feeMintChanged = (known?.protocol_fee_mint?.toString('hex') ?? null) !==
+          (row.fee_mint?.toString('hex') ?? null);
+        const feeChanged = known && (known.protocol_fee_atoms !== row.protocol_fee || feeMintChanged);
         const needsPricing =
           !known ||
-          known.value_usd === null ||
+          known.value_usd === null || feeChanged ||
+          (row.protocol_fee !== null && known.protocol_fee_usd === null) ||
           known.base_fee_atoms !== row.base_fee_atoms ||
           (row.base_fee_atoms !== null && known.base_fee_usd === null);
         if (
           !known ||
           (needsPricing &&
-            (row.actual_gross !== null || known.base_fee_atoms !== row.base_fee_atoms))
+            (row.actual_gross !== null || feeChanged || known.base_fee_atoms !== row.base_fee_atoms))
         ) {
           try {
             await verifyCluster();
@@ -609,30 +617,38 @@ export async function importSolanaFills(
               );
             timestamp = receiptTime(row, receipts.get(sig)!);
           } catch (err) {
-            // Keep prior verified rows and retry from this exact point next tick.
             logger.warn(
               { slot: row.slot, reason: err instanceof Error ? err.message : 'RPC unavailable' },
               'Solana fill awaiting verification',
             );
+            if (known && known.value_usd !== null) {
+              // The rotating repair scan retries the fee without holding up verified volume or later fills.
+              if (feeChanged && known.protocol_fee_usd !== null)
+                await tx`UPDATE solana_settled_fills SET protocol_fee_usd=NULL
+                  WHERE tx_signature=${row.tx_signature} AND instruction_index=${row.instruction_index} AND order_uid=${row.order_uid}`;
+              cursor = next;
+              continue;
+            }
             return { cursor, complete: false, stalled: true };
           }
         }
         if (needsPricing) {
-          const { valueUsd, baseFeeUsd } = await prices(row, timestamp, price);
+          const { valueUsd, baseFeeUsd, protocolFeeUsd } = await prices(row, timestamp, price);
+          // A reporting-only backfill must preserve existing affiliate valuations in the same units.
+          const savedBaseUsd = known?.base_fee_atoms === row.base_fee_atoms &&
+            (!known?.protocol_fee_mint || !feeMintChanged) ? known?.base_fee_usd : null;
+          const savedProtocolUsd = feeChanged ? null : known?.protocol_fee_usd;
           await tx`INSERT INTO solana_settled_fills
-            (tx_signature,instruction_index,order_uid,slot,block_timestamp,wallet,sell_mint,buy_mint,sell_atoms,buy_atoms,value_usd,base_fee_atoms,base_fee_usd)
+            (tx_signature,instruction_index,order_uid,slot,block_timestamp,wallet,sell_mint,buy_mint,sell_atoms,buy_atoms,value_usd,base_fee_atoms,base_fee_usd,protocol_fee_atoms,protocol_fee_usd,protocol_fee_mint)
             VALUES (${row.tx_signature},${row.instruction_index},${row.order_uid},${row.slot},to_timestamp(${timestamp}),${row.wallet},
-                    ${row.sell_mint},${row.buy_mint},${row.sell_atoms},${row.buy_atoms},${valueUsd},${row.base_fee_atoms},${baseFeeUsd})
+                    ${row.sell_mint},${row.buy_mint},${row.sell_atoms},${row.buy_atoms},${valueUsd},${row.base_fee_atoms},${savedBaseUsd ?? baseFeeUsd},
+                    ${row.protocol_fee},${savedProtocolUsd ?? protocolFeeUsd},${row.fee_mint})
             ON CONFLICT (tx_signature,instruction_index,order_uid) DO UPDATE SET
               value_usd=COALESCE(solana_settled_fills.value_usd,excluded.value_usd),
-              base_fee_atoms=excluded.base_fee_atoms,base_fee_usd=excluded.base_fee_usd`;
+              base_fee_atoms=excluded.base_fee_atoms,base_fee_usd=excluded.base_fee_usd,
+              protocol_fee_atoms=excluded.protocol_fee_atoms,protocol_fee_usd=excluded.protocol_fee_usd,protocol_fee_mint=excluded.protocol_fee_mint`;
         }
-        cursor = {
-          slot: row.slot,
-          sig: row.tx_signature.toString('hex'),
-          ix: row.instruction_index,
-          uid: row.order_uid.toString('hex'),
-        };
+        cursor = next;
       }
       return { cursor, complete: rows.length < PAGE, stalled: false };
     }
