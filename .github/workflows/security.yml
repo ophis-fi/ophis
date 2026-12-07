@@ -567,11 +567,8 @@ jobs:
           rc=0
           osv-scanner scan source --lockfile "$CARGO_LOCK" --format json \
             --no-call-analysis rust --output-file /tmp/osv-rust.json || rc=$?
-          # RUSTSEC-2026-0387 (crypto-bigint 0.5.5, ungraded): no patched 0.5.x and no
-          # alloy release leaves elliptic-curve 0.13 (re-checked 2026-11-03: alloy-signer
-          # 2.5.0 still needs k256/elliptic-curve ^0.13); reason in apps/backend/.cargo/audit.toml.
           python3 scripts/osv-gate.py /tmp/osv-rust.json --mode advisories \
-            --cargo-lock "$CARGO_LOCK" --osv-rc "$rc" --ignore RUSTSEC-2026-0387:2026-12-03
+            --cargo-lock "$CARGO_LOCK" --osv-rc "$rc"
 
   cargo-audit:
     name: cargo audit (Rust deps)

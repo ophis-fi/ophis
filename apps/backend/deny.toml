@@ -47,12 +47,6 @@ ignore = [
     # Transitive via futures-util, hyper, aws-smithy and wasmtimer; no direct use.
     # Reviewed 2026-11-09; remove when those upstreams drop pin-utils.
     "RUSTSEC-2026-0441",
-    # crypto-bigint 0.5.5 — constant-time violations; only fix is >=0.7.6, reached
-    # only via elliptic-curve/k256 ^0.13, which even the latest alloy-signer (2.5.0)
-    # still requires. Needs co-resident timing measurement on our single-tenant
-    # signer hosts. Re-checked 2026-11-03; re-review by 2026-12-03 (enforced by the dated OSV --ignore in
-    # security.yml); mirrors .cargo/audit.toml. RUSTSEC-2026-0387.
-    "RUSTSEC-2026-0387",
     # chrono (RUSTSEC-2026-0543) and humantime, which wraps it (RUSTSEC-2026-0542): declared
     # unmaintained on 2026-11-17, all versions; maintenance-only advisories, no vulnerability.
     # Transitive (chrono 0.4.42, humantime-serde 1.1.1); no maintained drop-in yet.

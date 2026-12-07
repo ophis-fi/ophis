@@ -132,7 +132,12 @@ def filter_local_cargo_packages(doc, lock_path):
         local, sourced = set(), set()
         for package in packages:
             key = (package["name"], package["version"])
-            (sourced if package.get("source") else local).add(key)
+            # Path-patched Alloy crates retain their upstream advisory identities.
+            upstream = package["name"] in {
+                "alloy-primitives", "alloy-consensus", "alloy-signer",
+                "alloy-signer-local", "alloy-signer-aws",
+            }
+            (sourced if package.get("source") or upstream else local).add(key)
         roots_shim = verified_shim(lock_path)
     except (ImportError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"ERROR: cannot read Cargo identities: {exc} -- failing closed.", file=sys.stderr)
