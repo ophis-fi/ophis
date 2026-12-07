@@ -1,5 +1,5 @@
 {
-  "moderate": 5,
+  "moderate": 10,
   "high": 3,
   "critical": 1,
   "low": 1,
@@ -10,6 +10,11 @@
     "@openzeppelin/contracts@3.4.2-solc-0.7 GHSA-fg47-3c2x-m2wr critical",
     "@openzeppelin/contracts@3.4.2-solc-0.7 GHSA-mx2q-35m2-x2rh moderate",
     "elliptic@6.6.1 GHSA-848j-6mx2-7j84 low",
+    "glob@5.0.15 GHSA-c6wh-w8c3-cv3g moderate",
+    "glob@7.1.6 GHSA-c6wh-w8c3-cv3g moderate",
+    "glob@7.1.7 GHSA-c6wh-w8c3-cv3g moderate",
+    "glob@7.2.3 GHSA-c6wh-w8c3-cv3g moderate",
+    "glob@8.1.0 GHSA-c6wh-w8c3-cv3g moderate",
     "minimatch@3.1.5 GHSA-g3hv-75wg-m249 moderate",
     "minimatch@5.1.9 GHSA-g3hv-75wg-m249 moderate",
     "picomatch@2.3.2 GHSA-fc5q-39xc-vjpf high",
@@ -20,6 +25,7 @@
     "2026-11-03: GitHub withdrew braces GHSA-vfj7-8cjw-p6xm on 2026-10-23; its fingerprint is removed and the high ceiling lowered from 2 to 1.",
     "Reviewed 2026-09-20: removal of unused Safe/Slack packages, Waffle 4/Hardhat-Waffle 2.0.6 migration and compatible overrides reduced 21 findings to 6. No new advisories were accepted.",
     "The five OpenZeppelin advisories retain the prior fixture-only reachability assessment; the affected ERC165Checker, Initializable, TimelockController and TransparentUpgradeableProxy components are not imported by production contracts. The patch release changes fingerprints only. Elliptic 6.6.1 has no fixed compatible release; signing compatibility and negative-message rejection are tested.",
-    "Exact package/version/advisory/severity fingerprints and severity ceilings both gate CI. A new advisory cannot consume budget freed by an unrelated fix."
+    "Exact package/version/advisory/severity fingerprints and severity ceilings both gate CI. A new advisory cannot consume budget freed by an unrelated fix.",
+    "2026-12-07: The published GHSA-c6wh-w8c3-cv3g range includes glob 5, 7 and 8. The five pinned contract-toolchain distributions compile the supplied ignore string directly in common.js ignoreMap(pattern). They do not concatenate an escaped filesystem root into the absolute ignore matcher as the advisory describes. Reviewed exact distributions only."
   ]
 }

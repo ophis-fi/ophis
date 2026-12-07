@@ -204,6 +204,24 @@ describe('DefiLlama readiness', () => {
       expect(response.statusCode).toBe(200);
       expect(response.json()).toMatchObject({ chainIds: [1, 56], totals: { volumeUsd: 50, trades: 3, users: 1 } });
       expect(response.json().chains.map((c: { chainId: number }) => c.chainId)).toEqual([1, 56]);
+      const solanaDay = () => app.inject({ url: '/defillama?date=2026-08-20&chainIds=-1' });
+      expect((await solanaDay()).statusCode).toBe(503);
+      await sql`UPDATE solana_fill_sync SET covered_block_timestamp = '2026-08-21T00:00:00Z', checked_at = now()`;
+      expect((await solanaDay()).json()).toMatchObject({ chainIds: [-1], chains: [], totals: { trades: 0, feesUsd: 0 } });
+      await sql`INSERT INTO solana_settled_fills (tx_signature,instruction_index,order_uid,slot,block_timestamp,wallet,
+        sell_mint,buy_mint,sell_atoms,buy_atoms,value_usd,protocol_fee_usd)
+        SELECT decode(repeat('01',64),'hex'),i,decode(repeat('02',32),'hex'),123,${AT},
+          decode(repeat('03',32),'hex'),decode(repeat('04',32),'hex'),decode(repeat('05',32),'hex'),1,1,7,0.02
+        FROM generate_series(0,1) i`;
+      const mixed = await app.inject({ url: '/defillama?date=2026-08-20&chainIds=1,56,-1' });
+      expect(mixed.json()).toMatchObject({ totals: { volumeUsd: 64, trades: 5, users: 2 },
+        chains: expect.arrayContaining([{ chainId: -1, volumeUsd: 14, feesUsd: 0.04, revenueUsd: 0.04,
+          supplySideRevenueUsd: 0, trades: 2, transactions: 1, users: 1 }]) });
+      await sql`UPDATE solana_settled_fills SET protocol_fee_usd = NULL WHERE instruction_index = 1`;
+      expect((await solanaDay()).json()).toMatchObject({ totals: { volumeUsd: 14, feesUsd: null, revenueUsd: null, users: 1 } });
+      await sql`UPDATE solana_settled_fills SET value_usd = NULL WHERE instruction_index = 1`;
+      expect((await solanaDay()).statusCode).toBe(503);
+      await sql`DELETE FROM solana_settled_fills`;
       expect((await app.inject({ url: '/defillama?date=2026-08-20&chainIds=1,130' })).statusCode).toBe(503);
       await sql`UPDATE wallet_chain_fetches SET covered_through = NULL WHERE chain_id = 56`;
       expect((await app.inject({ url: '/defillama?date=2026-08-20&chainIds=1,56' })).statusCode).toBe(503);

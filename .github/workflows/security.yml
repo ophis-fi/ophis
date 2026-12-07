@@ -420,7 +420,7 @@ jobs:
           # is unreachable for Ophis, dev/test-only, not in any published tarball,
           # and NO patched release exists. (audit 2026-07)
           # IGNORE zod GHSA-mrhx-c7xc-m3w5 (HIGH, array-issue memory blowup) until
-          # 2026-12-03: upstream fixed only zod >=4.6.6. zod 4.x is forced to
+          # Reviewed 2026-12-07: upstream fixed only zod >=4.6.6. zod 4.x is forced to
           # >=4.6.6 by the root override; apps/mcp-server and (since 2026-11-03)
           # apps/rebate-indexer are on zod 4. The remaining third-party zod 3.x
           # (@coinbase/agentkit, @goat-sdk/*, x402, cdp-sdk, privy in the devDeps
@@ -432,9 +432,10 @@ jobs:
           # patterns) until 2026-12-17: no patched release (all <= 4.0.7). Every copy
           # carries patches/picomatch@*.patch; CI tests every installed version with
           # a process timeout. Review: docs/audits/picomatch-GHSA-fc5q-2026-11-17.md
+          python3 scripts/check-osv-patches.py /tmp/osv-root.json . GHSA-mrhx-c7xc-m3w5
           python3 scripts/osv-gate.py /tmp/osv-root.json --mode advisories \
             --osv-rc "$rc" --ignore GHSA-3gc7-fjrx-p6mg \
-            --ignore GHSA-mrhx-c7xc-m3w5:2026-12-03 --ignore GHSA-fc5q-39xc-vjpf:2026-12-17
+            --ignore GHSA-mrhx-c7xc-m3w5:2027-01-06 --ignore GHSA-fc5q-39xc-vjpf:2026-12-17
 
   pnpm-audit-frontend:
     name: pnpm audit (frontend deps)
@@ -458,8 +459,9 @@ jobs:
           if [ "$rc" != 0 ] && [ "$rc" != 1 ]; then
             echo "osv-scanner errored (rc=$rc) -- failing closed"; exit "$rc"
           fi
+          python3 scripts/check-osv-patches.py /tmp/osv-fe.json apps/frontend GHSA-mrhx-c7xc-m3w5
           python3 scripts/osv-gate.py /tmp/osv-fe.json --mode advisories \
-            --osv-rc "$rc" --ignore GHSA-mrhx-c7xc-m3w5:2026-12-03 --ignore GHSA-fc5q-39xc-vjpf:2026-12-17
+            --osv-rc "$rc" --ignore GHSA-mrhx-c7xc-m3w5:2027-01-06 --ignore GHSA-fc5q-39xc-vjpf:2026-12-17
           # picomatch GHSA-fc5q-39xc-vjpf: docs/audits/picomatch-GHSA-fc5q-2026-11-17.md (local backport; every installed copy is regression-tested in frontend CI).
           # zod GHSA-mrhx-c7xc-m3w5: upstream fixed only >=4.6.6; zod 4.x is
           # forced to >=4.6.6 by override and cowswap-frontend is on zod 4
@@ -533,27 +535,15 @@ jobs:
           # picomatch GHSA-fc5q-39xc-vjpf: docs/audits/picomatch-GHSA-fc5q-2026-11-17.md (local backport; every installed copy is regression-tested in project CI).
           exceptions=(--ignore GHSA-fc5q-39xc-vjpf:2026-12-17)
           if [ "$PROJECT_DIR" = apps/railgun ]; then
-            exceptions+=(--ignore GHSA-mrhx-c7xc-m3w5:2026-12-03 --ignore GHSA-7mx3-vvmw-hjmv:2026-12-03 --ignore GHSA-vrf4-mx87-p53w:2026-12-03)
+            exceptions+=(--ignore GHSA-mrhx-c7xc-m3w5:2027-01-06 --ignore GHSA-7mx3-vvmw-hjmv:2027-01-06 --ignore GHSA-vrf4-mx87-p53w:2027-01-06)
           fi
           python3 scripts/osv-gate.py /tmp/osv-private.json --mode advisories \
             --osv-rc "$rc" "${exceptions[@]}"
-          # The ignores above match GHSA ids only; fail if any copy osv reports
-          # under them is not an exact pnpm.patchedDependencies key (a new
-          # unpatched version would otherwise pass silently).
-          python3 - <<'PY'
-          import json, os
-          project = os.environ["PROJECT_DIR"]
-          ign = {"GHSA-fc5q-39xc-vjpf"}
-          if project == "apps/railgun": ign.update({"GHSA-mrhx-c7xc-m3w5", "GHSA-7mx3-vvmw-hjmv", "GHSA-vrf4-mx87-p53w"})
-          patched = set(json.load(open(project + "/package.json"))["pnpm"]["patchedDependencies"])
-          bad = sorted({f"{p['package']['name']}@{p['package']['version']}"
-                        for r in json.load(open("/tmp/osv-private.json")).get("results", [])
-                        for p in r.get("packages", [])
-                        for v in p.get("vulnerabilities", [])
-                        if ({v.get("id")} | set(v.get("aliases", []))) & ign} - patched)
-          if bad: raise SystemExit(f"ignored GHSA hits an UNPATCHED version: {bad}")
-          print("ignored GHSAs hit only patched copies")
-          PY
+          patch_ids=(GHSA-fc5q-39xc-vjpf)
+          if [[ "$PROJECT_DIR" == "apps/railgun" ]]; then
+            patch_ids+=(GHSA-mrhx-c7xc-m3w5 GHSA-7mx3-vvmw-hjmv GHSA-vrf4-mx87-p53w)
+          fi
+          python3 scripts/check-osv-patches.py /tmp/osv-private.json "$PROJECT_DIR" "${patch_ids[@]}"
 
   rust-osv-audit:
     name: Rust OSV (${{ matrix.lock }})

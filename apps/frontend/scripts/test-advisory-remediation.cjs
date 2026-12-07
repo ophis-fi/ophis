@@ -23,6 +23,33 @@ const frontend = createRequire(resolve(__dirname, '../package.json'));
 const hoisted = createRequire(resolve(__dirname, '../node_modules/.pnpm/node_modules/_advisory-check.cjs'));
 const { Address4, Address6 } = hoisted('ip-address');
 
+test('faye-websocket completes an RFC 6455 handshake, echo and close', async (t) => {
+  const { once } = require('node:events');
+  const { createServer } = require('node:http');
+  const faye = createRequire(hoisted.resolve('sockjs'))('faye-websocket');
+  const server = createServer();
+  let connection;
+  t.after(() => {
+    connection?.destroy();
+    return new Promise((done) => server.close(done));
+  });
+  server.on('upgrade', (request, socket, head) => {
+    connection = socket;
+    const peer = new faye(request, socket, head);
+    peer.on('message', ({ data }) => peer.send(data));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const client = new faye.Client(`ws://127.0.0.1:${server.address().port}/`);
+  await once(client, 'open');
+  const echo = once(client, 'message');
+  client.send('ophis');
+  assert.equal((await echo)[0].data, 'ophis');
+  const closed = once(client, 'close');
+  client.close(1000);
+  assert.equal((await closed)[0].code, 1000);
+});
+
 test('ip-address: subnet checks reject cross-family addresses', () => {
   for (const [host, network] of [
     [new Address6('a00::1'), new Address4('10.0.0.0/8')],
