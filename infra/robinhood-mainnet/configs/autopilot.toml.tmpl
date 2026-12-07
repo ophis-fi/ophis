@@ -137,7 +137,12 @@ price-estimation-drivers = [
 ]
 
 [price-estimation]
+quote-verification = "prefer"
 amount-to-estimate-prices-with = "1000000000000000"
+
+[price-estimation.balance-overrides.token-overrides."0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"]
+type = "PaxosUsdg"
+target_contract = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
 
 [price-estimation.coin-gecko]
 api-key = "%COINGECKO_API_KEY"

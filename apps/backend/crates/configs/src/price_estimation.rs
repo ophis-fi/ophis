@@ -305,6 +305,29 @@ mod tests {
     use {super::*, crate::test_util::TestDefault};
 
     #[test]
+    fn robinhood_prefers_verified_quotes_with_usdg_simulation_funding() {
+        let usdg = alloy::primitives::address!("5fc5360D0400a0Fd4f2af552ADD042D716F1d168");
+        for template in [
+            include_str!("../../../../../infra/robinhood-mainnet/configs/orderbook.toml.tmpl"),
+            include_str!("../../../../../infra/robinhood-mainnet/configs/autopilot.toml.tmpl"),
+        ] {
+            let config: toml::Table = toml::from_str(template).unwrap();
+            let pricing = &config["price-estimation"];
+            let mode: QuoteVerificationMode =
+                pricing["quote-verification"].clone().try_into().unwrap();
+            assert!(matches!(mode, QuoteVerificationMode::Prefer));
+            let overrides: BalanceOverridesConfig =
+                pricing["balance-overrides"].clone().try_into().unwrap();
+            assert_eq!(
+                overrides.token_overrides.inner().get(&usdg),
+                Some(&balance_overrides::Strategy::PaxosUsdg {
+                    target_contract: usdg
+                })
+            );
+        }
+    }
+
+    #[test]
     fn deserialize_defaults() {
         let toml = "";
         let config: PriceEstimation = toml::from_str(toml).unwrap();
