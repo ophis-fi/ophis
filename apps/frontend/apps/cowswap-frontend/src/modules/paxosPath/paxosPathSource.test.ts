@@ -12,12 +12,16 @@ import {
   resetPaxosPathChain,
   savedTransfer as transfer,
 } from './paxosPath.test-utils'
-import { paxosPathSourceStatus } from './paxosPathSource.service'
+import { paxosPathBurnStatus, paxosPathSourceStatus } from './paxosPathSource.service'
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
 
 const burn = { receipt: live.receipt, nonce: live.nonce }
 const waiting = { sourceConfirmed: false, text: expect.any(String) }
+const unsent = { sourceConfirmed: false, text: expect.stringContaining('paste the burn') }
+// The check a pasted hash goes through before it is saved.
+const paste = (saved = transfer): Promise<unknown> =>
+  paxosPathBurnStatus(saved, burnHash, chain.receipts.get(burnHash) as never)
 
 beforeEach(() => {
   resetPaxosPathChain()
@@ -34,7 +38,9 @@ it('accepts only this burn as the source transaction', async () => {
   ]
   for (const [transaction, message] of cases) {
     chain.transactions.set(burnHash, transaction)
-    await expect(paxosPathSourceStatus(transfer)).rejects.toThrow(message)
+    await expect(paste()).rejects.toThrow(message)
+    // Saved, as after a reorg, it is no burn of this transfer: it reads as no hash at all.
+    expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
   }
   // A wallet that assigned its own nonce, and builder attribution appended to the call.
   chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce + 1, input: `${live.burnInput}8021` }))
@@ -84,7 +90,8 @@ it('calls a burn not burned only when the burn itself reverted, and only once th
   const pasted = { ...transfer, recovered: true as const }
   expect(await paxosPathSourceStatus(pasted)).toMatchObject({ abandonable: true })
   chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce + 1 }))
-  await expect(paxosPathSourceStatus(pasted)).rejects.toThrow('does not match the saved bridge')
+  await expect(paste(pasted)).rejects.toThrow('does not match the saved bridge')
+  expect(await paxosPathSourceStatus(pasted)).toEqual(unsent)
 })
 
 it('never takes another transaction at the saved nonce as proof that nothing was burned', async () => {

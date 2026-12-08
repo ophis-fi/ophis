@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { type Hex } from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
-import { burnHash, savedClaim, savedTransfer } from './paxosPath.test-utils'
+import { burnHash, claimHash, savedClaim, savedTransfer } from './paxosPath.test-utils'
 import { type PaxosPathStatus } from './paxosPathStatus.service'
 import { PaxosPathTransferDetails } from './PaxosPathTransfer.pure'
 
@@ -13,12 +13,12 @@ jest.mock('modules/cctp', () => ({
 }))
 
 const actions = { onClaim: jest.fn(), onResume: jest.fn(), onResumeClaim: jest.fn(), onFinish: jest.fn() }
-const card = (status: PaxosPathStatus, transfer = savedTransfer, owner = true): JSX.Element => (
+const card = (status: PaxosPathStatus, transfer = savedTransfer, owner = true, busy = false): JSX.Element => (
   <PaxosPathTransferDetails
     transfer={transfer}
     amount="3.98 USDG"
     status={status}
-    busy={false}
+    busy={busy}
     owner={owner}
     canClaim
     {...actions}
@@ -27,6 +27,15 @@ const card = (status: PaxosPathStatus, transfer = savedTransfer, owner = true): 
 const button = (name: string): HTMLButtonElement => screen.getByRole('button', { name, hidden: true })
 
 beforeEach(() => jest.clearAllMocks())
+
+it('takes the hash of a claim sent elsewhere while a delivery waits to be final', () => {
+  render(
+    card({ text: 'Tokens delivered. Waiting for final confirmation.', sourceConfirmed: true, mintUnconfirmed: true }),
+  )
+  fireEvent.change(screen.getByLabelText('Destination transaction hash'), { target: { value: claimHash } })
+  fireEvent.click(button('Resume transfer'))
+  expect(actions.onResumeClaim).toHaveBeenCalledWith(claimHash)
+})
 
 it("recovers a lost source hash, and lets go of a transfer only at an outcome or on the user's own check", () => {
   const lost = { ...savedTransfer, burnHash: undefined }
@@ -56,6 +65,11 @@ it("recovers a lost source hash, and lets go of a transfer only at an outcome or
   expect(screen.getByLabelText('Source transaction hash')).toBeTruthy()
   fireEvent.click(button('My wallet shows no bridge request. Dismiss this transfer'))
   expect(actions.onFinish).toHaveBeenCalledTimes(1)
+  // While this tab waits on the wallet, the request open there is the burn being signed: no advice
+  // to reject it, and no dismissal.
+  rerender(card(quiet, savedTransfer, true, true))
+  expect(screen.queryByText(/reject any bridge request/)).toBeNull()
+  expect(screen.queryByRole('button', { name: /Dismiss/, hidden: true })).toBeNull()
   // Another wallet cannot see what the owner's wallet holds, so it cannot make that check.
   rerender(card(quiet, savedTransfer, false))
   expect(screen.queryByRole('button', { name: /Dismiss/ })).toBeNull()

@@ -98,11 +98,12 @@ it('keeps the last status on screen while hidden, offline or failing, and stops 
   expect(read).toHaveBeenCalledTimes(calls + 1)
 })
 
-it('reads once and waits for a pasted hash, and never shows an answer to an earlier question', async () => {
+it('keeps reading a transfer with no hash, and never shows an answer to an earlier question', async () => {
+  // The account's transaction counts decide whether it can be dismissed, and they move on.
   const lost: PaxosPathTransfer = { ...transfer, burnHash: undefined }
   const { result, rerender } = tracked(lost)
   await wait(60_000)
-  expect(read).toHaveBeenCalledTimes(1)
+  expect(read).toHaveBeenCalledTimes(6)
   // Every saved field is part of the question: an answer still on its way for the transfer as
   // it was is not shown for the transfer as it is now.
   let answer: (status: PaxosPathStatus) => void = () => undefined

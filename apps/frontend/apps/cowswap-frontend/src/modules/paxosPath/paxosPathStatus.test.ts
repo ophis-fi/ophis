@@ -21,6 +21,8 @@ jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: je
 const api = jest.fn()
 const paxosSays = (body: unknown, status = 200): unknown => api.mockResolvedValue(paxosApiResponse(body, status))
 const authorizationKey = `paxosPathAuthorization:v0:${transfer.quotedAt}:${burnHash.toLowerCase()}`
+const burnKey = `paxosPathBurn:v0:${transfer.quotedAt}:${burnHash.toLowerCase()}`
+const keys = (): (string | null)[] => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).sort()
 
 beforeEach(() => {
   localStorage.clear()
@@ -110,8 +112,9 @@ it('keeps a signed authorization claimable whenever Paxos stops reporting it', a
   await expect(getPaxosPathStatus(transfer)).rejects.toThrow('temporarily unavailable')
   paxosSays(signedAttestation())
   const signed = await getPaxosPathStatus(transfer)
-  // One entry per burn: a request still in flight for another transfer cannot overwrite it.
-  expect([localStorage.length, localStorage.key(0)]).toEqual([1, authorizationKey])
+  // Entries per burn, for the final burn and its authorization: a request still in flight for
+  // another transfer cannot overwrite them.
+  expect(keys()).toEqual([authorizationKey, burnKey])
   const unhelpful: [unknown, number][] = [
     [{}, 503],
     [null, 404],
@@ -143,6 +146,24 @@ it('keeps a signed authorization claimable whenever Paxos stops reporting it', a
   const saved = JSON.parse(String(localStorage.getItem(authorizationKey)))
   localStorage.setItem(authorizationKey, JSON.stringify({ ...saved, witness_signature: '0x1234' }))
   await expect(getPaxosPathStatus(transfer)).rejects.toThrow('Failed to fetch')
+})
+
+it('keeps a burn once it is final on the source network, so an outage there costs nothing', async () => {
+  // Confirmed, not final yet: read again on every check.
+  chain.finalized = 99n
+  await getPaxosPathStatus(transfer)
+  expect(keys()).toEqual([])
+  chain.finalized = 200n
+  await getPaxosPathStatus(transfer)
+  expect(keys()).toEqual([burnKey])
+  const sourceDown = {
+    ...fakePaxosPathClient(),
+    getTransactionReceipt: jest.fn().mockRejectedValue(new Error('RPC down')),
+  }
+  jest.mocked(createPublicClient).mockImplementation((() => sourceDown) as never)
+  paxosSays(signedAttestation())
+  expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
+  expect(sourceDown.getTransactionReceipt).not.toHaveBeenCalled()
 })
 
 it('saves a signed authorization before it reads the destination', async () => {
@@ -190,7 +211,9 @@ it('offers the saved claim when Paxos reports a delivery the chain does not show
     claimUrgent: true,
     text: expect.stringContaining('Claim it'),
   })
-  // Past the expiry, nothing is left to claim: Paxos's word then stands.
+  // Past the expiry nothing can mint any more, whatever Paxos reports: the transfer has stopped.
   chain.timestamp += 30n * 60n
-  expect((await getPaxosPathStatus(transfer)).claim).toBeUndefined()
+  const expired = await getPaxosPathStatus(transfer)
+  expect(expired).toMatchObject({ outcome: 'stopped', text: expect.stringContaining('expired before delivery') })
+  expect(expired.claim).toBeUndefined()
 })

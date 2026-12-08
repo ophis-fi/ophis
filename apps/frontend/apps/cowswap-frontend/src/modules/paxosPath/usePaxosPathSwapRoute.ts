@@ -34,21 +34,13 @@ export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwap
   const asset =
     enabled && bridgingEnabled && orderKind === OrderKind.SELL ? paxosPathRouteAsset(input, output) : undefined
   const blocked = bridgeBlockedReason(smartWallet, accountType, recipient, recipientAddress, account)
-  const key = JSON.stringify([
-    asset,
-    input?.chainId,
-    output?.chainId,
-    amount?.quotient.toString(),
-    recipient,
-    recipientAddress,
-    account,
-    smartWallet,
-    accountType,
-  ])
+  const selected = [asset, input?.chainId, output?.chainId, amount?.quotient.toString(), recipient, recipientAddress]
+  const key = JSON.stringify([...selected, account, smartWallet, accountType])
   const flow = usePaxosPathTransfer(key)
-  // Other providers may serve the pair too: the user can hand it back to them before any burn.
+  // Other providers may serve the pair too: the user hands this selection back to them, whichever wallet connects.
+  const choice = JSON.stringify(selected)
   const [declined, setDeclined] = useState<string | null>(null)
-  const active = !!asset && !blocked && declined !== key
+  const active = !!asset && !blocked && declined !== choice
   const { quote, busy } = flow
   return useMemo(() => {
     const quoted = active && !!quote && quote.source === input?.chainId && quote.destination === output?.chainId
@@ -58,7 +50,7 @@ export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwap
       asset,
       flow,
       blocked,
-      decline: () => setDeclined(key),
+      decline: () => setDeclined(choice),
       output:
         quoted && output && quote.asset === asset
           ? CurrencyAmount.fromRawAmount(
@@ -67,5 +59,5 @@ export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwap
             )
           : null,
     }
-  }, [active, asset, blocked, busy, flow, input, key, output, quote])
+  }, [active, asset, blocked, busy, choice, flow, input, output, quote])
 }

@@ -153,6 +153,8 @@ export function paxosPathReceipt(payload: Hex): Hex {
   return sha256(concat([RECEIPT_TAG, RECEIPT_TAG, payload]))
 }
 
+export const PAXOS_PATH_OWNER_ONLY = 'Connect the wallet that started this transfer to dismiss it.'
+
 export function isPaxosPathOwner(owner: string, account: string | undefined): boolean {
   return !!account && areAddressesEqual(owner, account)
 }

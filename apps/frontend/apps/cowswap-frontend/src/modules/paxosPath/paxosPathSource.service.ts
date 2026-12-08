@@ -10,7 +10,7 @@ import {
 } from 'viem'
 
 import { paxosPathBurnData, paxosPathClient, paxosPathRecipient, type PaxosPathTransfer } from './paxosPath.service'
-import { type PaxosPathBurn } from './paxosPathAttestation.service'
+import { keepPaxosPathBurn, type PaxosPathBurn } from './paxosPathAttestation.service'
 
 /** No confirmed burn: still waiting for one, or, with an outcome, proven never to have happened. */
 export interface PaxosPathNoBurn {
@@ -43,12 +43,15 @@ export async function isPaxosPathFinalized(chainId: number, receipt: Transaction
   return canonical.hash === receipt.blockHash
 }
 
+/** Neither the saved burn nor the owner's transaction at the saved nonce. */
+class PaxosPathMismatchError extends Error {}
+
 // True when the transaction is the saved burn. False when another transaction of the owner
 // holds exactly the saved nonce: the burn, if it was sent, carries a later one. Anything else
 // proves nothing, and accepting it could unlock a second burn after the first succeeded.
 function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, reverted: boolean): boolean {
   const { sourceNonce: nonce } = transfer
-  const mismatch = new Error(
+  const mismatch = new PaxosPathMismatchError(
     `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
   )
   if (!areAddressesEqual(transaction.from, transfer.owner)) throw mismatch
@@ -130,23 +133,46 @@ function readBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): Pax
   return { receipt: args.receipt, nonce: args.nonce }
 }
 
-// Re-read on every poll until Paxos signs: the source chain, not a cached answer, says whether the burn stands.
-export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn | PaxosPathBurn> {
-  // No hash from the wallet. With nothing from the account at or after the saved nonce, mined or
-  // pending, the chain shows no bridge, as after a wallet error before broadcast: abandonable.
-  if (!transfer.burnHash)
-    return (await hasSent(transfer, transfer.sourceNonce))
-      ? {
-          ...waiting,
-          abandonable: true,
-          text: `The network shows no transaction from your wallet with nonce ${transfer.sourceNonce} or later. It cannot show a bridge request still open in your wallet, or a transaction sent privately.`,
-        }
-      : { ...waiting, text: 'Check your wallet activity and paste the burn transaction hash to resume.' }
-  const receipt = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
-  if (!receipt) return waiting
-  const transaction = await paxosPathClient(transfer.source).getTransaction({ hash: transfer.burnHash })
+/**
+ * What the confirmed transaction at `hash` says about the saved burn, from this receipt alone: a
+ * second read could hit an endpoint that lags. Throws unless it is the burn, or the owner's
+ * transaction at the saved nonce. A burn final on the source network is kept for good.
+ */
+export async function paxosPathBurnStatus(
+  transfer: PaxosPathTransfer,
+  hash: Hex,
+  receipt: TransactionReceipt,
+): Promise<PaxosPathNoBurn | PaxosPathBurn> {
+  const transaction = await paxosPathClient(transfer.source).getTransaction({ hash })
   const reverted = receipt.status === 'reverted'
   if (!isSavedBurn(transaction, transfer, reverted)) return notBurned(transfer, receipt, false)
   if (reverted) return notBurned(transfer, receipt, true)
-  return readBurn(receipt, transfer)
+  const burn = readBurn(receipt, transfer)
+  if (await isPaxosPathFinalized(transfer.source, receipt).catch(() => false)) keepPaxosPathBurn(transfer, burn)
+  return burn
+}
+
+// No usable hash. With nothing from the account at or after the saved nonce, mined or pending,
+// the chain shows no bridge, as after a wallet error before broadcast: abandonable.
+async function unsentStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn> {
+  return (await hasSent(transfer, transfer.sourceNonce))
+    ? {
+        ...waiting,
+        abandonable: true,
+        text: `The network shows no transaction from your wallet with nonce ${transfer.sourceNonce} or later. It cannot show a bridge request still open in your wallet, or a transaction sent privately.`,
+      }
+    : { ...waiting, text: 'Check your wallet activity and paste the burn transaction hash to resume.' }
+}
+
+// Re-read on every poll until the burn is final: the source chain, not a cached answer, says whether it stands.
+export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn | PaxosPathBurn> {
+  if (!transfer.burnHash) return unsentStatus(transfer)
+  const receipt = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
+  if (!receipt) return waiting
+  // A saved hash that fails the rules, as after a reorg, is no burn of this transfer, and
+  // replacing it hides nothing: it reads as no hash at all, so a pasted one can replace it.
+  return paxosPathBurnStatus(transfer, transfer.burnHash, receipt).catch((error: unknown) => {
+    if (error instanceof PaxosPathMismatchError) return unsentStatus(transfer)
+    throw error
+  })
 }

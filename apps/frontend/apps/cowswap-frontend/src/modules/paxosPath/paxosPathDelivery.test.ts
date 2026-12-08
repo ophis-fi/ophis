@@ -5,6 +5,7 @@ import live from './fixtures/usdg-arbitrum-robinhood.json'
 import {
   chain,
   claimHash,
+  completedAttestation,
   expiryIn,
   fakePaxosPathClient,
   minedReceipt,
@@ -90,6 +91,15 @@ it('tracks a self-claim and tells a reverted claim from one this RPC has not cau
   expect(ready.claimPending).toBeUndefined()
   const sent = { ...transfer, mintHash: claimHash }
   expect(await getPaxosPathStatus(sent)).toMatchObject({ claimPending: true, mintHash: claimHash, claim: ready.claim })
+  // Unreadable right now, the earlier claim is unknown, not failed. The burn is final and kept,
+  // so only the claim lookup fails here.
+  const lookupDown = {
+    ...fakePaxosPathClient(),
+    getTransactionReceipt: jest.fn().mockRejectedValue(new Error('RPC down')),
+  }
+  jest.mocked(createPublicClient).mockImplementation((() => lookupDown) as never)
+  expect(await getPaxosPathStatus(sent)).toMatchObject({ claimPending: true, claim: ready.claim })
+  jest.mocked(createPublicClient).mockImplementation((() => fakePaxosPathClient()) as never)
   // Mined on a backend ahead of the one that just read the nonce.
   chain.receipts.set(claimHash, minedReceipt())
   expect(await getPaxosPathStatus(sent)).toMatchObject({
@@ -106,6 +116,19 @@ it('tracks a self-claim and tells a reverted claim from one this RPC has not cau
   const delivered = await getPaxosPathStatus(sent)
   expect(delivered.claim).toBeUndefined()
   expect(delivered.mintHash).toBeUndefined()
+})
+
+it("settles the user's own claim on finality alone, whatever Paxos reported before", async () => {
+  // Paxos reported a delivery the chain did not show, and the user claimed near the expiry.
+  paxosSays(signedAttestation(expiryIn(10 * 60)))
+  await getPaxosPathStatus(transfer)
+  paxosSays(completedAttestation)
+  const sent = { ...transfer, mintHash: claimHash }
+  chain.receipts.set(claimHash, claimed())
+  chain.minted = true
+  expect(await getPaxosPathStatus(sent)).toMatchObject({ mintUnconfirmed: true, mintHash: claimHash })
+  chain.mintedFinal = true
+  expect(await getPaxosPathStatus(sent)).toMatchObject({ outcome: 'completed', mintHash: claimHash })
 })
 
 it('settles a mint the endpoint cannot show as final once a finalized block is past the expiry', async () => {

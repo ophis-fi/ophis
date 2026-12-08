@@ -1,4 +1,4 @@
-import { createPublicClient, type Hex } from 'viem'
+import { createPublicClient, TransactionReceiptNotFoundError, type Hex } from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import {
@@ -21,6 +21,7 @@ jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: je
 const api = jest.fn()
 
 beforeEach(() => {
+  localStorage.clear()
   resetPaxosPathChain()
   jest.mocked(createPublicClient).mockImplementation((() => fakePaxosPathClient()) as never)
   api.mockReset()
@@ -41,6 +42,8 @@ it('resumes only with this burn or with a replacement at its nonce, reading the 
   chain.transactions.set(burnHash, burnTransaction({ from: '0x0000000000000000000000000000000000000002' }))
   await expect(resumePaxosPathTransfer(lost, burnHash)).rejects.toThrow('does not match the saved bridge')
   // A cancellation at the saved nonce is accepted: once final, the user may abandon the transfer.
+  // Another history for the same hash: nothing kept from the one above.
+  localStorage.clear()
   chain.receipts.set(burnHash, minedReceipt())
   chain.transactions.set(burnHash, burnTransaction({ to: owner, input: '0x' }))
   expect(await resumePaxosPathTransfer(lost, burnHash)).toEqual(recovered)
@@ -67,6 +70,51 @@ it('resumes only with this burn or with a replacement at its nonce, reading the 
   })) as never)
   await expect(resumePaxosPathTransfer(savedTransfer, later)).rejects.toThrow('RPC down')
   expect(api).not.toHaveBeenCalled()
+})
+
+it('checks a pasted hash against the receipt it read, whatever a lagging endpoint answers next', async () => {
+  const lost = { ...savedTransfer, burnHash: undefined }
+  const older: Hex = `0x${'12'.repeat(32)}`
+  chain.receipts.set(older, minedReceipt())
+  chain.transactions.set(older, burnTransaction({ nonce: savedTransfer.sourceNonce - 1, to: owner, input: '0x' }))
+  // Seen once, then missed by a backend behind the first.
+  const seen = new Set<string>()
+  jest.mocked(createPublicClient).mockImplementation((() => ({
+    ...fakePaxosPathClient(),
+    getTransactionReceipt: async ({ hash }: { hash: Hex }) => {
+      const receipt = chain.receipts.get(hash)
+      if (!receipt || (hash === older && seen.has(hash))) throw new TransactionReceiptNotFoundError({ hash })
+      seen.add(hash)
+      return receipt
+    },
+  })) as never)
+  await expect(resumePaxosPathTransfer(lost, older)).rejects.toThrow('does not match the saved bridge')
+})
+
+it('lets a pasted hash replace a saved one that a reorg turned into a mismatch', async () => {
+  const lost = { ...savedTransfer, burnHash: undefined }
+  const later: Hex = `0x${'ef'.repeat(32)}`
+  chain.mined = chain.pending = savedTransfer.sourceNonce + 2
+  chain.receipts.set(later, minedReceipt({ logs: [live.burnLog] }))
+  chain.transactions.set(later, burnTransaction({ nonce: savedTransfer.sourceNonce + 1 }))
+  chain.finalized = 99n
+  const pasted = await resumePaxosPathTransfer(lost, later)
+  // Re-executed as reverted before it was final. Pasted, it stands for its own nonce only, so it
+  // is no burn of this transfer: the card asks for a hash instead of stopping on the mismatch.
+  chain.receipts.set(later, minedReceipt({ status: 'reverted' }))
+  expect(await paxosPathSourceStatus(pasted)).toMatchObject({ text: expect.stringContaining('paste the burn') })
+  chain.receipts.set(burnHash, minedReceipt())
+  chain.transactions.set(burnHash, burnTransaction({ to: owner, input: '0x' }))
+  chain.finalized = 200n
+  expect(await resumePaxosPathTransfer(pasted, burnHash)).toMatchObject({ burnHash, recovered: true })
+})
+
+it('keeps the standing of the hash the wallet returned when it is pasted again', async () => {
+  chain.receipts.set(burnHash, minedReceipt({ status: 'reverted' }))
+  const again = await resumePaxosPathTransfer(savedTransfer, burnHash)
+  expect(again).toEqual(savedTransfer)
+  // Its own reverted burn still ends the transfer.
+  expect(await paxosPathSourceStatus(again)).toMatchObject({ outcome: 'notBurned' })
 })
 
 it('never lets a pasted hash hide a transaction the wallet returned that is still pending', async () => {

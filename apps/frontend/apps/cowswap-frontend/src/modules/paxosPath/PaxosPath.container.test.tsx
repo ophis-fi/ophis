@@ -145,11 +145,17 @@ it('asks for the Paxos fee first, then bridges only from the source network', ()
   rerender(details(routeWith({ error: 'Paxos has paused transfers from Arbitrum One' }), 3_980_000n))
   fireEvent.click(button('Use another route'))
   expect(decline).toHaveBeenCalledTimes(1)
+  // A transfer pending on this pair does not hold it: the other routes stay one click away.
+  rerender(details(routeWith({ transfer: savedTransfer, status: signed }), 3_980_000n))
+  fireEvent.click(button('Use another route'))
+  expect(decline).toHaveBeenCalledTimes(2)
 })
 
 it('tracks a transfer beside any pair and keeps the manual claim behind Paxos delivery', () => {
   const { rerender } = render(<PaxosPathSwapRecovery route={pending(signed)} />)
   expect(screen.getByText('Arbitrum One → Robinhood Chain')).toBeTruthy()
+  // Beside another pair, there is no route of this pair to hand back.
+  expect(screen.queryByRole('button', { name: 'Use another route', hidden: true })).toBeNull()
   // The burned amount.
   expect(screen.getByLabelText('Bridge details').textContent).toMatch(
     /Robinhood Chain\s*Amount\s*3\.98\s*USDG\s*Recipient/,
@@ -229,5 +235,8 @@ it('stays out of the way of other pairs, and never hides unreadable saved data',
   expect(screen.getByRole('alert').textContent).toBe(recoveryError)
   rerender(<PaxosPathSwapDetails route={{ ...unreadable, active: true }} source={1} destination={2} amount={1n} />)
   expect(screen.getByRole('alert').textContent).toBe(recoveryError)
-  expect(screen.queryByRole('button')).toBeNull()
+  // No bridge from an unreadable journal, but the other routes stay one click away.
+  expect(screen.getAllByRole('button', { hidden: true }).map((x) => x.textContent)).toEqual(['Use another route'])
+  fireEvent.click(button('Use another route'))
+  expect(decline).toHaveBeenCalledTimes(1)
 })

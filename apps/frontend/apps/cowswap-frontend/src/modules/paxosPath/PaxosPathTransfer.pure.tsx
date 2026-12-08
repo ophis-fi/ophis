@@ -4,7 +4,7 @@ import { PAXOS_PATH_TERMS, paxosPathNetwork } from 'entities/paxosPath'
 
 import { BridgeHashRecovery } from 'modules/cctp'
 
-import { type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
+import { PAXOS_PATH_OWNER_ONLY, type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
 import { type PaxosPathStatus } from './paxosPathStatus.service'
 
 const PAXOS_SUPPORT = 'https://support.paxos.com'
@@ -55,9 +55,27 @@ interface PaxosPathClaimDetailsProps {
   onResumeClaim(hash: string): void
 }
 
+function PaxosPathClaimHashRecovery({
+  busy,
+  onResumeClaim,
+}: Pick<PaxosPathClaimDetailsProps, 'busy' | 'onResumeClaim'>): ReactNode {
+  return (
+    <>
+      <p>
+        If you already claimed, in this app or elsewhere, paste the confirmed destination transaction hash to follow it
+        here.
+      </p>
+      <BridgeHashRecovery label="Destination transaction hash" busy={busy} onResume={onResumeClaim} />
+    </>
+  )
+}
+
 function PaxosPathClaimDetails(props: PaxosPathClaimDetailsProps): ReactNode {
   const { status, busy, canClaim, claimPreparation, destinationName, onClaim, onResumeClaim } = props
-  if (!status?.claim || status.outcome) return null
+  if (!status || status.outcome) return null
+  // Minted, not final yet: a claim sent elsewhere, once attached, settles the transfer sooner.
+  if (!status.claim)
+    return status.mintUnconfirmed ? <PaxosPathClaimHashRecovery busy={busy} onResumeClaim={onResumeClaim} /> : null
   const expiry = new Date(status.claim.expiresAt * 1000).toLocaleString()
   return (
     // Closed by default: Paxos is delivering, and a claim racing its delivery only wastes gas.
@@ -82,11 +100,7 @@ function PaxosPathClaimDetails(props: PaxosPathClaimDetailsProps): ReactNode {
           If your earlier claim is still pending in your wallet, speed it up there: a new claim would wait behind it.
         </p>
       )}
-      <p>
-        If you already claimed, in this app or elsewhere, paste the confirmed destination transaction hash to follow it
-        here.
-      </p>
-      <BridgeHashRecovery label="Destination transaction hash" busy={busy} onResume={onResumeClaim} />
+      <PaxosPathClaimHashRecovery busy={busy} onResumeClaim={onResumeClaim} />
     </details>
   )
 }
@@ -130,7 +144,8 @@ function PaxosPathSourceRecovery(props: PaxosPathSourceRecoveryProps): ReactNode
         </p>
       )}
       <BridgeHashRecovery label="Source transaction hash" busy={busy} onResume={onResume} />
-      {status?.abandonable && (
+      {/* Busy, this tab waits on the wallet: the request open there is the one being signed. */}
+      {status?.abandonable && !busy && (
         <p>
           Before you dismiss this transfer, open your wallet: reject any bridge request still waiting there, and check
           that its activity shows no pending bridge transaction. A bridge sent after you dismiss it is not followed
@@ -155,8 +170,8 @@ interface PaxosPathFinishProps {
 
 // Without an outcome, only the wallet that started the transfer can show that nothing of it is left.
 function PaxosPathFinish({ status, busy, owner, onFinish }: PaxosPathFinishProps): ReactNode {
-  if (!status || !(status.outcome || status.abandonable)) return null
-  if (!status.outcome && !owner) return <p>Connect the wallet that started this transfer to dismiss it.</p>
+  if (!status || !(status.outcome || (status.abandonable && !busy))) return null
+  if (!status.outcome && !owner) return <p>{PAXOS_PATH_OWNER_ONLY}</p>
   return (
     <button type="button" disabled={busy} onClick={onFinish}>
       {finishLabel(status)}

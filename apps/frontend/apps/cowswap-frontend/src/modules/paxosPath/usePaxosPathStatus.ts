@@ -35,9 +35,9 @@ export function usePaxosPathStatus(transfer: PaxosPathTransfer | null): {
         // is kept as soon as Paxos serves it. A lost connection pauses the reads only. The last
         // status, with its receipt and its finish action, stays on screen, also when a read fails.
         refetchIntervalInBackground: true,
-        // Without a hash there is nothing to read again until the user pastes one.
+        // Without a hash too: the account's transaction counts decide whether it can be dismissed.
         refetchInterval: ({ state }) =>
-          state.data?.outcome || !transfer?.burnHash
+          state.data?.outcome
             ? false
             : POLL_MS[Math.min(Math.max(state.dataUpdateCount + state.errorUpdateCount - 1, 0), POLL_MS.length - 1)],
       })),

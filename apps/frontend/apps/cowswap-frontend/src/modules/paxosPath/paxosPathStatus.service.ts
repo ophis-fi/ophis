@@ -34,6 +34,8 @@ export interface PaxosPathStatus {
   claim?: PaxosPathClaim
   claimPending?: boolean
   claimUrgent?: boolean
+  /** The destination shows the mint, not final yet: a claim sent elsewhere can be attached to settle it. */
+  mintUnconfirmed?: true
 }
 
 function recordedStatus(burn: PaxosPathBurn): PaxosPathStatus {
@@ -89,13 +91,20 @@ async function deliveredStatus(
   // A claim that lost the race to Paxos reverted: it is neither the delivery nor its proof.
   const claimed =
     claimReceipt?.status === 'success' && areAddressesEqual(claimReceipt.to, messenger) ? claimReceipt : null
+  // A successful claim of this wallet's own is the mint: Paxos did not deliver, whatever it
+  // reported, so only finality settles it.
   const settled =
-    attestation.status === 'COMPLETED' ||
+    (attestation.status === 'COMPLETED' && !claimed) ||
     (await isSpent(transfer, burn, { blockTag: 'finalized' }).catch(() => isMintFinal(transfer, burn, claimed)))
-  const mintHash = attestation.destination_tx_hash ?? (claimed ? transfer.mintHash : undefined)
+  const mintHash = claimed ? transfer.mintHash : attestation.destination_tx_hash
   return settled
     ? completedStatus(burn, mintHash)
-    : { ...recordedStatus(burn), mintHash, text: 'Tokens delivered. Waiting for final confirmation.' }
+    : {
+        ...recordedStatus(burn),
+        mintHash,
+        mintUnconfirmed: true,
+        text: 'Tokens delivered. Waiting for final confirmation.',
+      }
 }
 
 function claimStatus(
@@ -130,8 +139,9 @@ function undeliveredStatus(
   saved: boolean,
 ): PaxosPathStatus {
   const recorded = recordedStatus(burn)
-  // Paxos reports delivery: the claim waits for the last half hour of the authorization.
-  if (attestation.status === 'COMPLETED' && (remaining < 0 || remaining >= CLAIM_URGENT_SECONDS))
+  // Paxos reports delivery: the claim waits for the last half hour of the authorization. Past its
+  // expiry, nothing can mint any more, whatever Paxos reports: stopped, as for any other status.
+  if (attestation.status === 'COMPLETED' && (!claim || remaining >= CLAIM_URGENT_SECONDS))
     return { ...recorded, text: 'Paxos reports delivery. Waiting for the destination network to confirm it.' }
   if (!claim || remaining < 0)
     return { ...recorded, outcome: 'stopped', text: paxosPathStoppedText(claim ? { status: 'EXPIRED' } : attestation) }
@@ -153,7 +163,10 @@ async function destinationStatus(
   // The clock and the nonce of one block: a nonce still unspent in a block past the expiry can
   // never be spent. A claim mined after that block shows as pending, never as lost.
   const block = await paxosPathClient(transfer.destination).getBlock()
-  const claimReceipt = transfer.mintHash ? await paxosPathTxReceipt(transfer.destination, transfer.mintHash) : undefined
+  // Unreadable, an earlier claim's receipt is unknown, not failed: the nonce and the authorization still decide.
+  const claimReceipt = transfer.mintHash
+    ? await paxosPathTxReceipt(transfer.destination, transfer.mintHash).catch(() => undefined)
+    : undefined
   // Paxos's COMPLETED alone is never completion: the destination messenger must have spent the nonce.
   if (await isSpent(transfer, burn, { blockNumber: block.number }))
     return deliveredStatus(transfer, burn, attestation, claimReceipt)

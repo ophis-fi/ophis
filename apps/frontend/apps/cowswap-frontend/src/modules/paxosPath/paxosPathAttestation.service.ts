@@ -12,6 +12,13 @@ const hash = z
   .string()
   .regex(/^0x[a-fA-F0-9]{64}$/)
   .transform((value) => value as Hex)
+const burnSchema = z.object({
+  receipt: hash,
+  nonce: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]{32}$/)
+    .transform((value) => value as Hex),
+})
 // Only the receipt and the status must be readable. Paxos omits fields that hold a default
 // value and drops the signatures from a final status, so every other field is optional and
 // an unreadable one counts as absent: a final status must never become an unreadable answer.
@@ -150,17 +157,35 @@ export function savedPaxosPathAuthorization(
   return saved.success && saved.data.status === 'SIGNED' && isClaimable(saved.data, transfer, burn) ? saved.data : null
 }
 
-/** The burn that the authorization kept for this transfer binds, once Paxos has signed it. */
+function burnKey({ quotedAt, burnHash }: Pick<PaxosPathTransfer, 'quotedAt' | 'burnHash'>): string {
+  return `paxosPathBurn:v0:${quotedAt}:${burnHash?.toLowerCase()}`
+}
+
+/** Final on the source network, a burn stands for good: kept, the network is not read for it again. */
+export function keepPaxosPathBurn(transfer: PaxosPathTransfer, burn: PaxosPathBurn): void {
+  try {
+    paxosPathStorage.setItem(burnKey(transfer), burn)
+  } catch {
+    // The source network is then read again on the next check.
+  }
+}
+
+/** The burn kept for this transfer: final on the source network, or bound by the authorization Paxos signed. */
 export function keptPaxosPathBurn(transfer: PaxosPathTransfer): PaxosPathBurn | null {
+  if (!transfer.burnHash) return null
+  const final = burnSchema.safeParse(paxosPathStorage.getItem(burnKey(transfer), null))
+  if (final.success) return final.data
   const saved = attestationSchema.safeParse(paxosPathStorage.getItem(authorizationKey(transfer), null))
-  const payload = saved.success && transfer.burnHash ? saved.data.witness_payload : undefined
+  const payload = saved.success ? saved.data.witness_payload : undefined
   if (!saved.success || !payload || size(payload) !== 129) return null
   const burn = { receipt: saved.data.receipt, nonce: slice(payload, 21, 37) }
   return savedPaxosPathAuthorization(transfer, burn) && burn
 }
 
-export function forgetPaxosPathAuthorization(transfer: Pick<PaxosPathTransfer, 'quotedAt' | 'burnHash'>): void {
+/** Removes what this browser kept for the transfer: its final burn and its authorization. */
+export function forgetPaxosPathKept(transfer: Pick<PaxosPathTransfer, 'quotedAt' | 'burnHash'>): void {
   try {
+    paxosPathStorage.removeItem(burnKey(transfer))
     paxosPathStorage.removeItem(authorizationKey(transfer))
   } catch {
     // A leftover entry is harmless: it is only ever read for its own transfer.

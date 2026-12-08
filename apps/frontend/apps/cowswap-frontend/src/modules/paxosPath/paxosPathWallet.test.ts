@@ -3,7 +3,6 @@ import { OPHIS_BASE_DATA_SUFFIX } from '@cowprotocol/wallet-provider'
 import { PAXOS_PATH_ABI, paxosPathNetwork, paxosPathToken } from 'entities/paxosPath'
 import {
   BaseError,
-  ChainMismatchError,
   createPublicClient,
   decodeFunctionData,
   ExecutionRevertedError,
@@ -101,11 +100,17 @@ it('signs exactly the reviewed burn, with no token approval, after the nonce is 
   expect(assertPaxosPathRoute).toHaveBeenCalledWith(quote)
   expect(beforeSignature).toHaveBeenCalledWith(7)
   expect(beforeSignature.mock.invocationCallOrder[0]).toBeLessThan(mock.request.mock.invocationCallOrder[0])
+  // The wallet's last read comes before the journal: from the journal on, nothing waits before the request.
+  expect(Math.max(...mock.getChainId.mock.invocationCallOrder)).toBeLessThan(
+    beforeSignature.mock.invocationCallOrder[0],
+  )
   expect(mock.signMessage).not.toHaveBeenCalled()
-  // A network switch after the journal is saved stops the request before the wallet sees it.
+  // A network switch during the reads and the simulation stops the burn before the journal is saved.
   mock.request.mockClear()
-  mock.getChainId.mockResolvedValueOnce(42161).mockResolvedValueOnce(42161).mockResolvedValueOnce(1)
-  await expect(burnPaxosPath(wallet, quote, beforeSignature)).rejects.toBeInstanceOf(ChainMismatchError)
+  beforeSignature.mockClear()
+  mock.getChainId.mockResolvedValueOnce(42161).mockResolvedValueOnce(1)
+  await expect(burnPaxosPath(wallet, quote, beforeSignature)).rejects.toThrow('network changed')
+  expect(beforeSignature).not.toHaveBeenCalled()
   expect(mock.request).not.toHaveBeenCalled()
 })
 

@@ -15,9 +15,10 @@ import { usePaxosPathTransfer } from './usePaxosPathTransfer'
 
 let mockEnabled = true
 let mockQuote: PaxosPathQuote | null = null
+let mockAccount = '0x0000000000000000000000000000000000000001'
 jest.mock('@cowprotocol/common-hooks', () => ({ useIsBridgingEnabled: jest.fn() }))
 jest.mock('@cowprotocol/wallet', () => ({
-  useWalletInfo: () => ({ account: '0x0000000000000000000000000000000000000001' }),
+  useWalletInfo: () => ({ account: mockAccount }),
   useIsSmartContractWallet: jest.fn(),
   useAccountType: jest.fn(),
 }))
@@ -56,6 +57,7 @@ const route = (changes: Partial<BridgeSelection> = {}): ReturnType<typeof usePax
   renderHook(() => usePaxosPathSwapRoute({ ...selection, ...changes })).result.current
 
 beforeEach(() => {
+  mockAccount = '0x0000000000000000000000000000000000000001'
   mockEnabled = true
   mockQuote = null
   jest.mocked(usePaxosPathTransfer).mockClear()
@@ -145,6 +147,10 @@ it('hands a declined selection back to the other routes until the selection chan
   expect(result.current.active).toBe(true)
   act(() => result.current.decline())
   expect(result.current).toMatchObject({ active: false, asset: 'USDG', params: {} })
+  rerender({})
+  expect(result.current.active).toBe(false)
+  // Another account is the same selection.
+  mockAccount = '0x0000000000000000000000000000000000000002'
   rerender({})
   expect(result.current.active).toBe(false)
   rerender({ amount: CurrencyAmount.fromRawAmount(usdgEthereum, '3980000') })

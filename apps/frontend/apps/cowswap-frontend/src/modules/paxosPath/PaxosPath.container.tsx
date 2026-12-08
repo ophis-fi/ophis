@@ -38,7 +38,13 @@ export function PaxosPathSwapDetails({ route, source, destination, amount }: Pax
   const chainId = useWalletChainId()
   const connect = useToggleWalletModal()
   const { flow, asset } = route
-  if (flow.recoveryError) return <p role="alert">{flow.recoveryError}</p>
+  if (flow.recoveryError)
+    return (
+      <BridgeCard aria-label="Bridge details">
+        <p role="alert">{flow.recoveryError}</p>
+        <PaxosPathDecline route={route} />
+      </BridgeCard>
+    )
   const ready = !!amount && !!source && !!destination && !!asset
   return (
     <BridgeCard aria-label="Bridge details">
@@ -75,12 +81,9 @@ export function PaxosPathSwapDetails({ route, source, destination, amount }: Pax
               </button>
             </>
           )}
-          {/* Other providers may serve this pair too, for instance while Paxos pauses the route. */}
-          <button type="button" disabled={!!flow.busy} onClick={route.decline}>
-            Use another route
-          </button>
         </>
       )}
+      <PaxosPathDecline route={route} />
       {flow.busy && (
         <p role="status" aria-live="polite">
           {flow.busy}
@@ -88,6 +91,18 @@ export function PaxosPathSwapDetails({ route, source, destination, amount }: Pax
       )}
       {flow.error && <p role="alert">{flow.error}</p>}
     </BridgeCard>
+  )
+}
+
+// Other providers may serve this pair too: while Paxos pauses the route, a transfer is pending or
+// the saved one cannot be read.
+function PaxosPathDecline({ route }: { route: PaxosPathSwapRoute }): ReactNode {
+  return (
+    route.active && (
+      <button type="button" disabled={!!route.flow.busy} onClick={route.decline}>
+        Use another route
+      </button>
+    )
   )
 }
 

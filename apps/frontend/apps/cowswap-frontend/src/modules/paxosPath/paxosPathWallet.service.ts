@@ -4,7 +4,6 @@ import { appendOphisBaseBuilderCode } from '@cowprotocol/wallet-provider'
 import { PAXOS_PATH_ABI, paxosPathNetwork, paxosPathToken } from 'entities/paxosPath'
 import {
   BaseError,
-  ChainMismatchError,
   encodeFunctionData,
   erc20Abi,
   ExecutionRevertedError,
@@ -105,21 +104,20 @@ export async function burnPaxosPath(
   // the same owners, on the destination. Paxos also asks for a standard account as sender.
   if (codes.some((code) => code && code !== '0x'))
     throw new Error('Paxos PATH currently supports personal wallets without smart-account code only')
-  const { chain, messenger } = paxosPathNetwork(quote.source)
+  const { messenger } = paxosPathNetwork(quote.source)
   const data = appendOphisBaseBuilderCode(paxosPathBurnData(quote), quote.source)
   await assertPaxosPathGas(quote.source, quote.owner, messenger, data)
   // A lower bound for recovery, never the nonce to sign with. The wallet allocates that, so
   // the burn cannot replace a pending transaction this RPC has not seen.
   const nonce = await source.getTransactionCount({ address: quote.owner, blockTag: 'latest' })
   if (nonce === 0) await assertPaxosPathKey(wallet, quote.owner)
-  // Quote and account must still match after the asynchronous reads and simulation.
-  assertPaxosPathQuote(quote)
+  // The last wallet read, then the quote's age: account, network and quote must still match after
+  // the asynchronous reads and simulation. From the journal on, nothing waits before the request.
   await assertPaxosPathWallet(wallet, quote.owner, quote.source)
+  assertPaxosPathQuote(quote)
   await beforeSignature(nonce)
   // One wallet request, exactly: viem's sendTransaction repeats some failed requests under
-  // another method, which a wallet can show as a second burn. Its network check stays.
-  const current = await wallet.getChainId()
-  if (current !== quote.source) throw new ChainMismatchError({ chain, currentChainId: current })
+  // another method, which a wallet can show as a second burn. The request names its network.
   return wallet.request(
     {
       method: 'eth_sendTransaction',

@@ -1,12 +1,4 @@
-import { paxosPathNetwork } from 'entities/paxosPath'
-import {
-  BaseError,
-  ChainMismatchError,
-  createPublicClient,
-  UserRejectedRequestError,
-  type Hex,
-  type WalletClient,
-} from 'viem'
+import { BaseError, createPublicClient, UserRejectedRequestError, type Hex, type WalletClient } from 'viem'
 
 import { PAXOS_PATH_STORAGE_KEY, paxosPathStorage } from './paxosPath.atoms'
 import { type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
@@ -97,11 +89,6 @@ it('clears the journal only when the wallet states a rejection, and saves the re
   const wrapped = new BaseError('Transaction failed', { cause: new UserRejectedRequestError(new Error('rejected')) })
   burn.mockImplementationOnce(signing(failing(wrapped)))
   await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toBe(wrapped)
-  expect(await stored()).toBeNull()
-  // The wallet moved to another network after the journal was saved: the request was never sent.
-  const moved = new ChainMismatchError({ chain: paxosPathNetwork(42161).chain, currentChainId: 1 })
-  burn.mockImplementationOnce(signing(failing(moved)))
-  await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toBe(moved)
   expect(await stored()).toBeNull()
 
   // Rejection wording without the wallet's rejection code proves nothing about a broadcast.
