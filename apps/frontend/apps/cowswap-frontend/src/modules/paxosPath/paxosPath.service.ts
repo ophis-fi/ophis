@@ -103,7 +103,7 @@ export function parsePaxosPathFee(data: unknown, amount: bigint): bigint {
     throw new Error('Paxos changed its transfer fee. This route is paused until Ophis reviews it.')
   const fee = parsePaxosPathDecimal(fees.data.forwarding_fee)
   // Paxos does not deliver a burn that is not above its fee.
-  if (fee >= amount) throw new Error('Amount is too small to cover the Paxos delivery fee')
+  if (fee >= amount) throw new Error('Amount is too small to cover the Paxos delivery fee. Enter a larger amount.')
   return fee
 }
 
