@@ -23,6 +23,13 @@ const api = jest.fn()
 const paxosSays = (body: unknown, status = 200): unknown => api.mockResolvedValue(paxosApiResponse(body, status))
 const authorizationKey = `paxosPathAuthorization:v0:${transfer.quotedAt}:${burnHash.toLowerCase()}`
 const burnKey = `paxosPathBurn:v0:${transfer.quotedAt}:${burnHash.toLowerCase()}`
+// Paxos out of reach or unreadable: the confirmed burn still shows with its receipt.
+const unavailable = {
+  sourceConfirmed: true,
+  receipt: live.receipt,
+  paxosUnavailable: true,
+  text: expect.stringContaining('no usable answer'),
+}
 const keys = (): (string | null)[] => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).sort()
 
 beforeEach(() => {
@@ -86,19 +93,11 @@ it('never acts on a Paxos answer that is not bound to this wallet burn', async (
   // and the confirmed burn still shows with its receipt.
   for (const [body] of cases) {
     paxosSays(body)
-    expect(await getPaxosPathStatus(transfer)).toEqual({
-      sourceConfirmed: true,
-      receipt: live.receipt,
-      text: expect.stringContaining('no usable answer'),
-    })
+    expect(await getPaxosPathStatus(transfer)).toEqual(unavailable)
     expect(localStorage.getItem(authorizationKey)).toBeNull()
   }
   paxosSays({}, 503)
-  expect(await getPaxosPathStatus(transfer)).toEqual({
-    sourceConfirmed: true,
-    receipt: live.receipt,
-    text: expect.stringContaining('no usable answer'),
-  })
+  expect(await getPaxosPathStatus(transfer)).toEqual(unavailable)
 })
 
 it('reports a burn that Paxos will not deliver as stopped, with the documented code or its fallback', async () => {
@@ -120,11 +119,7 @@ it('reports a burn that Paxos will not deliver as stopped, with the documented c
 
 it('keeps a signed authorization claimable whenever Paxos stops reporting it', async () => {
   paxosSays({}, 503)
-  expect(await getPaxosPathStatus(transfer)).toEqual({
-    sourceConfirmed: true,
-    receipt: live.receipt,
-    text: expect.stringContaining('no usable answer'),
-  })
+  expect(await getPaxosPathStatus(transfer)).toEqual(unavailable)
   paxosSays(signedAttestation())
   const signed = await getPaxosPathStatus(transfer)
   // Entries per burn, for the final burn and its authorization: a request still in flight for
@@ -162,11 +157,7 @@ it('keeps a signed authorization claimable whenever Paxos stops reporting it', a
   localStorage.setItem(authorizationKey, JSON.stringify({ ...saved, witness_signature: '0x1234' }))
   // After a reload, only storage is left: a copy changed there is never used.
   resetPaxosPathKept()
-  expect(await getPaxosPathStatus(transfer)).toEqual({
-    sourceConfirmed: true,
-    receipt: live.receipt,
-    text: expect.stringContaining('no usable answer'),
-  })
+  expect(await getPaxosPathStatus(transfer)).toEqual(unavailable)
 })
 
 it('keeps a burn once it is final on the source network, so an outage there costs nothing', async () => {

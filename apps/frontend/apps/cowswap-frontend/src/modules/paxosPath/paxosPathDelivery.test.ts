@@ -84,6 +84,7 @@ it('completes a transfer delivered while this browser was away, whatever Paxos a
   expect(await getPaxosPathStatus(transfer)).toEqual({
     sourceConfirmed: true,
     receipt: live.receipt,
+    paxosUnavailable: true,
     text: expect.stringContaining('no usable answer'),
   })
   paxosSays(pendingAttestation)

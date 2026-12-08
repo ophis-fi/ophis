@@ -28,7 +28,13 @@ export function usePaxosPathStatus(transfer: PaxosPathTransfer | null): {
         // Every saved field: a pasted hash or a sent claim is a new question, and an answer
         // to an earlier one is never shown for it.
         queryKey: ['paxosPathStatus', transfer],
-        queryFn: () => (transfer ? getPaxosPathStatus(transfer) : null),
+        queryFn: async ({ queryKey }) => {
+          const next = transfer && (await getPaxosPathStatus(transfer))
+          // Paxos out of reach tells nothing new: a later read keeps the last status, error beside it.
+          if (next?.paxosUnavailable && queryClient.getQueryData(queryKey))
+            throw new Error('Paxos gave no usable answer just now. This page keeps checking.')
+          return next
+        },
         enabled: !!transfer,
         retry: false,
         // A hidden tab keeps reading, as slowly as the browser allows, so a signed authorization
@@ -41,7 +47,7 @@ export function usePaxosPathStatus(transfer: PaxosPathTransfer | null): {
             ? false
             : POLL_MS[Math.min(Math.max(state.dataUpdateCount + state.errorUpdateCount - 1, 0), POLL_MS.length - 1)],
       })),
-    [transfer],
+    [transfer, queryClient],
   )
   const { data, error, refetch } = useAtomValue(statusAtom)
   return useMemo(

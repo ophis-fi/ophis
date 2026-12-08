@@ -86,6 +86,10 @@ it('keeps the last status on screen while hidden, offline or failing, and stops 
   read.mockRejectedValueOnce(new Error('Paxos is busy. Try again shortly.'))
   await wait(16_000)
   expect(result.current).toMatchObject({ status: pending, error: 'Paxos is busy. Try again shortly.' })
+  // So does a read that got no usable answer from Paxos: it never replaces what is on screen.
+  read.mockResolvedValueOnce({ ...pending, text: 'unavailable', paxosUnavailable: true })
+  await wait(16_000)
+  expect(result.current).toMatchObject({ status: pending, error: expect.stringContaining('no usable answer') })
   const completed: PaxosPathStatus = { ...pending, outcome: 'completed' }
   read.mockResolvedValue(completed)
   await wait(15_000)
@@ -96,6 +100,14 @@ it('keeps the last status on screen while hidden, offline or failing, and stops 
   // Asked for, as after a refused dismissal, it reads again whatever the pace.
   await act(async () => void (await result.current.refresh()))
   expect(read).toHaveBeenCalledTimes(calls + 1)
+})
+
+it('shows a first read without Paxos, so the receipt is on screen during an outage', async () => {
+  const unavailable: PaxosPathStatus = { ...pending, paxosUnavailable: true }
+  read.mockResolvedValue(unavailable)
+  const { result } = tracked()
+  await wait(0)
+  expect(result.current).toMatchObject({ status: unavailable, error: null })
 })
 
 it('keeps reading a transfer with no hash, and never shows an answer to an earlier question', async () => {

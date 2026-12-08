@@ -36,6 +36,8 @@ export interface PaxosPathStatus {
   claimUrgent?: boolean
   /** The destination shows the mint, not final yet: a claim sent elsewhere can be attached to settle it. */
   mintUnconfirmed?: true
+  /** Paxos gave no usable answer: news of nothing. A later read keeps the last status on screen. */
+  paxosUnavailable?: true
 }
 
 function recordedStatus(burn: PaxosPathBurn): PaxosPathStatus {
@@ -233,6 +235,7 @@ export async function getPaxosPathStatus(transfer: PaxosPathTransfer): Promise<P
   if (found instanceof Error)
     return {
       ...recordedStatus(burn),
+      paxosUnavailable: true,
       text: 'Burn confirmed. Paxos gave no usable answer just now. This page keeps checking.',
     }
   if (!found.attestation) return recordedStatus(burn)
