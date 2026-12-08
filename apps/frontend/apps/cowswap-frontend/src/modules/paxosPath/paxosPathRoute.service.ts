@@ -31,11 +31,13 @@ async function readPaxosPathRoute(quote: PaxosPathQuote): Promise<RouteState> {
   const from = paxosPathNetwork(quote.source)
   const to = paxosPathNetwork(quote.destination)
   const { domain } = PAXOS_PATH_ASSETS[quote.asset]
-  const now = BigInt(Math.floor(Date.now() / 1000))
   const source = paxosPathClient(quote.source)
   const target = paxosPathClient(quote.destination)
   const burn = { address: from.messenger, abi: PAXOS_PATH_ABI } as const
   const mint = { address: to.messenger, abi: PAXOS_PATH_ABI } as const
+  // Each limit at its own network's block and clock: a device clock running ahead would read a
+  // later window, and a later block may hold an update newer than that clock.
+  const [sent, received] = await Promise.all([source.getBlock(), target.getBlock()])
   const [sourceId, sourcePath, burnsPaused, openToAll, config, outbound, targetId, targetPath, mintsPaused, inbound] =
     await Promise.all([
       source.getChainId(),
@@ -47,11 +49,21 @@ async function readPaxosPathRoute(quote: PaxosPathQuote): Promise<RouteState> {
         functionName: 'getOutboundTokenConfig',
         args: [to.pathChainId, paxosPathToken(quote.source, quote.asset)],
       }),
-      source.readContract({ ...burn, functionName: 'getRemainingOutbound', args: [to.pathChainId, domain, now] }),
+      source.readContract({
+        ...burn,
+        functionName: 'getRemainingOutbound',
+        args: [to.pathChainId, domain, sent.timestamp],
+        blockNumber: sent.number,
+      }),
       target.getChainId(),
       target.readContract({ ...mint, functionName: 'pathChainId' }),
       target.readContract({ ...mint, functionName: 'mintsPaused' }),
-      target.readContract({ ...mint, functionName: 'getRemainingInbound', args: [from.pathChainId, domain, now] }),
+      target.readContract({
+        ...mint,
+        functionName: 'getRemainingInbound',
+        args: [from.pathChainId, domain, received.timestamp],
+        blockNumber: received.number,
+      }),
     ])
   return {
     ids: [sourceId, sourcePath, targetId, targetPath],

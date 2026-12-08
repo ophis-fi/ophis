@@ -52,10 +52,18 @@ it('accepts only this burn as the source transaction', async () => {
 })
 
 it('calls a burn not burned only when the burn itself reverted, and only once that is final', async () => {
-  expect(await paxosPathSourceStatus({ ...transfer, burnHash: undefined })).toEqual({
-    sourceConfirmed: false,
-    text: expect.stringContaining('paste'),
+  const lost = { ...transfer, burnHash: undefined }
+  expect(await paxosPathSourceStatus(lost)).toEqual({ sourceConfirmed: false, text: expect.stringContaining('paste') })
+  // No hash, and nothing from the account has used the saved nonce, mined or pending: as after a
+  // wallet error before broadcast. Never an outcome: the user, who sees the wallet, decides.
+  chain.mined = chain.pending = live.sourceNonce
+  expect(await paxosPathSourceStatus(lost)).toMatchObject({
+    abandonable: true,
+    text: expect.stringContaining('privately'),
   })
+  chain.pending = live.sourceNonce + 1
+  expect(await paxosPathSourceStatus(lost)).not.toHaveProperty('abandonable')
+  chain.mined = live.sourceNonce + 1
   chain.receipts.delete(burnHash)
   expect(await paxosPathSourceStatus(transfer)).toEqual(waiting)
 
@@ -72,6 +80,11 @@ it('calls a burn not burned only when the burn itself reverted, and only once th
     outcome: 'notBurned',
     text: expect.stringContaining('reverted'),
   })
+  // Pasted, the same reverted burn may be an older identical one: it stands for its own nonce only.
+  const pasted = { ...transfer, recovered: true as const }
+  expect(await paxosPathSourceStatus(pasted)).toMatchObject({ abandonable: true })
+  chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce + 1 }))
+  await expect(paxosPathSourceStatus(pasted)).rejects.toThrow('does not match the saved bridge')
 })
 
 it('never takes another transaction at the saved nonce as proof that nothing was burned', async () => {

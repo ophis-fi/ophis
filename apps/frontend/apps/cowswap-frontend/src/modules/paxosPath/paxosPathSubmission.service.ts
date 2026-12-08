@@ -1,11 +1,19 @@
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import { PAXOS_PATH_ABI, paxosPathNetwork } from 'entities/paxosPath'
-import { BaseError, decodeFunctionData, UserRejectedRequestError, type Hex, type WalletClient } from 'viem'
+import {
+  BaseError,
+  ChainMismatchError,
+  decodeFunctionData,
+  TransactionNotFoundError,
+  UserRejectedRequestError,
+  type Hex,
+  type WalletClient,
+} from 'viem'
 
 import { PAXOS_PATH_STORAGE_KEY, paxosPathStorage, paxosPathTransferSchema } from './paxosPath.atoms'
 import { paxosPathClient, paxosPathReceipt, type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
-import { forgetPaxosPathAuthorization } from './paxosPathAttestation.service'
+import { forgetPaxosPathAuthorization, keptPaxosPathBurn } from './paxosPathAttestation.service'
 import { paxosPathSourceStatus, paxosPathTxReceipt } from './paxosPathSource.service'
 import { getPaxosPathStatus } from './paxosPathStatus.service'
 import { burnPaxosPath, claimPaxosPath } from './paxosPathWallet.service'
@@ -19,6 +27,27 @@ export function isExplicitPaxosPathRejection(error: unknown): boolean {
   if (error instanceof BaseError)
     return error.walk((cause) => cause instanceof UserRejectedRequestError) instanceof UserRejectedRequestError
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 4001
+}
+
+// Nothing reached the wallet, or the wallet states it signed nothing. The wallet's network is
+// checked once more right before the request: a mismatch there sent nothing.
+function isUnsent(error: unknown, signatureRequested: boolean): boolean {
+  const moved =
+    error instanceof BaseError &&
+    error.walk((cause) => cause instanceof ChainMismatchError) instanceof ChainMismatchError
+  return !signatureRequested || moved || isExplicitPaxosPathRejection(error)
+}
+
+// The transaction the wallet returned pins its nonce, pending or mined. Unknown to the network,
+// or pasted by the user, it pins nothing: the source rules decide.
+async function heldNonce({ source, burnHash, recovered }: PaxosPathTransfer): Promise<number | null> {
+  if (!burnHash || recovered) return null
+  try {
+    return (await paxosPathClient(source).getTransaction({ hash: burnHash })).nonce
+  } catch (error) {
+    if (error instanceof TransactionNotFoundError) return null
+    throw error
+  }
 }
 
 function matchesSavedTransfer(value: unknown, expected: PaxosPathTransfer): boolean {
@@ -79,7 +108,7 @@ export async function submitPaxosPathBurn(
         throw new Error(`Bridge submitted. Save this source hash to resume: ${burnHash}`)
       }
     } catch (caught) {
-      if (pending && (!signatureRequested || isExplicitPaxosPathRejection(caught))) persist(null)
+      if (pending && isUnsent(caught, signatureRequested)) persist(null)
       throw caught
     }
   }, pendingMessage)
@@ -87,14 +116,26 @@ export async function submitPaxosPathBurn(
 
 export async function resumePaxosPathTransfer(transfer: PaxosPathTransfer, value: string): Promise<PaxosPathTransfer> {
   if (!HASH.test(value)) throw new Error('Enter the source burn transaction hash')
-  // A saved transaction that is final and is not the bridge moves the search one nonce up.
-  // An unreadable one moves nothing: the pasted hash is then checked against the saved nonce.
-  const saved = await paxosPathSourceStatus(transfer).catch(() => undefined)
-  // A confirmed burn is never replaced: another hash could only hide it.
-  if (saved && !('text' in saved)) throw new Error('This bridge is already confirmed on the source network.')
-  const resumed = { ...transfer, sourceNonce: saved?.nextNonce || transfer.sourceNonce, burnHash: value as Hex }
-  if (!(await paxosPathTxReceipt(transfer.source, resumed.burnHash)))
+  const hash = value as Hex
+  // The saved transaction first, and an unreadable one stops here: only it says whether a burn is
+  // confirmed already, which is never replaced, or which nonce to look at next.
+  const saved = await paxosPathSourceStatus(transfer)
+  if (!('text' in saved)) throw new Error('This bridge is already confirmed on the source network.')
+  if (!(await paxosPathTxReceipt(transfer.source, hash)))
     throw new Error('Transaction is not confirmed yet. Check again shortly.')
+  // Read after the status, so that a lagging read cannot hide a burn: only a transaction that
+  // took the pinned nonce, a speed-up or a cancellation, replaces the one the wallet returned.
+  const held = await heldNonce(transfer)
+  if (held !== null && (await paxosPathClient(transfer.source).getTransaction({ hash })).nonce !== held)
+    throw new Error(
+      `This transfer follows the transaction your wallet returned, with nonce ${held}. Paste a transaction with that nonce, such as its speed-up or cancellation, once confirmed.`,
+    )
+  const resumed: PaxosPathTransfer = {
+    ...transfer,
+    sourceNonce: held ?? saved.nextNonce ?? transfer.sourceNonce,
+    burnHash: hash,
+    recovered: true,
+  }
   // Throws unless the hash is this burn or the owner's transaction at the saved nonce.
   await paxosPathSourceStatus(resumed)
   return resumed
@@ -149,7 +190,7 @@ export async function resumePaxosPathClaim(transfer: PaxosPathTransfer, value: s
   const mintHash = value as Hex
   if (!(await paxosPathTxReceipt(transfer.destination, mintHash)))
     throw new Error('Destination transaction is not confirmed yet. Check again shortly.')
-  const burn = await paxosPathSourceStatus(transfer)
+  const burn = keptPaxosPathBurn(transfer) ?? (await paxosPathSourceStatus(transfer))
   if ('text' in burn) throw new Error('The source burn is not confirmed')
   const transaction = await paxosPathClient(transfer.destination).getTransaction({ hash: mintHash })
   // Anyone may submit the mint, with any nonce. Only its payload says which burn it delivers.
@@ -163,14 +204,22 @@ export async function resumePaxosPathClaim(transfer: PaxosPathTransfer, value: s
  * Releases the journal, and with it the next burn. Never on the status the card last showed:
  * the chains and Paxos are read again at that moment, under the journal lock.
  */
-export async function finishPaxosPathTransfer(transfer: PaxosPathTransfer, persist: Persist): Promise<void> {
+export async function finishPaxosPathTransfer(
+  transfer: PaxosPathTransfer,
+  persist: Persist,
+  /** The connected wallet started the transfer. */
+  byOwner: boolean,
+): Promise<void> {
   await updatePaxosPathTransfer(
     transfer,
     async () => {
       const latest = await getPaxosPathStatus(transfer)
+      // Without an outcome, only the wallet that started the transfer shows that no request of it is left.
+      if (!latest.outcome && latest.abandonable && !byOwner)
+        throw new Error('Connect the wallet that started this transfer to dismiss it.')
       if (!latest.outcome && !latest.abandonable)
         throw new Error(`This transfer cannot be dismissed yet. ${latest.text}`)
-      if (latest.receipt) forgetPaxosPathAuthorization({ receipt: latest.receipt })
+      forgetPaxosPathAuthorization(transfer)
       return null
     },
     persist,

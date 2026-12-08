@@ -1,12 +1,15 @@
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 import { appendOphisBaseBuilderCode } from '@cowprotocol/wallet-provider'
 
 import { PAXOS_PATH_ABI, paxosPathNetwork, paxosPathToken } from 'entities/paxosPath'
 import {
   BaseError,
+  ChainMismatchError,
   encodeFunctionData,
   erc20Abi,
   ExecutionRevertedError,
+  numberToHex,
+  recoverMessageAddress,
   type Address,
   type Hex,
   type WalletClient,
@@ -62,6 +65,21 @@ async function assertPaxosPathGas(chainId: number, owner: Address, to: Address, 
   if (balance < gas * gasPrice * 2n) throw new Error('Leave enough native currency to pay transaction gas')
 }
 
+// ponytail: proven for this page load only; a new page asks once more.
+const keyHolders = new Set<string>()
+
+// An address that has sent nothing yet and has no code can also be a smart account not deployed
+// yet, which Paxos does not take as sender. Only a key signs a message that recovers to it.
+async function assertPaxosPathKey(wallet: WalletClient, owner: Address): Promise<void> {
+  if (keyHolders.has(getAddressKey(owner))) return
+  const message = 'Confirm that this is a personal wallet before the Paxos PATH transfer. Signing sends nothing.'
+  const signature = await wallet.signMessage({ account: owner, message })
+  const signer = await recoverMessageAddress({ message, signature }).catch(() => undefined)
+  if (!signer || !areAddressesEqual(signer, owner))
+    throw new Error('Paxos PATH currently supports personal wallets without smart-account code only')
+  keyHolders.add(getAddressKey(owner))
+}
+
 // The messenger burns from the caller: PATH needs no token approval.
 export async function burnPaxosPath(
   wallet: WalletClient,
@@ -93,11 +111,22 @@ export async function burnPaxosPath(
   // A lower bound for recovery, never the nonce to sign with. The wallet allocates that, so
   // the burn cannot replace a pending transaction this RPC has not seen.
   const nonce = await source.getTransactionCount({ address: quote.owner, blockTag: 'latest' })
+  if (nonce === 0) await assertPaxosPathKey(wallet, quote.owner)
   // Quote and account must still match after the asynchronous reads and simulation.
   assertPaxosPathQuote(quote)
   await assertPaxosPathWallet(wallet, quote.owner, quote.source)
   await beforeSignature(nonce)
-  return wallet.sendTransaction({ account: quote.owner, chain, to: messenger, data, value: 0n })
+  // One wallet request, exactly: viem's sendTransaction repeats some failed requests under
+  // another method, which a wallet can show as a second burn. Its network check stays.
+  const current = await wallet.getChainId()
+  if (current !== quote.source) throw new ChainMismatchError({ chain, currentChainId: current })
+  return wallet.request(
+    {
+      method: 'eth_sendTransaction',
+      params: [{ from: quote.owner, to: messenger, data, value: '0x0', chainId: numberToHex(quote.source) }],
+    },
+    { retryCount: 0 },
+  )
 }
 
 // Paxos: pass the payload and both signatures unchanged; convert the amount and expiry, never alter them.

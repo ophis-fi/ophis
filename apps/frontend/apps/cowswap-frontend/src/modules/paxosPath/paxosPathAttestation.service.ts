@@ -119,10 +119,11 @@ function isClaimable(attestation: PaxosPathAttestation, transfer: PaxosPathTrans
 }
 
 // Paxos does not reissue an authorization, so this browser keeps the one it verified. One
-// entry per burn, under the usual versioned base: a request still in flight in a stale tab
-// can then never overwrite the authorization of a newer transfer.
-function authorizationKey({ receipt }: Pick<PaxosPathBurn, 'receipt'>): string {
-  return `paxosPathAuthorization:v0:${receipt.toLowerCase()}`
+// entry per transfer and burn transaction, under the usual versioned base: a request still in
+// flight in a stale tab can never overwrite the authorization of a newer transfer, and a newer
+// transfer never reads an entry left over from an older one.
+function authorizationKey({ quotedAt, burnHash }: Pick<PaxosPathTransfer, 'quotedAt' | 'burnHash'>): string {
+  return `paxosPathAuthorization:v0:${quotedAt}:${burnHash?.toLowerCase()}`
 }
 
 /** True when the signed authorization belongs to this burn. It is then saved before anything else is read. */
@@ -133,7 +134,7 @@ export function keepPaxosPathAuthorization(
 ): boolean {
   if (!isClaimable(attestation, transfer, burn)) return false
   try {
-    paxosPathStorage.setItem(authorizationKey(burn), attestation)
+    paxosPathStorage.setItem(authorizationKey(transfer), attestation)
   } catch {
     // Only the fallback is lost: a claim then needs Paxos to answer.
   }
@@ -145,15 +146,24 @@ export function savedPaxosPathAuthorization(
   transfer: PaxosPathTransfer,
   burn: PaxosPathBurn,
 ): PaxosPathAttestation | null {
-  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(authorizationKey(burn), null))
+  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(authorizationKey(transfer), null))
   return saved.success && saved.data.status === 'SIGNED' && isClaimable(saved.data, transfer, burn) ? saved.data : null
 }
 
-export function forgetPaxosPathAuthorization(burn: Pick<PaxosPathBurn, 'receipt'>): void {
+/** The burn that the authorization kept for this transfer binds, once Paxos has signed it. */
+export function keptPaxosPathBurn(transfer: PaxosPathTransfer): PaxosPathBurn | null {
+  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(authorizationKey(transfer), null))
+  const payload = saved.success && transfer.burnHash ? saved.data.witness_payload : undefined
+  if (!saved.success || !payload || size(payload) !== 129) return null
+  const burn = { receipt: saved.data.receipt, nonce: slice(payload, 21, 37) }
+  return savedPaxosPathAuthorization(transfer, burn) && burn
+}
+
+export function forgetPaxosPathAuthorization(transfer: Pick<PaxosPathTransfer, 'quotedAt' | 'burnHash'>): void {
   try {
-    paxosPathStorage.removeItem(authorizationKey(burn))
+    paxosPathStorage.removeItem(authorizationKey(transfer))
   } catch {
-    // A leftover entry is harmless: it is only ever read for its own burn.
+    // A leftover entry is harmless: it is only ever read for its own transfer.
   }
 }
 

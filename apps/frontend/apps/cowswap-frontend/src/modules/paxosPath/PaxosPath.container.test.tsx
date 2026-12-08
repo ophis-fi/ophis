@@ -54,6 +54,7 @@ const flow: PaxosPathFlow = {
   resumeClaim: jest.fn(),
   finish: jest.fn(),
 }
+const decline = jest.fn()
 const routeWith = (
   changes: Partial<PaxosPathFlow> = {},
   route: Partial<PaxosPathSwapRoute> = {},
@@ -64,6 +65,7 @@ const routeWith = (
   blocked: null,
   output: null,
   flow: { ...flow, ...changes },
+  decline,
   ...route,
 })
 const quote: PaxosPathQuote = savedTransfer
@@ -138,6 +140,11 @@ it('asks for the Paxos fee first, then bridges only from the source network', ()
   expect(button('Refresh delivery fee').disabled).toBe(true)
   expect(screen.getByRole('status').textContent).toBe('Confirm the bridge in your wallet')
   expect(screen.getByRole('alert').textContent).toBe('Insufficient token balance')
+  // Other providers may serve the pair too, for instance while Paxos pauses it: never mid-step.
+  expect(button('Use another route').disabled).toBe(true)
+  rerender(details(routeWith({ error: 'Paxos has paused transfers from Arbitrum One' }), 3_980_000n))
+  fireEvent.click(button('Use another route'))
+  expect(decline).toHaveBeenCalledTimes(1)
 })
 
 it('tracks a transfer beside any pair and keeps the manual claim behind Paxos delivery', () => {

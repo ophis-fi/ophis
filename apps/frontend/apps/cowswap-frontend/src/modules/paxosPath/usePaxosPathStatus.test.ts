@@ -65,27 +65,26 @@ it('polls at the pace Paxos asks for: 3 seconds first, backing off to 15', async
 it('keeps the last status on screen while hidden, offline or failing, and stops at a final outcome', async () => {
   const { result } = tracked()
   await wait(0)
-  // A hidden tab pauses the reads only: the receipt and the actions of the last status stay.
+  // A hidden tab keeps reading, so an authorization Paxos signs meanwhile is kept at once.
   await browser('visibilitychange', 'hidden')
-  await wait(60_000)
-  expect(read).toHaveBeenCalledTimes(1)
+  await wait(3_000)
+  expect(read).toHaveBeenCalledTimes(2)
   expect(result.current).toMatchObject({ status: pending, error: null })
-  // Back in view, the status is read again at once.
   await browser('visibilitychange')
-  await wait(0)
-  expect(read).toHaveBeenCalledTimes(2)
 
+  // Offline, the reads pause and the last status stays on screen.
   await browser('offline')
+  const reads = read.mock.calls.length
   await wait(60_000)
-  expect(read).toHaveBeenCalledTimes(2)
+  expect(read).toHaveBeenCalledTimes(reads)
   expect(result.current.status).toBe(pending)
   await browser('online')
   await wait(0)
-  expect(read).toHaveBeenCalledTimes(3)
+  expect(read).toHaveBeenCalledTimes(reads + 1)
 
   // A failed read shows its error beside the last status, and the polling goes on.
   read.mockRejectedValueOnce(new Error('Paxos is busy. Try again shortly.'))
-  await wait(15_000)
+  await wait(16_000)
   expect(result.current).toMatchObject({ status: pending, error: 'Paxos is busy. Try again shortly.' })
   const completed: PaxosPathStatus = { ...pending, outcome: 'completed' }
   read.mockResolvedValue(completed)

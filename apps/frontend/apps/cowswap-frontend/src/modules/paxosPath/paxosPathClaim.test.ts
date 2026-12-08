@@ -111,3 +111,17 @@ it('records only a confirmed claim of this burn, whoever sent it', async () => {
     'source burn is not confirmed',
   )
 })
+
+it('claims from the kept authorization while the source network is out of reach', async () => {
+  const sourceDown = { ...fakePaxosPathClient(), getTransaction: jest.fn().mockRejectedValue(new Error('RPC down')) }
+  jest.mocked(createPublicClient).mockImplementation((() => sourceDown) as never)
+  // Nothing kept yet: the burn is read from the source first.
+  await expect(claimPaxosPathTransfer(wallet, savedTransfer)).rejects.toThrow('RPC down')
+  jest.mocked(createPublicClient).mockImplementation((() => fakePaxosPathClient()) as never)
+  claim.mockResolvedValue(claimHash)
+  await claimPaxosPathTransfer(wallet, savedTransfer)
+  // Kept once Paxos signed, the authorization binds the burn for good, with Paxos down as well.
+  jest.mocked(createPublicClient).mockImplementation((() => sourceDown) as never)
+  api.mockRejectedValue(new TypeError('Failed to fetch'))
+  expect(await claimPaxosPathTransfer(wallet, savedTransfer)).toEqual({ ...savedTransfer, mintHash: claimHash })
+})

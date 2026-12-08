@@ -44,6 +44,8 @@ export interface PaxosPathTransfer extends PaxosPathQuote {
   sourceNonce: number
   burnHash?: Hex
   mintHash?: Hex
+  /** The user pasted the burn hash: a reverted burn there may be an older, identical one. */
+  recovered?: true
 }
 
 const feeSchema = z.object({ transfer_fee: z.string(), forwarding_fee: z.string() })

@@ -231,7 +231,7 @@ it('claims, resumes and finishes only through the journal', async () => {
   // The status on screen never releases the journal: the service reads again, and a refusal refreshes the card.
   finish.mockRejectedValueOnce(new Error('This transfer cannot be dismissed yet. Waiting for the source transaction'))
   await hook.run((flow) => flow.finish())
-  expect(finish).toHaveBeenCalledWith(hook.flow().transfer, expect.any(Function))
+  expect(finish).toHaveBeenCalledWith(hook.flow().transfer, expect.any(Function), true)
   expect(hook.flow().error).toContain('cannot be dismissed yet')
   expect(refresh).toHaveBeenCalledTimes(1)
   await hook.run((flow) => flow.finish())

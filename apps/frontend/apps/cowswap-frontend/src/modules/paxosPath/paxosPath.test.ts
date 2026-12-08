@@ -30,6 +30,8 @@ const quote: PaxosPathQuote = {
   quotedAt: 1000,
 }
 const route: Record<string, unknown> = {}
+// The time each remaining-limit read was asked for. Each fake network's clock reads its chain id.
+const clocks: Record<string, unknown> = {}
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
 
@@ -45,8 +47,12 @@ beforeEach(() => {
   })
   jest.mocked(createPublicClient).mockImplementation((({ chain }: { chain: { id: number } }) => ({
     getChainId: async () => chain.id,
-    readContract: async ({ functionName }: { functionName: string }) =>
-      functionName === 'pathChainId' ? (route.pathChainId ?? (chain.id === 42161 ? 2 : 8)) : route[functionName],
+    getBlock: async () => ({ number: BigInt(chain.id) * 10n, timestamp: BigInt(chain.id) }),
+    readContract: async (read: { functionName: string; args?: unknown[]; blockNumber?: bigint }) => {
+      const { functionName, args, blockNumber } = read
+      if (functionName.startsWith('getRemaining')) clocks[functionName] = [args?.[2], blockNumber]
+      return functionName === 'pathChainId' ? (route.pathChainId ?? (chain.id === 42161 ? 2 : 8)) : route[functionName]
+    },
   })) as unknown as typeof createPublicClient)
 })
 
@@ -113,6 +119,8 @@ it('rejects terms outside the documented routes and stale quotes', () => {
 
 it('refuses a paused, unconfigured, restricted or full route before anything is signed', async () => {
   await expect(assertPaxosPathRoute(quote)).resolves.toBeUndefined()
+  // Each limit at its own network's block and clock, never the device's.
+  expect(clocks).toEqual({ getRemainingOutbound: [42161n, 421610n], getRemainingInbound: [4663n, 46630n] })
   const cases: [string, unknown, string][] = [
     ['burnsPaused', true, 'paused transfers from Arbitrum One'],
     ['mintsPaused', true, 'paused deliveries to Robinhood Chain'],

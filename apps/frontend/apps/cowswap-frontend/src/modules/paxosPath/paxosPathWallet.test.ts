@@ -3,10 +3,12 @@ import { OPHIS_BASE_DATA_SUFFIX } from '@cowprotocol/wallet-provider'
 import { PAXOS_PATH_ABI, paxosPathNetwork, paxosPathToken } from 'entities/paxosPath'
 import {
   BaseError,
+  ChainMismatchError,
   createPublicClient,
   decodeFunctionData,
   ExecutionRevertedError,
   pad,
+  recoverMessageAddress,
   type Hex,
   type WalletClient,
 } from 'viem'
@@ -17,7 +19,11 @@ import { owner, savedClaim as claim, savedTransfer } from './paxosPath.test-util
 import { assertPaxosPathRoute } from './paxosPathRoute.service'
 import { burnPaxosPath, claimPaxosPath, paxosPathClaimData, switchPaxosPathChain } from './paxosPathWallet.service'
 
-jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
+jest.mock('viem', () => ({
+  ...jest.requireActual('viem'),
+  createPublicClient: jest.fn(),
+  recoverMessageAddress: jest.fn(),
+}))
 jest.mock('./paxosPathRoute.service', () => ({ assertPaxosPathRoute: jest.fn() }))
 
 const quote: PaxosPathQuote = {
@@ -39,9 +45,17 @@ const client = {
   getTransactionCount: jest.fn(),
   getBlock: jest.fn(),
 }
-const mock = { getChainId: jest.fn(), getAddresses: jest.fn(), sendTransaction: jest.fn() }
+const mock = {
+  getChainId: jest.fn(),
+  getAddresses: jest.fn(),
+  sendTransaction: jest.fn(),
+  request: jest.fn(),
+  signMessage: jest.fn(),
+}
 const wallet = mock as unknown as WalletClient
 const beforeSignature = jest.fn()
+// The one wallet request a burn makes, and what it carried.
+const burnRequest = (): { method: string; params: [{ to: Hex; data: Hex }] } => mock.request.mock.calls[0]?.[0]
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -53,6 +67,7 @@ beforeEach(() => {
   mock.getChainId.mockResolvedValue(42161)
   mock.getAddresses.mockResolvedValue([owner])
   mock.sendTransaction.mockResolvedValue('0x1234')
+  mock.request.mockResolvedValue('0x1234')
   client.readContract.mockImplementation(async ({ functionName }: { functionName: string }) =>
     functionName === 'balanceOf' ? state.balance : functionName === 'usedNonces' ? state.minted : state.mintsPaused,
   )
@@ -66,23 +81,50 @@ beforeEach(() => {
 
 it('signs exactly the reviewed burn, with no token approval, after the nonce is saved', async () => {
   expect(await burnPaxosPath(wallet, quote, beforeSignature)).toBe('0x1234')
-  expect(mock.sendTransaction).toHaveBeenCalledTimes(1)
-  const sent = mock.sendTransaction.mock.calls[0]?.[0]
-  expect(sent).toMatchObject({
-    account: owner,
-    chain: { id: 42161 },
+  // One request and no retry: a repeated request can reach the wallet as a second burn.
+  expect(mock.request).toHaveBeenCalledTimes(1)
+  expect(mock.request.mock.calls[0]?.[1]).toEqual({ retryCount: 0 })
+  const { method, params } = burnRequest()
+  const [sent] = params
+  expect(method).toBe('eth_sendTransaction')
+  // The wallet allocates the nonce: a forced one could replace a transaction this RPC has not seen.
+  expect(sent).toEqual({
+    from: owner,
     to: paxosPathNetwork(42161).messenger,
     data: live.burnInput,
-    value: 0n,
+    value: '0x0',
+    chainId: '0xa4b1',
   })
-  // The wallet allocates the nonce: a forced one could replace a transaction this RPC has not seen.
-  expect(sent).not.toHaveProperty('nonce')
   expect(client.estimateGas).toHaveBeenCalledWith({ account: owner, to: sent.to, data: sent.data, value: 0n })
   // Saved as a lower bound for recovery: no new transaction can carry a nonce below the mined count.
   expect(client.getTransactionCount).toHaveBeenCalledWith({ address: owner, blockTag: 'latest' })
   expect(assertPaxosPathRoute).toHaveBeenCalledWith(quote)
   expect(beforeSignature).toHaveBeenCalledWith(7)
-  expect(beforeSignature.mock.invocationCallOrder[0]).toBeLessThan(mock.sendTransaction.mock.invocationCallOrder[0])
+  expect(beforeSignature.mock.invocationCallOrder[0]).toBeLessThan(mock.request.mock.invocationCallOrder[0])
+  expect(mock.signMessage).not.toHaveBeenCalled()
+  // A network switch after the journal is saved stops the request before the wallet sees it.
+  mock.request.mockClear()
+  mock.getChainId.mockResolvedValueOnce(42161).mockResolvedValueOnce(42161).mockResolvedValueOnce(1)
+  await expect(burnPaxosPath(wallet, quote, beforeSignature)).rejects.toBeInstanceOf(ChainMismatchError)
+  expect(mock.request).not.toHaveBeenCalled()
+})
+
+it('asks an address that has sent nothing yet to prove it holds a key, once', async () => {
+  client.getTransactionCount.mockResolvedValue(0)
+  mock.signMessage.mockResolvedValue('0x5157')
+  // A smart account not deployed yet has no code either, and signs in a way no key recovers to.
+  jest.mocked(recoverMessageAddress).mockResolvedValueOnce('0x0000000000000000000000000000000000000002')
+  await expect(burnPaxosPath(wallet, quote, beforeSignature)).rejects.toThrow('personal wallets')
+  expect(beforeSignature).not.toHaveBeenCalled()
+  jest.mocked(recoverMessageAddress).mockRejectedValueOnce(new Error('invalid signature length'))
+  await expect(burnPaxosPath(wallet, quote, beforeSignature)).rejects.toThrow('personal wallets')
+  jest.mocked(recoverMessageAddress).mockResolvedValueOnce(owner)
+  await burnPaxosPath(wallet, quote, beforeSignature)
+  expect(mock.signMessage).toHaveBeenLastCalledWith({ account: owner, message: expect.stringContaining('personal') })
+  expect(mock.request).toHaveBeenCalledTimes(1)
+  // Proven once for this page: a refreshed fee does not ask again.
+  await burnPaxosPath(wallet, quote, beforeSignature)
+  expect(mock.signMessage).toHaveBeenCalledTimes(3)
 })
 
 it('refuses to sign when the wallet, the route, the funds or the quote are not what was reviewed', async () => {
@@ -113,11 +155,11 @@ it('refuses to sign when the wallet, the route, the funds or the quote are not w
     await expect(burnPaxosPath(wallet, quote, beforeSignature)).rejects.toThrow(message)
   }
   expect(beforeSignature).not.toHaveBeenCalled()
-  expect(mock.sendTransaction).not.toHaveBeenCalled()
+  expect(mock.request).not.toHaveBeenCalled()
   beforeSignature.mockRejectedValueOnce(new Error('Unable to save bridge recovery details. Nothing was signed.'))
   quote.quotedAt = Date.now()
   await expect(burnPaxosPath(wallet, quote, beforeSignature)).rejects.toThrow('Nothing was signed')
-  expect(mock.sendTransaction).not.toHaveBeenCalled()
+  expect(mock.request).not.toHaveBeenCalled()
 })
 
 it('burns 18-decimal PAXG in whole PATH units and sends the same Base calldata it simulated', async () => {
@@ -125,7 +167,7 @@ it('burns 18-decimal PAXG in whole PATH units and sends the same Base calldata i
   mock.getChainId.mockResolvedValue(8453)
   state.balance = 1_500_000_000_000_000_000n
   await burnPaxosPath(wallet, paxg, beforeSignature)
-  const sent = mock.sendTransaction.mock.calls[0]?.[0]
+  const [sent] = burnRequest().params
   const core = paxosPathBurnData(paxg)
   expect(sent.data).toBe(`${core}${OPHIS_BASE_DATA_SUFFIX.slice(2)}`)
   expect(client.estimateGas).toHaveBeenCalledWith(expect.objectContaining({ to: sent.to, data: sent.data }))

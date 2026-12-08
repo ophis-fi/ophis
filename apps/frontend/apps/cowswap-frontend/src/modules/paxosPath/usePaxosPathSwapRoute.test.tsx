@@ -4,7 +4,7 @@ import { CurrencyAmount } from '@cowprotocol/currency'
 import { AccountType } from '@cowprotocol/types'
 import { useAccountType, useIsSmartContractWallet } from '@cowprotocol/wallet'
 
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { paxosPathBuyTokens } from 'entities/paxosPath'
 
 import { type BridgeSelection } from 'modules/cctp'
@@ -135,4 +135,18 @@ it('ties the reviewed fee to the exact selection and wallet', () => {
   expect(keys({ output: paxgEthereum })).not.toBe(base)
   jest.mocked(useAccountType).mockReturnValue(AccountType.SMART_CONTRACT)
   expect(keys()).not.toBe(base)
+})
+
+it('hands a declined selection back to the other routes until the selection changes', () => {
+  const { result, rerender } = renderHook(
+    (changes: Partial<BridgeSelection>) => usePaxosPathSwapRoute({ ...selection, ...changes }),
+    { initialProps: {} },
+  )
+  expect(result.current.active).toBe(true)
+  act(() => result.current.decline())
+  expect(result.current).toMatchObject({ active: false, asset: 'USDG', params: {} })
+  rerender({})
+  expect(result.current.active).toBe(false)
+  rerender({ amount: CurrencyAmount.fromRawAmount(usdgEthereum, '3980000') })
+  expect(result.current.active).toBe(true)
 })

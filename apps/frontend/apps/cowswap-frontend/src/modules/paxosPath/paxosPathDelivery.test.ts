@@ -1,0 +1,123 @@
+import { paxosPathNetwork } from 'entities/paxosPath'
+import { createPublicClient } from 'viem'
+
+import live from './fixtures/usdg-arbitrum-robinhood.json'
+import {
+  chain,
+  claimHash,
+  expiryIn,
+  fakePaxosPathClient,
+  minedReceipt,
+  paxosApiResponse,
+  pendingAttestation,
+  resetPaxosPathChain,
+  savedTransfer as transfer,
+  signedAttestation,
+} from './paxosPath.test-utils'
+import { getPaxosPathStatus } from './paxosPathStatus.service'
+
+jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
+
+// When a transfer counts as delivered: the destination chain decides, at a block that will not change.
+const api = jest.fn()
+const paxosSays = (body: unknown, status = 200): unknown => api.mockResolvedValue(paxosApiResponse(body, status))
+// A claim of this transfer, mined: it went to the destination messenger.
+const claimed = (status = 'success'): object =>
+  minedReceipt({ status, to: paxosPathNetwork(transfer.destination).messenger })
+
+beforeEach(() => {
+  localStorage.clear()
+  resetPaxosPathChain()
+  jest.mocked(createPublicClient).mockImplementation((() => fakePaxosPathClient()) as never)
+  api.mockReset()
+  globalThis.fetch = api
+  paxosSays(null, 404)
+})
+
+it('lets a delivered transfer finish when Paxos stays on another status', async () => {
+  // A claim that landed just before expiry: the destination chain, not the API, says what arrived.
+  paxosSays({ receipt: live.receipt, status: 'EXPIRED' })
+  chain.minted = true
+  chain.receipts.set(claimHash, claimed())
+  const sent = { ...transfer, mintHash: claimHash }
+  const delivered = await getPaxosPathStatus(sent)
+  expect(delivered).toMatchObject({ text: 'Tokens delivered. Waiting for final confirmation.', mintHash: claimHash })
+  expect(delivered.outcome).toBeUndefined()
+  // Paxos will not move EXPIRED to COMPLETED: the finalized block confirms the mint instead.
+  chain.mintedFinal = true
+  expect(await getPaxosPathStatus(transfer)).toMatchObject({ outcome: 'completed', sourceConfirmed: true })
+  // An endpoint without state that far back confirms nothing by itself...
+  chain.mintedFinal = 'unavailable'
+  expect((await getPaxosPathStatus(transfer)).outcome).toBeUndefined()
+  // ...but this wallet's own claim, successful in a finalized block, does.
+  expect((await getPaxosPathStatus(sent)).outcome).toBe('completed')
+  chain.finalized = 99n
+  expect((await getPaxosPathStatus(sent)).outcome).toBeUndefined()
+  // A claim that lost the race reverted: neither the proof nor the link.
+  chain.finalized = 200n
+  chain.receipts.set(claimHash, claimed('reverted'))
+  const lost = await getPaxosPathStatus(sent)
+  expect([lost.outcome, lost.mintHash]).toEqual([undefined, undefined])
+  // While Paxos is still delivering, the same endpoint leaves the last word to Paxos.
+  paxosSays(signedAttestation())
+  expect((await getPaxosPathStatus(transfer)).outcome).toBeUndefined()
+  chain.mintedFinal = true
+  expect((await getPaxosPathStatus(transfer)).outcome).toBe('completed')
+})
+
+it('completes a transfer delivered while this browser was away, whatever Paxos answers then', async () => {
+  chain.minted = chain.mintedFinal = true
+  const answers: [unknown, number][] = [
+    [null, 404],
+    [{}, 200],
+    [pendingAttestation, 200],
+    [{}, 503],
+  ]
+  for (const [body, status] of answers) {
+    paxosSays(body, status)
+    expect(await getPaxosPathStatus(transfer)).toMatchObject({ outcome: 'completed', receipt: live.receipt })
+  }
+  // Only once the destination's finalized block shows it.
+  chain.mintedFinal = 'unavailable'
+  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('temporarily unavailable')
+  paxosSays(pendingAttestation)
+  expect((await getPaxosPathStatus(transfer)).outcome).toBeUndefined()
+})
+
+it('tracks a self-claim and tells a reverted claim from one this RPC has not caught up with', async () => {
+  paxosSays(signedAttestation())
+  const ready = await getPaxosPathStatus(transfer)
+  expect(ready.claimPending).toBeUndefined()
+  const sent = { ...transfer, mintHash: claimHash }
+  expect(await getPaxosPathStatus(sent)).toMatchObject({ claimPending: true, mintHash: claimHash, claim: ready.claim })
+  // Mined on a backend ahead of the one that just read the nonce.
+  chain.receipts.set(claimHash, minedReceipt())
+  expect(await getPaxosPathStatus(sent)).toMatchObject({
+    claimPending: true,
+    text: 'Waiting for destination confirmation',
+  })
+  chain.receipts.set(claimHash, minedReceipt({ status: 'reverted' }))
+  const reverted = await getPaxosPathStatus(sent)
+  expect(reverted.claimPending).toBeUndefined()
+  expect(reverted.claim).toBeDefined()
+  expect(reverted.text).toContain('claim again')
+  // Paxos delivered while the claim reverted: the failed claim is not shown as the delivery.
+  chain.minted = true
+  const delivered = await getPaxosPathStatus(sent)
+  expect(delivered.claim).toBeUndefined()
+  expect(delivered.mintHash).toBeUndefined()
+})
+
+it('settles a mint the endpoint cannot show as final once a finalized block is past the expiry', async () => {
+  paxosSays(signedAttestation(expiryIn(60)))
+  await getPaxosPathStatus(transfer)
+  paxosSays({ receipt: live.receipt, status: 'EXPIRED' })
+  chain.minted = true
+  chain.mintedFinal = 'unavailable'
+  // The claim was sped up in the wallet: the saved hash never gets a receipt, and proves nothing.
+  const sped = { ...transfer, mintHash: claimHash }
+  expect((await getPaxosPathStatus(sped)).outcome).toBeUndefined()
+  // Nothing mints after the expiry: a finalized block past it holds any mint the latest one shows.
+  chain.finalizedTimestamp = chain.timestamp + 61n
+  expect((await getPaxosPathStatus(sped)).outcome).toBe('completed')
+})

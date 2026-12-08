@@ -146,16 +146,36 @@ function finishLabel(status: PaxosPathStatus): string {
   return status.outcome ? 'Start another transfer' : 'My wallet shows no bridge request. Dismiss this transfer'
 }
 
+interface PaxosPathFinishProps {
+  status: PaxosPathStatus | null
+  busy: boolean
+  owner: boolean
+  onFinish(): void
+}
+
+// Without an outcome, only the wallet that started the transfer can show that nothing of it is left.
+function PaxosPathFinish({ status, busy, owner, onFinish }: PaxosPathFinishProps): ReactNode {
+  if (!status || !(status.outcome || status.abandonable)) return null
+  if (!status.outcome && !owner) return <p>Connect the wallet that started this transfer to dismiss it.</p>
+  return (
+    <button type="button" disabled={busy} onClick={onFinish}>
+      {finishLabel(status)}
+    </button>
+  )
+}
+
 interface PaxosPathTransferDetailsProps extends Omit<PaxosPathClaimDetailsProps, 'destinationName'> {
   transfer: PaxosPathTransfer
   /** The burned amount, with its USD value. */
   amount: ReactNode
+  /** The connected wallet started the transfer. */
+  owner: boolean
   onResume(hash: string): void
   onFinish(): void
 }
 
 export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): ReactNode {
-  const { transfer, amount, status, busy, onResume, onFinish } = props
+  const { transfer, amount, status, busy, owner, onResume, onFinish } = props
   const source = paxosPathNetwork(transfer.source).chain
   const destination = paxosPathNetwork(transfer.destination).chain
   return (
@@ -202,11 +222,7 @@ export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): 
           Paxos Support
         </a>
       )}
-      {status && (status.outcome || status.abandonable) && (
-        <button type="button" disabled={busy} onClick={onFinish}>
-          {finishLabel(status)}
-        </button>
-      )}
+      <PaxosPathFinish status={status} busy={busy} owner={owner} onFinish={onFinish} />
     </>
   )
 }

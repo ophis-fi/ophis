@@ -112,10 +112,12 @@ export function usePaxosPathTransfer(contextKey: string): PaxosPathFlow {
         // The status on screen never releases the journal: the service reads everything again.
         if (transfer)
           void run('Checking the transfer once more', () =>
-            finishPaxosPathTransfer(transfer, setStored).catch((caught: unknown) => {
-              void tracking.refresh()
-              throw caught
-            }),
+            finishPaxosPathTransfer(transfer, setStored, isPaxosPathOwner(transfer.owner, account)).catch(
+              (caught: unknown) => {
+                void tracking.refresh()
+                throw caught
+              },
+            ),
           )
       },
     }),

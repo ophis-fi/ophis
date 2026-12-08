@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
 import { OrderKind } from '@cowprotocol/cow-sdk'
@@ -20,6 +20,8 @@ export interface PaxosPathSwapRoute {
   flow: PaxosPathFlow
   blocked: string | null
   output: CurrencyAmount<Currency> | null
+  /** Hands this selection back to the other routes, until the selection changes. */
+  decline(): void
 }
 
 export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwapRoute {
@@ -32,20 +34,21 @@ export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwap
   const asset =
     enabled && bridgingEnabled && orderKind === OrderKind.SELL ? paxosPathRouteAsset(input, output) : undefined
   const blocked = bridgeBlockedReason(smartWallet, accountType, recipient, recipientAddress, account)
-  const flow = usePaxosPathTransfer(
-    JSON.stringify([
-      asset,
-      input?.chainId,
-      output?.chainId,
-      amount?.quotient.toString(),
-      recipient,
-      recipientAddress,
-      account,
-      smartWallet,
-      accountType,
-    ]),
-  )
-  const active = !!asset && !blocked
+  const key = JSON.stringify([
+    asset,
+    input?.chainId,
+    output?.chainId,
+    amount?.quotient.toString(),
+    recipient,
+    recipientAddress,
+    account,
+    smartWallet,
+    accountType,
+  ])
+  const flow = usePaxosPathTransfer(key)
+  // Other providers may serve the pair too: the user can hand it back to them before any burn.
+  const [declined, setDeclined] = useState<string | null>(null)
+  const active = !!asset && !blocked && declined !== key
   const { quote, busy } = flow
   return useMemo(() => {
     const quoted = active && !!quote && quote.source === input?.chainId && quote.destination === output?.chainId
@@ -55,6 +58,7 @@ export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwap
       asset,
       flow,
       blocked,
+      decline: () => setDeclined(key),
       output:
         quoted && output && quote.asset === asset
           ? CurrencyAmount.fromRawAmount(
@@ -63,5 +67,5 @@ export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwap
             )
           : null,
     }
-  }, [active, asset, blocked, busy, flow, input, output, quote])
+  }, [active, asset, blocked, busy, flow, input, key, output, quote])
 }

@@ -31,9 +31,10 @@ export function usePaxosPathStatus(transfer: PaxosPathTransfer | null): {
         queryFn: () => (transfer ? getPaxosPathStatus(transfer) : null),
         enabled: !!transfer,
         retry: false,
-        // A hidden tab or a lost connection pauses the reads only. The last status, with its
-        // receipt and its finish action, stays on screen, also when a later read fails.
-        refetchIntervalInBackground: false,
+        // A hidden tab keeps reading, as slowly as the browser allows, so a signed authorization
+        // is kept as soon as Paxos serves it. A lost connection pauses the reads only. The last
+        // status, with its receipt and its finish action, stays on screen, also when a read fails.
+        refetchIntervalInBackground: true,
         // Without a hash there is nothing to read again until the user pastes one.
         refetchInterval: ({ state }) =>
           state.data?.outcome || !transfer?.burnHash

@@ -1,6 +1,13 @@
-import { BaseError, createPublicClient, UserRejectedRequestError, type Hex, type WalletClient } from 'viem'
+import { paxosPathNetwork } from 'entities/paxosPath'
+import {
+  BaseError,
+  ChainMismatchError,
+  createPublicClient,
+  UserRejectedRequestError,
+  type Hex,
+  type WalletClient,
+} from 'viem'
 
-import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { PAXOS_PATH_STORAGE_KEY, paxosPathStorage } from './paxosPath.atoms'
 import { type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
 import {
@@ -17,12 +24,7 @@ import {
   savedTransfer,
   signedAttestation,
 } from './paxosPath.test-utils'
-import {
-  finishPaxosPathTransfer,
-  resumePaxosPathTransfer,
-  submitPaxosPathBurn,
-  updatePaxosPathTransfer,
-} from './paxosPathSubmission.service'
+import { finishPaxosPathTransfer, submitPaxosPathBurn, updatePaxosPathTransfer } from './paxosPathSubmission.service'
 import { burnPaxosPath } from './paxosPathWallet.service'
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
@@ -96,6 +98,11 @@ it('clears the journal only when the wallet states a rejection, and saves the re
   burn.mockImplementationOnce(signing(failing(wrapped)))
   await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toBe(wrapped)
   expect(await stored()).toBeNull()
+  // The wallet moved to another network after the journal was saved: the request was never sent.
+  const moved = new ChainMismatchError({ chain: paxosPathNetwork(42161).chain, currentChainId: 1 })
+  burn.mockImplementationOnce(signing(failing(moved)))
+  await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toBe(moved)
+  expect(await stored()).toBeNull()
 
   // Rejection wording without the wallet's rejection code proves nothing about a broadcast.
   burn.mockImplementationOnce(signing(failing(new Error('User rejected the request'))))
@@ -138,39 +145,6 @@ it('fails closed when the journal cannot be locked, cannot be saved or is no lon
   expect(localStorage.getItem(PAXOS_PATH_STORAGE_KEY)).toBe('{"asset":"USDG",')
 })
 
-it('resumes only with this burn or with a replacement at its nonce, reading the chain alone', async () => {
-  const lost = { ...savedTransfer, burnHash: undefined }
-  // A confirmed burn is never replaced by another hash, which could only hide it.
-  await expect(resumePaxosPathTransfer(savedTransfer, claimHash)).rejects.toThrow('already confirmed')
-  await expect(resumePaxosPathTransfer(lost, 'not-a-hash')).rejects.toThrow('Enter the source burn')
-  await expect(resumePaxosPathTransfer(lost, claimHash)).rejects.toThrow('not confirmed yet')
-  expect(await resumePaxosPathTransfer(lost, burnHash)).toEqual(savedTransfer)
-  chain.transactions.set(burnHash, burnTransaction({ nonce: savedTransfer.sourceNonce - 1 }))
-  await expect(resumePaxosPathTransfer(lost, burnHash)).rejects.toThrow('does not match the saved bridge')
-  chain.transactions.set(burnHash, burnTransaction({ from: '0x0000000000000000000000000000000000000002' }))
-  await expect(resumePaxosPathTransfer(lost, burnHash)).rejects.toThrow('does not match the saved bridge')
-  // A cancellation at the saved nonce is accepted: once final, the user may abandon the transfer.
-  chain.receipts.set(burnHash, minedReceipt())
-  chain.transactions.set(burnHash, burnTransaction({ to: owner, input: '0x' }))
-  expect(await resumePaxosPathTransfer(lost, burnHash)).toEqual(savedTransfer)
-  // The wallet allocated a later nonce and that burn went through. The transaction at the saved
-  // nonce only moves the search one nonce up: the burn itself still resumes the transfer.
-  chain.mined = chain.pending = savedTransfer.sourceNonce + 2
-  const later: Hex = `0x${'ef'.repeat(32)}`
-  chain.receipts.set(later, minedReceipt({ logs: [live.burnLog] }))
-  chain.transactions.set(later, burnTransaction({ nonce: savedTransfer.sourceNonce + 1 }))
-  await expect(resumePaxosPathTransfer(lost, later)).resolves.toMatchObject({ burnHash: later })
-  expect(await resumePaxosPathTransfer(savedTransfer, later)).toEqual({
-    ...savedTransfer,
-    sourceNonce: savedTransfer.sourceNonce + 1,
-    burnHash: later,
-  })
-  // Another transaction above the saved nonce proves nothing yet.
-  chain.transactions.set(later, burnTransaction({ nonce: savedTransfer.sourceNonce + 2, to: owner, input: '0x' }))
-  await expect(resumePaxosPathTransfer(savedTransfer, later)).rejects.toThrow('does not match the saved bridge')
-  expect(api).not.toHaveBeenCalled()
-})
-
 it('changes the journal only when it still holds the transfer the user is looking at', async () => {
   persist(savedTransfer)
   const newer = { ...savedTransfer, mintHash: claimHash }
@@ -184,18 +158,19 @@ it('changes the journal only when it still holds the transfer the user is lookin
 })
 
 it('releases the journal only on a status read at that moment, never on what the card showed', async () => {
-  const authorizationKey = `paxosPathAuthorization:v0:${live.receipt}`
-  const finish = (): Promise<void> => finishPaxosPathTransfer(savedTransfer, persist)
+  const authorizationKey = `paxosPathAuthorization:v0:1000:${burnHash.toLowerCase()}`
+  const finish = (): Promise<void> => finishPaxosPathTransfer(savedTransfer, persist, true)
   // Still in flight, whatever the card showed a moment ago.
   persist(savedTransfer)
   api.mockResolvedValue(paxosApiResponse(signedAttestation()))
   await expect(finish()).rejects.toThrow('cannot be dismissed yet')
   expect(await stored()).toEqual(savedTransfer)
-  // Delivered: the journal goes, and the authorization kept for this burn with it.
+  // Delivered: the journal goes, and the authorization kept for this burn with it. An outcome
+  // needs no particular wallet.
   expect(localStorage.getItem(authorizationKey)).not.toBeNull()
   api.mockResolvedValue(paxosApiResponse(completedAttestation))
   chain.minted = true
-  await finish()
+  await finishPaxosPathTransfer(savedTransfer, persist, false)
   expect(await stored()).toBeNull()
   expect(localStorage.getItem(authorizationKey)).toBeNull()
 
@@ -209,9 +184,11 @@ it('releases the journal only on a status read at that moment, never on what the
   expect(await stored()).toEqual(savedTransfer)
   // ...and not from a tab whose transfer is no longer the saved one.
   chain.mined = chain.pending = savedTransfer.sourceNonce + 1
-  await expect(finishPaxosPathTransfer({ ...savedTransfer, mintHash: claimHash }, persist)).rejects.toThrow(
+  await expect(finishPaxosPathTransfer({ ...savedTransfer, mintHash: claimHash }, persist, true)).rejects.toThrow(
     'another tab',
   )
+  // ...and not by another wallet, which cannot see what the owner's wallet holds.
+  await expect(finishPaxosPathTransfer(savedTransfer, persist, false)).rejects.toThrow('Connect the wallet that')
   await finish()
   expect(await stored()).toBeNull()
 })

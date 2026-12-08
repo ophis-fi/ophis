@@ -1,5 +1,5 @@
 import { paxosPathNetwork } from 'entities/paxosPath'
-import { TransactionReceiptNotFoundError, type Address, type Hex } from 'viem'
+import { TransactionNotFoundError, TransactionReceiptNotFoundError, type Address, type Hex } from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { type PaxosPathTransfer } from './paxosPath.service'
@@ -65,6 +65,8 @@ export const chain = {
   mintedFinal: false as boolean | 'unavailable',
   mintsPaused: false,
   timestamp: 1_800_000_000n,
+  /** The finalized block's clock: ten minutes behind the latest. */
+  finalizedTimestamp: 1_799_999_400n,
   // The owner's transaction counts, on either network: one transaction since the bridge was requested.
   mined: live.sourceNonce + 1,
   pending: live.sourceNonce + 1,
@@ -90,7 +92,7 @@ export function resetPaxosPathChain(): void {
   chain.receipts.clear()
   chain.transactions.clear()
   Object.assign(chain, { finalized: 200n, canonicalHash: '0xb1', minted: false, mintedFinal: false })
-  Object.assign(chain, { mintsPaused: false, timestamp: 1_800_000_000n })
+  Object.assign(chain, { mintsPaused: false, timestamp: 1_800_000_000n, finalizedTimestamp: 1_799_999_400n })
   chain.mined = chain.pending = live.sourceNonce + 1
   chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
   chain.transactions.set(burnHash, burnTransaction())
@@ -104,13 +106,17 @@ export function fakePaxosPathClient(): object {
       if (!receipt) throw new TransactionReceiptNotFoundError({ hash })
       return receipt
     },
-    getTransaction: async ({ hash }: { hash: Hex }) => chain.transactions.get(hash),
+    getTransaction: async ({ hash }: { hash: Hex }) => {
+      const transaction = chain.transactions.get(hash)
+      if (!transaction) throw new TransactionNotFoundError({ hash })
+      return transaction
+    },
     getTransactionCount: async ({ blockTag }: { blockTag: string }) =>
       blockTag === 'pending' ? chain.pending : chain.mined,
     getBlock: async (args: { blockTag?: string } = {}) =>
       args.blockTag === 'finalized'
-        ? { number: chain.finalized }
-        : { hash: chain.canonicalHash, timestamp: chain.timestamp },
+        ? { number: chain.finalized, timestamp: chain.finalizedTimestamp }
+        : { number: chain.finalized + 50n, hash: chain.canonicalHash, timestamp: chain.timestamp },
     readContract: async ({ functionName, blockTag }: { functionName: string; blockTag?: string }) => {
       if (functionName === 'mintsPaused') return chain.mintsPaused
       if (blockTag !== 'finalized') return chain.minted

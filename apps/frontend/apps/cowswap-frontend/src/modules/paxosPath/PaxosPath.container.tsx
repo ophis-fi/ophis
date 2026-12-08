@@ -75,6 +75,10 @@ export function PaxosPathSwapDetails({ route, source, destination, amount }: Pax
               </button>
             </>
           )}
+          {/* Other providers may serve this pair too, for instance while Paxos pauses the route. */}
+          <button type="button" disabled={!!flow.busy} onClick={route.decline}>
+            Use another route
+          </button>
         </>
       )}
       {flow.busy && (
@@ -100,6 +104,7 @@ function PaxosPathPendingTransfer({ flow }: { flow: PaxosPathFlow }): ReactNode 
       amount={<PaxosPathAmount units={BigInt(transfer.amount)} asset={transfer.asset} chainId={transfer.source} />}
       status={flow.status}
       busy={!!flow.busy}
+      owner={owner}
       canClaim={owner && chainId === transfer.destination}
       onClaim={flow.claim}
       claimPreparation={

@@ -13,8 +13,16 @@ jest.mock('modules/cctp', () => ({
 }))
 
 const actions = { onClaim: jest.fn(), onResume: jest.fn(), onResumeClaim: jest.fn(), onFinish: jest.fn() }
-const card = (status: PaxosPathStatus, transfer = savedTransfer): JSX.Element => (
-  <PaxosPathTransferDetails transfer={transfer} amount="3.98 USDG" status={status} busy={false} canClaim {...actions} />
+const card = (status: PaxosPathStatus, transfer = savedTransfer, owner = true): JSX.Element => (
+  <PaxosPathTransferDetails
+    transfer={transfer}
+    amount="3.98 USDG"
+    status={status}
+    busy={false}
+    owner={owner}
+    canClaim
+    {...actions}
+  />
 )
 const button = (name: string): HTMLButtonElement => screen.getByRole('button', { name, hidden: true })
 
@@ -38,7 +46,7 @@ it("recovers a lost source hash, and lets go of a transfer only at an outcome or
   // Nothing visible is left of the bridge, but only the user sees the wallet: the card says
   // what to check there before it lets go, and still takes a hash.
   const quiet: PaxosPathStatus = {
-    text: 'Nonce 5 went to another transaction, and the network shows nothing else from your wallet since.',
+    text: 'Nonce 5 did not bridge anything, and the network shows nothing else from your wallet since.',
     sourceConfirmed: false,
     abandonable: true,
   }
@@ -48,6 +56,10 @@ it("recovers a lost source hash, and lets go of a transfer only at an outcome or
   expect(screen.getByLabelText('Source transaction hash')).toBeTruthy()
   fireEvent.click(button('My wallet shows no bridge request. Dismiss this transfer'))
   expect(actions.onFinish).toHaveBeenCalledTimes(1)
+  // Another wallet cannot see what the owner's wallet holds, so it cannot make that check.
+  rerender(card(quiet, savedTransfer, false))
+  expect(screen.queryByRole('button', { name: /Dismiss/ })).toBeNull()
+  expect(screen.getByText('Connect the wallet that started this transfer to dismiss it.')).toBeTruthy()
 
   // A reverted burn is an outcome, and a transaction the wallet sent again can still be attached.
   const reverted: PaxosPathStatus = {
