@@ -1,0 +1,101 @@
+import { paxosPathNetwork } from 'entities/paxosPath'
+import { TransactionReceiptNotFoundError, type Address, type Hex } from 'viem'
+
+import live from './fixtures/usdg-arbitrum-robinhood.json'
+import { type PaxosPathTransfer } from './paxosPath.service'
+
+// A public Paxos PATH transfer, read from chain and from api.paxos.com: 3.98 USDG, Arbitrum One to Robinhood Chain.
+export const owner = live.owner as Address
+export const burnHash = live.burnHash as Hex
+export const claimHash: Hex = `0x${'cd'.repeat(32)}`
+export const savedTransfer: PaxosPathTransfer = {
+  asset: 'USDG',
+  source: live.source,
+  destination: live.destination,
+  owner,
+  amount: live.amount,
+  fee: '20000',
+  quotedAt: 1000,
+  sourceNonce: live.sourceNonce,
+  burnHash,
+}
+
+const recorded = { receipt: live.receipt, source_tx_hash: live.burnHash, witness_payload: live.witnessPayload }
+export const pendingAttestation = { ...recorded, status: 'PENDING' }
+export const completedAttestation = {
+  ...recorded,
+  status: 'COMPLETED',
+  witness_signature: live.witnessSignature,
+  destination_tx_hash: live.mintHash,
+  minted_amount: live.mintedAmount,
+}
+// The live transfer was delivered by Paxos, so its authorization is no longer served.
+// The authorizer signature here only has the right shape: no contract would accept it.
+export function signedAttestation(expiresAt = '2030-01-01T00:00:00Z'): Record<string, unknown> {
+  return {
+    ...recorded,
+    status: 'SIGNED',
+    witness_signature: live.witnessSignature,
+    authorization: {
+      mint_amount: '3.98',
+      expires_at: expiresAt,
+      authorizer_signature: `0x${'11'.repeat(64)}1b`,
+    },
+  }
+}
+
+export const chain = {
+  receipts: new Map<string, object>(),
+  transactions: new Map<string, object>(),
+  finalized: 200n,
+  canonicalHash: '0xb1',
+  minted: false,
+  mintsPaused: false,
+  timestamp: 1_800_000_000n,
+}
+
+export function minedReceipt(overrides: object = {}): object {
+  return { status: 'success', blockNumber: 100n, blockHash: '0xb1', logs: [], ...overrides }
+}
+
+export function burnTransaction(overrides: object = {}): object {
+  return {
+    from: owner,
+    to: paxosPathNetwork(live.source).messenger,
+    nonce: live.sourceNonce,
+    value: 0n,
+    input: live.burnInput,
+    ...overrides,
+  }
+}
+
+/** Puts the live burn on the fake source chain, confirmed and final. */
+export function resetPaxosPathChain(): void {
+  chain.receipts.clear()
+  chain.transactions.clear()
+  Object.assign(chain, { finalized: 200n, canonicalHash: '0xb1', minted: false, mintsPaused: false })
+  chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
+  chain.transactions.set(burnHash, burnTransaction())
+}
+
+/** Stands in for viem's public client on every network. */
+export function fakePaxosPathClient(): object {
+  return {
+    getTransactionReceipt: async ({ hash }: { hash: Hex }) => {
+      const receipt = chain.receipts.get(hash)
+      if (!receipt) throw new TransactionReceiptNotFoundError({ hash })
+      return receipt
+    },
+    getTransaction: async ({ hash }: { hash: Hex }) => chain.transactions.get(hash),
+    getBlock: async (args: { blockTag?: string } = {}) =>
+      args.blockTag === 'finalized'
+        ? { number: chain.finalized }
+        : { hash: chain.canonicalHash, timestamp: chain.timestamp },
+    readContract: async ({ functionName }: { functionName: string }) =>
+      functionName === 'mintsPaused' ? chain.mintsPaused : chain.minted,
+  }
+}
+
+export function paxosApiResponse(body: unknown, status = 200): object {
+  return { ok: status === 200, status, json: async () => body }
+}

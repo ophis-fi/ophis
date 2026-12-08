@@ -77,7 +77,8 @@ function cctpOutputAmount(
   return CurrencyAmount.fromRawAmount(output, (BigInt(quote.amount) - BigInt(quote.maxFee)).toString())
 }
 
-function cctpBlockedReason(
+// Shared by every direct wallet bridge: the recipient is the connected personal wallet.
+export function cctpBlockedReason(
   smartWallet: boolean | undefined,
   accountType: AccountType | undefined,
   recipient: string | null | undefined,
@@ -111,7 +112,7 @@ function cctpVisibleQuote(
   return recoveryMatches ? quote : null
 }
 
-function cctpWidgetParams(active: boolean, busy: string): Partial<TradeWidgetParams> {
+export function cctpWidgetParams(active: boolean, busy: string): Partial<TradeWidgetParams> {
   return active
     ? {
         disableQuotePolling: true,

@@ -3,6 +3,8 @@ import { areAddressesEqual, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
 
+import { hasPaxosPathRoute } from 'entities/paxosPath'
+
 import { CCTP_ENABLED } from 'common/constants/featureFlags'
 
 import { hasCctpRoute } from './cctpRouting.utils'
@@ -19,7 +21,11 @@ export function arcDestinationUsdc(destination: number): TokenWithLogo | undefin
 }
 
 export function hasWalletBridgeRoute(source: number, destination: number): boolean {
-  return hasCctpRoute(source, destination) || !!arcOutboundToken(source, destination)
+  return (
+    hasCctpRoute(source, destination) ||
+    !!arcOutboundToken(source, destination) ||
+    hasPaxosPathRoute(source, destination)
+  )
 }
 
 export function arcOutboundBuyTokens(params?: BuyTokensParams): TokenWithLogo[] {

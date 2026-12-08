@@ -17,6 +17,7 @@ import { CctpSwapDetails, CctpSwapRecovery, useCctpSwapRoute } from 'modules/cct
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
 import { NearDirectSwap, NearSwapRecovery, useNearSwapEntry } from 'modules/nearDirect'
+import { PaxosPathSwapDetails, PaxosPathSwapRecovery, usePaxosPathSwapRoute } from 'modules/paxosPath'
 import { useTokenSelectorConsentFlow } from 'modules/rwa'
 import { AddIntermediateTokenModal, SelectTokenWidget, TokenPickerOptions } from 'modules/tokensList'
 import {
@@ -179,7 +180,7 @@ function StandardSwapWidget({
     orderKind,
     isUnlocked,
   } = useSwapDerivedState()
-  const cctp = useCctpSwapRoute({
+  const bridgeSelection = {
     enabled: !!enableCctp,
     input: inputCurrency,
     output: outputCurrency,
@@ -187,7 +188,11 @@ function StandardSwapWidget({
     recipient,
     recipientAddress,
     orderKind,
-  })
+  }
+  const cctp = useCctpSwapRoute(bridgeSelection)
+  const paxosPath = usePaxosPathSwapRoute(bridgeSelection)
+  // No pair is served by both: Circle carries no USDG, and its PAXG route ends on Arc, which PATH does not serve.
+  const walletBridge = [cctp, paxosPath].find((route) => route.active)
   const doTrade = useHandleSwap({ deadline: deadlineState[0] }, widgetActions)
   const nativeFundingAmount = useSwapFundingAmount(true)
   const signedFundingAmount = useSwapFundingAmount()
@@ -248,11 +253,11 @@ function StandardSwapWidget({
     receiveAmountInfo: !isSellTrade ? receiveAmountInfo : null,
   }
 
-  const outputCurrencyInfo: CurrencyInfo = cctp.active
+  const outputCurrencyInfo: CurrencyInfo = walletBridge
     ? {
         field: Field.OUTPUT,
         currency: outputCurrency,
-        amount: cctp.output,
+        amount: walletBridge.output,
         isIndependent: false,
         balance: outputCurrencyBalance,
         fiatAmount: null,
@@ -329,6 +334,7 @@ function StandardSwapWidget({
       <>
         {topContent}
         <CctpSwapRecovery route={cctp} />
+        <PaxosPathSwapRecovery route={paxosPath} />
       </>
     ),
     lockScreen: shouldShowLockScreen ? <CrossChainUnlockScreen handleUnlock={handleUnlock} /> : undefined,
@@ -349,6 +355,15 @@ function StandardSwapWidget({
               source={inputCurrency?.chainId}
               destination={outputCurrency?.chainId}
               amount={inputCurrencyAmount?.toExact()}
+            />
+          )
+        if (paxosPath.active)
+          return (
+            <PaxosPathSwapDetails
+              route={paxosPath}
+              source={inputCurrency?.chainId}
+              destination={outputCurrency?.chainId}
+              amount={inputCurrencyAmount ? BigInt(inputCurrencyAmount.quotient.toString()) : undefined}
             />
           )
         if (direct.loading) return <p role="status">{t`Comparing swap routes…`}</p>
@@ -393,6 +408,7 @@ function StandardSwapWidget({
       [
         direct,
         cctp,
+        paxosPath,
         inputCurrency,
         outputCurrency,
         inputCurrencyAmount,
@@ -427,6 +443,7 @@ function StandardSwapWidget({
     showRecipient,
     isTradePriceUpdating: isRateLoading,
     ...cctp.params,
+    ...paxosPath.params,
     priceImpact,
   }
 
