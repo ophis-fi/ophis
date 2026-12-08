@@ -140,18 +140,22 @@ it('fails closed when the journal cannot be locked, cannot be saved or is no lon
   expect(burn).not.toHaveBeenCalled()
 })
 
-it('never hands the card a hash that storage refused, so the card and the journal agree', async () => {
-  const card = jest.fn(persist)
+it('never hands the card a hash that storage refused or dropped, so the card and the journal agree', async () => {
   const write = Storage.prototype.setItem
-  const refuse = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-    if (value.includes(burnHash)) throw new Error('QuotaExceededError')
-    write.call(this, key, value)
-  })
-  burn.mockImplementationOnce(signing(() => burnHash))
-  await expect(submitPaxosPathBurn(wallet, quote, card, current)).rejects.toThrow(`resume: ${burnHash}`)
-  refuse.mockRestore()
-  expect(card).not.toHaveBeenCalledWith(expect.objectContaining({ burnHash }))
-  expect(await stored()).not.toHaveProperty('burnHash')
+  // Full, storage throws. Revoked, it drops the write without a word.
+  for (const refused of [true, false]) {
+    localStorage.clear()
+    const card = jest.fn(persist)
+    const refuse = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (!value.includes(burnHash)) return write.call(this, key, value)
+      if (refused) throw new Error('QuotaExceededError')
+    })
+    burn.mockImplementationOnce(signing(() => burnHash))
+    await expect(submitPaxosPathBurn(wallet, quote, card, current)).rejects.toThrow(`resume: ${burnHash}`)
+    refuse.mockRestore()
+    expect(card).not.toHaveBeenCalledWith(expect.objectContaining({ burnHash }))
+    expect(await stored()).not.toHaveProperty('burnHash')
+  }
 })
 
 it('changes the journal only when it still holds the transfer the user is looking at', async () => {

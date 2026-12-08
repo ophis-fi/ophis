@@ -60,8 +60,10 @@ it('claims the full burned amount, and no earlier attempt ever locks the claim',
   )
   claim.mockResolvedValueOnce(later)
   expect(await claimPaxosPathTransfer(wallet, sent, persist)).toEqual({ ...sent, mintHash: later })
-  // A new request drops the hash of the earlier claim: the new one may be the mint.
-  expect(persist).toHaveBeenLastCalledWith({ ...savedTransfer, claimRequested: true })
+  // A new request drops the hash of the earlier claim, the new one may be the mint, and the hash
+  // the wallet returns is saved before anything else.
+  expect(persist.mock.calls.at(-2)?.[0]).toEqual({ ...savedTransfer, claimRequested: true })
+  expect(persist).toHaveBeenLastCalledWith({ ...sent, mintHash: later })
 
   // Only a transaction of this wallet still in flight on the destination holds a new claim
   // back: the wallet allocates the nonce, so the new claim would wait behind it.
@@ -77,6 +79,17 @@ it('claims the full burned amount, and no earlier attempt ever locks the claim',
   jest.mocked(createPublicClient).mockImplementation((() => countsDown) as never)
   claim.mockResolvedValueOnce(later)
   await expect(claimPaxosPathTransfer(wallet, sent, persist)).resolves.toMatchObject({ mintHash: later })
+})
+
+it('shows the claim hash to save when storage drops it, and never hands it to the card', async () => {
+  const write = Storage.prototype.setItem
+  const drop = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (!value.includes(claimHash)) write.call(this, key, value)
+  })
+  claim.mockResolvedValueOnce(claimHash)
+  await expect(claimPaxosPathTransfer(wallet, savedTransfer, persist)).rejects.toThrow(`resume: ${claimHash}`)
+  drop.mockRestore()
+  expect(persist).not.toHaveBeenCalledWith(expect.objectContaining({ mintHash: claimHash }))
 })
 
 it('asks the wallet for nothing when there is nothing to claim', async () => {

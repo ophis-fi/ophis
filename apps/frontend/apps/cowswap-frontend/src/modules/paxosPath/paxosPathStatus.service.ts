@@ -152,7 +152,7 @@ function undeliveredStatus(
   // expiry, nothing can mint any more, whatever Paxos reports: stopped, as for any other status.
   if (attestation.status === 'COMPLETED' && (!claim || remaining >= CLAIM_URGENT_SECONDS))
     return { ...recorded, text: 'Paxos reports delivery. Waiting for the destination network to confirm it.' }
-  if (!claim || remaining < 0)
+  if (!claim || remaining <= 0)
     return { ...recorded, outcome: 'stopped', text: paxosPathStoppedText(claim ? { status: 'EXPIRED' } : attestation) }
   return {
     ...recorded,
@@ -183,7 +183,8 @@ async function destinationStatus(
   // saved before Paxos gave up stays claimable until it expires. Paxos does not reissue it.
   const authorization = attestation.status === 'SIGNED' ? attestation : savedPaxosPathAuthorization(transfer, burn)
   const claim = authorization && readPaxosPathClaim(authorization, transfer, burn)
-  // Strictly past the expiry: a block at the expiry itself may still mint.
+  // At the expiry itself a claim sent now lands in a later block, and the wallet refuses it: none
+  // is offered. A block at the expiry may still hold a mint: finality settles it, below.
   const remaining = claim ? claim.expiresAt - Number(block.timestamp) : -1
   const status = undeliveredStatus(burn, attestation, claim, remaining, saved)
   if (status.claim) return claimStatus(transfer, status, claimReceipt)

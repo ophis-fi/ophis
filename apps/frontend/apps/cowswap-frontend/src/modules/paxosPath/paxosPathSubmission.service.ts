@@ -32,12 +32,14 @@ export function isExplicitPaxosPathRejection(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 4001
 }
 
-// The atom takes a value before storage does: storage first, so that a value storage refuses
-// never reaches the card, which would then differ from the journal.
+// The atom takes a value before storage does, and storage may drop a write without a word, as
+// when access to it is revoked: a value reaches the card only once storage holds it.
 const durable =
   (persist: Persist): Persist =>
   (value) => {
     paxosPathStorage.setItem(PAXOS_PATH_STORAGE_KEY, value)
+    if (JSON.stringify(paxosPathStorage.getItem(PAXOS_PATH_STORAGE_KEY, null)) !== JSON.stringify(value))
+      throw new Error('Unable to save bridge recovery details. Nothing was signed.')
     persist(value)
   }
 
@@ -192,7 +194,13 @@ export async function claimPaxosPathTransfer(
     throw error
   })
   if (!HASH.test(mintHash)) throw new Error('Check wallet activity and paste the destination claim hash.')
-  return { ...requested, mintHash }
+  const sent = { ...requested, mintHash }
+  try {
+    durable(persist)(sent)
+  } catch {
+    throw new Error(`Claim sent. Save this destination claim hash to resume: ${mintHash}`)
+  }
+  return sent
 }
 
 export async function resumePaxosPathClaim(transfer: PaxosPathTransfer, value: string): Promise<PaxosPathTransfer> {

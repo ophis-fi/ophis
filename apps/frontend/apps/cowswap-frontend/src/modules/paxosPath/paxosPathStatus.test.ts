@@ -196,16 +196,18 @@ it('stops offering a claim once the authorization has expired on the destination
   expect((await getPaxosPathStatus(transfer)).claimUrgent).toBe(false)
   paxosSays(signedAttestation(expiryIn(10 * 60)))
   expect((await getPaxosPathStatus(transfer)).claimUrgent).toBe(true)
-  // A block at the expiry itself may still mint.
+  // At the expiry itself a claim sent now lands in a later block, which the wallet refuses: none
+  // is offered. Expired in the latest block only, a reorg may still bring back a claim mined in time.
   chain.timestamp += 600n
-  expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
-  chain.timestamp += 1n
-  // Expired in the latest block only: a reorg may still bring back a claim mined in time.
   expect(await getPaxosPathStatus(transfer)).toEqual({
     sourceConfirmed: true,
     receipt: live.receipt,
     text: expect.stringContaining('no claim landed in time'),
   })
+  // A finalized block at the expiry itself may still hold a mint: only one strictly past it settles.
+  chain.finalizedTimestamp = chain.timestamp
+  expect((await getPaxosPathStatus(transfer)).outcome).toBeUndefined()
+  chain.timestamp += 1n
   chain.finalizedTimestamp = chain.timestamp
   const expired = await getPaxosPathStatus(transfer)
   expect(expired).toMatchObject({ outcome: 'stopped', text: expect.stringContaining('expired before delivery') })
