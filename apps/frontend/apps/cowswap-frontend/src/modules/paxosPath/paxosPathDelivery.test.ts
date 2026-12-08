@@ -15,6 +15,7 @@ import {
   savedTransfer as transfer,
   signedAttestation,
 } from './paxosPath.test-utils'
+import { forgetPaxosPathKept } from './paxosPathAttestation.service'
 import { getPaxosPathStatus } from './paxosPathStatus.service'
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
@@ -80,7 +81,11 @@ it('completes a transfer delivered while this browser was away, whatever Paxos a
   }
   // Only once the destination's finalized block shows it.
   chain.mintedFinal = 'unavailable'
-  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('temporarily unavailable')
+  expect(await getPaxosPathStatus(transfer)).toEqual({
+    sourceConfirmed: true,
+    receipt: live.receipt,
+    text: expect.stringContaining('no usable answer'),
+  })
   paxosSays(pendingAttestation)
   expect((await getPaxosPathStatus(transfer)).outcome).toBeUndefined()
 })
@@ -131,6 +136,23 @@ it("settles the user's own claim on finality alone, whatever Paxos reported befo
   expect(await getPaxosPathStatus(sent)).toMatchObject({ outcome: 'completed', mintHash: claimHash })
 })
 
+it("waits for finality when the user's own claim may be the mint, whatever Paxos reports", async () => {
+  paxosSays(signedAttestation())
+  await getPaxosPathStatus(transfer)
+  // The claim was sped up in the wallet: the saved hash gets no receipt, and the replacement may
+  // be what spent the nonce. Paxos then reporting its own delivery is no evidence.
+  paxosSays(completedAttestation)
+  const sped = { ...transfer, mintHash: claimHash }
+  chain.minted = true
+  expect(await getPaxosPathStatus(sped)).toMatchObject({ mintUnconfirmed: true })
+  chain.mintedFinal = true
+  expect((await getPaxosPathStatus(sped)).outcome).toBe('completed')
+  // A claim known to have reverted lost the race to Paxos: its report then stands.
+  chain.mintedFinal = false
+  chain.receipts.set(claimHash, claimed('reverted'))
+  expect((await getPaxosPathStatus(sped)).outcome).toBe('completed')
+})
+
 it('settles a mint the endpoint cannot show as final once a finalized block is past the expiry', async () => {
   paxosSays(signedAttestation(expiryIn(60)))
   await getPaxosPathStatus(transfer)
@@ -143,4 +165,19 @@ it('settles a mint the endpoint cannot show as final once a finalized block is p
   // Nothing mints after the expiry: a finalized block past it holds any mint the latest one shows.
   chain.finalizedTimestamp = chain.timestamp + 61n
   expect((await getPaxosPathStatus(sped)).outcome).toBe('completed')
+})
+
+it('keeps the authorization for this page when browser storage refuses it', async () => {
+  const refuse = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('QuotaExceededError')
+  })
+  paxosSays(signedAttestation())
+  expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
+  expect(localStorage.length).toBe(0)
+  // Paxos out of reach: the copy kept for this page still makes the claim, until a reload.
+  paxosSays({}, 503)
+  expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
+  refuse.mockRestore()
+  forgetPaxosPathKept(transfer)
+  expect((await getPaxosPathStatus(transfer)).claim).toBeUndefined()
 })

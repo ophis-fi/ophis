@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
 import { OrderKind } from '@cowprotocol/cow-sdk'
@@ -40,6 +40,8 @@ export function usePaxosPathSwapRoute(selection: BridgeSelection): PaxosPathSwap
   // Other providers may serve the pair too: the user hands this selection back to them, whichever wallet connects.
   const choice = JSON.stringify(selected)
   const [declined, setDeclined] = useState<string | null>(null)
+  // A new selection ends the decline: coming back to this one offers PATH again.
+  useEffect(() => setDeclined(null), [choice])
   const active = !!asset && !blocked && declined !== choice
   const { quote, busy } = flow
   return useMemo(() => {

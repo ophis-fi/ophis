@@ -127,7 +127,8 @@ export async function resumePaxosPathTransfer(transfer: PaxosPathTransfer, value
   if (!receipt) throw new Error('Transaction is not confirmed yet. Check again shortly.')
   // Read after the status, so that a lagging read cannot hide a burn: only a transaction that
   // took the pinned nonce, a speed-up or a cancellation, replaces the one the wallet returned.
-  const held = await heldNonce(transfer)
+  // Final, the revert of the wallet's own burn settles it: a resent burn can then be attached.
+  const held = saved.outcome === 'notBurned' ? null : await heldNonce(transfer)
   if (held !== null && (await paxosPathClient(transfer.source).getTransaction({ hash })).nonce !== held)
     throw new Error(
       `This transfer follows the transaction your wallet returned, with nonce ${held}. Paste a transaction with that nonce, such as its speed-up or cancellation, once confirmed.`,

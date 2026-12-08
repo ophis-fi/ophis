@@ -117,6 +117,20 @@ it('keeps the standing of the hash the wallet returned when it is pasted again',
   expect(await paxosPathSourceStatus(again)).toMatchObject({ outcome: 'notBurned' })
 })
 
+it("attaches a resent burn once the wallet's own burn has reverted for good", async () => {
+  chain.receipts.set(burnHash, minedReceipt({ status: 'reverted' }))
+  expect(await paxosPathSourceStatus(savedTransfer)).toMatchObject({ outcome: 'notBurned' })
+  // The same burn, sent again: it took a later nonce.
+  const resent: Hex = `0x${'ef'.repeat(32)}`
+  chain.receipts.set(resent, minedReceipt({ logs: [live.burnLog] }))
+  chain.transactions.set(resent, burnTransaction({ nonce: savedTransfer.sourceNonce + 1 }))
+  expect(await resumePaxosPathTransfer(savedTransfer, resent)).toEqual({
+    ...savedTransfer,
+    burnHash: resent,
+    recovered: true,
+  })
+})
+
 it('never lets a pasted hash hide a transaction the wallet returned that is still pending', async () => {
   // The wallet returned a burn with the nonce after the saved one, still pending, while the saved
   // nonce went to an older identical burn that reverted.

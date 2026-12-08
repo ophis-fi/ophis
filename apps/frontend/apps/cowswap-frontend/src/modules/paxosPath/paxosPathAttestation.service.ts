@@ -117,6 +117,23 @@ export function readPaxosPathClaim(
   }
 }
 
+// What browser storage refuses, as when it is full, is kept for this page instead: the claim
+// stays usable until a reload.
+const unsaved = new Map<string, unknown>()
+
+function keepItem(key: string, value: unknown): void {
+  try {
+    paxosPathStorage.setItem(key, value)
+    unsaved.delete(key)
+  } catch {
+    unsaved.set(key, value)
+  }
+}
+
+function keptItem(key: string): unknown {
+  return paxosPathStorage.getItem(key, null) ?? unsaved.get(key) ?? null
+}
+
 function isClaimable(attestation: PaxosPathAttestation, transfer: PaxosPathTransfer, burn: PaxosPathBurn): boolean {
   try {
     return !!readPaxosPathClaim(attestation, transfer, burn)
@@ -140,11 +157,7 @@ export function keepPaxosPathAuthorization(
   burn: PaxosPathBurn,
 ): boolean {
   if (!isClaimable(attestation, transfer, burn)) return false
-  try {
-    paxosPathStorage.setItem(authorizationKey(transfer), attestation)
-  } catch {
-    // Only the fallback is lost: a claim then needs Paxos to answer.
-  }
+  keepItem(authorizationKey(transfer), attestation)
   return true
 }
 
@@ -153,7 +166,7 @@ export function savedPaxosPathAuthorization(
   transfer: PaxosPathTransfer,
   burn: PaxosPathBurn,
 ): PaxosPathAttestation | null {
-  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(authorizationKey(transfer), null))
+  const saved = attestationSchema.safeParse(keptItem(authorizationKey(transfer)))
   return saved.success && saved.data.status === 'SIGNED' && isClaimable(saved.data, transfer, burn) ? saved.data : null
 }
 
@@ -163,19 +176,15 @@ function burnKey({ quotedAt, burnHash }: Pick<PaxosPathTransfer, 'quotedAt' | 'b
 
 /** Final on the source network, a burn stands for good: kept, the network is not read for it again. */
 export function keepPaxosPathBurn(transfer: PaxosPathTransfer, burn: PaxosPathBurn): void {
-  try {
-    paxosPathStorage.setItem(burnKey(transfer), burn)
-  } catch {
-    // The source network is then read again on the next check.
-  }
+  keepItem(burnKey(transfer), burn)
 }
 
 /** The burn kept for this transfer: final on the source network, or bound by the authorization Paxos signed. */
 export function keptPaxosPathBurn(transfer: PaxosPathTransfer): PaxosPathBurn | null {
   if (!transfer.burnHash) return null
-  const final = burnSchema.safeParse(paxosPathStorage.getItem(burnKey(transfer), null))
+  const final = burnSchema.safeParse(keptItem(burnKey(transfer)))
   if (final.success) return final.data
-  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(authorizationKey(transfer), null))
+  const saved = attestationSchema.safeParse(keptItem(authorizationKey(transfer)))
   const payload = saved.success ? saved.data.witness_payload : undefined
   if (!saved.success || !payload || size(payload) !== 129) return null
   const burn = { receipt: saved.data.receipt, nonce: slice(payload, 21, 37) }
@@ -184,11 +193,13 @@ export function keptPaxosPathBurn(transfer: PaxosPathTransfer): PaxosPathBurn | 
 
 /** Removes what this browser kept for the transfer: its final burn and its authorization. */
 export function forgetPaxosPathKept(transfer: Pick<PaxosPathTransfer, 'quotedAt' | 'burnHash'>): void {
-  try {
-    paxosPathStorage.removeItem(burnKey(transfer))
-    paxosPathStorage.removeItem(authorizationKey(transfer))
-  } catch {
-    // A leftover entry is harmless: it is only ever read for its own transfer.
+  for (const key of [burnKey(transfer), authorizationKey(transfer)]) {
+    unsaved.delete(key)
+    try {
+      paxosPathStorage.removeItem(key)
+    } catch {
+      // A leftover entry is harmless: it is only ever read for its own transfer.
+    }
   }
 }
 

@@ -81,13 +81,23 @@ it('never acts on a Paxos answer that is not bound to this wallet burn', async (
     [{ ...signed, receipt: 'not-a-receipt' }, 'cannot read'],
     [{ status: 'SIGNED' }, 'cannot read'],
   ]
-  for (const [body, message] of cases) {
+  // The second column says why each answer is refused. None is acted on: no claim, nothing saved,
+  // and the confirmed burn still shows with its receipt.
+  for (const [body] of cases) {
     paxosSays(body)
-    await expect(getPaxosPathStatus(transfer)).rejects.toThrow(message)
+    expect(await getPaxosPathStatus(transfer)).toEqual({
+      sourceConfirmed: true,
+      receipt: live.receipt,
+      text: expect.stringContaining('no usable answer'),
+    })
     expect(localStorage.getItem(authorizationKey)).toBeNull()
   }
   paxosSays({}, 503)
-  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('temporarily unavailable')
+  expect(await getPaxosPathStatus(transfer)).toEqual({
+    sourceConfirmed: true,
+    receipt: live.receipt,
+    text: expect.stringContaining('no usable answer'),
+  })
 })
 
 it('reports a burn that Paxos will not deliver as stopped, with the documented code or its fallback', async () => {
@@ -109,7 +119,11 @@ it('reports a burn that Paxos will not deliver as stopped, with the documented c
 
 it('keeps a signed authorization claimable whenever Paxos stops reporting it', async () => {
   paxosSays({}, 503)
-  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('temporarily unavailable')
+  expect(await getPaxosPathStatus(transfer)).toEqual({
+    sourceConfirmed: true,
+    receipt: live.receipt,
+    text: expect.stringContaining('no usable answer'),
+  })
   paxosSays(signedAttestation())
   const signed = await getPaxosPathStatus(transfer)
   // Entries per burn, for the final burn and its authorization: a request still in flight for
@@ -145,7 +159,11 @@ it('keeps a signed authorization claimable whenever Paxos stops reporting it', a
   api.mockRejectedValue(new TypeError('Failed to fetch'))
   const saved = JSON.parse(String(localStorage.getItem(authorizationKey)))
   localStorage.setItem(authorizationKey, JSON.stringify({ ...saved, witness_signature: '0x1234' }))
-  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('Failed to fetch')
+  expect(await getPaxosPathStatus(transfer)).toEqual({
+    sourceConfirmed: true,
+    receipt: live.receipt,
+    text: expect.stringContaining('no usable answer'),
+  })
 })
 
 it('keeps a burn once it is final on the source network, so an outage there costs nothing', async () => {
@@ -188,6 +206,13 @@ it('stops offering a claim once the authorization has expired on the destination
   chain.timestamp += 600n
   expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
   chain.timestamp += 1n
+  // Expired in the latest block only: a reorg may still bring back a claim mined in time.
+  expect(await getPaxosPathStatus(transfer)).toEqual({
+    sourceConfirmed: true,
+    receipt: live.receipt,
+    text: expect.stringContaining('no claim landed in time'),
+  })
+  chain.finalizedTimestamp = chain.timestamp
   const expired = await getPaxosPathStatus(transfer)
   expect(expired).toMatchObject({ outcome: 'stopped', text: expect.stringContaining('expired before delivery') })
   expect(expired.claim).toBeUndefined()
@@ -213,6 +238,8 @@ it('offers the saved claim when Paxos reports a delivery the chain does not show
   })
   // Past the expiry nothing can mint any more, whatever Paxos reports: the transfer has stopped.
   chain.timestamp += 30n * 60n
+  expect((await getPaxosPathStatus(transfer)).outcome).toBeUndefined()
+  chain.finalizedTimestamp = chain.timestamp
   const expired = await getPaxosPathStatus(transfer)
   expect(expired).toMatchObject({ outcome: 'stopped', text: expect.stringContaining('expired before delivery') })
   expect(expired.claim).toBeUndefined()

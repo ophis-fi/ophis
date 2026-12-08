@@ -3,6 +3,7 @@ import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { PAXOS_PATH_ABI, PAXOS_PATH_ASSETS, PAXOS_PATH_AUTO_DELIVERY, paxosPathNetwork } from 'entities/paxosPath'
 import {
   parseEventLogs,
+  TransactionNotFoundError,
   TransactionReceiptNotFoundError,
   type Hex,
   type Transaction,
@@ -57,8 +58,9 @@ function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, reve
   if (!areAddressesEqual(transaction.from, transfer.owner)) throw mismatch
   const saved = [
     // The wallet allocates the nonce: the saved one is the mined count when the burn was
-    // requested, so only an older identical burn sits below it.
-    transaction.nonce >= nonce,
+    // requested, so only an older identical burn sits below it. The hash the wallet returned is
+    // this request's own, whatever its nonce, as when a reorg dropped an earlier transaction.
+    transaction.nonce >= nonce || !transfer.recovered,
     areAddressesEqual(transaction.to, paxosPathNetwork(transfer.source).messenger),
     transaction.value === 0n,
     // Trailing bytes, such as builder attribution, do not change what the call does.
@@ -164,11 +166,23 @@ async function unsentStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBur
     : { ...waiting, text: 'Check your wallet activity and paste the burn transaction hash to resume.' }
 }
 
+// Pending, a transaction is known to the network. Dropped, it is not, and nothing will mine it.
+async function isKnown(chainId: number, hash: Hex): Promise<boolean> {
+  try {
+    await paxosPathClient(chainId).getTransaction({ hash })
+    return true
+  } catch (error) {
+    if (error instanceof TransactionNotFoundError) return false
+    throw error
+  }
+}
+
 // Re-read on every poll until the burn is final: the source chain, not a cached answer, says whether it stands.
 export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn | PaxosPathBurn> {
   if (!transfer.burnHash) return unsentStatus(transfer)
   const receipt = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
-  if (!receipt) return waiting
+  // Dropped, the saved hash reads as no hash at all: the counts then say whether anything was sent.
+  if (!receipt) return (await isKnown(transfer.source, transfer.burnHash)) ? waiting : unsentStatus(transfer)
   // A saved hash that fails the rules, as after a reorg, is no burn of this transfer, and
   // replacing it hides nothing: it reads as no hash at all, so a pasted one can replace it.
   return paxosPathBurnStatus(transfer, transfer.burnHash, receipt).catch((error: unknown) => {

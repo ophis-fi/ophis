@@ -32,8 +32,6 @@ it('accepts only this burn as the source transaction', async () => {
   expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
   const cases: [object, string][] = [
     [burnTransaction({ from: '0x0000000000000000000000000000000000000002' }), 'does not match the saved bridge'],
-    // An identical burn sent before this one was saved.
-    [burnTransaction({ nonce: live.sourceNonce - 1 }), 'does not match the saved bridge'],
     [burnTransaction({ nonce: live.sourceNonce + 1, to: owner, input: '0x' }), 'does not match the saved bridge'],
   ]
   for (const [transaction, message] of cases) {
@@ -42,6 +40,11 @@ it('accepts only this burn as the source transaction', async () => {
     // Saved, as after a reorg, it is no burn of this transfer: it reads as no hash at all.
     expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
   }
+  // An identical burn sent before this one was saved: pasted, it is refused. The hash the wallet
+  // returned is this request's own, whatever its nonce, as when a reorg dropped an earlier one.
+  chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce - 1 }))
+  await expect(paste({ ...transfer, recovered: true })).rejects.toThrow('does not match the saved bridge')
+  expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
   // A wallet that assigned its own nonce, and builder attribution appended to the call.
   chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce + 1, input: `${live.burnInput}8021` }))
   expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
@@ -92,6 +95,22 @@ it('calls a burn not burned only when the burn itself reverted, and only once th
   chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce + 1 }))
   await expect(paste(pasted)).rejects.toThrow('does not match the saved bridge')
   expect(await paxosPathSourceStatus(pasted)).toEqual(unsent)
+})
+
+it('reads a burn hash the network no longer knows as no hash, so a dropped burn can be dismissed', async () => {
+  chain.receipts.delete(burnHash)
+  // Pending, the network knows it: nothing to decide yet.
+  expect(await paxosPathSourceStatus(transfer)).toEqual(waiting)
+  // Dropped, with nothing else sent from the account: the user, who sees the wallet, decides.
+  chain.transactions.delete(burnHash)
+  chain.mined = chain.pending = live.sourceNonce
+  expect(await paxosPathSourceStatus(transfer)).toMatchObject({
+    abandonable: true,
+    text: expect.stringContaining('privately'),
+  })
+  // The account sent something else since: its hash is the one to paste.
+  chain.pending = live.sourceNonce + 1
+  expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
 })
 
 it('never takes another transaction at the saved nonce as proof that nothing was burned', async () => {

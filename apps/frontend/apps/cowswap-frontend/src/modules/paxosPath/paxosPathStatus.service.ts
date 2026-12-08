@@ -60,6 +60,14 @@ function isSpent(
   })
 }
 
+// Nothing mints after the expiry: a finalized block past it settles an unspent nonce for good.
+async function isPastFinalized(transfer: PaxosPathTransfer, expiresAt: number): Promise<boolean> {
+  const finalized = await paxosPathClient(transfer.destination)
+    .getBlock({ blockTag: 'finalized' })
+    .catch(() => null)
+  return !!finalized && Number(finalized.timestamp) > expiresAt
+}
+
 // For endpoints that keep no state as far back as the finalized block. A mint is final once this
 // wallet's own successful claim is in a finalized block, or once a finalized block is past the
 // authorization's expiry, since nothing mints after it. A claim sped up in the wallet, a lagging
@@ -71,12 +79,7 @@ async function isMintFinal(
 ): Promise<boolean> {
   if (claimed && (await isPaxosPathFinalized(transfer.destination, claimed).catch(() => false))) return true
   const saved = savedPaxosPathAuthorization(transfer, burn)
-  if (!saved) return false
-  const { expiresAt } = readPaxosPathClaim(saved, transfer, burn)
-  const finalized = await paxosPathClient(transfer.destination)
-    .getBlock({ blockTag: 'finalized' })
-    .catch(() => null)
-  return !!finalized && Number(finalized.timestamp) > expiresAt
+  return !!saved && (await isPastFinalized(transfer, readPaxosPathClaim(saved, transfer, burn).expiresAt))
 }
 
 // The latest block shows the mint. Paxos's COMPLETED confirms it, and so does the finalized
@@ -91,10 +94,11 @@ async function deliveredStatus(
   // A claim that lost the race to Paxos reverted: it is neither the delivery nor its proof.
   const claimed =
     claimReceipt?.status === 'success' && areAddressesEqual(claimReceipt.to, messenger) ? claimReceipt : null
-  // A successful claim of this wallet's own is the mint: Paxos did not deliver, whatever it
-  // reported, so only finality settles it.
+  // A claim of this wallet's own, successful, pending or sped up, may be the mint: Paxos's word is
+  // then no evidence, so only finality settles it. One known to have reverted lost to Paxos.
+  const ownClaim = !!transfer.mintHash && claimReceipt?.status !== 'reverted'
   const settled =
-    (attestation.status === 'COMPLETED' && !claimed) ||
+    (attestation.status === 'COMPLETED' && !ownClaim) ||
     (await isSpent(transfer, burn, { blockTag: 'finalized' }).catch(() => isMintFinal(transfer, burn, claimed)))
   const mintHash = claimed ? transfer.mintHash : attestation.destination_tx_hash
   return settled
@@ -177,7 +181,15 @@ async function destinationStatus(
   // Strictly past the expiry: a block at the expiry itself may still mint.
   const remaining = claim ? claim.expiresAt - Number(block.timestamp) : -1
   const status = undeliveredStatus(burn, attestation, claim, remaining, saved)
-  return status.claim ? claimStatus(transfer, status, claimReceipt) : status
+  if (status.claim) return claimStatus(transfer, status, claimReceipt)
+  // Expired in the latest block only, the outcome can still change: a reorg may bring back a
+  // claim mined in time. A finalized block past the expiry settles it.
+  return claim && status.outcome && !(await isPastFinalized(transfer, claim.expiresAt))
+    ? {
+        ...recordedStatus(burn),
+        text: 'The authorization has expired. Waiting for the destination network to confirm that no claim landed in time.',
+      }
+    : status
 }
 
 // What Paxos says about the burn. Paxos does not reissue an authorization, so only a final
@@ -197,6 +209,8 @@ async function attestationOrSaved(
   const attestation = savedPaxosPathAuthorization(transfer, burn)
   if (attestation) return { attestation, saved: true }
   if (live instanceof Error) throw live
+  // Signed, yet not for this burn: an unusable answer, never acted on.
+  if (live?.status === 'SIGNED') throw new Error('Paxos attestation does not match the saved bridge')
   return { attestation: live, saved: false }
 }
 
@@ -212,7 +226,12 @@ export async function getPaxosPathStatus(transfer: PaxosPathTransfer): Promise<P
   // made while this browser was away still shows on the destination's finalized block.
   if (await isSpent(transfer, burn, { blockTag: 'finalized' }).catch(() => false))
     return completedStatus(burn, undefined)
-  if (found instanceof Error) throw found
+  // Paxos out of reach, or unreadable: the confirmed burn and its receipt still show.
+  if (found instanceof Error)
+    return {
+      ...recordedStatus(burn),
+      text: 'Burn confirmed. Paxos gave no usable answer just now. This page keeps checking.',
+    }
   if (!found.attestation) return recordedStatus(burn)
   return { ...recordedStatus(burn), text: 'Paxos recorded the burn. Waiting for its attestation.' }
 }

@@ -155,4 +155,7 @@ it('hands a declined selection back to the other routes until the selection chan
   expect(result.current.active).toBe(false)
   rerender({ amount: CurrencyAmount.fromRawAmount(usdgEthereum, '3980000') })
   expect(result.current.active).toBe(true)
+  // The decline ended with that change: back to the first selection, the bridge is offered again.
+  rerender({})
+  expect(result.current.active).toBe(true)
 })
