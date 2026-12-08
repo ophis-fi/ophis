@@ -1,14 +1,7 @@
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import { PAXOS_PATH_ABI, paxosPathNetwork } from 'entities/paxosPath'
-import {
-  BaseError,
-  decodeFunctionData,
-  TransactionNotFoundError,
-  UserRejectedRequestError,
-  type Hex,
-  type WalletClient,
-} from 'viem'
+import { BaseError, decodeFunctionData, UserRejectedRequestError, type Hex, type WalletClient } from 'viem'
 
 import { PAXOS_PATH_STORAGE_KEY, paxosPathStorage, paxosPathTransferSchema } from './paxosPath.atoms'
 import {
@@ -19,7 +12,12 @@ import {
   type PaxosPathTransfer,
 } from './paxosPath.service'
 import { forgetPaxosPathKept, keptPaxosPathBurn } from './paxosPathAttestation.service'
-import { paxosPathBurnStatus, paxosPathSourceStatus, paxosPathTxReceipt } from './paxosPathSource.service'
+import {
+  paxosPathBurnStatus,
+  paxosPathHeldNonce,
+  paxosPathSourceStatus,
+  paxosPathTxReceipt,
+} from './paxosPathSource.service'
 import { getPaxosPathStatus } from './paxosPathStatus.service'
 import { burnPaxosPath, claimPaxosPath } from './paxosPathWallet.service'
 
@@ -34,17 +32,14 @@ export function isExplicitPaxosPathRejection(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 4001
 }
 
-// The transaction the wallet returned pins its nonce, pending or mined. Unknown to the network,
-// or pasted by the user, it pins nothing: the source rules decide.
-async function heldNonce({ source, burnHash, recovered }: PaxosPathTransfer): Promise<number | null> {
-  if (!burnHash || recovered) return null
-  try {
-    return (await paxosPathClient(source).getTransaction({ hash: burnHash })).nonce
-  } catch (error) {
-    if (error instanceof TransactionNotFoundError) return null
-    throw error
+// The atom takes a value before storage does: storage first, so that a value storage refuses
+// never reaches the card, which would then differ from the journal.
+const durable =
+  (persist: Persist): Persist =>
+  (value) => {
+    paxosPathStorage.setItem(PAXOS_PATH_STORAGE_KEY, value)
+    persist(value)
   }
-}
 
 function matchesSavedTransfer(value: unknown, expected: PaxosPathTransfer): boolean {
   const saved = paxosPathTransferSchema.safeParse(value)
@@ -70,7 +65,7 @@ export async function updatePaxosPathTransfer(
   await withJournalLock(async () => {
     if (!matchesSavedTransfer(await paxosPathStorage.getItem(PAXOS_PATH_STORAGE_KEY, null), expected))
       throw new Error('Bridge details changed in another tab. Refresh before continuing.')
-    persist(await update())
+    durable(persist)(await update())
   }, 'Another tab is updating this bridge. Wait and try again.')
 }
 
@@ -81,14 +76,16 @@ export async function submitPaxosPathBurn(
   assertCurrent: () => void,
 ): Promise<void> {
   const pendingMessage = 'A bridge is already pending. Resume it before starting another.'
+  const save = durable(persist)
   await withJournalLock(async () => {
-    if (await paxosPathStorage.getItem(PAXOS_PATH_STORAGE_KEY, null)) throw new Error(pendingMessage)
+    // Whatever it holds, even unreadable, a journal that is not empty is occupied.
+    if ((await paxosPathStorage.getItem(PAXOS_PATH_STORAGE_KEY, null)) !== null) throw new Error(pendingMessage)
     let pending: PaxosPathTransfer | undefined
     let signatureRequested = false
     const beforeSignature = async (nonce: number): Promise<void> => {
       assertCurrent()
       pending = { ...quote, sourceNonce: nonce }
-      persist(pending)
+      save(pending)
       if (!matchesSavedTransfer(await paxosPathStorage.getItem(PAXOS_PATH_STORAGE_KEY, null), pending))
         throw new Error('Unable to save bridge recovery details. Nothing was signed.')
       assertCurrent()
@@ -99,13 +96,13 @@ export async function submitPaxosPathBurn(
       if (!pending || !HASH.test(burnHash))
         throw new Error('Wallet returned no valid source hash. Check wallet activity to resume.')
       try {
-        persist({ ...pending, burnHash, sentAt: Date.now() })
+        save({ ...pending, burnHash, sentAt: Date.now() })
       } catch {
         throw new Error(`Bridge submitted. Save this source hash to resume: ${burnHash}`)
       }
     } catch (caught) {
       // Nothing reached the wallet, or the wallet states it signed nothing.
-      if (pending && (!signatureRequested || isExplicitPaxosPathRejection(caught))) persist(null)
+      if (pending && (!signatureRequested || isExplicitPaxosPathRejection(caught))) save(null)
       throw caught
     }
   }, pendingMessage)
@@ -128,7 +125,7 @@ export async function resumePaxosPathTransfer(transfer: PaxosPathTransfer, value
   // Read after the status, so that a lagging read cannot hide a burn: only a transaction that
   // took the pinned nonce, a speed-up or a cancellation, replaces the one the wallet returned.
   // Final, the revert of the wallet's own burn settles it: a resent burn can then be attached.
-  const held = saved.outcome === 'notBurned' ? null : await heldNonce(transfer)
+  const held = saved.outcome === 'notBurned' ? null : await paxosPathHeldNonce(transfer)
   if (held !== null && (await paxosPathClient(transfer.source).getTransaction({ hash })).nonce !== held)
     throw new Error(
       `This transfer follows the transaction your wallet returned, with nonce ${held}. Paste a transaction with that nonce, such as its speed-up or cancellation, once confirmed.`,
@@ -175,18 +172,27 @@ async function assertNothingInFlight(transfer: PaxosPathTransfer): Promise<void>
     )
 }
 
-/** The transfer to save once the wallet returns. Nothing is saved before: a repeated claim can only cost gas. */
+/** The transfer to save once the wallet returns. Before, only the request is recorded: a repeated claim can only cost gas. */
 export async function claimPaxosPathTransfer(
   wallet: WalletClient,
   transfer: PaxosPathTransfer,
+  persist: Persist,
 ): Promise<PaxosPathTransfer> {
   const latest = await getPaxosPathStatus(transfer)
   if (latest.outcome) return transfer
   if (!latest.claim) throw new Error(`Nothing to claim right now. ${latest.text}`)
   await assertNothingInFlight(transfer)
-  const mintHash = await claimPaxosPath(wallet, transfer, latest.claim)
+  // Recorded before the wallet is asked: a claim it sends without returning the hash may be the
+  // mint, and only finality settles the transfer then.
+  const requested: PaxosPathTransfer = { ...transfer, mintHash: undefined, claimRequested: true }
+  durable(persist)(requested)
+  const mintHash = await claimPaxosPath(wallet, transfer, latest.claim).catch((error: unknown) => {
+    // The wallet states it sent nothing: the request leaves no trace.
+    if (isExplicitPaxosPathRejection(error)) durable(persist)(transfer)
+    throw error
+  })
   if (!HASH.test(mintHash)) throw new Error('Check wallet activity and paste the destination claim hash.')
-  return { ...transfer, mintHash }
+  return { ...requested, mintHash }
 }
 
 export async function resumePaxosPathClaim(transfer: PaxosPathTransfer, value: string): Promise<PaxosPathTransfer> {

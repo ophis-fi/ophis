@@ -14,6 +14,7 @@ import {
   savedTransfer as transfer,
   signedAttestation,
 } from './paxosPath.test-utils'
+import { resetPaxosPathKept } from './paxosPathAttestation.service'
 import { getPaxosPathStatus } from './paxosPathStatus.service'
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
@@ -159,6 +160,8 @@ it('keeps a signed authorization claimable whenever Paxos stops reporting it', a
   api.mockRejectedValue(new TypeError('Failed to fetch'))
   const saved = JSON.parse(String(localStorage.getItem(authorizationKey)))
   localStorage.setItem(authorizationKey, JSON.stringify({ ...saved, witness_signature: '0x1234' }))
+  // After a reload, only storage is left: a copy changed there is never used.
+  resetPaxosPathKept()
   expect(await getPaxosPathStatus(transfer)).toEqual({
     sourceConfirmed: true,
     receipt: live.receipt,

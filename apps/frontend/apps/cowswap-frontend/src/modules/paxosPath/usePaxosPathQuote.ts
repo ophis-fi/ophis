@@ -45,8 +45,14 @@ export function usePaxosPathQuote(
           clearQuote()
           const request = generation.current
           if (!account) throw new Error('Connect your wallet first')
-          const next = await quotePaxosPath(source, destination, account, tokenAmount, asset)
-          if (request === generation.current) setResult({ key: contextKey, generation: request, quote: next })
+          const next = await quotePaxosPath(source, destination, account, tokenAmount, asset).catch(
+            (error: unknown) => {
+              // Late, a failure belongs to a selection or a wallet that is gone, as a late quote does.
+              if (request === generation.current) throw error
+              return null
+            },
+          )
+          if (next && request === generation.current) setResult({ key: contextKey, generation: request, quote: next })
         }),
     }),
     [account, quote, run, contextKey, clearQuote, assertCurrentQuote],

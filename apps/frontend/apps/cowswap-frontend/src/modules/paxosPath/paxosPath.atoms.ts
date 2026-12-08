@@ -55,6 +55,7 @@ export const paxosPathTransferSchema = z
     mintHash: hash.optional(),
     recovered: z.literal(true).optional(),
     sentAt: z.number().int().nonnegative().safe().optional(),
+    claimRequested: z.literal(true).optional(),
   })
   .refine((value) => {
     try {

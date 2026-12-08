@@ -220,7 +220,7 @@ it('claims, resumes and finishes only through the journal', async () => {
 
   jest.mocked(claimPaxosPathTransfer).mockResolvedValue({ ...savedTransfer, mintHash: claimHash })
   await hook.run((flow) => flow.claim())
-  expect(claimPaxosPathTransfer).toHaveBeenCalledWith(wallet, hook.flow().transfer)
+  expect(claimPaxosPathTransfer).toHaveBeenCalledWith(wallet, hook.flow().transfer, expect.any(Function))
   await hook.run((flow) => flow.resume(burnHash))
   expect(resumePaxosPathTransfer).toHaveBeenCalledWith(hook.flow().transfer, burnHash)
   await hook.run((flow) => flow.resumeClaim(claimHash))

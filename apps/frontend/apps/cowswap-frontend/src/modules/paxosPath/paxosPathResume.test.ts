@@ -12,6 +12,7 @@ import {
   resetPaxosPathChain,
   savedTransfer,
 } from './paxosPath.test-utils'
+import { resetPaxosPathKept } from './paxosPathAttestation.service'
 import { paxosPathSourceStatus } from './paxosPathSource.service'
 import { resumePaxosPathTransfer } from './paxosPathSubmission.service'
 
@@ -42,8 +43,9 @@ it('resumes only with this burn or with a replacement at its nonce, reading the 
   chain.transactions.set(burnHash, burnTransaction({ from: '0x0000000000000000000000000000000000000002' }))
   await expect(resumePaxosPathTransfer(lost, burnHash)).rejects.toThrow('does not match the saved bridge')
   // A cancellation at the saved nonce is accepted: once final, the user may abandon the transfer.
-  // Another history for the same hash: nothing kept from the one above.
+  // Another history for the same hash: nothing kept from the one above, as after a reload.
   localStorage.clear()
+  resetPaxosPathKept()
   chain.receipts.set(burnHash, minedReceipt())
   chain.transactions.set(burnHash, burnTransaction({ to: owner, input: '0x' }))
   expect(await resumePaxosPathTransfer(lost, burnHash)).toEqual(recovered)
@@ -148,6 +150,8 @@ it('never lets a pasted hash hide a transaction the wallet returned that is stil
   // Unknown to the network, it pins no nonce. The pasted reverted burn is then no proof that
   // nothing was bridged: the user, who sees the wallet, decides.
   chain.transactions.delete(held)
+  // Unseen in its first minutes, as a transaction sent privately is, it still holds its place.
+  await expect(resumePaxosPathTransfer({ ...sent, sentAt: Date.now() }, burnHash)).rejects.toThrow('does not show yet')
   const resumed = await resumePaxosPathTransfer(sent, burnHash)
   expect(resumed).toEqual({ ...savedTransfer, recovered: true })
   expect(await paxosPathSourceStatus(resumed)).toMatchObject({ abandonable: true })

@@ -48,6 +48,8 @@ export interface PaxosPathTransfer extends PaxosPathQuote {
   recovered?: true
   /** When the wallet returned the burn hash, in milliseconds. */
   sentAt?: number
+  /** A claim was requested from the wallet: one it sent without returning the hash may be the mint. */
+  claimRequested?: true
 }
 
 const feeSchema = z.object({ transfer_fee: z.string(), forwarding_fee: z.string() })

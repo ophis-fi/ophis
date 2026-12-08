@@ -119,7 +119,10 @@ it('fails closed when the journal cannot be locked, cannot be saved or is no lon
   await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toThrow('current browser')
   expect(burn).not.toHaveBeenCalled()
   lockWith({})
-  await expect(submitPaxosPathBurn(wallet, quote, () => undefined, current)).rejects.toThrow('Nothing was signed')
+  // Storage drops the write without a word, as when access to it was revoked.
+  const drop = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => undefined)
+  await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toThrow('Nothing was signed')
+  drop.mockRestore()
   const stale = (): void => {
     throw new Error('Bridge details changed. Review the bridge again.')
   }
@@ -131,6 +134,24 @@ it('fails closed when the journal cannot be locked, cannot be saved or is no lon
   await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toThrow('already pending')
   expect(burn).not.toHaveBeenCalled()
   expect(localStorage.getItem(PAXOS_PATH_STORAGE_KEY)).toBe('{"asset":"USDG",')
+  // So is any other value that is not empty.
+  localStorage.setItem(PAXOS_PATH_STORAGE_KEY, 'false')
+  await expect(submitPaxosPathBurn(wallet, quote, persist, current)).rejects.toThrow('already pending')
+  expect(burn).not.toHaveBeenCalled()
+})
+
+it('never hands the card a hash that storage refused, so the card and the journal agree', async () => {
+  const card = jest.fn(persist)
+  const write = Storage.prototype.setItem
+  const refuse = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (value.includes(burnHash)) throw new Error('QuotaExceededError')
+    write.call(this, key, value)
+  })
+  burn.mockImplementationOnce(signing(() => burnHash))
+  await expect(submitPaxosPathBurn(wallet, quote, card, current)).rejects.toThrow(`resume: ${burnHash}`)
+  refuse.mockRestore()
+  expect(card).not.toHaveBeenCalledWith(expect.objectContaining({ burnHash }))
+  expect(await stored()).not.toHaveProperty('burnHash')
 })
 
 it('changes the journal only when it still holds the transfer the user is looking at', async () => {

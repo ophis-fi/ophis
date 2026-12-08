@@ -15,7 +15,7 @@ import {
   savedTransfer as transfer,
   signedAttestation,
 } from './paxosPath.test-utils'
-import { forgetPaxosPathKept } from './paxosPathAttestation.service'
+import { forgetPaxosPathKept, resetPaxosPathKept } from './paxosPathAttestation.service'
 import { getPaxosPathStatus } from './paxosPathStatus.service'
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
@@ -147,8 +147,11 @@ it("waits for finality when the user's own claim may be the mint, whatever Paxos
   expect(await getPaxosPathStatus(sped)).toMatchObject({ mintUnconfirmed: true })
   chain.mintedFinal = true
   expect((await getPaxosPathStatus(sped)).outcome).toBe('completed')
-  // A claim known to have reverted lost the race to Paxos: its report then stands.
+  // So is a claim requested from the wallet whose hash never came back.
   chain.mintedFinal = false
+  const requested = { ...transfer, claimRequested: true as const }
+  expect(await getPaxosPathStatus(requested)).toMatchObject({ mintUnconfirmed: true })
+  // A claim known to have reverted lost the race to Paxos: its report then stands.
   chain.receipts.set(claimHash, claimed('reverted'))
   expect((await getPaxosPathStatus(sped)).outcome).toBe('completed')
 })
@@ -167,17 +170,26 @@ it('settles a mint the endpoint cannot show as final once a finalized block is p
   expect((await getPaxosPathStatus(sped)).outcome).toBe('completed')
 })
 
-it('keeps the authorization for this page when browser storage refuses it', async () => {
-  const refuse = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-    throw new Error('QuotaExceededError')
-  })
-  paxosSays(signedAttestation())
-  expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
-  expect(localStorage.length).toBe(0)
-  // Paxos out of reach: the copy kept for this page still makes the claim, until a reload.
-  paxosSays({}, 503)
-  expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
-  refuse.mockRestore()
-  forgetPaxosPathKept(transfer)
-  expect((await getPaxosPathStatus(transfer)).claim).toBeUndefined()
+it('keeps the authorization for this page when browser storage refuses it or drops it', async () => {
+  // Full, storage throws. Revoked, it drops the write without a word.
+  const failures = [
+    (): void => {
+      throw new Error('QuotaExceededError')
+    },
+    (): void => undefined,
+  ]
+  for (const failure of failures) {
+    localStorage.clear()
+    resetPaxosPathKept()
+    const refuse = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(failure)
+    paxosSays(signedAttestation())
+    expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
+    expect(localStorage.length).toBe(0)
+    // Paxos out of reach: the copy kept for this page still makes the claim, until a reload.
+    paxosSays({}, 503)
+    expect((await getPaxosPathStatus(transfer)).claim).toBeDefined()
+    refuse.mockRestore()
+    forgetPaxosPathKept(transfer)
+    expect((await getPaxosPathStatus(transfer)).claim).toBeUndefined()
+  }
 })

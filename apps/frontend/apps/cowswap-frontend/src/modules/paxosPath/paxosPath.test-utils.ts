@@ -3,7 +3,7 @@ import { TransactionNotFoundError, TransactionReceiptNotFoundError, type Address
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { type PaxosPathTransfer } from './paxosPath.service'
-import { type PaxosPathClaim } from './paxosPathAttestation.service'
+import { resetPaxosPathKept, type PaxosPathClaim } from './paxosPathAttestation.service'
 
 // A public Paxos PATH transfer, read from chain and from api.paxos.com: 3.98 USDG, Arbitrum One to Robinhood Chain.
 export const owner = live.owner as Address
@@ -89,6 +89,7 @@ export function burnTransaction(overrides: object = {}): object {
 
 /** Puts the live burn on the fake source chain, confirmed and final. */
 export function resetPaxosPathChain(): void {
+  resetPaxosPathKept()
   chain.receipts.clear()
   chain.transactions.clear()
   Object.assign(chain, { finalized: 200n, canonicalHash: '0xb1', minted: false, mintedFinal: false })

@@ -25,6 +25,8 @@ const wallet = {} as WalletClient
 const claim = jest.mocked(claimPaxosPath)
 const api = jest.fn()
 const later: Hex = `0x${'ef'.repeat(32)}`
+// The journal setter.
+const persist = jest.fn()
 
 beforeEach(() => {
   jest.resetAllMocks()
@@ -37,23 +39,35 @@ beforeEach(() => {
 
 it('claims the full burned amount, and no earlier attempt ever locks the claim', async () => {
   claim.mockResolvedValueOnce(claimHash)
-  const sent = { ...savedTransfer, mintHash: claimHash }
-  expect(await claimPaxosPathTransfer(wallet, savedTransfer)).toEqual(sent)
+  const sent = { ...savedTransfer, claimRequested: true as const, mintHash: claimHash }
+  expect(await claimPaxosPathTransfer(wallet, savedTransfer, persist)).toEqual(sent)
+  // Recorded before the wallet is asked: a claim sent without its hash coming back may be the mint.
+  expect(persist).toHaveBeenCalledWith({ ...savedTransfer, claimRequested: true })
+  expect(persist.mock.invocationCallOrder[0]).toBeLessThan(claim.mock.invocationCallOrder[0])
   expect(claim).toHaveBeenCalledWith(wallet, savedTransfer, expect.objectContaining({ mintAmount: 3_980_000n }))
   // An attempt of unknown outcome leaves nothing behind. Paxos: a mint is safe to retry, and a
   // lapsed authorization is not reissued, so the next attempt must not wait for anything.
   claim.mockRejectedValueOnce(new Error('Wallet connection lost'))
-  await expect(claimPaxosPathTransfer(wallet, savedTransfer)).rejects.toThrow('connection lost')
+  await expect(claimPaxosPathTransfer(wallet, savedTransfer, persist)).rejects.toThrow('connection lost')
+  expect(persist).toHaveBeenLastCalledWith({ ...savedTransfer, claimRequested: true })
+  // Rejected in the wallet, the request leaves no trace.
+  claim.mockRejectedValueOnce(Object.assign(new Error('User rejected the request'), { code: 4001 }))
+  await expect(claimPaxosPathTransfer(wallet, savedTransfer, persist)).rejects.toThrow('rejected')
+  expect(persist).toHaveBeenLastCalledWith(savedTransfer)
   claim.mockResolvedValueOnce('0x1234')
-  await expect(claimPaxosPathTransfer(wallet, savedTransfer)).rejects.toThrow('paste the destination claim hash')
+  await expect(claimPaxosPathTransfer(wallet, savedTransfer, persist)).rejects.toThrow(
+    'paste the destination claim hash',
+  )
   claim.mockResolvedValueOnce(later)
-  expect(await claimPaxosPathTransfer(wallet, sent)).toEqual({ ...savedTransfer, mintHash: later })
+  expect(await claimPaxosPathTransfer(wallet, sent, persist)).toEqual({ ...sent, mintHash: later })
+  // A new request drops the hash of the earlier claim: the new one may be the mint.
+  expect(persist).toHaveBeenLastCalledWith({ ...savedTransfer, claimRequested: true })
 
   // Only a transaction of this wallet still in flight on the destination holds a new claim
   // back: the wallet allocates the nonce, so the new claim would wait behind it.
   claim.mockClear()
   chain.pending = chain.mined + 1
-  await expect(claimPaxosPathTransfer(wallet, sent)).rejects.toThrow('speed it up in your wallet')
+  await expect(claimPaxosPathTransfer(wallet, sent, persist)).rejects.toThrow('speed it up in your wallet')
   expect(claim).not.toHaveBeenCalled()
   // A failed lookup never blocks a claim.
   const countsDown = {
@@ -62,16 +76,17 @@ it('claims the full burned amount, and no earlier attempt ever locks the claim',
   }
   jest.mocked(createPublicClient).mockImplementation((() => countsDown) as never)
   claim.mockResolvedValueOnce(later)
-  await expect(claimPaxosPathTransfer(wallet, sent)).resolves.toMatchObject({ mintHash: later })
+  await expect(claimPaxosPathTransfer(wallet, sent, persist)).resolves.toMatchObject({ mintHash: later })
 })
 
 it('asks the wallet for nothing when there is nothing to claim', async () => {
   api.mockResolvedValue(paxosApiResponse(pendingAttestation))
-  await expect(claimPaxosPathTransfer(wallet, savedTransfer)).rejects.toThrow('Nothing to claim right now')
+  await expect(claimPaxosPathTransfer(wallet, savedTransfer, persist)).rejects.toThrow('Nothing to claim right now')
   api.mockResolvedValue(paxosApiResponse(completedAttestation))
   chain.minted = true
-  expect(await claimPaxosPathTransfer(wallet, savedTransfer)).toBe(savedTransfer)
+  expect(await claimPaxosPathTransfer(wallet, savedTransfer, persist)).toBe(savedTransfer)
   expect(claim).not.toHaveBeenCalled()
+  expect(persist).not.toHaveBeenCalled()
 })
 
 it('records only a confirmed claim of this burn, whoever sent it', async () => {
@@ -116,12 +131,16 @@ it('claims from the kept authorization while the source network is out of reach'
   const sourceDown = { ...fakePaxosPathClient(), getTransaction: jest.fn().mockRejectedValue(new Error('RPC down')) }
   jest.mocked(createPublicClient).mockImplementation((() => sourceDown) as never)
   // Nothing kept yet: the burn is read from the source first.
-  await expect(claimPaxosPathTransfer(wallet, savedTransfer)).rejects.toThrow('RPC down')
+  await expect(claimPaxosPathTransfer(wallet, savedTransfer, persist)).rejects.toThrow('RPC down')
   jest.mocked(createPublicClient).mockImplementation((() => fakePaxosPathClient()) as never)
   claim.mockResolvedValue(claimHash)
-  await claimPaxosPathTransfer(wallet, savedTransfer)
+  await claimPaxosPathTransfer(wallet, savedTransfer, persist)
   // Kept once Paxos signed, the authorization binds the burn for good, with Paxos down as well.
   jest.mocked(createPublicClient).mockImplementation((() => sourceDown) as never)
   api.mockRejectedValue(new TypeError('Failed to fetch'))
-  expect(await claimPaxosPathTransfer(wallet, savedTransfer)).toEqual({ ...savedTransfer, mintHash: claimHash })
+  expect(await claimPaxosPathTransfer(wallet, savedTransfer, persist)).toEqual({
+    ...savedTransfer,
+    claimRequested: true,
+    mintHash: claimHash,
+  })
 })

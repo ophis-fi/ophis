@@ -117,21 +117,26 @@ export function readPaxosPathClaim(
   }
 }
 
-// What browser storage refuses, as when it is full, is kept for this page instead: the claim
-// stays usable until a reload.
-const unsaved = new Map<string, unknown>()
+// What this page verified is kept in memory too, read first: browser storage may refuse a write,
+// as when it is full, or drop it silently, as when access to it is revoked. Storage is for reloads.
+const kept = new Map<string, unknown>()
+
+/** Forgets what this page kept for every transfer. In the app, each transfer forgets its own at finish. */
+export function resetPaxosPathKept(): void {
+  kept.clear()
+}
 
 function keepItem(key: string, value: unknown): void {
+  kept.set(key, value)
   try {
     paxosPathStorage.setItem(key, value)
-    unsaved.delete(key)
   } catch {
-    unsaved.set(key, value)
+    // Kept for this page: a reload loses it.
   }
 }
 
 function keptItem(key: string): unknown {
-  return paxosPathStorage.getItem(key, null) ?? unsaved.get(key) ?? null
+  return kept.get(key) ?? paxosPathStorage.getItem(key, null)
 }
 
 function isClaimable(attestation: PaxosPathAttestation, transfer: PaxosPathTransfer, burn: PaxosPathBurn): boolean {
@@ -194,7 +199,7 @@ export function keptPaxosPathBurn(transfer: PaxosPathTransfer): PaxosPathBurn | 
 /** Removes what this browser kept for the transfer: its final burn and its authorization. */
 export function forgetPaxosPathKept(transfer: Pick<PaxosPathTransfer, 'quotedAt' | 'burnHash'>): void {
   for (const key of [burnKey(transfer), authorizationKey(transfer)]) {
-    unsaved.delete(key)
+    kept.delete(key)
     try {
       paxosPathStorage.removeItem(key)
     } catch {

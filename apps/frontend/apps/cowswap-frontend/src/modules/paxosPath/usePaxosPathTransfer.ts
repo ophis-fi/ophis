@@ -96,7 +96,7 @@ export function usePaxosPathTransfer(contextKey: string): PaxosPathFlow {
         run('Confirm the claim in your wallet', async () => {
           if (!wallet || !transfer || !isPaxosPathOwner(transfer.owner, account))
             throw new Error('Connect the wallet that started this bridge')
-          await updatePaxosPathTransfer(transfer, () => claimPaxosPathTransfer(wallet, transfer), setStored)
+          await updatePaxosPathTransfer(transfer, () => claimPaxosPathTransfer(wallet, transfer, setStored), setStored)
         }),
       resume: (hash: string) =>
         run('Checking source transaction', async () => {

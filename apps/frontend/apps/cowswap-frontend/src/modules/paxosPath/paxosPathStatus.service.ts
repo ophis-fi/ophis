@@ -82,6 +82,12 @@ async function isMintFinal(
   return !!saved && (await isPastFinalized(transfer, readPaxosPathClaim(saved, transfer, burn).expiresAt))
 }
 
+// A claim of this wallet's own, successful, pending, sped up or sent without its hash coming back,
+// may be the mint: Paxos's word is then no evidence. One known to have reverted lost to Paxos.
+function isOwnClaimOpen(transfer: PaxosPathTransfer, claimReceipt: TransactionReceipt | null | undefined): boolean {
+  return !!(transfer.mintHash || transfer.claimRequested) && claimReceipt?.status !== 'reverted'
+}
+
 // The latest block shows the mint. Paxos's COMPLETED confirms it, and so does the finalized
 // block when Paxos stays on another status, such as EXPIRED after a claim that landed just in time.
 async function deliveredStatus(
@@ -94,11 +100,8 @@ async function deliveredStatus(
   // A claim that lost the race to Paxos reverted: it is neither the delivery nor its proof.
   const claimed =
     claimReceipt?.status === 'success' && areAddressesEqual(claimReceipt.to, messenger) ? claimReceipt : null
-  // A claim of this wallet's own, successful, pending or sped up, may be the mint: Paxos's word is
-  // then no evidence, so only finality settles it. One known to have reverted lost to Paxos.
-  const ownClaim = !!transfer.mintHash && claimReceipt?.status !== 'reverted'
   const settled =
-    (attestation.status === 'COMPLETED' && !ownClaim) ||
+    (attestation.status === 'COMPLETED' && !isOwnClaimOpen(transfer, claimReceipt)) ||
     (await isSpent(transfer, burn, { blockTag: 'finalized' }).catch(() => isMintFinal(transfer, burn, claimed)))
   const mintHash = claimed ? transfer.mintHash : attestation.destination_tx_hash
   return settled
