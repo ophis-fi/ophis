@@ -13,8 +13,7 @@ import {
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { paxosPathBurnData, type PaxosPathQuote } from './paxosPath.service'
-import { owner, savedTransfer } from './paxosPath.test-utils'
-import { type PaxosPathClaim } from './paxosPathAttestation.service'
+import { owner, savedClaim as claim, savedTransfer } from './paxosPath.test-utils'
 import { assertPaxosPathRoute } from './paxosPathRoute.service'
 import { burnPaxosPath, claimPaxosPath, paxosPathClaimData, switchPaxosPathChain } from './paxosPathWallet.service'
 
@@ -29,14 +28,6 @@ const quote: PaxosPathQuote = {
   amount: live.amount,
   fee: '20000',
   quotedAt: 0,
-}
-const claim: PaxosPathClaim = {
-  payload: live.witnessPayload as Hex,
-  witnessSignature: live.witnessSignature as Hex,
-  attestorSignature: `0x${'11'.repeat(64)}1b`,
-  mintAmount: 3_980_000n,
-  expiresAt: 1_800_003_600,
-  nonce: live.nonce as Hex,
 }
 const state = { balance: 3_980_000n, minted: false, mintsPaused: false }
 const client = {

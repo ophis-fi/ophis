@@ -7,7 +7,7 @@ import { type Hex } from 'viem'
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { PaxosPathSwapDetails, PaxosPathSwapRecovery } from './PaxosPath.container'
 import { type PaxosPathQuote } from './paxosPath.service'
-import { burnHash, claimHash, owner, savedTransfer } from './paxosPath.test-utils'
+import { burnHash, claimHash, owner, savedClaim, savedTransfer } from './paxosPath.test-utils'
 import { type PaxosPathStatus } from './paxosPathStatus.service'
 import { type PaxosPathSwapRoute } from './usePaxosPathSwapRoute'
 import { type PaxosPathFlow } from './usePaxosPathTransfer'
@@ -54,27 +54,12 @@ const routeWith = (
   flow: { ...flow, ...changes },
   ...route,
 })
-const quote: PaxosPathQuote = {
-  asset: 'USDG',
-  source: ARBITRUM,
-  destination: ROBINHOOD,
-  owner,
-  amount: live.amount,
-  fee: '20000',
-  quotedAt: 1,
-}
+const quote: PaxosPathQuote = savedTransfer
 const signed: PaxosPathStatus = {
   text: 'Paxos signed the transfer and is delivering your tokens.',
   sourceConfirmed: true,
   receipt: live.receipt as Hex,
-  claim: {
-    payload: live.witnessPayload as Hex,
-    witnessSignature: live.witnessSignature as Hex,
-    attestorSignature: `0x${'11'.repeat(64)}1b`,
-    mintAmount: 3_980_000n,
-    expiresAt: 1_800_003_600,
-    nonce: live.nonce as Hex,
-  },
+  claim: savedClaim,
 }
 const connect = (account: string | undefined, chainId?: number): void => {
   jest.mocked(useWalletInfo).mockReturnValue({ account } as ReturnType<typeof useWalletInfo>)
@@ -181,11 +166,14 @@ it('tracks a transfer beside any pair and keeps the manual claim behind Paxos de
   fireEvent.click(button('Resume transfer'))
   expect(flow.resumeClaim).toHaveBeenCalledWith(claimHash)
   expect(flow.claim).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText(/speed it up there/)).toBeNull()
   // Near expiry nothing blocks the claim: a mint is safe to retry, and Paxos does not reissue its authorization.
   rerender(
     <PaxosPathSwapRecovery route={pending({ ...claiming, claimUrgent: true }, { ...savedTransfer, claimNonce: 3 })} />,
   )
   expect(button('Claim on Robinhood Chain').disabled).toBe(false)
+  // The wallet allocates the nonce, so an earlier claim still pending there has to be sped up, not doubled.
+  expect(screen.getByText(/speed it up there: a new claim would wait behind it/)).toBeTruthy()
 })
 
 it('recovers a lost source hash and releases the transfer only at a final outcome', () => {

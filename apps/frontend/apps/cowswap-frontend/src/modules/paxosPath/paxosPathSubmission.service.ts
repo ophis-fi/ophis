@@ -3,13 +3,8 @@ import { BaseError, decodeFunctionData, UserRejectedRequestError, type Hex, type
 
 import { PAXOS_PATH_STORAGE_KEY, paxosPathStorage, paxosPathTransferSchema } from './paxosPath.atoms'
 import { paxosPathClient, paxosPathReceipt, type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
-import {
-  getPaxosPathStatus,
-  isSavedPaxosPathCall,
-  paxosPathSourceStatus,
-  paxosPathTxReceipt,
-  type PaxosPathStatus,
-} from './paxosPathStatus.service'
+import { isSavedPaxosPathCall, paxosPathSourceStatus, paxosPathTxReceipt } from './paxosPathSource.service'
+import { getPaxosPathStatus, type PaxosPathStatus } from './paxosPathStatus.service'
 import { burnPaxosPath, claimPaxosPath } from './paxosPathWallet.service'
 
 type Persist = (value: PaxosPathTransfer | null) => void

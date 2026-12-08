@@ -3,6 +3,7 @@ import { TransactionReceiptNotFoundError, type Address, type Hex } from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { type PaxosPathTransfer } from './paxosPath.service'
+import { type PaxosPathClaim } from './paxosPathAttestation.service'
 
 // A public Paxos PATH transfer, read from chain and from api.paxos.com: 3.98 USDG, Arbitrum One to Robinhood Chain.
 export const owner = live.owner as Address
@@ -42,6 +43,16 @@ export function signedAttestation(expiresAt = '2030-01-01T00:00:00Z'): Record<st
       authorizer_signature: `0x${'11'.repeat(64)}1b`,
     },
   }
+}
+
+/** What a claim of that transfer is built from. */
+export const savedClaim: PaxosPathClaim = {
+  payload: live.witnessPayload as Hex,
+  witnessSignature: live.witnessSignature as Hex,
+  attestorSignature: `0x${'11'.repeat(64)}1b`,
+  mintAmount: 3_980_000n,
+  expiresAt: 1_800_003_600,
+  nonce: live.nonce as Hex,
 }
 
 export const chain = {

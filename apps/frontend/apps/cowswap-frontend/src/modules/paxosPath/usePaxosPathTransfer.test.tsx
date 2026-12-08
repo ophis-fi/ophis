@@ -85,7 +85,7 @@ beforeEach(() => {
   update.mockImplementation(async (_expected, change) => void (await change()))
 })
 
-it.each([{ ...savedTransfer, burnHash: 'invalid' }, { ...savedTransfer, destination: 42161 }, false])(
+it.each([{ ...savedTransfer, burnHash: 'invalid' }, { ...savedTransfer, destination: 42161 }, false, '{"asset":'])(
   'keeps unreadable saved data untouched and blocks a new bridge on top of it: %p',
   async (saved) => {
     const hook = setup(saved)
