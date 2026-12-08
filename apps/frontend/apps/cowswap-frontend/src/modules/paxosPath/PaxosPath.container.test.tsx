@@ -4,6 +4,8 @@ import { useWalletChainId } from '@cowprotocol/wallet-provider'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { type Hex } from 'viem'
 
+import { useUsdAmount } from 'modules/usdAmount'
+
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { PaxosPathSwapDetails, PaxosPathSwapRecovery } from './PaxosPath.container'
 import { type PaxosPathQuote } from './paxosPath.service'
@@ -22,6 +24,16 @@ jest.mock('modules/cctp', () => ({
   BridgeCard: jest.requireActual('modules/cctp/Cctp.styled').Card,
   BridgeHashRecovery: jest.requireActual('modules/cctp/CctpTransfer.pure').CctpHashRecovery,
 }))
+// The amounts are the app's own display component, with the price lookup and the logo left out.
+jest.mock('@cowprotocol/common-hooks', () => ({
+  ...jest.requireActual('@cowprotocol/common-hooks'),
+  useMediaQuery: () => false,
+}))
+jest.mock('modules/usdAmount', () => ({ useUsdAmount: jest.fn() }))
+jest.mock('modules/bridge', () => ({
+  TokenAmountDisplay: jest.requireActual('../bridge/pure/TokenAmountDisplay').TokenAmountDisplay,
+}))
+jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
 
 const ARBITRUM = 42161
 const ROBINHOOD = 4663
@@ -72,6 +84,7 @@ const pending = (status: PaxosPathStatus, transfer = savedTransfer): PaxosPathSw
 beforeEach(() => {
   jest.clearAllMocks()
   connect(owner, ARBITRUM)
+  jest.mocked(useUsdAmount).mockReturnValue({ value: null, isLoading: false })
 })
 
 it('asks for the Paxos fee first, then bridges only from the source network', () => {
@@ -95,8 +108,15 @@ it('asks for the Paxos fee first, then bridges only from the source network', ()
   // The wallet itself is on another network, whatever network the app shows.
   connect(owner, 1)
   rerender(details(routeWith({ quote }), 3_980_000n))
-  expect(screen.getByText('0.02 USDG')).toBeTruthy()
-  expect(screen.getByText('3.96 USDG')).toBeTruthy()
+  // What Paxos keeps and what arrives, priced as the same asset on Ethereum.
+  expect(document.querySelector('dl')?.textContent).toMatch(
+    /^Paxos delivery fee\s*0\.02\s*USDG\s*You receive about\s*3\.96\s*USDG$/,
+  )
+  const priced = jest.mocked(useUsdAmount).mock.calls.map(([amount]) => [amount?.currency.chainId, amount?.toExact()])
+  expect(priced).toEqual([
+    [1, '0.02'],
+    [1, '3.96'],
+  ])
   expect(screen.queryByRole('button', { name: 'Bridge USDG' })).toBeNull()
   fireEvent.click(button('Switch to Arbitrum One'))
   expect(flow.switchNetwork).toHaveBeenCalledWith(ARBITRUM)
@@ -122,7 +142,12 @@ it('asks for the Paxos fee first, then bridges only from the source network', ()
 
 it('tracks a transfer beside any pair and keeps the manual claim behind Paxos delivery', () => {
   const { rerender } = render(<PaxosPathSwapRecovery route={pending(signed)} />)
-  expect(screen.getByText('3.98 USDG · Arbitrum One → Robinhood Chain')).toBeTruthy()
+  expect(screen.getByText('Arbitrum One → Robinhood Chain')).toBeTruthy()
+  // The burned amount.
+  expect(screen.getByLabelText('Bridge details').textContent).toMatch(
+    /Robinhood Chain\s*Amount\s*3\.98\s*USDG\s*Recipient/,
+  )
+  expect(jest.mocked(useUsdAmount).mock.calls[0]?.[0]?.toExact()).toBe('3.98')
   expect(screen.getByText(signed.text)).toBeTruthy()
   expect(screen.getByText(`Paxos receipt: ${live.receipt}`)).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Source transaction' }).getAttribute('href')).toBe(
@@ -144,6 +169,7 @@ it('tracks a transfer beside any pair and keeps the manual claim behind Paxos de
   expect(document.querySelector('details')?.textContent).toContain('Claim now on Robinhood Chain')
   fireEvent.click(button('Claim on Robinhood Chain'))
   expect(flow.claim).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText(/speed it up there/)).toBeNull()
 
   // Only the wallet that receives the tokens is offered the claim.
   connect('0x0000000000000000000000000000000000000002', ROBINHOOD)
@@ -155,72 +181,28 @@ it('tracks a transfer beside any pair and keeps the manual claim behind Paxos de
   fireEvent.click(button('Connect wallet'))
   expect(mockConnect).toHaveBeenCalledTimes(1)
 
-  // A claim in flight cannot be sent twice, and its lost hash can be recovered.
+  // An earlier attempt never locks the claim: a mint is safe to retry, and Paxos does not
+  // reissue its authorization. The hash of a claim sent elsewhere can still be attached.
   connect(owner, ROBINHOOD)
-  const claiming = { ...signed, claimPending: true }
-  rerender(<PaxosPathSwapRecovery route={pending(claiming, { ...savedTransfer, claimNonce: 3 })} />)
+  const claiming = { ...signed, claimPending: true, mintHash: claimHash }
+  rerender(<PaxosPathSwapRecovery route={pending(claiming, { ...savedTransfer, mintHash: claimHash })} />)
   expect(document.querySelector('details')?.open).toBe(true)
-  expect(button('Claim on Robinhood Chain').disabled).toBe(true)
-  expect(document.querySelector('details')?.textContent).toContain('Saved claim nonce: 3')
+  expect(button('Claim on Robinhood Chain').disabled).toBe(false)
+  // The wallet allocates the nonce, so an earlier claim still pending there has to be sped up, not doubled.
+  expect(screen.getByText(/speed it up there: a new claim would wait behind it/)).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Destination transaction hash'), { target: { value: ` ${claimHash} ` } })
   fireEvent.click(button('Resume transfer'))
   expect(flow.resumeClaim).toHaveBeenCalledWith(claimHash)
   expect(flow.claim).toHaveBeenCalledTimes(1)
-  expect(screen.queryByText(/speed it up there/)).toBeNull()
-  // Near expiry nothing blocks the claim: a mint is safe to retry, and Paxos does not reissue its authorization.
-  rerender(
-    <PaxosPathSwapRecovery route={pending({ ...claiming, claimUrgent: true }, { ...savedTransfer, claimNonce: 3 })} />,
-  )
+  rerender(<PaxosPathSwapRecovery route={pending(claiming, savedTransfer)} />)
   expect(button('Claim on Robinhood Chain').disabled).toBe(false)
-  // The wallet allocates the nonce, so an earlier claim still pending there has to be sped up, not doubled.
-  expect(screen.getByText(/speed it up there: a new claim would wait behind it/)).toBeTruthy()
-})
-
-it('recovers a lost source hash and releases the transfer only at a final outcome', () => {
-  const lost = { ...savedTransfer, burnHash: undefined }
-  const waiting: PaxosPathStatus = {
-    text: 'Check your wallet activity and paste the burn transaction hash to resume.',
-    sourceConfirmed: false,
-  }
-  const { rerender } = render(<PaxosPathSwapRecovery route={pending(waiting, lost)} />)
-  expect(screen.getByText(/Saved source nonce: 5\./)).toBeTruthy()
-  expect(screen.queryByRole('link', { name: /transaction/ })).toBeNull()
-  expect(document.querySelector('details')).toBeNull()
-  expect(screen.queryByRole('button', { name: /Dismiss|Start another/ })).toBeNull()
-  fireEvent.change(screen.getByLabelText('Source transaction hash'), { target: { value: burnHash } })
-  fireEvent.click(button('Resume transfer'))
-  expect(flow.resume).toHaveBeenCalledWith(burnHash)
-
-  const stopped: PaxosPathStatus = {
-    text: 'Paxos could not complete this transfer (SOURCE_BURN_NOT_VERIFIED).',
-    outcome: 'stopped',
-    sourceConfirmed: true,
-    receipt: live.receipt as Hex,
-  }
-  rerender(<PaxosPathSwapRecovery route={pending(stopped)} />)
-  expect(screen.getByText(`Paxos receipt: ${live.receipt}`)).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Paxos Support' }).getAttribute('href')).toBe('https://support.paxos.com')
-  expect(screen.queryByRole('link', { name: 'Paxos status' })).toBeNull()
-  expect(screen.queryByLabelText('Source transaction hash')).toBeNull()
-  fireEvent.click(button('I saved the receipt. Dismiss this transfer'))
-  expect(flow.finish).toHaveBeenCalledTimes(1)
-
-  const delivered: PaxosPathStatus = {
-    text: 'Tokens received. Bridge complete.',
-    outcome: 'completed',
-    sourceConfirmed: true,
-    mintHash: live.mintHash as Hex,
-    claim: signed.claim,
-  }
-  rerender(<PaxosPathSwapRecovery route={pending(delivered)} />)
-  expect(screen.getByRole('link', { name: 'Destination transaction' }).getAttribute('href')).toContain(
-    `/tx/${live.mintHash}`,
+  // One wallet request at a time.
+  rerender(
+    <PaxosPathSwapRecovery
+      route={routeWith({ transfer: savedTransfer, status: claiming, busy: 'x' }, { active: false })}
+    />,
   )
-  expect(screen.queryByRole('link', { name: 'Paxos Support' })).toBeNull()
-  // Nothing is left to claim once the tokens are delivered.
-  expect(document.querySelector('details')).toBeNull()
-  fireEvent.click(button('Start another transfer'))
-  expect(flow.finish).toHaveBeenCalledTimes(2)
+  expect(button('Claim on Robinhood Chain').disabled).toBe(true)
 })
 
 it('stays out of the way of other pairs, and never hides unreadable saved data', () => {

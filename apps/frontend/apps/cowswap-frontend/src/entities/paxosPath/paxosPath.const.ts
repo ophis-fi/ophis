@@ -33,6 +33,9 @@ export interface PaxosPathNetwork {
 
 // ponytail: EVM networks the app already serves with a wallet. X Layer, Mantle
 // and Solana are PATH networks too; add them when the app can sign there.
+// Each rpc is a keyless endpoint from another provider than the app's default for that
+// network: a recovery read, or a claim before its authorization expires, must survive one
+// provider's outage or rate limit.
 export const PAXOS_PATH_NETWORKS: readonly PaxosPathNetwork[] = [
   {
     chain: mainnet,
@@ -50,21 +53,21 @@ export const PAXOS_PATH_NETWORKS: readonly PaxosPathNetwork[] = [
   },
   {
     chain: base,
-    rpc: 'https://mainnet.base.org',
+    rpc: 'https://base-rpc.publicnode.com',
     pathChainId: 3,
     apiName: 'BASE',
     messenger: '0x3FA5458C54e5A40923552bC6FE2992FFd803fC75',
   },
   {
     chain: ink,
-    rpc: 'https://rpc-ten.inkonchain.com',
+    rpc: 'https://rpc-gel.inkonchain.com',
     pathChainId: 4,
     apiName: 'INK',
     messenger: '0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058',
   },
   {
     chain: robinhood,
-    rpc: ROBINHOOD_CHAIN_PUBLIC_RPC,
+    rpc: 'https://robinhood.drpc.org',
     pathChainId: 8,
     apiName: 'ROBINHOOD',
     messenger: '0xB1d84E3fE81Ed394677FDa105bF966288287d656',

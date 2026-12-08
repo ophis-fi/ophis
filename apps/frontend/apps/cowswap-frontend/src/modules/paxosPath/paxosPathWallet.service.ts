@@ -115,7 +115,6 @@ export async function claimPaxosPath(
   wallet: WalletClient,
   transfer: PaxosPathTransfer,
   claim: PaxosPathClaim,
-  beforeSignature: (nonce: number) => Promise<void>,
 ): Promise<Hex> {
   await assertPaxosPathWallet(wallet, transfer.owner, transfer.destination)
   const client = paxosPathClient(transfer.destination)
@@ -133,8 +132,6 @@ export async function claimPaxosPath(
   if (BigInt(claim.expiresAt) <= block.timestamp) throw new Error('The Paxos mint authorization has expired')
   const data = appendOphisBaseBuilderCode(paxosPathClaimData(claim), transfer.destination)
   await assertPaxosPathGas(transfer.destination, transfer.owner, messenger, data)
-  const nonce = await client.getTransactionCount({ address: transfer.owner, blockTag: 'latest' })
   await assertPaxosPathWallet(wallet, transfer.owner, transfer.destination)
-  await beforeSignature(nonce)
   return wallet.sendTransaction({ account: transfer.owner, chain, to: messenger, data, value: 0n })
 }

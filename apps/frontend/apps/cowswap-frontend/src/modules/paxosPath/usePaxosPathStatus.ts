@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useAtomValue } from 'jotai'
+import { useEffect, useMemo } from 'react'
 
-import { useIsOnline, useIsWindowVisible } from '@cowprotocol/common-hooks'
+import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
 import { type PaxosPathTransfer } from './paxosPath.service'
 import { getPaxosPathStatus, type PaxosPathStatus } from './paxosPathStatus.service'
@@ -11,38 +12,39 @@ const POLL_MS = [3_000, 5_000, 10_000, 15_000]
 export function usePaxosPathStatus(transfer: PaxosPathTransfer | null): {
   status: PaxosPathStatus | null
   error: string | null
+  /** Reads again now, for instance after a refused dismissal showed the card to be out of date. */
+  refresh(): unknown
 } {
-  const [result, setResult] = useState<{ transfer: PaxosPathTransfer; status: PaxosPathStatus } | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const visible = useIsWindowVisible()
-  const online = useIsOnline()
+  const queryClient = useAtomValue(queryClientAtom)
+  // Mount Jotai's client so a read paused offline resumes when connectivity returns, and so
+  // the status is read again as soon as the tab is back in view.
   useEffect(() => {
-    setResult(null)
-    setError(null)
-    if (!transfer || !visible || !online) return undefined
-    let cancelled = false
-    let polls = 0
-    let timer: ReturnType<typeof setTimeout>
-    const refresh = async (): Promise<void> => {
-      try {
-        const next = await getPaxosPathStatus(transfer)
-        if (cancelled) return
-        setResult({ transfer, status: next })
-        setError(null)
-        if (next.outcome || !transfer.burnHash) return
-      } catch (caught) {
-        if (!cancelled) setError(caught instanceof Error ? caught.message : 'Could not refresh bridge status')
-      }
-      if (!cancelled) timer = setTimeout(refresh, POLL_MS[Math.min(polls++, POLL_MS.length - 1)])
-    }
-    void refresh()
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [transfer, visible, online])
+    queryClient.mount()
+    return () => queryClient.unmount()
+  }, [queryClient])
+  const statusAtom = useMemo(
+    () =>
+      atomWithQuery<PaxosPathStatus | null, Error>(() => ({
+        // Every saved field: a pasted hash or a sent claim is a new question, and an answer
+        // to an earlier one is never shown for it.
+        queryKey: ['paxosPathStatus', transfer],
+        queryFn: () => (transfer ? getPaxosPathStatus(transfer) : null),
+        enabled: !!transfer,
+        retry: false,
+        // A hidden tab or a lost connection pauses the reads only. The last status, with its
+        // receipt and its finish action, stays on screen, also when a later read fails.
+        refetchIntervalInBackground: false,
+        // Without a hash there is nothing to read again until the user pastes one.
+        refetchInterval: ({ state }) =>
+          state.data?.outcome || !transfer?.burnHash
+            ? false
+            : POLL_MS[Math.min(Math.max(state.dataUpdateCount + state.errorUpdateCount - 1, 0), POLL_MS.length - 1)],
+      })),
+    [transfer],
+  )
+  const { data, error, refetch } = useAtomValue(statusAtom)
   return useMemo(
-    () => ({ status: result?.transfer === transfer ? result.status : null, error }),
-    [result, transfer, error],
+    () => ({ status: data ?? null, error: error?.message ?? null, refresh: refetch }),
+    [data, error, refetch],
   )
 }

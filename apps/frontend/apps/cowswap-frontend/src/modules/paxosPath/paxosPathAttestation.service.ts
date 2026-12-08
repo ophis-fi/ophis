@@ -12,21 +12,32 @@ const hash = z
   .string()
   .regex(/^0x[a-fA-F0-9]{64}$/)
   .transform((value) => value as Hex)
-// Paxos omits fields that hold a default value, and a FAILED attestation can omit payload fields.
+// Only the receipt and the status must be readable. Paxos omits fields that hold a default
+// value and drops the signatures from a final status, so every other field is optional and
+// an unreadable one counts as absent: a final status must never become an unreadable answer.
+// readPaxosPathClaim rejects whatever a claim cannot use.
 const attestationSchema = z.object({
   receipt: hash,
   status: z.string(),
-  status_details: z.object({ code: z.string().optional() }).optional(),
-  source_tx_hash: hash.optional(),
-  witness_payload: hex.optional(),
-  witness_signature: hex.optional(),
-  authorization: z.object({ mint_amount: z.string(), expires_at: z.string(), authorizer_signature: hex }).optional(),
-  destination_tx_hash: hash.optional(),
+  status_details: z
+    .object({ code: z.string().optional().catch(undefined) })
+    .optional()
+    .catch(undefined),
+  source_tx_hash: hash.optional().catch(undefined),
+  witness_payload: hex.optional().catch(undefined),
+  witness_signature: hex.optional().catch(undefined),
+  authorization: z
+    .object({
+      mint_amount: z.string().optional().catch(undefined),
+      expires_at: z.string().optional().catch(undefined),
+      authorizer_signature: hex.optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+  destination_tx_hash: hash.optional().catch(undefined),
 })
 export type PaxosPathAttestation = z.infer<typeof attestationSchema>
 
-// Paxos does not reissue an authorization, so an outage must not cost one it already signed.
-const AUTHORIZATION_KEY = 'paxosPathAuthorization:v0'
 const FAILURE_CODES = ['UNABLE_TO_PROCESS', 'SOURCE_BURN_NOT_VERIFIED', 'UNSUPPORTED_TRANSFER', 'ATTESTATION_TOO_OLD']
 
 /** What this wallet's own burn emitted on the source messenger. */
@@ -66,54 +77,90 @@ export async function getPaxosPathAttestation(
   return parsed.data
 }
 
-/** Call only with an attestation that readPaxosPathClaim accepted for this burn. */
-export function savePaxosPathAuthorization(attestation: PaxosPathAttestation): void {
-  try {
-    paxosPathStorage.setItem(AUTHORIZATION_KEY, attestation)
-  } catch {
-    // Best effort: without it, a claim needs Paxos to answer.
-  }
-}
-
-/** Untrusted until readPaxosPathClaim has checked it against the burn again. */
-export function savedPaxosPathAuthorization(burn: PaxosPathBurn): PaxosPathAttestation | null {
-  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(AUTHORIZATION_KEY, null))
-  if (!saved.success || saved.data.status !== 'SIGNED') return null
-  return saved.data.receipt.toLowerCase() === burn.receipt.toLowerCase() ? saved.data : null
-}
-
 export function readPaxosPathClaim(
   attestation: PaxosPathAttestation,
   transfer: PaxosPathTransfer,
   burn: PaxosPathBurn,
 ): PaxosPathClaim {
   const { witness_payload: payload, witness_signature: witnessSignature, authorization } = attestation
-  if (!payload || !witnessSignature || !authorization) throw new Error('Paxos returned an incomplete attestation')
-  const expiresAt = Math.floor(Date.parse(authorization.expires_at) / 1000)
+  const { mint_amount: mintAmount, expires_at: expiry, authorizer_signature: attestorSignature } = authorization ?? {}
+  if (!payload || !witnessSignature || !mintAmount || !expiry || !attestorSignature)
+    throw new Error('Paxos returned an incomplete attestation')
+  const expiresAt = Math.floor(Date.parse(expiry) / 1000)
   const valid = [
     size(payload) === 129,
     size(witnessSignature) === 65,
-    size(authorization.authorizer_signature) === 65,
+    size(attestorSignature) === 65,
     // The payload must hash to the receipt this wallet's burn emitted.
     paxosPathReceipt(payload) === burn.receipt.toLowerCase(),
     slice(payload, 21, 37).toLowerCase() === burn.nonce.toLowerCase(),
     // Paxos authorizes the full burned amount and deducts its fee only when it delivers.
     // A self-claim must never mint less than was burned.
-    parsePaxosPathDecimal(authorization.mint_amount) === BigInt(transfer.amount),
+    parsePaxosPathDecimal(mintAmount) === BigInt(transfer.amount),
     Number.isSafeInteger(expiresAt) && expiresAt > 0,
   ].every(Boolean)
   if (!valid) throw new Error('Paxos attestation does not match the saved bridge')
   return {
     payload,
     witnessSignature,
-    attestorSignature: authorization.authorizer_signature,
+    attestorSignature,
     mintAmount: BigInt(transfer.amount),
     expiresAt,
     nonce: burn.nonce,
   }
 }
 
-export function paxosPathStoppedText({ status, status_details: details }: PaxosPathAttestation): string {
+function isClaimable(attestation: PaxosPathAttestation, transfer: PaxosPathTransfer, burn: PaxosPathBurn): boolean {
+  try {
+    return !!readPaxosPathClaim(attestation, transfer, burn)
+  } catch {
+    return false
+  }
+}
+
+// Paxos does not reissue an authorization, so this browser keeps the one it verified. One
+// entry per burn, under the usual versioned base: a request still in flight in a stale tab
+// can then never overwrite the authorization of a newer transfer.
+function authorizationKey({ receipt }: Pick<PaxosPathBurn, 'receipt'>): string {
+  return `paxosPathAuthorization:v0:${receipt.toLowerCase()}`
+}
+
+/** True when the signed authorization belongs to this burn. It is then saved before anything else is read. */
+export function keepPaxosPathAuthorization(
+  attestation: PaxosPathAttestation,
+  transfer: PaxosPathTransfer,
+  burn: PaxosPathBurn,
+): boolean {
+  if (!isClaimable(attestation, transfer, burn)) return false
+  try {
+    paxosPathStorage.setItem(authorizationKey(burn), attestation)
+  } catch {
+    // Only the fallback is lost: a claim then needs Paxos to answer.
+  }
+  return true
+}
+
+/** The authorization saved for this burn, checked against the burn again on every read. */
+export function savedPaxosPathAuthorization(
+  transfer: PaxosPathTransfer,
+  burn: PaxosPathBurn,
+): PaxosPathAttestation | null {
+  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(authorizationKey(burn), null))
+  return saved.success && saved.data.status === 'SIGNED' && isClaimable(saved.data, transfer, burn) ? saved.data : null
+}
+
+export function forgetPaxosPathAuthorization(burn: Pick<PaxosPathBurn, 'receipt'>): void {
+  try {
+    paxosPathStorage.removeItem(authorizationKey(burn))
+  } catch {
+    // A leftover entry is harmless: it is only ever read for its own burn.
+  }
+}
+
+export function paxosPathStoppedText({
+  status,
+  status_details: details,
+}: Pick<PaxosPathAttestation, 'status' | 'status_details'>): string {
   const support = 'Contact Paxos Support and quote the receipt below. Save it before you dismiss this transfer.'
   if (status === 'EXPIRED')
     return `The Paxos mint authorization expired before delivery, and Paxos does not issue a new one on request. ${support}`

@@ -10,6 +10,7 @@ import { useToggleWalletModal } from 'legacy/state/application/hooks'
 import { BridgeCard } from 'modules/cctp'
 
 import { isPaxosPathOwner } from './paxosPath.service'
+import { PaxosPathAmount, PaxosPathQuoteAmounts } from './PaxosPathAmounts.container'
 import { PaxosPathQuoteDetails, PaxosPathTransferDetails } from './PaxosPathTransfer.pure'
 import { type PaxosPathSwapRoute } from './usePaxosPathSwapRoute'
 import { type PaxosPathFlow } from './usePaxosPathTransfer'
@@ -58,6 +59,7 @@ export function PaxosPathSwapDetails({ route, source, destination, amount }: Pax
               {flow.quote && source && (
                 <PaxosPathQuoteDetails
                   quote={flow.quote}
+                  amounts={<PaxosPathQuoteAmounts quote={flow.quote} />}
                   busy={!!flow.busy}
                   correctChain={chainId === source}
                   onSwitch={() => flow.switchNetwork(source)}
@@ -95,6 +97,7 @@ function PaxosPathPendingTransfer({ flow }: { flow: PaxosPathFlow }): ReactNode 
   return (
     <PaxosPathTransferDetails
       transfer={transfer}
+      amount={<PaxosPathAmount units={BigInt(transfer.amount)} asset={transfer.asset} chainId={transfer.source} />}
       status={flow.status}
       busy={!!flow.busy}
       canClaim={owner && chainId === transfer.destination}

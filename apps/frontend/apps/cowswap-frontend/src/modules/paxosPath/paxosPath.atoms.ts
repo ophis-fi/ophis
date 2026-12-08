@@ -53,7 +53,6 @@ export const paxosPathTransferSchema = z
     sourceNonce: nonce,
     burnHash: hash.optional(),
     mintHash: hash.optional(),
-    claimNonce: nonce.optional(),
   })
   .refine((value) => {
     try {

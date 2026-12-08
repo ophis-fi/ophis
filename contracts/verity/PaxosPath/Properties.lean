@@ -26,9 +26,9 @@ open Verity.Core
 /-- Token smallest units in one PATH unit: 1 for USDG, 10^12 for PAXG. -/
 def scale (decimals : Nat) : Nat := 10 ^ (decimals - 6)
 
-/-- `toPaxosPathAmount`: refused when the amount is finer than one PATH unit. -/
+/-- `toPaxosPathAmount`: refused when the amount is zero, or finer than one PATH unit. -/
 def toPath (tokenAmount decimals : Nat) : Option Nat :=
-  if tokenAmount % scale decimals = 0 then some (tokenAmount / scale decimals) else none
+  if 0 < tokenAmount ∧ tokenAmount % scale decimals = 0 then some (tokenAmount / scale decimals) else none
 
 /-- `paxosPathTokenAmount`: the burn argument, and the amount shown to the user. -/
 def toToken (amount decimals : Nat) : Nat := amount * scale decimals
@@ -45,13 +45,29 @@ theorem burn_is_exact (tokenAmount decimals amount : Nat)
   · rename_i hz
     have ha : tokenAmount / scale decimals = amount := Option.some.inj h
     subst ha
-    exact Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hz)
+    exact Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hz.2)
   · cases h
 
-/-- A PATH amount always converts to a burnable token amount, and back to itself. -/
-theorem toPath_toToken (amount decimals : Nat) :
+/-- A zero amount is never bridged. -/
+theorem zero_is_refused (decimals : Nat) : toPath 0 decimals = none := by
+  simp [toPath]
+
+/-- An accepted amount is a positive number of PATH units. -/
+theorem accepted_is_positive (tokenAmount decimals amount : Nat)
+    (h : toPath tokenAmount decimals = some amount) : 0 < amount := by
+  unfold toPath at h
+  split at h
+  · rename_i hz
+    have ha : tokenAmount / scale decimals = amount := Option.some.inj h
+    subst ha
+    exact Nat.div_pos (Nat.le_of_dvd hz.1 (Nat.dvd_of_mod_eq_zero hz.2)) (scale_pos decimals)
+  · cases h
+
+/-- A positive PATH amount always converts to a burnable token amount, and back to itself. -/
+theorem toPath_toToken (amount decimals : Nat) (h : 0 < amount) :
     toPath (toToken amount decimals) decimals = some amount := by
-  simp [toPath, toToken, Nat.mul_mod_left, Nat.mul_div_cancel _ (scale_pos decimals)]
+  have hpos : 0 < amount * scale decimals := Nat.mul_pos h (scale_pos decimals)
+  simp [toPath, toToken, hpos, Nat.mul_mod_left, Nat.mul_div_cancel _ (scale_pos decimals)]
 
 /-- A fee below the amount leaves a positive net amount, and net plus fee is the burned amount. -/
 theorem net_is_positive_and_conserved (amount fee : Nat) (h : fee < amount) :
@@ -97,6 +113,8 @@ theorem burn_argument_in_evm_arithmetic (amount : Nat) (h : amount < 2 ^ 128) :
     exact Nat.zero_mod _
 
 #print axioms burn_is_exact
+#print axioms zero_is_refused
+#print axioms accepted_is_positive
 #print axioms toPath_toToken
 #print axioms net_is_positive_and_conserved
 #print axioms net_token_conserved

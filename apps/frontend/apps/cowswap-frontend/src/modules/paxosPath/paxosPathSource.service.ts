@@ -4,7 +4,6 @@ import { PAXOS_PATH_ABI, PAXOS_PATH_ASSETS, PAXOS_PATH_AUTO_DELIVERY, paxosPathN
 import {
   parseEventLogs,
   TransactionReceiptNotFoundError,
-  type Address,
   type Hex,
   type Transaction,
   type TransactionReceipt,
@@ -13,10 +12,13 @@ import {
 import { paxosPathBurnData, paxosPathClient, paxosPathRecipient, type PaxosPathTransfer } from './paxosPath.service'
 import { type PaxosPathBurn } from './paxosPathAttestation.service'
 
-/** No confirmed burn: still waiting for one, or, with an outcome, shown never to have happened. */
+/** No confirmed burn: still waiting for one, or, with an outcome, proven never to have happened. */
 export interface PaxosPathNoBurn {
   text: string
+  /** Only the burn itself, reverted and final, proves that nothing was bridged. */
   outcome?: 'notBurned'
+  /** Nothing visible is left of the bridge. Not a proof: see notBurned. */
+  abandonable?: true
   sourceConfirmed: false
   /** The saved nonce went to another transaction and the wallet sent more after it: the nonce to check next. */
   nextNonce?: number
@@ -41,39 +43,35 @@ async function isPaxosPathFinalized(chainId: number, receipt: TransactionReceipt
   return canonical.hash === receipt.blockHash
 }
 
-// True when the transaction is the saved call. False when another transaction of the owner
-// holds exactly the saved nonce: the saved call, if it was sent, carries a later one. Anything
-// else proves nothing, and accepting it could unlock a second burn after the first succeeded.
-export function isSavedPaxosPathCall(
-  transaction: Transaction,
-  owner: Address,
-  nonce: number | undefined,
-  to: Address,
-  data: Hex,
-): boolean {
+// True when the transaction is the saved burn. False when another transaction of the owner
+// holds exactly the saved nonce: the burn, if it was sent, carries a later one. Anything else
+// proves nothing, and accepting it could unlock a second burn after the first succeeded.
+function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer): boolean {
+  const { sourceNonce: nonce } = transfer
   const mismatch = new Error(
-    nonce === undefined
-      ? 'Transaction does not match the saved bridge'
-      : `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
+    `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
   )
-  if (nonce === undefined || !areAddressesEqual(transaction.from, owner)) throw mismatch
+  if (!areAddressesEqual(transaction.from, transfer.owner)) throw mismatch
   const saved = [
-    // The wallet allocates the nonce: the saved one is the mined count when the call was
-    // requested, so only an older identical call sits below it.
+    // The wallet allocates the nonce: the saved one is the mined count when the burn was
+    // requested, so only an older identical burn sits below it.
     transaction.nonce >= nonce,
-    areAddressesEqual(transaction.to, to),
+    areAddressesEqual(transaction.to, paxosPathNetwork(transfer.source).messenger),
     transaction.value === 0n,
     // Trailing bytes, such as builder attribution, do not change what the call does.
-    transaction.input.toLowerCase().startsWith(data.toLowerCase()),
+    transaction.input.toLowerCase().startsWith(paxosPathBurnData(transfer).toLowerCase()),
   ].every(Boolean)
   if (!saved && transaction.nonce !== nonce) throw mismatch
   return saved
 }
 
 // A reorg must not restore the burn after the UI allows a new transfer, so nothing here is
-// concluded before finality. A reverted burn is the saved call itself. Another transaction
-// at the saved nonce rules out that one nonce only, because the wallet allocates its own:
-// the burn is ruled out when the account shows nothing after it, mined or pending.
+// concluded before finality. A reverted burn is the burn itself: proof that nothing was
+// bridged. Another transaction at the saved nonce proves nothing, because the wallet
+// allocates its own nonce: a request can still be open in the wallet, and a transaction can
+// wait in a private mempool. With nothing else visible from the account, mined or pending,
+// the transfer becomes abandonable. That is never an outcome: the user, who sees the wallet,
+// decides, and the journal is released only on a fresh read.
 async function notBurned(
   transfer: PaxosPathTransfer,
   receipt: TransactionReceipt,
@@ -93,8 +91,8 @@ async function notBurned(
   if (counts.every((count) => count === next))
     return {
       ...waiting,
-      outcome: 'notBurned',
-      text: 'The saved nonce was used by another transaction. This bridge was not submitted.',
+      abandonable: true,
+      text: `Nonce ${transfer.sourceNonce} went to another transaction, and the network shows nothing else from your wallet since. It cannot show a bridge request still open in your wallet, or a transaction sent privately.`,
     }
   return {
     ...waiting,
@@ -132,9 +130,7 @@ export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promis
   const receipt = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
   if (!receipt) return waiting
   const transaction = await paxosPathClient(transfer.source).getTransaction({ hash: transfer.burnHash })
-  const { messenger } = paxosPathNetwork(transfer.source)
-  if (!isSavedPaxosPathCall(transaction, transfer.owner, transfer.sourceNonce, messenger, paxosPathBurnData(transfer)))
-    return notBurned(transfer, receipt, false)
+  if (!isSavedBurn(transaction, transfer)) return notBurned(transfer, receipt, false)
   if (receipt.status === 'reverted') return notBurned(transfer, receipt, true)
   return readBurn(receipt, transfer)
 }

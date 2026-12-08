@@ -14,6 +14,7 @@ import { burnHash, claimHash, owner, savedTransfer } from './paxosPath.test-util
 import { quotePaxosPath } from './paxosPathRoute.service'
 import {
   claimPaxosPathTransfer,
+  finishPaxosPathTransfer,
   resumePaxosPathClaim,
   resumePaxosPathTransfer,
   submitPaxosPathBurn,
@@ -29,6 +30,8 @@ jest.mock('./usePaxosPathStatus', () => ({ usePaxosPathStatus: jest.fn() }))
 jest.mock('./paxosPathRoute.service', () => ({ quotePaxosPath: jest.fn() }))
 jest.mock('./paxosPathWallet.service', () => ({ switchPaxosPathChain: jest.fn() }))
 jest.mock('./paxosPathSubmission.service', () => ({
+  isExplicitPaxosPathRejection: jest.requireActual('./paxosPathSubmission.service').isExplicitPaxosPathRejection,
+  finishPaxosPathTransfer: jest.fn(),
   submitPaxosPathBurn: jest.fn(),
   updatePaxosPathTransfer: jest.fn(),
   claimPaxosPathTransfer: jest.fn(),
@@ -49,6 +52,9 @@ const quote: PaxosPathQuote = {
 }
 const submit = jest.mocked(submitPaxosPathBurn)
 const update = jest.mocked(updatePaxosPathTransfer)
+const finish = jest.mocked(finishPaxosPathTransfer)
+const refresh = jest.fn()
+const idle = (error: string | null = null): ReturnType<typeof usePaxosPathStatus> => ({ status: null, error, refresh })
 const connect = (account: string | undefined): void => {
   jest.mocked(useWalletInfo).mockReturnValue({ account } as ReturnType<typeof useWalletInfo>)
 }
@@ -79,10 +85,11 @@ beforeEach(() => {
   localStorage.clear()
   connect(owner)
   jest.mocked(useBridgeWallet).mockReturnValue(wallet)
-  jest.mocked(usePaxosPathStatus).mockReturnValue({ status: null, error: null })
+  jest.mocked(usePaxosPathStatus).mockReturnValue(idle())
   jest.mocked(quotePaxosPath).mockResolvedValue(quote)
   // The journal update runs what it is given, as the lock holder would.
   update.mockImplementation(async (_expected, change) => void (await change()))
+  finish.mockResolvedValue(undefined)
 })
 
 it.each([{ ...savedTransfer, burnHash: 'invalid' }, { ...savedTransfer, destination: 42161 }, false, '{"asset":'])(
@@ -94,6 +101,7 @@ it.each([{ ...savedTransfer, burnHash: 'invalid' }, { ...savedTransfer, destinat
     expect(hook.flow().error).toBe(hook.flow().recoveryError)
     await hook.run((flow) => flow.finish())
     expect(update).not.toHaveBeenCalled()
+    expect(finish).not.toHaveBeenCalled()
   },
 )
 
@@ -185,6 +193,8 @@ it('reports wallet and network errors in plain words and keeps the reviewed fee'
   const hook = await withQuote()
   const cases: [unknown, string][] = [
     [{ code: 4001 }, 'Request declined in your wallet.'],
+    // Wording alone proves no refusal and keeps the transfer saved: shown in the wallet's own words.
+    [new Error('Ledger device: Condition of use not satisfied (denied by the user?)'), 'Ledger device'],
     [new BaseError('Insufficient funds for gas', { details: 'eth_estimateGas { ... }' }), 'Insufficient funds for gas'],
     [new Error('A bridge is already pending. Resume it before starting another.'), 'A bridge is already pending'],
     ['unexpected', 'Bridge request failed'],
@@ -196,7 +206,7 @@ it('reports wallet and network errors in plain words and keeps the reviewed fee'
     expect(hook.flow().error).not.toContain('eth_estimateGas')
     expect(hook.flow()).toMatchObject({ quote, busy: '' })
   }
-  jest.mocked(usePaxosPathStatus).mockReturnValue({ status: null, error: 'Paxos is temporarily unavailable' })
+  jest.mocked(usePaxosPathStatus).mockReturnValue(idle('Paxos is temporarily unavailable'))
   await hook.run((flow) => flow.switchNetwork(4663))
   expect(switchPaxosPathChain).toHaveBeenCalledWith(wallet, 4663)
   expect(hook.flow().error).toBe('Paxos is temporarily unavailable')
@@ -210,7 +220,7 @@ it('claims, resumes and finishes only through the journal', async () => {
 
   jest.mocked(claimPaxosPathTransfer).mockResolvedValue({ ...savedTransfer, mintHash: claimHash })
   await hook.run((flow) => flow.claim())
-  expect(claimPaxosPathTransfer).toHaveBeenCalledWith(wallet, hook.flow().transfer, expect.any(Function))
+  expect(claimPaxosPathTransfer).toHaveBeenCalledWith(wallet, hook.flow().transfer)
   await hook.run((flow) => flow.resume(burnHash))
   expect(resumePaxosPathTransfer).toHaveBeenCalledWith(hook.flow().transfer, burnHash)
   await hook.run((flow) => flow.resumeClaim(claimHash))
@@ -218,17 +228,15 @@ it('claims, resumes and finishes only through the journal', async () => {
   expect(update).toHaveBeenCalledTimes(3)
   for (const [expected] of update.mock.calls) expect(expected).toBe(hook.flow().transfer)
 
-  // Dismissing a transfer that is still moving would unlock a second burn.
+  // The status on screen never releases the journal: the service reads again, and a refusal refreshes the card.
+  finish.mockRejectedValueOnce(new Error('This transfer cannot be dismissed yet. Waiting for the source transaction'))
   await hook.run((flow) => flow.finish())
-  expect(update).toHaveBeenCalledTimes(3)
-  jest.mocked(usePaxosPathStatus).mockReturnValue({
-    status: { text: 'Tokens received. Bridge complete.', outcome: 'completed', sourceConfirmed: true },
-    error: null,
-  })
-  hook.rerender()
+  expect(finish).toHaveBeenCalledWith(hook.flow().transfer, expect.any(Function))
+  expect(hook.flow().error).toContain('cannot be dismissed yet')
+  expect(refresh).toHaveBeenCalledTimes(1)
   await hook.run((flow) => flow.finish())
-  expect(update).toHaveBeenCalledTimes(4)
-  expect(await update.mock.calls[3]?.[1]()).toBeNull()
+  expect(hook.flow().error).toBeNull()
+  expect(refresh).toHaveBeenCalledTimes(1)
 
   // Only the wallet that receives the tokens may claim them.
   connect(other)

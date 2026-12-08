@@ -44,7 +44,6 @@ export interface PaxosPathTransfer extends PaxosPathQuote {
   sourceNonce: number
   burnHash?: Hex
   mintHash?: Hex
-  claimNonce?: number
 }
 
 const feeSchema = z.object({ transfer_fee: z.string(), forwarding_fee: z.string() })
@@ -52,8 +51,8 @@ const RECEIPT_TAG = sha256(stringToHex('BurnAttestation'))
 
 export function paxosPathClient(chainId: number): ReturnType<typeof createPublicClient> {
   const network = paxosPathNetwork(chainId)
-  // The app's configured endpoint first, then this module's keyless one: a rate-limited
-  // endpoint must not stop a recovery read, or a claim before its authorization expires.
+  // The app's configured endpoint first, then this module's keyless one from another provider:
+  // a rate-limited endpoint must not stop a recovery read, or a claim before its authorization expires.
   const urls = [...new Set([RPC_URLS[chainId as SupportedChainId], network.rpc])]
   return createPublicClient({
     chain: network.chain,

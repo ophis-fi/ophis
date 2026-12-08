@@ -1,32 +1,48 @@
-import { useIsOnline, useIsWindowVisible } from '@cowprotocol/common-hooks'
+import { getDefaultStore } from 'jotai'
 
-import { act, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook } from '@testing-library/react'
+import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { type PaxosPathTransfer } from './paxosPath.service'
-import { savedTransfer as transfer } from './paxosPath.test-utils'
+import { claimHash, savedTransfer as transfer } from './paxosPath.test-utils'
 import { getPaxosPathStatus, type PaxosPathStatus } from './paxosPathStatus.service'
 import { usePaxosPathStatus } from './usePaxosPathStatus'
 
-jest.mock('@cowprotocol/common-hooks', () => ({ useIsOnline: jest.fn(), useIsWindowVisible: jest.fn() }))
 jest.mock('./paxosPathStatus.service', () => ({ getPaxosPathStatus: jest.fn() }))
 
 const pending: PaxosPathStatus = { text: 'pending', sourceConfirmed: true }
 const read = jest.mocked(getPaxosPathStatus)
-const wait = (ms: number): Promise<void> => act(async () => void jest.advanceTimersByTime(ms))
+const wait = (ms: number): Promise<void> => act(() => jest.advanceTimersByTimeAsync(ms))
+const tracked = (
+  initial: PaxosPathTransfer | null = transfer,
+): ReturnType<typeof renderHook<ReturnType<typeof usePaxosPathStatus>, { transfer: PaxosPathTransfer | null }>> =>
+  renderHook(({ transfer }) => usePaxosPathStatus(transfer), { initialProps: { transfer: initial } })
+// What the browser reports when the tab is hidden or the connection drops.
+const browser = (event: 'visibilitychange' | 'online' | 'offline', visibility = 'visible'): Promise<void> =>
+  act(async () => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: visibility })
+    window.dispatchEvent(new Event(event))
+  })
 
 beforeEach(() => {
   jest.useFakeTimers()
   read.mockReset()
   read.mockResolvedValue(pending)
-  jest.mocked(useIsOnline).mockReturnValue(true)
-  jest.mocked(useIsWindowVisible).mockReturnValue(true)
+  getDefaultStore().get(queryClientAtom).clear()
 })
-afterEach(() => jest.useRealTimers())
+afterEach(async () => {
+  cleanup()
+  await browser('online')
+  getDefaultStore().get(queryClientAtom).clear()
+  jest.clearAllTimers()
+  jest.useRealTimers()
+})
 
 it('polls at the pace Paxos asks for: 3 seconds first, backing off to 15', async () => {
-  const { result, unmount } = renderHook(() => usePaxosPathStatus(transfer))
+  const { result, unmount } = tracked()
   await wait(0)
   expect(read).toHaveBeenCalledTimes(1)
+  expect(read).toHaveBeenCalledWith(transfer)
   expect(result.current.status).toBe(pending)
   const steps: [number, number][] = [
     [2_999, 1],
@@ -46,43 +62,63 @@ it('polls at the pace Paxos asks for: 3 seconds first, backing off to 15', async
   expect(read).toHaveBeenCalledTimes(6)
 })
 
-it('pauses while hidden or offline, keeps polling through an error and stops at a final outcome', async () => {
-  const { result, rerender } = renderHook(({ transfer }) => usePaxosPathStatus(transfer), {
-    initialProps: { transfer },
-  })
+it('keeps the last status on screen while hidden, offline or failing, and stops at a final outcome', async () => {
+  const { result } = tracked()
   await wait(0)
-  for (const hook of [useIsWindowVisible, useIsOnline]) {
-    jest.mocked(hook).mockReturnValue(false)
-    rerender({ transfer })
-    await wait(60_000)
-    expect(read).toHaveBeenCalledTimes(1)
-    expect(result.current.status).toBeNull()
-    jest.mocked(hook).mockReturnValue(true)
-  }
+  // A hidden tab pauses the reads only: the receipt and the actions of the last status stay.
+  await browser('visibilitychange', 'hidden')
+  await wait(60_000)
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(result.current).toMatchObject({ status: pending, error: null })
+  // Back in view, the status is read again at once.
+  await browser('visibilitychange')
+  await wait(0)
+  expect(read).toHaveBeenCalledTimes(2)
+
+  await browser('offline')
+  await wait(60_000)
+  expect(read).toHaveBeenCalledTimes(2)
+  expect(result.current.status).toBe(pending)
+  await browser('online')
+  await wait(0)
+  expect(read).toHaveBeenCalledTimes(3)
+
+  // A failed read shows its error beside the last status, and the polling goes on.
   read.mockRejectedValueOnce(new Error('Paxos is busy. Try again shortly.'))
-  rerender({ transfer })
-  await wait(0)
-  expect(result.current.error).toBe('Paxos is busy. Try again shortly.')
-  read.mockResolvedValue({ ...pending, outcome: 'completed' })
-  await wait(3_000)
-  expect(result.current).toEqual({ status: { ...pending, outcome: 'completed' }, error: null })
+  await wait(15_000)
+  expect(result.current).toMatchObject({ status: pending, error: 'Paxos is busy. Try again shortly.' })
+  const completed: PaxosPathStatus = { ...pending, outcome: 'completed' }
+  read.mockResolvedValue(completed)
+  await wait(15_000)
+  expect(result.current).toMatchObject({ status: completed, error: null })
   const calls = read.mock.calls.length
   await wait(60_000)
   expect(read).toHaveBeenCalledTimes(calls)
+  // Asked for, as after a refused dismissal, it reads again whatever the pace.
+  await act(async () => void (await result.current.refresh()))
+  expect(read).toHaveBeenCalledTimes(calls + 1)
 })
 
-it('reads once and waits for a pasted hash when the wallet returned none', async () => {
+it('reads once and waits for a pasted hash, and never shows an answer to an earlier question', async () => {
   const lost: PaxosPathTransfer = { ...transfer, burnHash: undefined }
-  const { result, rerender } = renderHook(({ transfer }) => usePaxosPathStatus(transfer), {
-    initialProps: { transfer: lost },
-  })
+  const { result, rerender } = tracked(lost)
   await wait(60_000)
   expect(read).toHaveBeenCalledTimes(1)
-  // A result that arrives for a transfer that has since changed is never shown.
-  let resolve: (status: PaxosPathStatus) => void = () => undefined
-  read.mockImplementationOnce(() => new Promise((done) => (resolve = done)))
+  // Every saved field is part of the question: an answer still on its way for the transfer as
+  // it was is not shown for the transfer as it is now.
+  let answer: (status: PaxosPathStatus) => void = () => undefined
+  read.mockImplementationOnce(() => new Promise((done) => (answer = done)))
   rerender({ transfer })
-  rerender({ transfer: lost })
-  await act(async () => resolve({ ...pending, outcome: 'completed' }))
-  expect(result.current.status?.outcome).toBeUndefined()
+  await wait(0)
+  expect(result.current.status).toBeNull()
+  read.mockResolvedValue({ ...pending, text: 'claim sent' })
+  rerender({ transfer: { ...transfer, mintHash: claimHash } })
+  await wait(0)
+  await act(async () => answer({ ...pending, outcome: 'completed' }))
+  await wait(0)
+  expect(result.current.status).toEqual({ ...pending, text: 'claim sent' })
+
+  rerender({ transfer: null })
+  await wait(60_000)
+  expect(result.current).toMatchObject({ status: null, error: null })
 })

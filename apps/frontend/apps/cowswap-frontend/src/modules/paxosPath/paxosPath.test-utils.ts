@@ -61,9 +61,11 @@ export const chain = {
   finalized: 200n,
   canonicalHash: '0xb1',
   minted: false,
+  /** The same read at the finalized block. 'unavailable': the endpoint keeps no state that far back. */
+  mintedFinal: false as boolean | 'unavailable',
   mintsPaused: false,
   timestamp: 1_800_000_000n,
-  // The owner's transaction counts on the source: one transaction since the bridge was requested.
+  // The owner's transaction counts, on either network: one transaction since the bridge was requested.
   mined: live.sourceNonce + 1,
   pending: live.sourceNonce + 1,
 }
@@ -87,7 +89,8 @@ export function burnTransaction(overrides: object = {}): object {
 export function resetPaxosPathChain(): void {
   chain.receipts.clear()
   chain.transactions.clear()
-  Object.assign(chain, { finalized: 200n, canonicalHash: '0xb1', minted: false, mintsPaused: false })
+  Object.assign(chain, { finalized: 200n, canonicalHash: '0xb1', minted: false, mintedFinal: false })
+  Object.assign(chain, { mintsPaused: false, timestamp: 1_800_000_000n })
   chain.mined = chain.pending = live.sourceNonce + 1
   chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
   chain.transactions.set(burnHash, burnTransaction())
@@ -108,9 +111,18 @@ export function fakePaxosPathClient(): object {
       args.blockTag === 'finalized'
         ? { number: chain.finalized }
         : { hash: chain.canonicalHash, timestamp: chain.timestamp },
-    readContract: async ({ functionName }: { functionName: string }) =>
-      functionName === 'mintsPaused' ? chain.mintsPaused : chain.minted,
+    readContract: async ({ functionName, blockTag }: { functionName: string; blockTag?: string }) => {
+      if (functionName === 'mintsPaused') return chain.mintsPaused
+      if (blockTag !== 'finalized') return chain.minted
+      if (chain.mintedFinal === 'unavailable') throw new Error('historical state is not available')
+      return chain.mintedFinal
+    },
   }
+}
+
+/** An authorization expiry, that many seconds after the fake chain's clock. */
+export function expiryIn(seconds: number): string {
+  return new Date((Number(chain.timestamp) + seconds) * 1000).toISOString()
 }
 
 export function paxosApiResponse(body: unknown, status = 200): object {

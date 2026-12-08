@@ -1,6 +1,6 @@
 import { RPC_URLS } from '@cowprotocol/common-const'
 
-import { paxosPathNetwork } from 'entities/paxosPath'
+import { PAXOS_PATH_NETWORKS } from 'entities/paxosPath'
 import { createPublicClient, type Address } from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
@@ -57,7 +57,7 @@ it('reproduces a live Paxos burn byte for byte and derives its receipt from the 
   expect(paxosPathReceipt(tampered)).not.toBe(live.receipt)
 })
 
-it("reads through the app's configured endpoint first, then its own keyless one, without retrying", () => {
+it("reads through the app's configured endpoint first, then another provider's keyless one, without retrying", () => {
   const endpoints = (chainId: number): unknown => {
     jest.mocked(createPublicClient).mockClear()
     paxosPathClient(chainId)
@@ -65,10 +65,12 @@ it("reads through the app's configured endpoint first, then its own keyless one,
     const { config, value } = transport({ chain })
     return [config.type, config.retryCount, value?.transports.map((each: { value: { url: string } }) => each.value.url)]
   }
-  expect(endpoints(42161)).toEqual(['fallback', 0, [RPC_URLS[42161], paxosPathNetwork(42161).rpc]])
-  expect(RPC_URLS[42161]).not.toBe(paxosPathNetwork(42161).rpc)
-  // The same endpoint is listed once.
-  expect(endpoints(8453)).toEqual(['fallback', 0, [paxosPathNetwork(8453).rpc]])
+  // On every network: a recovery read, or a claim before expiry, must survive one provider's outage.
+  for (const { chain, rpc } of PAXOS_PATH_NETWORKS) {
+    const configured = RPC_URLS[chain.id as keyof typeof RPC_URLS]
+    expect(endpoints(chain.id)).toEqual(['fallback', 0, [configured, rpc]])
+    expect(new URL(rpc).hostname).not.toBe(new URL(configured).hostname)
+  }
 })
 
 it('carries six decimals only and converts 18-decimal PAXG without rounding', () => {

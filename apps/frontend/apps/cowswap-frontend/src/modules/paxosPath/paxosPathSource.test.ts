@@ -1,0 +1,101 @@
+import { createPublicClient } from 'viem'
+
+import live from './fixtures/usdg-arbitrum-robinhood.json'
+import { paxosPathBurnData } from './paxosPath.service'
+import {
+  burnHash,
+  burnTransaction,
+  chain,
+  fakePaxosPathClient,
+  minedReceipt,
+  owner,
+  resetPaxosPathChain,
+  savedTransfer as transfer,
+} from './paxosPath.test-utils'
+import { paxosPathSourceStatus } from './paxosPathSource.service'
+
+jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
+
+const burn = { receipt: live.receipt, nonce: live.nonce }
+const waiting = { sourceConfirmed: false, text: expect.any(String) }
+
+beforeEach(() => {
+  resetPaxosPathChain()
+  jest.mocked(createPublicClient).mockImplementation((() => fakePaxosPathClient()) as never)
+})
+
+it('accepts only this burn as the source transaction', async () => {
+  expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
+  const cases: [object, string][] = [
+    [burnTransaction({ from: '0x0000000000000000000000000000000000000002' }), 'does not match the saved bridge'],
+    // An identical burn sent before this one was saved.
+    [burnTransaction({ nonce: live.sourceNonce - 1 }), 'does not match the saved bridge'],
+    [burnTransaction({ nonce: live.sourceNonce + 1, to: owner, input: '0x' }), 'does not match the saved bridge'],
+  ]
+  for (const [transaction, message] of cases) {
+    chain.transactions.set(burnHash, transaction)
+    await expect(paxosPathSourceStatus(transfer)).rejects.toThrow(message)
+  }
+  // A wallet that assigned its own nonce, and builder attribution appended to the call.
+  chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce + 1, input: `${live.burnInput}8021` }))
+  expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
+
+  chain.receipts.set(burnHash, minedReceipt())
+  await expect(paxosPathSourceStatus(transfer)).rejects.toThrow('did not burn through Paxos PATH')
+  chain.receipts.set(burnHash, minedReceipt({ logs: [{ ...live.burnLog, address: owner }] }))
+  await expect(paxosPathSourceStatus(transfer)).rejects.toThrow('did not burn through Paxos PATH')
+  // The same call, but the messenger reports a burn towards another network.
+  const toEthereum = { ...transfer, destination: 1 }
+  chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
+  chain.transactions.set(burnHash, burnTransaction({ input: paxosPathBurnData(toEthereum) }))
+  await expect(paxosPathSourceStatus(toEthereum)).rejects.toThrow('does not match the saved bridge')
+})
+
+it('calls a burn not burned only when the burn itself reverted, and only once that is final', async () => {
+  expect(await paxosPathSourceStatus({ ...transfer, burnHash: undefined })).toEqual({
+    sourceConfirmed: false,
+    text: expect.stringContaining('paste'),
+  })
+  chain.receipts.delete(burnHash)
+  expect(await paxosPathSourceStatus(transfer)).toEqual(waiting)
+
+  chain.receipts.set(burnHash, minedReceipt({ status: 'reverted' }))
+  chain.finalized = 99n
+  expect(await paxosPathSourceStatus(transfer)).toEqual(waiting)
+  chain.finalized = 100n
+  // Final at that height, on another fork.
+  chain.canonicalHash = '0xb2'
+  expect(await paxosPathSourceStatus(transfer)).toEqual(waiting)
+  chain.canonicalHash = '0xb1'
+  expect(await paxosPathSourceStatus(transfer)).toEqual({
+    sourceConfirmed: false,
+    outcome: 'notBurned',
+    text: expect.stringContaining('reverted'),
+  })
+})
+
+it('never takes another transaction at the saved nonce as proof that nothing was burned', async () => {
+  // The wallet cancelled: a self-send took the saved nonce.
+  chain.receipts.set(burnHash, minedReceipt())
+  chain.transactions.set(burnHash, burnTransaction({ to: owner, input: '0x' }))
+  chain.finalized = 99n
+  expect(await paxosPathSourceStatus(transfer)).toEqual(waiting)
+  chain.finalized = 100n
+  // The wallet allocates the nonce. A request still open in the wallet, or a burn in a private
+  // mempool, shows nowhere: with nothing else visible the user may abandon, the app concludes nothing.
+  expect(await paxosPathSourceStatus(transfer)).toEqual({
+    sourceConfirmed: false,
+    abandonable: true,
+    text: expect.stringContaining('request still open in your wallet'),
+  })
+  // While the account shows a later transaction, mined or pending, that one can be the burn.
+  for (const count of ['mined', 'pending'] as const) {
+    chain[count] = live.sourceNonce + 2
+    expect(await paxosPathSourceStatus(transfer)).toEqual({
+      sourceConfirmed: false,
+      nextNonce: live.sourceNonce + 1,
+      text: expect.stringContaining(`nonce ${live.sourceNonce + 1}`),
+    })
+    chain[count] = live.sourceNonce + 1
+  }
+})

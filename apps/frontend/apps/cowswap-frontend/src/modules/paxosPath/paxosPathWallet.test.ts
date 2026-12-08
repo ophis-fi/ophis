@@ -139,11 +139,10 @@ it('burns 18-decimal PAXG in whole PATH units and sends the same Base calldata i
 
 it('claims the full burned amount only while the authorization is live and unspent', async () => {
   mock.getChainId.mockResolvedValue(4663)
-  expect(await claimPaxosPath(wallet, savedTransfer, claim, beforeSignature)).toBe('0x1234')
+  expect(await claimPaxosPath(wallet, savedTransfer, claim)).toBe('0x1234')
   const sent = mock.sendTransaction.mock.calls[0]?.[0]
   expect(sent).toMatchObject({ account: owner, to: paxosPathNetwork(4663).messenger, value: 0n })
   expect(sent).not.toHaveProperty('nonce')
-  expect(beforeSignature).toHaveBeenCalledWith(7)
   // completeSend(bytes,bytes,bytes,uint128,uint64), as published in the Paxos EVM reference.
   expect(sent.data.startsWith('0xf0f6381d')).toBe(true)
   expect(sent.data).toBe(paxosPathClaimData(claim))
@@ -154,7 +153,6 @@ it('claims the full burned amount only while the authorization is live and unspe
     3_980_000n,
     1_800_003_600n,
   ])
-  expect(beforeSignature.mock.invocationCallOrder[0]).toBeLessThan(mock.sendTransaction.mock.invocationCallOrder[0])
 
   const cases: [() => void, string][] = [
     [() => (state.minted = true), 'already delivered'],
@@ -167,9 +165,8 @@ it('claims the full burned amount only while the authorization is live and unspe
   for (const [arrange, message] of cases) {
     Object.assign(state, { minted: false, mintsPaused: false })
     arrange()
-    await expect(claimPaxosPath(wallet, savedTransfer, claim, beforeSignature)).rejects.toThrow(message)
+    await expect(claimPaxosPath(wallet, savedTransfer, claim)).rejects.toThrow(message)
   }
-  expect(beforeSignature).not.toHaveBeenCalled()
   expect(mock.sendTransaction).not.toHaveBeenCalled()
 })
 

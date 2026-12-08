@@ -1,7 +1,6 @@
 import { ReactNode } from 'react'
 
-import { PAXOS_PATH_DECIMALS, PAXOS_PATH_TERMS, paxosPathNetwork } from 'entities/paxosPath'
-import { formatUnits } from 'viem'
+import { PAXOS_PATH_TERMS, paxosPathNetwork } from 'entities/paxosPath'
 
 import { BridgeHashRecovery } from 'modules/cctp'
 
@@ -11,12 +10,10 @@ import { type PaxosPathStatus } from './paxosPathStatus.service'
 const PAXOS_SUPPORT = 'https://support.paxos.com'
 const PAXOS_STATUS = 'https://status.paxos.com'
 
-function amountText(amount: bigint, asset: string): string {
-  return `${formatUnits(amount, PAXOS_PATH_DECIMALS)} ${asset}`
-}
-
 interface PaxosPathQuoteDetailsProps {
   quote: PaxosPathQuote
+  /** The delivery fee and the net amount, with their USD values. */
+  amounts: ReactNode
   busy: boolean
   correctChain: boolean
   onSwitch(): void
@@ -24,16 +21,11 @@ interface PaxosPathQuoteDetailsProps {
 }
 
 export function PaxosPathQuoteDetails(props: PaxosPathQuoteDetailsProps): ReactNode {
-  const { quote, busy, correctChain, onSwitch, onBridge } = props
+  const { quote, amounts, busy, correctChain, onSwitch, onBridge } = props
   const source = paxosPathNetwork(quote.source).chain.name
   return (
     <>
-      <dl>
-        <dt>Paxos delivery fee</dt>
-        <dd>{amountText(BigInt(quote.fee), quote.asset)}</dd>
-        <dt>You receive about</dt>
-        <dd>{amountText(BigInt(quote.amount) - BigInt(quote.fee), quote.asset)}</dd>
-      </dl>
+      {amounts}
       <p>
         No token approval is needed. Paxos sets its final fee when it signs the transfer, and delivery usually takes a
         few minutes. Network gas on {source} is paid separately.
@@ -59,13 +51,12 @@ interface PaxosPathClaimDetailsProps {
   canClaim: boolean
   claimPreparation?: { label: string; action(): void }
   destinationName: string
-  claimNonce?: number
   onClaim(): void
   onResumeClaim(hash: string): void
 }
 
 function PaxosPathClaimDetails(props: PaxosPathClaimDetailsProps): ReactNode {
-  const { status, busy, canClaim, claimPreparation, destinationName, claimNonce, onClaim, onResumeClaim } = props
+  const { status, busy, canClaim, claimPreparation, destinationName, onClaim, onResumeClaim } = props
   if (!status?.claim || status.outcome) return null
   const expiry = new Date(status.claim.expiresAt * 1000).toLocaleString()
   return (
@@ -77,28 +68,24 @@ function PaxosPathClaimDetails(props: PaxosPathClaimDetailsProps): ReactNode {
           ? `Paxos has not delivered yet and its authorization expires on ${expiry}. Claim now on ${destinationName}.`
           : `Paxos normally delivers by itself and deducts its fee. You can also claim the full amount on ${destinationName} with your wallet and pay the gas there. The authorization expires on ${expiry}.`}
       </p>
+      {/* Never locked by an earlier attempt: the messenger mints a transfer once, so a repeat only costs gas. */}
       <button
         type="button"
-        // Near expiry an earlier attempt never blocks the claim: a mint is safe to retry.
-        disabled={busy || (!canClaim && !claimPreparation) || (!!status.claimPending && !status.claimUrgent)}
+        disabled={busy || (!canClaim && !claimPreparation)}
         onClick={claimPreparation?.action ?? onClaim}
       >
         {claimPreparation?.label ?? `Claim on ${destinationName}`}
       </button>
       {!canClaim && !claimPreparation && <p>Connect the recipient wallet on {destinationName} to claim.</p>}
-      {status.claimUrgent && status.claimPending && (
-        <p>If an earlier claim is still pending in your wallet, speed it up there: a new claim would wait behind it.</p>
-      )}
-      <p>
-        If you already claimed, sped up or cancelled a claim, paste the confirmed destination transaction hash to
-        recover it.
-      </p>
-      {status.claimPending && claimNonce !== undefined && (
+      {status.claimPending && (
         <p>
-          Saved claim nonce: {claimNonce}. If your wallet never sent the claim, paste the confirmed hash of the
-          transaction it sent on {destinationName} with this nonce instead.
+          If your earlier claim is still pending in your wallet, speed it up there: a new claim would wait behind it.
         </p>
       )}
+      <p>
+        If you already claimed, in this app or elsewhere, paste the confirmed destination transaction hash to follow it
+        here.
+      </p>
       <BridgeHashRecovery label="Destination transaction hash" busy={busy} onResume={onResumeClaim} />
     </details>
   )
@@ -121,17 +108,20 @@ function PaxosPathTransactionLink({ explorer, hash, children }: PaxosPathTransac
 
 interface PaxosPathSourceRecoveryProps {
   transfer: PaxosPathTransfer
+  status: PaxosPathStatus | null
   sourceName: string
   busy: boolean
   onResume(hash: string): void
 }
 
-function PaxosPathSourceRecovery({ transfer, sourceName, busy, onResume }: PaxosPathSourceRecoveryProps): ReactNode {
+function PaxosPathSourceRecovery(props: PaxosPathSourceRecoveryProps): ReactNode {
+  const { transfer, status, sourceName, busy, onResume } = props
   return (
     <>
       <p>
-        If your wallet did not return a hash, or you sped up the transaction, paste the confirmed source transaction
-        hash below. Do not submit another bridge.
+        {status?.outcome || status?.abandonable
+          ? 'If your wallet shows a bridge transaction after all, paste its hash below instead of starting again.'
+          : 'If your wallet did not return a hash, or you sped up the transaction, paste the confirmed source transaction hash below. Do not submit another bridge.'}
       </p>
       {!transfer.burnHash && (
         <p>
@@ -140,33 +130,51 @@ function PaxosPathSourceRecovery({ transfer, sourceName, busy, onResume }: Paxos
         </p>
       )}
       <BridgeHashRecovery label="Source transaction hash" busy={busy} onResume={onResume} />
+      {status?.abandonable && (
+        <p>
+          Before you dismiss this transfer, open your wallet: reject any bridge request still waiting there, and check
+          that its activity shows no pending bridge transaction. A bridge sent after you dismiss it is not followed
+          here.
+        </p>
+      )}
     </>
   )
 }
 
-interface PaxosPathTransferDetailsProps extends Omit<PaxosPathClaimDetailsProps, 'destinationName' | 'claimNonce'> {
+function finishLabel(status: PaxosPathStatus): string {
+  if (status.outcome === 'stopped') return 'I saved the receipt. Dismiss this transfer'
+  return status.outcome ? 'Start another transfer' : 'My wallet shows no bridge request. Dismiss this transfer'
+}
+
+interface PaxosPathTransferDetailsProps extends Omit<PaxosPathClaimDetailsProps, 'destinationName'> {
   transfer: PaxosPathTransfer
+  /** The burned amount, with its USD value. */
+  amount: ReactNode
   onResume(hash: string): void
   onFinish(): void
 }
 
 export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): ReactNode {
-  const { transfer, status, busy, onResume, onFinish } = props
+  const { transfer, amount, status, busy, onResume, onFinish } = props
   const source = paxosPathNetwork(transfer.source).chain
   const destination = paxosPathNetwork(transfer.destination).chain
   return (
     <>
       <h2>Your {transfer.asset} transfer</h2>
       <p>
-        {amountText(BigInt(transfer.amount), transfer.asset)} · {source.name} → {destination.name}
+        {source.name} → {destination.name}
       </p>
+      <dl>
+        <dt>Amount</dt>
+        <dd>{amount}</dd>
+      </dl>
       <p>Recipient: {transfer.owner}</p>
       <p role="status">{status?.text || 'Checking transfer status…'}</p>
       <PaxosPathTransactionLink explorer={source.blockExplorers?.default.url} hash={transfer.burnHash}>
         Source transaction
       </PaxosPathTransactionLink>
       {status?.receipt && <p>Paxos receipt: {status.receipt}</p>}
-      {!status?.outcome && (
+      {status?.sourceConfirmed && !status.outcome && (
         <p>
           Taking more than 10 minutes? Check{' '}
           <a href={PAXOS_STATUS} target="_blank" rel="noopener noreferrer">
@@ -175,21 +183,28 @@ export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): 
           . A second transfer will not speed this one up.
         </p>
       )}
-      {!status?.sourceConfirmed && !status?.outcome && (
-        <PaxosPathSourceRecovery transfer={transfer} sourceName={source.name} busy={busy} onResume={onResume} />
+      {/* Also after a reverted burn: a transaction the wallet resent can still be attached. */}
+      {!status?.sourceConfirmed && (
+        <PaxosPathSourceRecovery
+          transfer={transfer}
+          status={status}
+          sourceName={source.name}
+          busy={busy}
+          onResume={onResume}
+        />
       )}
       <PaxosPathTransactionLink explorer={destination.blockExplorers?.default.url} hash={status?.mintHash}>
         Destination transaction
       </PaxosPathTransactionLink>
-      <PaxosPathClaimDetails {...props} destinationName={destination.name} claimNonce={transfer.claimNonce} />
+      <PaxosPathClaimDetails {...props} destinationName={destination.name} />
       {status?.outcome === 'stopped' && (
         <a href={PAXOS_SUPPORT} target="_blank" rel="noopener noreferrer">
           Paxos Support
         </a>
       )}
-      {status?.outcome && (
+      {status && (status.outcome || status.abandonable) && (
         <button type="button" disabled={busy} onClick={onFinish}>
-          {status.outcome === 'stopped' ? 'I saved the receipt. Dismiss this transfer' : 'Start another transfer'}
+          {finishLabel(status)}
         </button>
       )}
     </>
