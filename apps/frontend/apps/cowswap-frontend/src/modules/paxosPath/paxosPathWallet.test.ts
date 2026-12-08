@@ -1,7 +1,15 @@
 import { OPHIS_BASE_DATA_SUFFIX } from '@cowprotocol/wallet-provider'
 
 import { PAXOS_PATH_ABI, paxosPathNetwork, paxosPathToken } from 'entities/paxosPath'
-import { createPublicClient, decodeFunctionData, pad, type Hex, type WalletClient } from 'viem'
+import {
+  BaseError,
+  createPublicClient,
+  decodeFunctionData,
+  ExecutionRevertedError,
+  pad,
+  type Hex,
+  type WalletClient,
+} from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { paxosPathBurnData, type PaxosPathQuote } from './paxosPath.service'
@@ -73,12 +81,14 @@ it('signs exactly the reviewed burn, with no token approval, after the nonce is 
     account: owner,
     chain: { id: 42161 },
     to: paxosPathNetwork(42161).messenger,
-    nonce: 7,
     data: live.burnInput,
     value: 0n,
   })
+  // The wallet allocates the nonce: a forced one could replace a transaction this RPC has not seen.
+  expect(sent).not.toHaveProperty('nonce')
   expect(client.estimateGas).toHaveBeenCalledWith({ account: owner, to: sent.to, data: sent.data, value: 0n })
-  expect(client.getTransactionCount).toHaveBeenCalledWith({ address: owner, blockTag: 'pending' })
+  // Saved as a lower bound for recovery: no new transaction can carry a nonce below the mined count.
+  expect(client.getTransactionCount).toHaveBeenCalledWith({ address: owner, blockTag: 'latest' })
   expect(assertPaxosPathRoute).toHaveBeenCalledWith(quote)
   expect(beforeSignature).toHaveBeenCalledWith(7)
   expect(beforeSignature.mock.invocationCallOrder[0]).toBeLessThan(mock.sendTransaction.mock.invocationCallOrder[0])
@@ -97,6 +107,11 @@ it('refuses to sign when the wallet, the route, the funds or the quote are not w
     [() => client.getCode.mockResolvedValueOnce(undefined).mockResolvedValueOnce('0x6080'), 'personal wallets'],
     [() => client.getBalance.mockResolvedValueOnce(199_999_999_999_999n), 'native currency'],
     [() => client.estimateGas.mockRejectedValueOnce(new Error('execution reverted')), 'execution reverted'],
+    // A custom error of the messenger or the token reaches the app without a readable reason.
+    [
+      () => client.estimateGas.mockRejectedValueOnce(new BaseError('x', { cause: new ExecutionRevertedError() })),
+      'nothing was sent',
+    ],
     [() => client.estimateGas.mockImplementationOnce(async () => (quote.quotedAt -= 61_000) && 100_000n), 'expired'],
     [() => (quote.quotedAt = Date.now() - 61_000), 'expired'],
   ]
@@ -135,7 +150,9 @@ it('claims the full burned amount only while the authorization is live and unspe
   mock.getChainId.mockResolvedValue(4663)
   expect(await claimPaxosPath(wallet, savedTransfer, claim, beforeSignature)).toBe('0x1234')
   const sent = mock.sendTransaction.mock.calls[0]?.[0]
-  expect(sent).toMatchObject({ account: owner, to: paxosPathNetwork(4663).messenger, nonce: 7, value: 0n })
+  expect(sent).toMatchObject({ account: owner, to: paxosPathNetwork(4663).messenger, value: 0n })
+  expect(sent).not.toHaveProperty('nonce')
+  expect(beforeSignature).toHaveBeenCalledWith(7)
   // completeSend(bytes,bytes,bytes,uint128,uint64), as published in the Paxos EVM reference.
   expect(sent.data.startsWith('0xf0f6381d')).toBe(true)
   expect(sent.data).toBe(paxosPathClaimData(claim))

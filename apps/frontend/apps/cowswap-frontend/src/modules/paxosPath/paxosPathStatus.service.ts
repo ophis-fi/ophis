@@ -15,6 +15,8 @@ import {
   getPaxosPathAttestation,
   paxosPathStoppedText,
   readPaxosPathClaim,
+  savedPaxosPathAuthorization,
+  savePaxosPathAuthorization,
   type PaxosPathAttestation,
   type PaxosPathBurn,
   type PaxosPathClaim,
@@ -28,6 +30,8 @@ export interface PaxosPathStatus {
   /** completed: delivered. notBurned: nothing left the wallet. stopped: burned, and Paxos will not deliver. */
   outcome?: 'completed' | 'notBurned' | 'stopped'
   sourceConfirmed: boolean
+  /** The saved nonce went to another transaction and the wallet sent more after it: the nonce to check next. */
+  nextNonce?: number
   receipt?: Hex
   mintHash?: Hex
   claim?: PaxosPathClaim
@@ -54,9 +58,9 @@ async function isPaxosPathFinalized(chainId: number, receipt: TransactionReceipt
   return canonical.hash === receipt.blockHash
 }
 
-// True when the transaction is the saved call. False when another transaction took the
-// saved nonce, which proves the saved call can never be mined. Anything else proves
-// nothing, and accepting it could unlock a second burn after the first succeeded.
+// True when the transaction is the saved call. False when another transaction of the owner
+// holds exactly the saved nonce: the saved call, if it was sent, carries a later one. Anything
+// else proves nothing, and accepting it could unlock a second burn after the first succeeded.
 export function isSavedPaxosPathCall(
   transaction: Transaction,
   owner: Address,
@@ -64,10 +68,15 @@ export function isSavedPaxosPathCall(
   to: Address,
   data: Hex,
 ): boolean {
-  const mismatch = new Error('Transaction does not match the saved bridge')
+  const mismatch = new Error(
+    nonce === undefined
+      ? 'Transaction does not match the saved bridge'
+      : `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
+  )
   if (nonce === undefined || !areAddressesEqual(transaction.from, owner)) throw mismatch
   const saved = [
-    // Some wallets assign their own nonce. An older identical call can still never match.
+    // The wallet allocates the nonce: the saved one is the mined count when the call was
+    // requested, so only an older identical call sits below it.
     transaction.nonce >= nonce,
     areAddressesEqual(transaction.to, to),
     transaction.value === 0n,
@@ -78,15 +87,37 @@ export function isSavedPaxosPathCall(
   return saved
 }
 
-// A reorg must not restore the burn after the UI allows a new transfer.
+// A reorg must not restore the burn after the UI allows a new transfer, so nothing here is
+// concluded before finality. A reverted burn is the saved call itself. Another transaction
+// at the saved nonce rules out that one nonce only, because the wallet allocates its own:
+// the burn is ruled out when the account shows nothing after it, mined or pending.
 async function notBurned(
   transfer: PaxosPathTransfer,
   receipt: TransactionReceipt,
-  text: string,
+  reverted: boolean,
 ): Promise<PaxosPathStatus> {
   if (!(await isPaxosPathFinalized(transfer.source, receipt)))
     return { ...waiting, text: 'Waiting for the source transaction outcome to become final' }
-  return { ...waiting, outcome: 'notBurned', text }
+  if (reverted)
+    return { ...waiting, outcome: 'notBurned', text: 'The source transaction reverted. No tokens were bridged.' }
+  const client = paxosPathClient(transfer.source)
+  const counts = await Promise.all(
+    (['latest', 'pending'] as const).map((blockTag) =>
+      client.getTransactionCount({ address: transfer.owner, blockTag }),
+    ),
+  )
+  const next = transfer.sourceNonce + 1
+  if (counts.every((count) => count === next))
+    return {
+      ...waiting,
+      outcome: 'notBurned',
+      text: 'The saved nonce was used by another transaction. This bridge was not submitted.',
+    }
+  return {
+    ...waiting,
+    nextNonce: next,
+    text: `Nonce ${transfer.sourceNonce} was not this bridge, and your wallet sent more after it. Paste the hash of its transaction with nonce ${next} once that is confirmed.`,
+  }
 }
 
 function readBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): PaxosPathBurn {
@@ -120,13 +151,8 @@ export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promis
   const transaction = await paxosPathClient(transfer.source).getTransaction({ hash: transfer.burnHash })
   const { messenger } = paxosPathNetwork(transfer.source)
   if (!isSavedPaxosPathCall(transaction, transfer.owner, transfer.sourceNonce, messenger, paxosPathBurnData(transfer)))
-    return notBurned(
-      transfer,
-      receipt,
-      'The saved nonce was used by another transaction. This bridge was not submitted.',
-    )
-  if (receipt.status === 'reverted')
-    return notBurned(transfer, receipt, 'The source transaction reverted. No tokens were bridged.')
+    return notBurned(transfer, receipt, false)
+  if (receipt.status === 'reverted') return notBurned(transfer, receipt, true)
   return readBurn(receipt, transfer)
 }
 
@@ -144,12 +170,17 @@ function claimStatus(
   return { ...ready, claimPending: true, text: 'Check wallet activity and paste the destination claim hash to resume.' }
 }
 
+function recordedStatus(burn: PaxosPathBurn): PaxosPathStatus {
+  return { text: 'Burn confirmed. Waiting for Paxos to record it.', sourceConfirmed: true, receipt: burn.receipt }
+}
+
 async function destinationStatus(
   transfer: PaxosPathTransfer,
   burn: PaxosPathBurn,
   attestation: PaxosPathAttestation,
-  recorded: PaxosPathStatus,
+  unreachable: boolean,
 ): Promise<PaxosPathStatus> {
+  const recorded = recordedStatus(burn)
   // Receipt first, nonce second: a claim mined between the two reads still reads as delivered.
   const claimReceipt = transfer.mintHash ? await paxosPathTxReceipt(transfer.destination, transfer.mintHash) : undefined
   // Read at latest: some public RPCs cannot serve contract state at the finalized tag.
@@ -171,30 +202,43 @@ async function destinationStatus(
     return { ...recorded, text: 'Paxos reports delivery. Waiting for the destination network to confirm it.' }
   if (minted)
     return { ...recorded, mintHash: transfer.mintHash, text: 'Tokens delivered. Waiting for Paxos to confirm.' }
+  // Only after the chain: a claim that landed just before expiry is not a lost transfer.
+  if (attestation.status !== 'SIGNED')
+    return { ...recorded, outcome: 'stopped', text: paxosPathStoppedText(attestation) }
   const claim = readPaxosPathClaim(attestation, transfer, burn)
+  if (!unreachable) savePaxosPathAuthorization(attestation)
   const ready: PaxosPathStatus = {
     ...recorded,
     claim,
     claimUrgent: claim.expiresAt - Date.now() / 1000 < CLAIM_URGENT_SECONDS,
-    text: 'Paxos signed the transfer and is delivering your tokens.',
+    text: unreachable
+      ? 'Paxos is not answering. Its signed authorization is saved in this browser, so you can still claim.'
+      : 'Paxos signed the transfer and is delivering your tokens.',
   }
   return claimStatus(transfer, ready, claimReceipt)
+}
+
+// Paxos does not reissue an authorization: when it cannot be reached, the one this browser
+// already verified keeps the claim available. It is checked against the burn again before use.
+async function attestationOrSaved(
+  transfer: PaxosPathTransfer,
+  burn: PaxosPathBurn,
+): Promise<{ attestation: PaxosPathAttestation | null; unreachable: boolean }> {
+  try {
+    return { attestation: await getPaxosPathAttestation(transfer, burn), unreachable: false }
+  } catch (error) {
+    const attestation = savedPaxosPathAuthorization(burn)
+    if (!attestation) throw error
+    return { attestation, unreachable: true }
+  }
 }
 
 export async function getPaxosPathStatus(transfer: PaxosPathTransfer): Promise<PaxosPathStatus> {
   const burn = await paxosPathSourceStatus(transfer)
   if ('text' in burn) return burn
-  const recorded: PaxosPathStatus = {
-    text: 'Burn confirmed. Waiting for Paxos to record it.',
-    sourceConfirmed: true,
-    receipt: burn.receipt,
-  }
-  const attestation = await getPaxosPathAttestation(transfer, burn)
-  if (!attestation) return recorded
-  const { status } = attestation
-  if (status === 'FAILED' || status === 'EXPIRED')
-    return { ...recorded, outcome: 'stopped', text: paxosPathStoppedText(attestation) }
-  if (status !== 'SIGNED' && status !== 'COMPLETED')
-    return { ...recorded, text: 'Paxos recorded the burn. Waiting for its attestation.' }
-  return destinationStatus(transfer, burn, attestation, recorded)
+  const { attestation, unreachable } = await attestationOrSaved(transfer, burn)
+  if (!attestation) return recordedStatus(burn)
+  if (!['SIGNED', 'COMPLETED', 'FAILED', 'EXPIRED'].includes(attestation.status))
+    return { ...recordedStatus(burn), text: 'Paxos recorded the burn. Waiting for its attestation.' }
+  return destinationStatus(transfer, burn, attestation, unreachable)
 }

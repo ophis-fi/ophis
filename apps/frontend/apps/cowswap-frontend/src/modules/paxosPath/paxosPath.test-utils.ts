@@ -52,6 +52,9 @@ export const chain = {
   minted: false,
   mintsPaused: false,
   timestamp: 1_800_000_000n,
+  // The owner's transaction counts on the source: one transaction since the bridge was requested.
+  mined: live.sourceNonce + 1,
+  pending: live.sourceNonce + 1,
 }
 
 export function minedReceipt(overrides: object = {}): object {
@@ -74,6 +77,7 @@ export function resetPaxosPathChain(): void {
   chain.receipts.clear()
   chain.transactions.clear()
   Object.assign(chain, { finalized: 200n, canonicalHash: '0xb1', minted: false, mintsPaused: false })
+  chain.mined = chain.pending = live.sourceNonce + 1
   chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
   chain.transactions.set(burnHash, burnTransaction())
 }
@@ -87,6 +91,8 @@ export function fakePaxosPathClient(): object {
       return receipt
     },
     getTransaction: async ({ hash }: { hash: Hex }) => chain.transactions.get(hash),
+    getTransactionCount: async ({ blockTag }: { blockTag: string }) =>
+      blockTag === 'pending' ? chain.pending : chain.mined,
     getBlock: async (args: { blockTag?: string } = {}) =>
       args.blockTag === 'finalized'
         ? { number: chain.finalized }

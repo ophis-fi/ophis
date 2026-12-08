@@ -39,11 +39,11 @@ export function PaxosPathQuoteDetails(props: PaxosPathQuoteDetailsProps): ReactN
         few minutes. Network gas on {source} is paid separately.
       </p>
       <p>
-        A confirmed burn cannot be reversed. Paxos reviews every transfer under its{' '}
+        A confirmed burn cannot be reversed. If Paxos declines a transfer under its{' '}
         <a href={PAXOS_PATH_TERMS} target="_blank" rel="noopener noreferrer">
           terms
-        </a>{' '}
-        and can decline to deliver it.
+        </a>
+        , the funds are not returned.
       </p>
       {!correctChain && <p>Switch your wallet to {source} to continue.</p>}
       <button type="button" disabled={busy} onClick={correctChain ? onBridge : onSwitch}>
@@ -86,14 +86,17 @@ function PaxosPathClaimDetails(props: PaxosPathClaimDetailsProps): ReactNode {
         {claimPreparation?.label ?? `Claim on ${destinationName}`}
       </button>
       {!canClaim && !claimPreparation && <p>Connect the recipient wallet on {destinationName} to claim.</p>}
+      {status.claimUrgent && status.claimPending && (
+        <p>If an earlier claim is still pending in your wallet, speed it up there: a new claim would wait behind it.</p>
+      )}
       <p>
         If you already claimed, sped up or cancelled a claim, paste the confirmed destination transaction hash to
         recover it.
       </p>
       {status.claimPending && claimNonce !== undefined && (
         <p>
-          Saved claim nonce: {claimNonce}. If your wallet lost the request without submitting it, cancel this nonce on{' '}
-          {destinationName} in your wallet, then paste its confirmed cancellation hash.
+          Saved claim nonce: {claimNonce}. If your wallet never sent the claim, paste the confirmed hash of the
+          transaction it sent on {destinationName} with this nonce instead.
         </p>
       )}
       <BridgeHashRecovery label="Destination transaction hash" busy={busy} onResume={onResumeClaim} />
@@ -132,8 +135,8 @@ function PaxosPathSourceRecovery({ transfer, sourceName, busy, onResume }: Paxos
       </p>
       {!transfer.burnHash && (
         <p>
-          Saved source nonce: {transfer.sourceNonce}. If your wallet lost the request without submitting it, cancel this
-          nonce on {sourceName} in your wallet, then paste its confirmed cancellation hash.
+          Saved source nonce: {transfer.sourceNonce}. If your wallet never sent the bridge, paste the confirmed hash of
+          the transaction it sent on {sourceName} with this nonce instead, such as a cancellation.
         </p>
       )}
       <BridgeHashRecovery label="Source transaction hash" busy={busy} onResume={onResume} />
@@ -165,7 +168,7 @@ export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): 
       {status?.receipt && <p>Paxos receipt: {status.receipt}</p>}
       {!status?.outcome && (
         <p>
-          Slower than a few minutes? Check{' '}
+          Taking more than 10 minutes? Check{' '}
           <a href={PAXOS_STATUS} target="_blank" rel="noopener noreferrer">
             Paxos status
           </a>

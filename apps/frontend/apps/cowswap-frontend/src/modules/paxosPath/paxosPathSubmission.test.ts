@@ -1,6 +1,14 @@
-import { paxosPathNetwork } from 'entities/paxosPath'
-import { BaseError, createPublicClient, UserRejectedRequestError, type Hex, type WalletClient } from 'viem'
+import { PAXOS_PATH_ABI, paxosPathNetwork } from 'entities/paxosPath'
+import {
+  BaseError,
+  createPublicClient,
+  encodeFunctionData,
+  UserRejectedRequestError,
+  type Hex,
+  type WalletClient,
+} from 'viem'
 
+import live from './fixtures/usdg-arbitrum-robinhood.json'
 import { PAXOS_PATH_STORAGE_KEY, paxosPathStorage } from './paxosPath.atoms'
 import { type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
 import {
@@ -131,6 +139,12 @@ it('fails closed when the journal cannot be locked, cannot be saved or is no lon
   }
   await expect(submitPaxosPathBurn(wallet, quote, persist, stale)).rejects.toThrow('Bridge details changed')
   expect(await stored()).toBeNull()
+  // A record that cannot be read is still an occupied journal, never an empty one.
+  burn.mockClear()
+  localStorage.setItem(PAXOS_PATH_STORAGE_KEY, '{"asset":"USDG",')
+  await expect(submitPaxosPathBurn(wallet, quote, persist)).rejects.toThrow('already pending')
+  expect(burn).not.toHaveBeenCalled()
+  expect(localStorage.getItem(PAXOS_PATH_STORAGE_KEY)).toBe('{"asset":"USDG",')
 })
 
 it('resumes only with this burn or with a replacement at its nonce, reading the chain alone', async () => {
@@ -146,6 +160,21 @@ it('resumes only with this burn or with a replacement at its nonce, reading the 
   chain.receipts.set(burnHash, minedReceipt())
   chain.transactions.set(burnHash, burnTransaction({ to: owner, input: '0x' }))
   expect(await resumePaxosPathTransfer(lost, burnHash)).toEqual(savedTransfer)
+  // The wallet allocated a later nonce and that burn went through. The transaction at the saved
+  // nonce only moves the search one nonce up: the burn itself still resumes the transfer.
+  chain.mined = chain.pending = savedTransfer.sourceNonce + 2
+  const later: Hex = `0x${'ef'.repeat(32)}`
+  chain.receipts.set(later, minedReceipt({ logs: [live.burnLog] }))
+  chain.transactions.set(later, burnTransaction({ nonce: savedTransfer.sourceNonce + 1 }))
+  await expect(resumePaxosPathTransfer(lost, later)).resolves.toMatchObject({ burnHash: later })
+  expect(await resumePaxosPathTransfer(savedTransfer, later)).toEqual({
+    ...savedTransfer,
+    sourceNonce: savedTransfer.sourceNonce + 1,
+    burnHash: later,
+  })
+  // Another transaction above the saved nonce proves nothing yet.
+  chain.transactions.set(later, burnTransaction({ nonce: savedTransfer.sourceNonce + 2, to: owner, input: '0x' }))
+  await expect(resumePaxosPathTransfer(savedTransfer, later)).rejects.toThrow('does not match the saved bridge')
   expect(api).not.toHaveBeenCalled()
 })
 
@@ -177,6 +206,19 @@ it('claims through the journal, and blocks a second claim only while there is ti
   api.mockResolvedValue(paxosApiResponse(signedAttestation(new Date(Date.now() + 10 * 60_000).toISOString())))
   claim.mockImplementationOnce(claiming(() => claimHash))
   expect(await claimPaxosPathTransfer(wallet, claimed, persist)).toEqual({ ...claimed, mintHash: claimHash })
+  // A claim still in the mempool can only be sped up in the wallet: another would wait behind it.
+  const stuck = { ...claimed, mintHash: claimHash }
+  chain.transactions.set(claimHash, { from: owner, nonce: 3 })
+  claim.mockClear()
+  await expect(claimPaxosPathTransfer(wallet, stuck, persist)).rejects.toThrow('Speed it up in your wallet')
+  expect(claim).not.toHaveBeenCalled()
+  // Once the network no longer knows it, a new claim goes out and the saved lower bound stays.
+  chain.transactions.delete(claimHash)
+  claim.mockImplementationOnce(async (_w, _t, _m, before) => {
+    await before(5)
+    return claimHash
+  })
+  expect(await claimPaxosPathTransfer(wallet, stuck, persist)).toEqual({ ...claimed, mintHash: claimHash })
 
   claim.mockClear()
   api.mockResolvedValue(paxosApiResponse(pendingAttestation))
@@ -190,12 +232,32 @@ it('claims through the journal, and blocks a second claim only while there is ti
 it('recovers a lost claim hash and frees a cancelled claim without waiting for finality', async () => {
   const claimed = { ...savedTransfer, claimNonce: 3 }
   const { messenger } = paxosPathNetwork(savedTransfer.destination)
-  const claimTransaction = { from: owner, to: messenger, nonce: 3, value: 0n, input: '0xf0f6381d00' }
+  const claimOf = (payload: string): Hex =>
+    encodeFunctionData({
+      abi: PAXOS_PATH_ABI,
+      functionName: 'completeSend',
+      args: [payload as Hex, live.witnessSignature as Hex, `0x${'11'.repeat(64)}1b`, 3_980_000n, 1_893_456_000n],
+    })
+  // With builder attribution appended, as on Base.
+  const claimTransaction = {
+    from: owner,
+    to: messenger,
+    nonce: 3,
+    value: 0n,
+    input: `${claimOf(live.witnessPayload)}8021`,
+  }
   await expect(resumePaxosPathClaim(claimed, 'not-a-hash')).rejects.toThrow('Enter the destination claim')
   await expect(resumePaxosPathClaim(claimed, claimHash)).rejects.toThrow('not confirmed yet')
   chain.receipts.set(claimHash, minedReceipt())
   chain.transactions.set(claimHash, claimTransaction)
   expect(await resumePaxosPathClaim(claimed, claimHash)).toEqual({ ...claimed, mintHash: claimHash })
+  // Every claim shares one selector: a claim of another transfer is never recorded as this one.
+  const other = claimOf(`0x${'22'.repeat(129)}`)
+  chain.transactions.set(claimHash, { ...claimTransaction, nonce: 4, input: other })
+  await expect(resumePaxosPathClaim(claimed, claimHash)).rejects.toThrow('does not match the saved bridge')
+  // At the saved nonce it shows only that this claim was not sent with that nonce.
+  chain.transactions.set(claimHash, { ...claimTransaction, input: other })
+  expect(await resumePaxosPathClaim(claimed, claimHash)).toEqual(savedTransfer)
 
   // Another transaction took the claim nonce. The messenger mints a transfer once, so a new
   // claim is safe at once, and the authorization does not wait for the chain to finalize.

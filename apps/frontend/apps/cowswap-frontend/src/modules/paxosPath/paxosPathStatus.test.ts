@@ -25,6 +25,7 @@ const api = jest.fn()
 const paxosSays = (body: unknown, status = 200): unknown => api.mockResolvedValue(paxosApiResponse(body, status))
 
 beforeEach(() => {
+  localStorage.clear()
   resetPaxosPathChain()
   jest.mocked(createPublicClient).mockImplementation((() => fakePaxosPathClient()) as never)
   api.mockReset()
@@ -35,6 +36,9 @@ beforeEach(() => {
 it('follows a live burn to delivery and needs both Paxos and the destination chain to call it complete', async () => {
   expect(await getPaxosPathStatus(transfer)).toMatchObject({ sourceConfirmed: true, receipt: live.receipt })
   expect(api.mock.calls[0]?.[0]).toBe(`https://api.paxos.com/v2/cross-chain/attestations/${live.receipt}`)
+  // Paxos: treat 404 and {} as "not visible yet".
+  paxosSays({})
+  expect((await getPaxosPathStatus(transfer)).text).toContain('Waiting for Paxos to record it')
   paxosSays(pendingAttestation)
   expect((await getPaxosPathStatus(transfer)).text).toContain('Waiting for its attestation')
   paxosSays(signedAttestation())
@@ -95,6 +99,33 @@ it('reports a burn that Paxos will not deliver as stopped, with the documented c
     outcome: 'stopped',
     text: expect.stringContaining('expired before delivery'),
   })
+  // A claim that landed just before expiry: the destination chain, not a lagging API, says what arrived.
+  chain.minted = true
+  const delivered = await getPaxosPathStatus(transfer)
+  expect(delivered.outcome).toBeUndefined()
+  expect(delivered.text).toContain('Tokens delivered')
+})
+
+it('keeps a signed authorization claimable while Paxos cannot be reached', async () => {
+  paxosSays({}, 503)
+  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('temporarily unavailable')
+  paxosSays(signedAttestation())
+  const signed = await getPaxosPathStatus(transfer)
+  paxosSays({}, 503)
+  const offline = await getPaxosPathStatus(transfer)
+  expect(offline.claim).toEqual(signed.claim)
+  expect(offline.text).toContain('saved in this browser')
+  api.mockRejectedValue(new TypeError('Failed to fetch'))
+  expect((await getPaxosPathStatus(transfer)).claim).toEqual(signed.claim)
+  // The chain still has the last word, and a saved authorization is checked again on every use.
+  chain.minted = true
+  expect((await getPaxosPathStatus(transfer)).claim).toBeUndefined()
+  chain.minted = false
+  const saved = JSON.parse(String(localStorage.getItem('paxosPathAuthorization:v0')))
+  localStorage.setItem('paxosPathAuthorization:v0', JSON.stringify({ ...saved, witness_signature: '0x1234' }))
+  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('does not match')
+  localStorage.setItem('paxosPathAuthorization:v0', JSON.stringify({ ...saved, receipt: `0x${'99'.repeat(32)}` }))
+  await expect(getPaxosPathStatus(transfer)).rejects.toThrow('Failed to fetch')
 })
 
 it('accepts only this burn as the source transaction', async () => {
@@ -139,6 +170,15 @@ it('releases a burn that never happened only once the source chain is final', as
   expect((await getPaxosPathStatus(transfer)).outcome).toBeUndefined()
   chain.canonicalHash = '0xb1'
   expect(await getPaxosPathStatus(transfer)).toMatchObject({ outcome: 'notBurned', sourceConfirmed: false })
+  // The wallet allocates the nonce. While the account shows a later transaction, mined or
+  // pending, that one can be the burn: the transfer is not released.
+  for (const count of ['mined', 'pending'] as const) {
+    chain[count] = live.sourceNonce + 2
+    const later = await getPaxosPathStatus(transfer)
+    expect(later.outcome).toBeUndefined()
+    expect(later).toMatchObject({ nextNonce: live.sourceNonce + 1, sourceConfirmed: false })
+    chain[count] = live.sourceNonce + 1
+  }
 
   chain.transactions.set(burnHash, burnTransaction())
   chain.receipts.set(burnHash, minedReceipt({ status: 'reverted' }))

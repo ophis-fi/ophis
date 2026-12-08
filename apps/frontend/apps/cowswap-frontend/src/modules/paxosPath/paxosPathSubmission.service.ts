@@ -1,13 +1,14 @@
-import { paxosPathNetwork } from 'entities/paxosPath'
-import { BaseError, UserRejectedRequestError, type Hex, type WalletClient } from 'viem'
+import { PAXOS_PATH_ABI, paxosPathNetwork } from 'entities/paxosPath'
+import { BaseError, decodeFunctionData, UserRejectedRequestError, type Hex, type WalletClient } from 'viem'
 
 import { PAXOS_PATH_STORAGE_KEY, paxosPathStorage, paxosPathTransferSchema } from './paxosPath.atoms'
-import { paxosPathClient, type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
+import { paxosPathClient, paxosPathReceipt, type PaxosPathQuote, type PaxosPathTransfer } from './paxosPath.service'
 import {
   getPaxosPathStatus,
   isSavedPaxosPathCall,
   paxosPathSourceStatus,
   paxosPathTxReceipt,
+  type PaxosPathStatus,
 } from './paxosPathStatus.service'
 import { burnPaxosPath, claimPaxosPath } from './paxosPathWallet.service'
 
@@ -90,12 +91,51 @@ export async function submitPaxosPathBurn(
 
 export async function resumePaxosPathTransfer(transfer: PaxosPathTransfer, value: string): Promise<PaxosPathTransfer> {
   if (!HASH.test(value)) throw new Error('Enter the source burn transaction hash')
-  const resumed = { ...transfer, burnHash: value as Hex }
+  // A saved transaction that is final and is not the bridge moves the search one nonce up.
+  // An unreadable one moves nothing: the pasted hash is then checked against the saved nonce.
+  const saved = await paxosPathSourceStatus(transfer).catch(() => undefined)
+  const sourceNonce = (saved && 'text' in saved && saved.nextNonce) || transfer.sourceNonce
+  const resumed = { ...transfer, sourceNonce, burnHash: value as Hex }
   if (!(await paxosPathTxReceipt(transfer.source, resumed.burnHash)))
     throw new Error('Transaction is not confirmed yet. Check again shortly.')
-  // Throws unless the hash is this burn or a replacement at its nonce.
+  // Throws unless the hash is this burn or the owner's transaction at the saved nonce.
   await paxosPathSourceStatus(resumed)
   return resumed
+}
+
+// A pending claim with a hash has no receipt: a node that still returns it holds it in its
+// mempool. A failed lookup never blocks the last chance to claim.
+async function isInMempool(chainId: number, transactionHash: Hex): Promise<boolean> {
+  try {
+    return !!(await paxosPathClient(chainId).getTransaction({ hash: transactionHash }))
+  } catch {
+    return false
+  }
+}
+
+// Every claim shares one selector: only its payload says which burn it mints.
+function isClaimOf(input: Hex, receipt: Hex): boolean {
+  try {
+    const call = decodeFunctionData({ abi: PAXOS_PATH_ABI, data: input })
+    return (
+      call.functionName === 'completeSend' && paxosPathReceipt(call.args[0]).toLowerCase() === receipt.toLowerCase()
+    )
+  } catch {
+    return false
+  }
+}
+
+// Paxos: a mint is safe to retry, and a lapsed authorization is not reissued. An earlier
+// attempt blocks a new one only while there is still time to wait for it.
+async function assertClaimAllowed(transfer: PaxosPathTransfer, latest: PaxosPathStatus): Promise<void> {
+  if (!latest.claimPending) return
+  if (!latest.claimUrgent)
+    throw new Error('A destination transaction is already pending. Wait for confirmation or recover its hash.')
+  // The wallet allocates the nonce, so a new claim would wait behind one still in the mempool.
+  if (transfer.mintHash && (await isInMempool(transfer.destination, transfer.mintHash)))
+    throw new Error(
+      'Your earlier claim is still pending. Speed it up in your wallet: a new claim would wait behind it.',
+    )
 }
 
 export async function claimPaxosPathTransfer(
@@ -105,16 +145,14 @@ export async function claimPaxosPathTransfer(
 ): Promise<PaxosPathTransfer> {
   const latest = await getPaxosPathStatus(transfer)
   if (latest.outcome) return transfer
-  // Paxos: a mint is safe to retry, and a lapsed authorization is not reissued. An earlier
-  // attempt blocks a new one only while there is still time to wait for it.
-  if (latest.claimPending && !latest.claimUrgent)
-    throw new Error('A destination transaction is already pending. Wait for confirmation or recover its hash.')
+  await assertClaimAllowed(transfer, latest)
   if (!latest.claim) throw new Error('The Paxos attestation is not ready to claim')
   let pending = transfer
   let signatureRequested = false
   try {
     const mintHash = await claimPaxosPath(wallet, transfer, latest.claim, async (nonce) => {
-      pending = { ...transfer, mintHash: undefined, claimNonce: nonce }
+      // The lower bound of the earliest attempt still covers every later one.
+      pending = { ...transfer, mintHash: undefined, claimNonce: Math.min(nonce, transfer.claimNonce ?? nonce) }
       persist(pending)
       if (!matchesSavedTransfer(await paxosPathStorage.getItem(PAXOS_PATH_STORAGE_KEY, null), pending))
         throw new Error('Unable to save claim recovery details. Nothing was signed.')
@@ -133,11 +171,15 @@ export async function resumePaxosPathClaim(transfer: PaxosPathTransfer, value: s
   const mintHash = value as Hex
   if (!(await paxosPathTxReceipt(transfer.destination, mintHash)))
     throw new Error('Destination transaction is not confirmed yet. Check again shortly.')
+  const burn = await paxosPathSourceStatus(transfer)
+  if ('text' in burn) throw new Error('The source burn is not confirmed')
   const transaction = await paxosPathClient(transfer.destination).getTransaction({ hash: mintHash })
   const { messenger } = paxosPathNetwork(transfer.destination)
-  if (isSavedPaxosPathCall(transaction, transfer.owner, transfer.claimNonce, messenger, CLAIM_SELECTOR))
-    return { ...transfer, mintHash }
-  // The claim nonce went to another transaction. No finality wait, unlike a burn: the
+  const claim = isSavedPaxosPathCall(transaction, transfer.owner, transfer.claimNonce, messenger, CLAIM_SELECTOR)
+  if (claim && isClaimOf(transaction.input, burn.receipt)) return { ...transfer, mintHash }
+  // A claim of another transfer above the saved nonce says nothing about this one.
+  if (transaction.nonce !== transfer.claimNonce) throw new Error('Transaction does not match the saved bridge')
+  // The saved nonce went to another transaction. No finality wait, unlike a burn: the
   // messenger mints a transfer once, so claiming again is safe even if this one reorgs.
   return { ...transfer, claimNonce: undefined, mintHash: undefined }
 }

@@ -2,7 +2,15 @@ import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { appendOphisBaseBuilderCode } from '@cowprotocol/wallet-provider'
 
 import { PAXOS_PATH_ABI, paxosPathNetwork, paxosPathToken } from 'entities/paxosPath'
-import { BaseError, encodeFunctionData, erc20Abi, type Address, type Hex, type WalletClient } from 'viem'
+import {
+  BaseError,
+  encodeFunctionData,
+  erc20Abi,
+  ExecutionRevertedError,
+  type Address,
+  type Hex,
+  type WalletClient,
+} from 'viem'
 
 import {
   assertPaxosPathQuote,
@@ -40,7 +48,14 @@ async function assertPaxosPathWallet(wallet: WalletClient, owner: Address, chain
 async function assertPaxosPathGas(chainId: number, owner: Address, to: Address, data: Hex): Promise<void> {
   const client = paxosPathClient(chainId)
   const [gas, gasPrice, balance] = await Promise.all([
-    client.estimateGas({ account: owner, to, data, value: 0n }),
+    client.estimateGas({ account: owner, to, data, value: 0n }).catch((error: unknown) => {
+      // The messenger and the token revert with custom errors, which arrive without a readable reason.
+      if (error instanceof BaseError && error.walk((cause) => cause instanceof ExecutionRevertedError))
+        throw new Error(
+          'Paxos PATH rejected this transaction in simulation, so nothing was sent. The route may be paused or at its limit. Try again shortly.',
+        )
+      throw error
+    }),
     client.getGasPrice(),
     client.getBalance({ address: owner }),
   ])
@@ -75,12 +90,14 @@ export async function burnPaxosPath(
   const { chain, messenger } = paxosPathNetwork(quote.source)
   const data = appendOphisBaseBuilderCode(paxosPathBurnData(quote), quote.source)
   await assertPaxosPathGas(quote.source, quote.owner, messenger, data)
-  const nonce = await source.getTransactionCount({ address: quote.owner, blockTag: 'pending' })
+  // A lower bound for recovery, never the nonce to sign with. The wallet allocates that, so
+  // the burn cannot replace a pending transaction this RPC has not seen.
+  const nonce = await source.getTransactionCount({ address: quote.owner, blockTag: 'latest' })
   // Quote and account must still match after the asynchronous reads and simulation.
   assertPaxosPathQuote(quote)
   await assertPaxosPathWallet(wallet, quote.owner, quote.source)
   await beforeSignature(nonce)
-  return wallet.sendTransaction({ account: quote.owner, chain, to: messenger, nonce, data, value: 0n })
+  return wallet.sendTransaction({ account: quote.owner, chain, to: messenger, data, value: 0n })
 }
 
 // Paxos: pass the payload and both signatures unchanged; convert the amount and expiry, never alter them.
@@ -116,8 +133,8 @@ export async function claimPaxosPath(
   if (BigInt(claim.expiresAt) <= block.timestamp) throw new Error('The Paxos mint authorization has expired')
   const data = appendOphisBaseBuilderCode(paxosPathClaimData(claim), transfer.destination)
   await assertPaxosPathGas(transfer.destination, transfer.owner, messenger, data)
-  const nonce = await client.getTransactionCount({ address: transfer.owner, blockTag: 'pending' })
+  const nonce = await client.getTransactionCount({ address: transfer.owner, blockTag: 'latest' })
   await assertPaxosPathWallet(wallet, transfer.owner, transfer.destination)
   await beforeSignature(nonce)
-  return wallet.sendTransaction({ account: transfer.owner, chain, to: messenger, nonce, data, value: 0n })
+  return wallet.sendTransaction({ account: transfer.owner, chain, to: messenger, data, value: 0n })
 }

@@ -1,3 +1,6 @@
+import { RPC_URLS } from '@cowprotocol/common-const'
+
+import { paxosPathNetwork } from 'entities/paxosPath'
 import { createPublicClient, type Address } from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
@@ -7,6 +10,7 @@ import {
   parsePaxosPathDecimal,
   parsePaxosPathFee,
   paxosPathBurnData,
+  paxosPathClient,
   paxosPathGet,
   paxosPathReceipt,
   paxosPathTokenAmount,
@@ -51,6 +55,20 @@ it('reproduces a live Paxos burn byte for byte and derives its receipt from the 
   expect(paxosPathReceipt(live.witnessPayload as `0x${string}`)).toBe(live.receipt)
   const tampered = live.witnessPayload.replace(/00$/, '01') as `0x${string}`
   expect(paxosPathReceipt(tampered)).not.toBe(live.receipt)
+})
+
+it("reads through the app's configured endpoint first, then its own keyless one, without retrying", () => {
+  const endpoints = (chainId: number): unknown => {
+    jest.mocked(createPublicClient).mockClear()
+    paxosPathClient(chainId)
+    const { chain, transport } = jest.mocked(createPublicClient).mock.calls[0][0]
+    const { config, value } = transport({ chain })
+    return [config.type, config.retryCount, value?.transports.map((each: { value: { url: string } }) => each.value.url)]
+  }
+  expect(endpoints(42161)).toEqual(['fallback', 0, [RPC_URLS[42161], paxosPathNetwork(42161).rpc]])
+  expect(RPC_URLS[42161]).not.toBe(paxosPathNetwork(42161).rpc)
+  // The same endpoint is listed once.
+  expect(endpoints(8453)).toEqual(['fallback', 0, [paxosPathNetwork(8453).rpc]])
 })
 
 it('carries six decimals only and converts 18-decimal PAXG without rounding', () => {

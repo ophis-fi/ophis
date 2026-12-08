@@ -1,6 +1,7 @@
 import { size, slice, type Hex } from 'viem'
 import { z } from 'zod'
 
+import { paxosPathStorage } from './paxosPath.atoms'
 import { parsePaxosPathDecimal, paxosPathGet, paxosPathReceipt, type PaxosPathTransfer } from './paxosPath.service'
 
 const hex = z
@@ -24,6 +25,8 @@ const attestationSchema = z.object({
 })
 export type PaxosPathAttestation = z.infer<typeof attestationSchema>
 
+// Paxos does not reissue an authorization, so an outage must not cost one it already signed.
+const AUTHORIZATION_KEY = 'paxosPathAuthorization:v0'
 const FAILURE_CODES = ['UNABLE_TO_PROCESS', 'SOURCE_BURN_NOT_VERIFIED', 'UNSUPPORTED_TRANSFER', 'ATTESTATION_TOO_OLD']
 
 /** What this wallet's own burn emitted on the source messenger. */
@@ -49,9 +52,9 @@ export async function getPaxosPathAttestation(
   transfer: PaxosPathTransfer,
   burn: PaxosPathBurn,
 ): Promise<PaxosPathAttestation | null> {
-  // 404 until Paxos has recorded the burn, which it does only after source finality.
+  // Paxos records a burn only after source finality. Until then: 404, or an empty result.
   const data = await paxosPathGet(`/cross-chain/attestations/${burn.receipt}`)
-  if (!data) return null
+  if (!data || (typeof data === 'object' && !Object.keys(data).length)) return null
   const parsed = attestationSchema.safeParse(data)
   if (!parsed.success) throw new Error('Paxos returned a transfer status Ophis cannot read')
   const { receipt, source_tx_hash: source } = parsed.data
@@ -61,6 +64,22 @@ export async function getPaxosPathAttestation(
   )
     throw new Error('Paxos returned an attestation for a different burn')
   return parsed.data
+}
+
+/** Call only with an attestation that readPaxosPathClaim accepted for this burn. */
+export function savePaxosPathAuthorization(attestation: PaxosPathAttestation): void {
+  try {
+    paxosPathStorage.setItem(AUTHORIZATION_KEY, attestation)
+  } catch {
+    // Best effort: without it, a claim needs Paxos to answer.
+  }
+}
+
+/** Untrusted until readPaxosPathClaim has checked it against the burn again. */
+export function savedPaxosPathAuthorization(burn: PaxosPathBurn): PaxosPathAttestation | null {
+  const saved = attestationSchema.safeParse(paxosPathStorage.getItem(AUTHORIZATION_KEY, null))
+  if (!saved.success || saved.data.status !== 'SIGNED') return null
+  return saved.data.receipt.toLowerCase() === burn.receipt.toLowerCase() ? saved.data : null
 }
 
 export function readPaxosPathClaim(

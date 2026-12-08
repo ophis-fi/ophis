@@ -9,7 +9,26 @@ import { assertPaxosPathTerms } from './paxosPath.service'
 // The burn intent is saved here BEFORE the wallet is asked to sign. A wallet can
 // fail after broadcasting, and an unknown outcome must never allow a second burn.
 export const PAXOS_PATH_STORAGE_KEY = 'paxosPathTransfer:v0'
-export const paxosPathStorage = createJSONStorage<unknown>()
+const json = createJSONStorage<unknown>()
+
+// A record that cannot be parsed is still an occupied journal. Read as "no transfer", a
+// damaged entry would let a second burn overwrite the only recovery data.
+function read(key: string, initialValue: unknown): unknown {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(key)
+  } catch {
+    // Storage is blocked: nothing can be saved either, so a burn is refused before signing.
+  }
+  return raw === null ? initialValue : json.getItem(key, raw)
+}
+
+export const paxosPathStorage: typeof json = {
+  ...json,
+  getItem: read,
+  subscribe: (key, callback, initialValue) =>
+    json.subscribe?.(key, () => callback(read(key, initialValue)), initialValue) ?? (() => undefined),
+}
 
 // PATH Messenger units are uint128 on chain: at most 39 decimal digits.
 const amount = z.string().regex(/^(0|[1-9]\d{0,38})$/)
