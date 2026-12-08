@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security · Ophis</title>
+<meta name="description" content="Ophis wallet authorization, custodial gas-credit limits, solver governance, scoped security reviews, MEV protection and vulnerability disclosure.">
+<link rel="icon" href="ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="content.css">
+
+</head>
+<body class="pg-page">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html"><img src="ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="index.html#markets">Markets</a><a href="docs/">Docs</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
+    <a class="btn" href="app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="index.html">Home</a><span>/</span><span aria-current="page">Security</span></nav>
+    <h1>Security</h1>
+    <p class="lede">Wallet-authorized trading with signed execution limits. Understand the differences between offchain orders, deposits and bridge routes, and the scope of security reviews.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> standard signed orders enforce your sell amount,
+    receiver and minimum buy amount in the settlement contract. This does not remove bridge,
+    token-issuer, wallet-compromise or infrastructure risk. Native-token and bridge deposits
+    have different expiry and recovery rules. Review the scope of each linked security report.
+</p> <section aria-labelledby="audit-methodology-heading" class="audit-methodology"> <h2 id="audit-methodology-heading">Audit methodology and tools</h2> <p>
+Ophis used the following open-source security skills, guidance, analysis tools, and formal-verification
+    technology across applicable review scopes.
+</p> <div class="tool-grid"> <a class="tool-card" href="https://github.com/pashov/skills"> <span aria-hidden="true" class="logo-stage"> <img alt="" height="56" src="logos/audit/pashov.svg" width="64"/> </span> <span class="tool-copy"> <strong>Pashov skills</strong> <span>Solidity audit-readiness, threat-model, invariant, and differential-review workflows.</span> </span> </a><a class="tool-card" href="https://ethskills.com"> <span aria-hidden="true" class="logo-stage"> <img alt="" height="56" src="logos/audit/ethskills.svg" width="64"/> </span> <span class="tool-copy"> <strong>ETHSKILLS</strong> <span>Ethereum guidance for chain semantics, RPC behavior, contract calls, and signing.</span> </span> </a><a class="tool-card" href="https://www.trailofbits.com"> <span aria-hidden="true" class="logo-stage"> <img alt="" height="56" src="logos/audit/trail-of-bits.svg" width="64"/> </span> <span class="tool-copy"> <strong>Trail of Bits</strong> <span>Slither static analysis, Echidna property fuzzing, and security-review checklists.</span> </span> </a><a class="tool-card" href="https://veritylang.com"> <span aria-hidden="true" class="logo-stage"> <img alt="" height="56" src="logos/audit/verity.svg" width="64"/> </span> <span class="tool-copy"> <strong>Verity Lang</strong> <span>Lean 4 machine-checked proofs for Ophis access-control models.</span> </span> </a> </div> <p class="methodology-note">
+These credits describe Ophis's use of tooling and methodology. They do not represent an independent
+    audit, engagement, certification, or endorsement by Pashov Audit Group, ETHSKILLS contributors, Trail
+    of Bits, or LFG Labs / Verity.
+</p> </section> <section> <h2 id="is-ophis-custodial">Is Ophis custodial?</h2> <p>Signing keys stay with the trader or agent. Standard signed ERC-20 orders keep funds in the wallet until settlement. Native-token orders, bridge routes and optional external OTC escrow can require deposits and gas, with separate recovery rules. Private-mode assets use a separate shielded wallet. Its prepaid broadcaster gas credit is custodial: the operator holds it, and unused credit refunds depend on the operator's signing service and minimum refund limits. Review each wallet authorization.</p> </section><section> <h2 id="can-anyone-settle-orders-or-use-every-ophis-service">Can anyone settle orders or use every Ophis service?</h2> <p>Ophis-operated batch settlement requires an authorized solver. Optimism uses a 24-hour timelock for allowlist administration, with immediate solver removal; Robinhood Chain and Arc use direct multisig control. Hosted APIs and private services have their own screening and availability dependencies. The Business console separately requires an invitation and operator review; its company checks do not apply to every retail swap. See the security documentation for the dated governance evidence and each service's scope.</p> </section><section> <h2 id="is-ophis-audited">Is Ophis audited?</h2> <p>Upstream CoW audits cover relevant shared code, not every Ophis modification or deployment. Ophis-specific allowlist and settlement-buffer changes have internal/tool-assisted reviews. The linked reports define their scope. No external audit firm has audited the fork-specific pieces.</p> </section><section> <h2 id="is-mev-protection-guaranteed">Is MEV protection guaranteed?</h2> <p>Batch-auction orders use CoW Protocol settlement primitives, with Ophis deployments on operated chains. Offchain orders and uniform clearing prices per token pair mitigate common front-running and sandwich attacks. An order can never be settled below its signed limit price. Batch-auction settlement mitigates MEV by design; it is not an absolute guarantee against all adversarial conditions.</p> </section><section> <h2 id="how-should-an-autonomous-agent-trade-safely">How should an autonomous agent trade safely?</h2> <p>Build a bounded order with a hard limit price, pin the receiver to the owner, and resolve supported domains via @ophis/sdk or MCP list_chains before signing. On Optimism, Robinhood Chain, and Arc settlement is non-canonical. SDK v0.4.3 and the hosted MCP server include Arc (5042). Set an expiry and limit the funds and permissions available to a signing key.</p> </section><section> <h2 id="how-do-i-report-a-vulnerability">How do I report a vulnerability?</h2> <p>Follow the disclosure policy in SECURITY.md in the public repository. Report privately first; do not open a public issue for an exploitable finding.</p> </section><h2 id="sources-and-links">Sources and links</h2> <ul> <li>
+Audit references and the fork delta: <a href="docs/audits.html">docs.ophis.fi/audits</a> </li> <li>
+CoW Protocol's settlement contract audits:
+<a href="https://github.com/cowprotocol/contracts">github.com/cowprotocol/contracts</a> </li> <li>
+Disclosure policy:
+<a href="https://github.com/ophis-fi/ophis/blob/main/SECURITY.md">SECURITY.md</a> </li> <li>
+Agent safety in depth (receiver pinning, domain resolution, spending limits):
+<a href="docs/ai-agents.html">docs.ophis.fi/ai-agents</a> and the
+<a href="https://ophis.fi/.well-known/agent-skills/ophis/SKILL.md">Ophis agent skill</a> </li> <li>
+Which chains are Ophis-operated: <a href="supported-chains.html">supported chains</a> </li> </ul> 
+    <p class="edit"><a href="https://ophis.fi/security/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#audit-methodology-heading">Audit methodology and tools</a><a href="#is-ophis-custodial">Is Ophis custodial?</a><a href="#can-anyone-settle-orders-or-use-every-ophis-service">Can anyone settle orders or use every Ophis service?</a><a href="#is-ophis-audited">Is Ophis audited?</a><a href="#is-mev-protection-guaranteed">Is MEV protection guaranteed?</a><a href="#how-should-an-autonomous-agent-trade-safely">How should an autonomous agent trade safely?</a><a href="#how-do-i-report-a-vulnerability">How do I report a vulnerability?</a><a href="#sources-and-links">Sources and links</a></aside>
+</div>
+<script src="content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="docs/">Docs</a><a href="learn/">Learn</a><a href="blog/">Blog</a><a href="pricing.html">Pricing</a><a href="security.html">Security</a><a href="supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

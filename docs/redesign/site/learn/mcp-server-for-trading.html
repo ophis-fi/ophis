@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is an MCP server for trading? · Ophis</title>
+<meta name="description" content="An MCP server gives an AI assistant callable tools. A trading MCP server exposes quoting, order building, and submission as tools; Ophis runs a public keyless one where the agent signs with its own key.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">What is an MCP server for trading?</span></nav>
+    <h1>What is an MCP server for trading?</h1>
+    <p class="lede">MCP is how an AI assistant goes from talking about a trade to executing one. Here is what a trading MCP server exposes, what it never touches, and how the keyless model keeps custody with the agent.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> an MCP server gives an AI assistant a set of callable
+    tools. A trading MCP server makes quoting, order building, and submission callable, so an
+    agent can trade programmatically. Ophis runs a public, keyless one at
+<code>mcp.ophis.fi</code>: it quotes and builds bounded orders, but every order is signed by
+    the agent's own key, never by the server.
+</p> <section> <h2 id="what-is-an-mcp-server">What is an MCP server?</h2> <p>MCP (Model Context Protocol) is an open standard that lets an AI assistant call external tools. An MCP server advertises a set of tools with typed inputs and outputs; the model decides when to call them and gets structured results back. It is how an assistant like Claude or ChatGPT goes from talking about an action to performing one.</p> </section><section> <h2 id="what-does-a-trading-mcp-server-expose">What does a trading MCP server expose?</h2> <p>The Ophis MCP server exposes 13 tools covering the trade lifecycle: parse_intent turns natural language into a structured swap, resolve_token maps a symbol to a canonical address and fails closed on spoofs, get_quote fetches a quote from the chain's Ophis orderbook, build_order returns a bounded, ready-to-sign EIP-712 order with the receiver pinned to the owner, validate_order preflights it, and submit_order relays the signed result. Supporting tools cover integrator volume and fees, chains, balances, portfolio, gas, charts, and expected surplus.</p> </section><section> <h2 id="does-the-mcp-server-hold-keys-or-funds">Does the MCP server hold keys or funds?</h2> <p>No. The Ophis MCP server is public, unauthenticated, and keyless: it never holds keys and never signs. The agent signs locally with its own key, so the key stays with the agent and standard ERC-20 orders keep funds in its wallet until settlement. The flip side is that signing is where your safety lives: a faulty or manipulated tool result can at most produce a bad unsigned proposal, and the signer's own policy has to catch it before signing.</p> </section><section> <h2 id="what-does-using-it-cost">What does using it cost?</h2> <p>Calling the MCP server and its tools is free. A settled order still pays Ophis's all-chain policy: a 1 bp base plus capped price-improvement capture. CoW-hosted chains additionally pay CoW Protocol upstream fees. There is no key to provision and no subscription.</p> </section><section> <h2 id="how-does-an-agent-connect-to-it">How does an agent connect to it?</h2> <p>The endpoint is mcp.ophis.fi/mcp, a Streamable-HTTP MCP server. It is discoverable through the machine-readable manifest at ophis.fi/.well-known/mcp.json and listed in the official MCP registry as fi.ophis/mcp. Point any MCP-capable client at the endpoint and the tools appear; no signup step exists.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+The integration walkthrough is at <a href="../docs/ai-agents.html">docs.ophis.fi/ai-agents</a>.
+    For the safety pattern the tools are built around, read
+<a href="../learn/ai-agent-token-swaps.html">AI agent token swaps: the safe pattern</a> and
+<a href="../learn/ai-agent-custody.html">how an AI agent should hold custody</a>. Rates are on the
+<a href="../pricing.html">pricing page</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/mcp-server-for-trading/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-an-mcp-server">What is an MCP server?</a><a href="#what-does-a-trading-mcp-server-expose">What does a trading MCP server expose?</a><a href="#does-the-mcp-server-hold-keys-or-funds">Does the MCP server hold keys or funds?</a><a href="#what-does-using-it-cost">What does using it cost?</a><a href="#how-does-an-agent-connect-to-it">How does an agent connect to it?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAILGUN Private Swaps on Ophis: How They Work · Ophis Blog</title>
+<meta name="description" content="Learn how RAILGUN private swaps work on Ophis, how to fund and use a shielded wallet, and what remains visible on Ethereum, Arbitrum and BNB Chain.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>RAILGUN Private Swaps on Ophis: How They Work</h1>
+    <p class="meta">Nov 24, 2026 · 4 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/railgun-private-swaps.cover.jpg" alt="Ophis emblem with a privacy icon and the Ethereum, Arbitrum and BNB Chain logos." loading="lazy">
+  <article class="prose"><p><strong>RAILGUN lets you hold and spend tokens from a shielded balance.</strong> Ophis uses it for private swaps on Ethereum, Arbitrum One and BNB Chain. Your private wallet can authorize a swap without publicly identifying the shielded funds it spent. Deposits, withdrawals and the exchange-pool trade itself remain visible. <a href="../docs/privacy-pools.html">Ophis private swap documentation</a></p>
+<p>For the basics of shielded balances and what privacy pools can hide, see <a href="privacy-pools-how-they-work.html">how privacy pools work</a>.</p>
+<h2 id="how-does-a-railgun-private-swap-work">How does a RAILGUN private swap work?</h2>
+<p>You move tokens from your public wallet into a RAILGUN pool. This is called <strong>shielding</strong>. The pool holds the assets in smart contracts, and your private wallet uses a <strong>zero-knowledge proof</strong> to show it can spend them without revealing which part of the shielded balance supplied the funds. <a href="https://docs.railgun.org/wiki/learn/overview">RAILGUN overview</a></p>
+<p>In Ophis, supported Uniswap v3 pools provide the exchange rate and liquidity. A <strong>broadcaster</strong> submits the transaction and pays the network fee using prepaid gas credit. The tokens you receive return to your shielded balance. When you withdraw to a public wallet, that step is called <strong>unshielding</strong>. <a href="https://github.com/ophis-fi/ophis/blob/main/apps/railgun/README.md">Ophis private swap implementation</a></p>
+<h2 id="how-to-make-a-private-swap-on-ophis">How to make a private swap on Ophis</h2>
+<ol>
+<li>Open the <a href="https://swap.ophis.fi/">Ophis swap app</a> and select <strong>Private</strong>. Choose Ethereum, Arbitrum One or BNB Chain, then create, restore or unlock your private wallet. Save its recovery phrase offline.</li>
+<li>Select <strong>Add funds</strong>, connect your public wallet and choose a supported asset. Review and confirm the deposit, then wait until your private balance shows <strong>Spendable</strong>.</li>
+<li>If needed, top up <strong>Ophis fee credit</strong> in the network’s native currency, ETH or BNB. Use a standard public wallet for the top-up. Once it is final onchain, select <strong>Check top-up</strong> to verify your available credit.</li>
+<li>Choose your tokens and amount. Select <strong>Review swap</strong>, check the minimum amount you’ll receive, the broadcaster and the fees, then confirm.</li>
+<li>When you want to move funds out, select <strong>Withdraw to a public wallet</strong> and review the destination and net amount before confirming.</li>
+</ol>
+<p>Private balances stay on the network where you deposited them. A route needs available liquidity and a broadcaster. If a swap or withdrawal remains pending, use <strong>Recovery and pending transactions</strong> to check the saved request before trying again. Keep your browser records while a transaction is pending. The recovery phrase alone does not restore every pending record. <a href="../docs/privacy-pools.html#interrupted-transactions">Wallet setup and recovery instructions</a></p>
+<h2 id="what-does-a-private-swap-cost">What does a private swap cost?</h2>
+<p>Ophis charges <strong>0.1% of the swap output</strong>. Liquidity and broadcaster costs also apply, and depositing or withdrawing can carry separate charges. Review the minimum received and the fee estimate before confirming. <a href="../docs/fees.html#private-swap-costs">Ophis private swap fees</a></p>
+<p>The operator holds prepaid gas credit separately from the tokens in your shielded balance. Top-ups and refunds are public transfers. A submitted transaction can use gas even if it fails. Refunds require an available refund service and enough credit to leave a payout after processing costs. <a href="../docs/privacy-pools.html#fund-transaction-fees">Funding transaction fees</a> · <a href="../docs/privacy-pools.html#refund-unused-fee-credit">Refunding unused credit</a></p>
+<h2 id="what-stays-visible">What stays visible?</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Activity</th>
+<th>What can be seen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deposits and withdrawals</td>
+<td>Public addresses, assets, amounts and timing.</td>
+</tr>
+<tr>
+<td>Swap execution</td>
+<td>The trade in the liquidity pool, its amounts and the Ophis fee.</td>
+</tr>
+<tr>
+<td>Fee-credit activity</td>
+<td>Public transfers and their amounts. The operator can link activity on the same fee-credit account.</td>
+</tr>
+<tr>
+<td>App access</td>
+<td>Ophis and its web gateway provider can see your IP address.</td>
+</tr>
+<tr>
+<td>Transaction checks</td>
+<td>The service that checks the signed transaction before submission receives a copy and may be able to submit it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Timing and amounts can still link activity. Paying for certain recovery steps from a public wallet can also create a public link. Ophis private swaps use Uniswap v3 routes outside the public Ophis batch auction, and private submission offers no blanket guarantee against adverse transaction ordering. <a href="../docs/audits.html#private-wallet-security">Ophis private wallet security</a> · <a href="mev-protection-batch-auctions.html">How public batch auctions reduce MEV</a></p>
+<h2 id="faq">FAQ</h2>
+<h3 id="do-i-need-private-proofs-of-innocence-to-use-ophis-private-mode">Do I need Private Proofs of Innocence to use Ophis private mode?</h3>
+<p>The current Ophis wallet and broadcaster do not require RAILGUN’s optional <strong>Private Proofs of Innocence</strong> screening. The pool still verifies that a spend is valid. Other RAILGUN wallets and services may enforce their own screening rules. <a href="../docs/privacy-pools.html">Ophis private swap documentation</a> · <a href="https://docs.railgun.org/wiki/assurance/private-proofs-of-innocence">RAILGUN’s explanation of PPOI</a></p>
+<h3 id="does-switching-to-private-shield-my-public-wallet-balance">Does switching to Private shield my public wallet balance?</h3>
+<p>Switching modes opens a separate private wallet. You move supported assets into its shielded balance using <strong>Add funds</strong>.</p>
+<h3 id="which-networks-support-ophis-private-swaps">Which networks support Ophis private swaps?</h3>
+<p>Ophis private mode supports Ethereum, Arbitrum One and BNB Chain. Supported assets and available routes depend on the network. <a href="../docs/privacy-pools.html#networks-and-assets">Private networks and assets</a></p>
+    <p class="tags">Filed under railgun, privacy, private swaps, zero knowledge</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="privacy-pools-how-they-work.html"><span class="d">Nov 23, 2026</span><span class="t"><b>What Are Privacy Pools and How Do They Work?</b><span>Learn how crypto privacy pools make deposits and withdrawals harder to link, what stays public, and how 0xbow’s Privacy Pools differs from RAILGUN.</span></span><img class="th" src="img/privacy-pools-how-they-work.cover.jpg" alt="Gold padlock above the Ophis emblem on a dark purple background." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How should an AI agent hold custody? · Ophis</title>
+<meta name="description" content="A dedicated funded-per-mandate wallet, bounded orders, signer-enforced policy, optional on-chain enforcement via a smart account, and logging of every signed payload.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">How should an AI agent hold custody?</span></nav>
+    <h1>How should an AI agent hold custody?</h1>
+    <p class="lede">Give the agent its own key, fund it per mandate, and bound every signature. The layers that limit what a compromised autonomous trader can lose.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> a trading agent gets a dedicated key funded with only its
+    mandate, signs bounded EIP-712 orders instead of open-ended transactions, and operates behind
+    signer-enforced policy: token allowlist, notional caps, expiry, an independent price check,
+    and the receiver pinned to the owner. For on-chain enforcement, a smart account can enforce the
+    policy itself. Log every signed payload.
+</p> <section> <h2 id="should-an-ai-agent-have-its-own-wallet">Should an AI agent have its own wallet?</h2> <p>Yes, a dedicated one. Give the agent its own signing key, funded per mandate with only what its job needs, and keep it strictly separate from treasury or personal keys. If the agent misbehaves or its host is compromised, the exposure is the mandate, not everything the operator owns.</p> </section><section> <h2 id="what-limits-the-damage-if-an-agent-is-compromised">What limits the damage if an agent is compromised?</h2> <p>Layers, each enforced outside the model. Bounded orders cap what one signature can do: sell token, buy token, amount, a hard limit price, an expiry, and the receiver pinned to the owner. The signer's policy caps what the agent may attempt at all: a token allowlist, notional caps per order and per period, and an independent price check so a manipulated quote cannot set an absurd limit. None of these makes a compromised agent safe; together they turn a catastrophe into a bounded loss.</p> </section><section> <h2 id="why-is-the-receiver-field-the-first-thing-to-pin">Why is the receiver field the first thing to pin?</h2> <p>The receiver says where bought tokens go. An agent that signs an otherwise-correct order with an attacker's receiver has lost the funds even though the price was fair, which makes an unpinned receiver a direct drain vector for an automated signer. Pin it to the owner and assert it in code before signing; the @ophis/sdk ships assertReceiverIsOwner for exactly this.</p> </section><section> <h2 id="can-a-smart-account-enforce-policy-on-chain">Can a smart account enforce policy on-chain?</h2> <p>Yes, and this layer still binds a fully compromised agent process, because the account contract enforces it. A smart account such as a Safe can hold the funds while a policy module restricts what any session key or module may do: which tokens, which contracts, what size. The agent then proposes, and the account enforces. Ophis publishes a vault policy module, OphisVaultPolicyModule, for this pattern on vault Safes.</p> </section><section> <h2 id="what-should-be-logged">What should be logged?</h2> <p>Every signed payload, before it leaves the signer. When something goes wrong you want to reconstruct exactly what the agent signed and when, not what the model claims it did. Logs of unsigned proposals that policy rejected also matter: they can be an early warning that the agent is being steered.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+The full policy checklist lives at
+<a href="../docs/agent-wallet-policies.html">docs.ophis.fi/agent-wallet-policies</a>,
+    and the order-level pattern in
+<a href="../learn/ai-agent-token-swaps.html">AI agent token swaps: the safe pattern</a>. How signed
+    orders compare with exchange API keys for agents:
+<a href="../learn/api-keys-vs-wallet-signatures.html">API keys vs wallet signatures</a>. The custody
+    model overall is on the <a href="../security.html">security page</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/ai-agent-custody/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#should-an-ai-agent-have-its-own-wallet">Should an AI agent have its own wallet?</a><a href="#what-limits-the-damage-if-an-agent-is-compromised">What limits the damage if an agent is compromised?</a><a href="#why-is-the-receiver-field-the-first-thing-to-pin">Why is the receiver field the first thing to pin?</a><a href="#can-a-smart-account-enforce-policy-on-chain">Can a smart account enforce policy on-chain?</a><a href="#what-should-be-logged">What should be logged?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

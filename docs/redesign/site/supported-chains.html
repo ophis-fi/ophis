@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supported chains · Ophis</title>
+<meta name="description" content="Every chain Ophis supports: 13 EVM chains with their IDs and settlement mode, native Solana swaps, and the networks reached through NEAR Intents.">
+<link rel="icon" href="ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="content.css">
+
+</head>
+<body class="pg-page">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html"><img src="ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="index.html#markets">Markets</a><a href="docs/">Docs</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
+    <a class="btn" href="app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="index.html">Home</a><span>/</span><span aria-current="page">Supported chains</span></nav>
+    <h1>Supported chains</h1>
+    <p class="lede">Ophis settles MEV-protected batch auctions on 13 EVM chains, swaps natively on Solana, and supports Solana, Bitcoin, Monad, Hyperliquid, X Layer, Sui, Tron, Starknet, and Zcash through NEAR Intents, including externally funded source swaps. Availability depends on the live assets and quote.</p>
+    <p class="upd">Last updated: November 26, 2026</p>
+     <p> <strong>The short version:</strong> 13 EVM chains, 3 of
+    them Ophis-operated (Optimism, Robinhood Chain, and Arc), native swaps on Solana, plus Solana, Bitcoin, Monad, Hyperliquid, X Layer, Sui, Tron, Starknet, and Zcash as NEAR sources and destinations in the standalone app.
+    The full table with chain IDs and settlement mode:
+</p> <div class="tw"><table> <thead> <tr> <th scope="col">Chain</th> <th scope="col">Chain ID</th> <th scope="col">Settlement</th> </tr> </thead> <tbody> <tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-arbitrum.jpg" width="22"/>Arbitrum One</td> <td><code>42161</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-arc-network.svg" width="22"/>Arc</td> <td><code>5042</code></td> <td> <span class="flag">Ophis-operated</span> </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-avalanche.png" width="22"/>Avalanche</td> <td><code>43114</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-base.png" width="22"/>Base</td> <td><code>8453</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-bnb.png" width="22"/>BNB Smart Chain</td> <td><code>56</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-ethereum.png" width="22"/>Ethereum</td> <td><code>1</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-gnosis.png" width="22"/>Gnosis Chain</td> <td><code>100</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-ink.svg" width="22"/>Ink</td> <td><code>57073</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-linea.jpg" width="22"/>Linea</td> <td><code>59144</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-optimism.png" width="22"/>Optimism</td> <td><code>10</code></td> <td> <span class="flag">Ophis-operated</span> </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-plasma.svg" width="22"/>Plasma</td> <td><code>9745</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-polygon.png" width="22"/>Polygon</td> <td><code>137</code></td> <td> Batch-auction settlement </td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-robinhood-v2.svg" width="22"/>Robinhood Chain</td> <td><code>4663</code></td> <td> <span class="flag">Ophis-operated</span> </td> </tr> <tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/solana.svg" width="22"/><a href="https://ophis.fi/swap/solana/">Solana</a></td> <td>n/a</td> <td>Native swaps with a Solana wallet, settled by the Ophis program on Solana</td> </tr> <tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/solana.svg" width="22"/>Solana, to or from another network</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/bitcoin.svg" width="22"/>Bitcoin</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-monad.png" width="22"/>Monad</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-hyperliquid.svg" width="22"/>Hyperliquid</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-xlayer.png" width="22"/>X Layer</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-sui.png" width="22"/>Sui</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-tron.svg" width="22"/>Tron</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-starknet.svg" width="22"/>Starknet</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr><tr> <td class="chain"><img alt="" class="cl" height="22" src="logos/chain-zcash.svg" width="22"/>Zcash</td> <td>n/a</td> <td>NEAR source deposit or destination; route-dependent</td> </tr> </tbody> </table></div> <section> <h2 id="which-chains-does-ophis-support">Which chains does Ophis support?</h2> <p>Ophis covers 13 EVM chains, with Optimism, Robinhood Chain, and Arc as its operated sovereign networks, and swaps SOL and SPL tokens natively on Solana. It also supports Solana, Bitcoin, Monad, Hyperliquid, X Layer, Sui, Tron, Starknet, and Zcash as additional sources and destinations through NEAR Intents in the standalone app. External-source routes use a deposit flow, not an EVM orderbook.</p> </section><section> <h2 id="does-ophis-support-solana">Does Ophis support Solana?</h2> <p>Yes, in two ways. A swap that starts and ends on Solana is native: you connect a Solana wallet and the Ophis solver settles the order on Solana. Moving between Solana and another network is a cross-chain route through NEAR Intents, which uses a deposit flow.</p> </section><section> <h2 id="what-does-ophis-operated-mean">What does Ophis-operated mean?</h2> <p>On Optimism, Robinhood Chain, and Arc, batch-auction swaps use Ophis's own settlement contracts with chain-specific fee handling. Arc uses the same capped backend improvement policy for in-market orders; see the pricing page. Resolve supported signing domains and orderbook hosts through @ophis/sdk or MCP list_chains. SDK v0.4.6 and hosted MCP include Arc (5042); do not reuse another chain's address. Bridge routes have separate costs.</p> </section><section> <h2 id="how-do-external-source-and-cross-chain-swaps-work">How do external-source and cross-chain swaps work?</h2> <p>Select a source and destination in the same token pickers. For an additional NEAR source, review the quote and source-chain refund address, then send the specified deposit from your source wallet, including any required memo. Keep the transfer record until delivery or refund. Asset and provider availability gate every route; a pair available in one direction may not be available in the other. Hyperliquid means Hypercore spot balances, and Zcash requires a transparent t1/t3 address. Arc uses separate Circle routes.</p> </section><section> <h2 id="is-there-a-testnet">Is there a testnet?</h2> <p>Yes. The Sepolia testnet is available for integration testing. This page lists production chains only.</p> </section><p>
+For Solana, see <a href="https://ophis.fi/swap/solana/">swapping on Solana</a>.
+    For Arc, see <a href="blog/swap-on-arc.html">how to swap on Arc</a>.
+    For Stock Token markets, see <a href="swap-robinhood-chain.html">swapping on Robinhood Chain</a>.
+    Token support and executable liquidity must be checked in the live quote.
+</p> <h2 id="for-agents-and-integrators">For agents and integrators</h2> <p>
+SDK v0.4.6 and the hosted MCP server cover the EVM chains above, including Arc (5042).
+    External NEAR deposits and native Solana swaps are separate app flows, not orders built by these SDK/MCP tools. Bridge coverage remains route-specific; settled Arc trades are indexed for routed volume and referral attribution.
+</p> <p>
+SDK v0.4.3 already supports Arc trading. Upgrade to v0.4.4 to include referral codes on Arc orders.
+</p> <p><code>npm install @ophis/sdk@0.4.6</code></p> <p>
+Before every order submission, register the actual order owner for trade indexing and the USDG trade-rewards campaign.
+    Registering only when the wallet connects is not sufficient. If a Safe owns the order, register the Safe address,
+    not its curator's or signer's wallet.
+</p> <p><code>await enrollOphisTrader(orderOwner, { blocking: true })</code></p> <p>
+If registration fails, retry registration before submitting the order. Do not submit an already accepted order
+    again just to fix registration. Registration alone does not establish partner affiliation: keep
+<code>appCode</code> set to <code>'ophis'</code> and include your valid referral code separately in the order's metadata.
+    See the <a href="docs/partners.html">partner integration guide</a> for the complete flow.
+</p> <p>
+Create referral codes in the <a href="https://swap.ophis.fi/#/affiliate">swap app</a>.
+    MCP clients pass <code>referrerCode</code> to <code>build_order</code>.
+    Track routed volume by <code>appCode</code> in the earnings report at
+<code>rebates.ophis.fi/earnings/&lt;appCode&gt;</code>.
+    View the USDG campaign on the <a href="https://swap.ophis.fi/#/rewards">trade rewards page</a>.
+</p> <p>
+The machine-readable per-chain contract-pinning policy (settlement addresses, vault relayers,
+    EIP-712 domains, orderbook hosts) ships in the
+<a href="https://ophis.fi/.well-known/agent-skills/ophis/SKILL.md">Ophis agent skill</a>
+for the chains listed in that policy. For all supported EVM chains, including Arc,
+    the <a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">@ophis/sdk</a> v0.4.6 helpers
+    resolve the correct settlement domain per chain, and the
+<a href="docs/ai-agents.html">MCP server</a> exposes the same data through the
+<code>list_chains</code> tool. Fee detail per chain lives on the
+<a href="pricing.html">pricing page</a>.
+</p> <h2 id="arc-bridges-and-liquidity-venues">Arc bridges and liquidity venues</h2> <p>
+Arc uses USDC for gas. The app includes Circle routes where both networks and assets
+    have configured mappings; consult the linked coverage guide and the live quote.
+    Eligible routes are exact-input, same-wallet transfers from an EOA without smart-account
+    code. Ethereum WBTC conversion follows Ethereum WBTC → Ethereum cirBTC → Arc cirBTC;
+    it is not a native Bitcoin bridge or a single atomic swap.
+</p> <p>
+Arc routing lanes are configured for Uniswap v3, KyberSwap, Archery, Aero, Uniswap v4 and SushiSwap v3.
+    A venue name identifies liquidity used by a lane; the operator can still be Ophis.
+    Configuration does not guarantee a live quote or fill for every pair. See
+<a href="docs/networks-assets.html">networks, assets and feature availability</a>
+for bridge recovery, confidentiality and institutional-feature boundaries.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/supported-chains/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#which-chains-does-ophis-support">Which chains does Ophis support?</a><a href="#does-ophis-support-solana">Does Ophis support Solana?</a><a href="#what-does-ophis-operated-mean">What does Ophis-operated mean?</a><a href="#how-do-external-source-and-cross-chain-swaps-work">How do external-source and cross-chain swaps work?</a><a href="#is-there-a-testnet">Is there a testnet?</a><a href="#for-agents-and-integrators">For agents and integrators</a><a href="#arc-bridges-and-liquidity-venues">Arc bridges and liquidity venues</a></aside>
+</div>
+<script src="content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="docs/">Docs</a><a href="learn/">Learn</a><a href="blog/">Blog</a><a href="pricing.html">Pricing</a><a href="security.html">Security</a><a href="supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

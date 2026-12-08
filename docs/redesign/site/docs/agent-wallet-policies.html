@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent wallet policy packs · Ophis Docs</title>
+<meta name="description" content="Configure Turnkey policies for an agent wallet that approves tokens and signs Ophis orders.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies" class=on aria-current=page>Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="agent-wallet-policy-packs">Agent wallet policy packs</h1>
+<p>Use Turnkey policies to restrict an agent's approvals, order signing, token choices and receiver address.</p>
+<div class="lks">
+<div class="lk"><b>Pinned spender</b><span>Approve sell tokens only for the chain's vault relayer.</span></div>
+<div class="lk"><b>Pinned receiver</b><span>Send bought tokens to the agent's own account.</span></div>
+<div class="lk"><b>Allowed tokens</b><span>Restrict orders to your token allowlist and settlement domain.</span></div>
+</div>
+
+<h2 _ id="turnkey">Configure Turnkey</h2>
+<p>The <a href="https://github.com/ophis-fi/ophis/tree/main/examples/agent-wallet-policy-packs">policy packs</a> allow token approvals and EIP-712 order signing. Turnkey denies other actions by default, and <code>EFFECT_DENY</code> overrides <code>EFFECT_ALLOW</code>.</p>
+<div class="steps">
+<ol>
+<li><strong>Create a dedicated user.</strong> Give the agent a non-root API user; keep root credentials offline with a guardian who can revoke signing.</li>
+<li><strong>Set the policy values.</strong> Use the chain's addresses below, your wallet as <code>receiver</code>, and your token allowlist.</li>
+<li><strong>Upload the token ABI.</strong> Turnkey needs it to decode <code>eth.tx.contract_call_args['spender']</code>; match argument names to the token ABI.</li>
+<li><strong>Check address casing.</strong> Use lowercase hex in <code>eth.eip_712.*</code> conditions and the checksummed addresses shown for <code>eth.tx.*</code>; verify against a signed payload.</li>
+<li><strong>Apply the deny guards.</strong> Include the pre-hashed signing and key-export deny rules in the examples below.</li>
+</ol>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Required value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EIP-712 domain name</td>
+<td><code>Gnosis Protocol</code></td>
+</tr>
+<tr>
+<td>EIP-712 domain version</td>
+<td><code>v2</code></td>
+</tr>
+<tr>
+<td>Primary type</td>
+<td><code>Order</code></td>
+</tr>
+<tr>
+<td><code>verifyingContract</code></td>
+<td>The chain's settlement address</td>
+</tr>
+<tr>
+<td><code>receiver</code></td>
+<td>The agent's own account</td>
+</tr>
+<tr>
+<td>Approval argument names</td>
+<td>Canonical ERC-20: <code>spender</code> / <code>value</code>; some tokens: <code>guy</code> / <code>wad</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="note warning">
+<p class="nt">[Keep the pre-hashed signing guard]</p>
+<p>Turnkey inspects order fields through <code>PAYLOAD_ENCODING_EIP712</code>. A pre-hashed <code>HASH_FUNCTION_NO_OP</code> digest bypasses those field checks, so keep the <code>NO_OP</code> deny rule.</p>
+</div>
+<p>See Turnkey's <a href="https://docs.turnkey.com/concepts/policies/overview">policy overview</a>, <a href="https://docs.turnkey.com/concepts/policies/language">policy language</a>, <a href="https://docs.turnkey.com/concepts/policies/examples/ethereum">EVM examples</a> and <a href="https://www.turnkey.com/blog/hyperliquid-secure-eip-712-signing">EIP-712 signing guide</a>.</p>
+<h2 _ id="addresses-the-14-production-chains">Contract addresses</h2>
+<p>Use these EIP-55 checksummed addresses from the pack's <code>addresses.json</code>:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>ID</th>
+<th>Settlement (<code>verifyingContract</code>)</th>
+<th>Vault relayer (<code>approve</code> spender)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ethereum</td>
+<td>1</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Optimism <em>(sovereign)</em></td>
+<td>10</td>
+<td><code>0x310784c7FCE12d578dA6f53460777bAc9718B859</code></td>
+<td><code>0x83847EaB41ad9ea43809ce71569eB2e9daF51830</code></td>
+</tr>
+<tr>
+<td>BNB Chain</td>
+<td>56</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Gnosis</td>
+<td>100</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Polygon</td>
+<td>137</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Robinhood Chain <em>(sovereign)</em></td>
+<td>4663</td>
+<td><code>0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD</code></td>
+<td><code>0xB52C38097c19cd38238c62DD36027a7918eFa890</code></td>
+</tr>
+<tr>
+<td>Arc <em>(sovereign)</em></td>
+<td>5042</td>
+<td><code>0x78799F98276efba1EdeeD32eae03a3fd8Cdfec3A</code></td>
+<td><code>0x895505F1FE6D762296685fF4a8201782FFdCB8E9</code></td>
+</tr>
+<tr>
+<td>Base</td>
+<td>8453</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Plasma</td>
+<td>9745</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Arbitrum</td>
+<td>42161</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Avalanche</td>
+<td>43114</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Ink</td>
+<td>57073</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+<tr>
+<td>Linea</td>
+<td>59144</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Pack coverage</th>
+<th>Networks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Production</td>
+<td>The 13 networks above</td>
+</tr>
+<tr>
+<td>Testnet excluded</td>
+<td>Sepolia (11155111)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note info">
+<p class="nt">[Shared signing domains]</p>
+<p>On the 10 partner-hosted chains above, the domain also authorizes CoW Swap orders. Optimism, Robinhood Chain and Arc use Ophis-deployed settlements. These example policies restrict the domain, tokens and receiver; they do not enforce a trade-size cap, a minimum exchange rate, empty appData hooks or a short expiry. Validate those fields in your signing service, and use explicit spending or turnover controls where needed. For Ophis-specific routing on a shared-domain chain, check the orderbook host and appData before signing.</p>
+</div>
+<h2 _ id="the-order-eip-712-types">Order type</h2>
+<p>Use <code>Order</code> as the EIP-712 primary type; <code>GPv2Order</code> is the Solidity library name.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;Order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sellToken&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;address&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;buyToken&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;address&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;receiver&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;address&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sellAmount&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uint256&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;buyAmount&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uint256&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;validTo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uint32&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;appData&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;bytes32&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;feeAmount&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uint256&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;kind&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;partiallyFillable&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;bool&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sellTokenBalance&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;buyTokenBalance&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="optimism-policy">Optimism policy</h2>
+<p>Replace the token and wallet placeholders with your allowlist and agent address.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;policies&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis OP: allow approve() only to the vault relayer, allowlisted tokens&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_ALLOW&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.type == &#39;ACTIVITY_TYPE_SIGN_TRANSACTION_V2&#39; &amp;&amp; eth.tx.chain_id == 10 &amp;&amp; eth.tx.value == 0 &amp;&amp; eth.tx.function_name == &#39;approve&#39; &amp;&amp; eth.tx.contract_call_args[&#39;spender&#39;] == &#39;0x83847EaB41ad9ea43809ce71569eB2e9daF51830&#39; &amp;&amp; eth.tx.to in [&#39;0xTOKEN_1&#39;, &#39;0xTOKEN_2&#39;]&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis OP: allow signing an Ophis order only&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_ALLOW&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.type == &#39;ACTIVITY_TYPE_SIGN_RAW_PAYLOAD_V2&#39; &amp;&amp; activity.params.encoding == &#39;PAYLOAD_ENCODING_EIP712&#39; &amp;&amp; eth.eip_712.primary_type == &#39;Order&#39; &amp;&amp; eth.eip_712.domain.name == &#39;Gnosis Protocol&#39; &amp;&amp; eth.eip_712.domain.version == &#39;v2&#39; &amp;&amp; eth.eip_712.domain.chain_id == 10 &amp;&amp; eth.eip_712.domain.verifying_contract == &#39;0x310784c7fce12d578da6f53460777bac9718b859&#39; &amp;&amp; eth.eip_712.message[&#39;receiver&#39;] == &#39;0xagent_wallet_lowercase&#39; &amp;&amp; eth.eip_712.message[&#39;sellToken&#39;] in [&#39;0xtoken_1_lowercase&#39;, &#39;0xtoken_2_lowercase&#39;] &amp;&amp; eth.eip_712.message[&#39;buyToken&#39;] in [&#39;0xtoken_1_lowercase&#39;, &#39;0xtoken_2_lowercase&#39;]&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis OP: deny the pre-hashed NO_OP bypass&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_DENY&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.type == &#39;ACTIVITY_TYPE_SIGN_RAW_PAYLOAD_V2&#39; &amp;&amp; activity.params.hash_function == &#39;HASH_FUNCTION_NO_OP&#39; &amp;&amp; activity.params.encoding != &#39;PAYLOAD_ENCODING_EIP712&#39;&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis OP: deny key/seed export by the agent user&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_DENY&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.action == &#39;EXPORT&#39;&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="base-policy">Base policy</h2>
+<p>This Turnkey policy lets the agent wallet do two things on Base: approve allowlisted tokens for the chain's vault relayer, and sign Ophis orders that pay out to the agent's own wallet. It blocks the pre-hashed signing bypass and key export. The shared signing-domain warning above also applies to Base.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;policies&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis Base: allow approve() only to the vault relayer, allowlisted tokens&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_ALLOW&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.type == &#39;ACTIVITY_TYPE_SIGN_TRANSACTION_V2&#39; &amp;&amp; eth.tx.chain_id == 8453 &amp;&amp; eth.tx.value == 0 &amp;&amp; eth.tx.function_name == &#39;approve&#39; &amp;&amp; eth.tx.contract_call_args[&#39;spender&#39;] == &#39;0xC92E8bdf79f0507f65a392b0ab4667716BFE0110&#39; &amp;&amp; eth.tx.to in [&#39;0xTOKEN_1&#39;, &#39;0xTOKEN_2&#39;]&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis Base: allow signing an Ophis order only&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_ALLOW&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.type == &#39;ACTIVITY_TYPE_SIGN_RAW_PAYLOAD_V2&#39; &amp;&amp; activity.params.encoding == &#39;PAYLOAD_ENCODING_EIP712&#39; &amp;&amp; eth.eip_712.primary_type == &#39;Order&#39; &amp;&amp; eth.eip_712.domain.name == &#39;Gnosis Protocol&#39; &amp;&amp; eth.eip_712.domain.version == &#39;v2&#39; &amp;&amp; eth.eip_712.domain.chain_id == 8453 &amp;&amp; eth.eip_712.domain.verifying_contract == &#39;0x9008d19f58aabd9ed0d60971565aa8510560ab41&#39; &amp;&amp; eth.eip_712.message[&#39;receiver&#39;] == &#39;0xagent_wallet_lowercase&#39; &amp;&amp; eth.eip_712.message[&#39;sellToken&#39;] in [&#39;0xtoken_1_lowercase&#39;] &amp;&amp; eth.eip_712.message[&#39;buyToken&#39;] in [&#39;0xtoken_1_lowercase&#39;]&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis Base: deny the pre-hashed NO_OP bypass&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_DENY&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.type == &#39;ACTIVITY_TYPE_SIGN_RAW_PAYLOAD_V2&#39; &amp;&amp; activity.params.hash_function == &#39;HASH_FUNCTION_NO_OP&#39; &amp;&amp; activity.params.encoding != &#39;PAYLOAD_ENCODING_EIP712&#39;&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;policyName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ophis Base: deny key/seed export by the agent user&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EFFECT_DENY&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activity.action == &#39;EXPORT&#39;&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>For other chains, use the <a href="https://github.com/ophis-fi/ophis/tree/main/examples/agent-wallet-policy-packs/turnkey">Turnkey template</a> with the matching row from the address table.</p>
+<h2 _ id="a-working-trade-path">Submit a trade</h2>
+<div class="steps">
+<ol>
+<li><strong>Build the order.</strong> Call <code>build_order</code> through the <a href="ai-agents.html">MCP server</a> to get an order checked against a live quote and your slippage bound, with an owner-pinned receiver and its EIP-712 <code>domain</code> and <code>types</code>.</li>
+<li><strong>Approve the sell token.</strong> Approve a bounded amount for the vault relayer; keep native gas for the transaction.</li>
+<li><strong>Review and sign.</strong> Check the sell amount and minimum buy amount, then sign with the constrained wallet.</li>
+<li><strong>Submit the signature.</strong> Call <code>submit_order</code>, which also checks that the receiver is the owner.</li>
+</ol>
+</div>
+<p>The <a href="https://github.com/ophis-fi/ophis/blob/main/examples/agent-wallet-policy-packs/example-constrained-trade.md">constrained trade example</a> includes the Turnkey signing loop.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="ai-agents.html"><b>Agent integration</b><span>Connect the MCP server or a framework adapter.</span></a>
+<a class="lk" href="agent-swap-comparison.html"><b>Order controls</b><span>Review the limits enforced for each swap.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/agent-wallet-policies.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="agent-swap-comparison.html"><small>Previous</small>Agent swap controls</a><a class="nx" href="vault-managers.html"><small>Next</small>Vault managers</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#turnkey">Configure Turnkey</a><a href="#addresses-the-14-production-chains">Contract addresses</a><a href="#the-order-eip-712-types">Order type</a><a href="#optimism-policy">Optimism policy</a><a href="#base-policy">Base policy</a><a href="#a-working-trade-path">Submit a trade</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

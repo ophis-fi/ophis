@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEV-protected swaps: how batch auctions mitigate sandwich attacks · Ophis Blog</title>
+<meta name="description" content="Offchain orders and uniform clearing prices mitigate common MEV. Understand signed limits, public settlement exposure and the limits of batch-auction protection.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>MEV-protected swaps: how batch auctions mitigate sandwich attacks</h1>
+    <p class="meta">Jul 9, 2026 · Updated Sep 28, 2026 · 6 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/mev-protection-batch-auctions.cover.jpg" alt="Ophis multi-chain DEX aggregator emblem, MEV-protected batch settlement" loading="lazy">
+  <article class="prose"><p>A sandwich attack exploits transaction visibility and ordering. Ophis submits
+standard signed ERC-20 orders offchain and settles token pairs at uniform batch
+prices. These mitigate common MEV; they do not remove every attack surface.
+The solver's settlement can still be public and use external liquidity.</p>
+<p>That is the short answer. The rest of this post walks through the attack
+itself, how private submission and batch execution differ, and where their
+protections stop.</p>
+<h2 id="anatomy-of-a-sandwich-attack">Anatomy of a sandwich attack</h2>
+<p>On a conventional DEX, a swap is a transaction you broadcast yourself. Before a
+validator includes it in a block, it sits in the public mempool, visible to
+anyone running a node. That waiting room is where the attack happens.</p>
+<p>Say you submit a market buy with a 1% slippage tolerance. A searcher bot parses
+your pending transaction, sees the pool you are about to trade against, and
+executes three moves:</p>
+<ol>
+<li><strong>Front-run.</strong> It buys the same token first, with a higher priority fee or
+   through a builder, pushing the pool price up.</li>
+<li><strong>Your fill.</strong> Your swap executes against the worse price. It still
+   succeeds, because the damage fits inside your slippage tolerance.</li>
+<li><strong>Back-run.</strong> The bot sells immediately after you, capturing the price
+   impact your trade just paid for.</li>
+</ol>
+<p>Your slippage tolerance is not a safety margin in this game. It is the
+attacker's budget: the maximum they can extract while your transaction still
+confirms. And because the whole loop is automated, it does not hit unlucky
+traders occasionally; it hits visible, orderable transactions systematically.</p>
+<p>Two preconditions carry the entire attack: the searcher must <strong>see</strong> your trade
+before it executes, and must be able to <strong>position</strong> transactions before and
+after it. Remove either one and there is no sandwich.</p>
+<h2 id="hiding-the-transaction-is-mitigation-not-removal">Hiding the transaction is mitigation, not removal</h2>
+<p>The common defense is RPC-level protection: wallets and apps send transactions
+to a private RPC that forwards them to block builders directly instead of
+broadcasting them to the public mempool. This attacks the first precondition,
+visibility, and it does help.</p>
+<p>But it is mitigation, not structural change. The trade is still the same
+object: a market order that executes at whatever price the pool holds at
+execution time, bounded only by a slippage tolerance, sitting at a specific
+position in a block. The protection is operational. It depends on which RPC
+your wallet uses, on every app in the path keeping that default, and
+on the private channel staying private all the way to inclusion. If any hop
+re-exposes the transaction, the original attack applies unchanged, because
+nothing about the order's structure changed.</p>
+<p>Batch execution changes the mechanism as well as the submission path, but
+neither design makes every permitted fill risk-free.</p>
+<h2 id="what-a-batch-auction-changes">What a batch auction changes</h2>
+<p>Ophis, the intent-based DEX aggregator at ophis.fi, is a fork of CoW Protocol's
+frontend and settles swaps through CoW Protocol's batch auction model. Three
+properties of that design reduce common ordering advantages.</p>
+<p><strong>Orders are signed intents, not mempool transactions.</strong> You sign an EIP-712
+order: sell token, buy token, amount, a hard limit price. The signed
+order goes to an offchain orderbook, rather than becoming an individual public
+router transaction. This does not hide the eventual settlement transaction.</p>
+<p><strong>Solvers compete to fill the batch.</strong> Open orders are collected into a batch,
+and a network of competing solvers proposes settlements: which orders to fill,
+against which liquidity, at what prices. The solver offering the best execution
+wins the right to settle the batch on-chain, in a single transaction that the
+solver, not you, submits. On most chains that settlement goes through CoW
+Protocol's GPv2 contracts; on Optimism, Robinhood Chain and Arc, Ophis
+operates its own orderbook and settlement deployment derived from GPv2.</p>
+<p><strong>One batch, one price.</strong> Inside a batch, all orders trading the same token
+pair clear at the same uniform clearing price. That reduces ordering advantages
+inside the batch. External pool interactions can still be exposed to public
+ordering and liquidity risks.</p>
+<p>And underneath all of it sits your signed limit price: a solver cannot fill
+your order below it. A fill can still be worse than the original reference
+quote within the slippage-adjusted limit; otherwise the order remains unfilled.</p>
+<h2 id="surplus-the-upside-of-solver-competition">Surplus: the upside of solver competition</h2>
+<p>Solver competition can improve execution; it does not guarantee extra value. Your signed order carries
+the minimum you will accept. When the winning solver finds better execution
+than that, the difference above the signed limit is <strong>surplus</strong>. Improvement
+over the reference quote is a separate measure when the limit includes slippage. Under the standard schedule, Ophis retains 80% of
+reference-quote improvement on volatile pairs (99 bps cap) or 50% on stable
+pairs (20 bps cap); the trader receives the remainder and everything above the
+cap. On the ten chains that settle through CoW Protocol's canonical contracts,
+CoW Protocol also applies upstream fees, before partner policies, with iterative
+calculation. Check the current <a href="https://docs.cow.fi/governance/fees">CoW fee schedule</a>
+rather than assuming a fixed all-in percentage. The Ophis numbers live on the
+<a href="../docs/fees.html">fees page</a>.</p>
+<p>Net execution depends on liquidity, routing and applicable fee policies. Review
+the final quote and minimum amount instead of assuming all improvement is yours.</p>
+<h2 id="what-mev-protected-means-at-ophis">What "MEV protected" means at Ophis</h2>
+<p>MEV protection here means mechanism-level mitigation through offchain orders,
+uniform prices per token pair and signed execution limits. Standard ERC-20 settlement gas is paid by the solver, but
+approvals and other wallet transactions can still cost gas. Native-token orders
+and bridges can require deposits with separate refund and recovery rules.</p>
+<p>These properties matter double for automated traders. An agent that rebalances
+on a schedule is a predictable, high-frequency target in a public mempool, and
+it has no wallet pop-up where a human might catch a bad fill. That case is
+covered in <a href="let-an-ai-agent-swap-tokens.html">how to let an AI agent swap tokens</a>.
+For how the intent model stacks up against other swap architectures, see the
+<a href="../docs/comparison.html">comparison page</a>.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="is-mev-protection-best-effort-or-structural">Is MEV protection best-effort or structural?</h3>
+<p>Batch auctions provide mechanism-level mitigation, not an absolute guarantee.
+Uniform clearing applies per token pair and signed limits are enforced, but the
+solver's external-pool settlement can still be public and adversarial.</p>
+<h3 id="what-happens-to-my-order-if-no-solver-fills-it">What happens to my order if no solver fills it?</h3>
+<p>For an unfilled standard ERC-20 order, expiry leaves unsold funds in your wallet
+without a settlement transaction from you. Check partial fills before replacing
+an order. Native-token deposits and bridge routes have separate recovery rules.</p>
+<h3 id="do-i-pay-gas">Do I pay gas?</h3>
+<p>The winning solver pays standard ERC-20 settlement gas. Approvals, native-token
+placement, wrapping, hard cancellation, refunds and bridge transactions can
+still require gas. See the <a href="../docs/faq.html">docs FAQ</a>.</p>
+<h3 id="which-chains-support-it">Which chains support it?</h3>
+<p>The app supports 13 EVM chains, including Arc. SDK v0.4.3 and hosted MCP mappings also cover
+all 13 chains. Venue liquidity, bridge coverage and wallet requirements
+vary; see the <a href="../docs/networks-assets.html">current network matrix</a>.</p>
+<h2 id="sign-an-intent-instead">Sign an intent instead</h2>
+<p>Your next swap does not have to be a public mempool transaction. Open
+<a href="https://swap.ophis.fi/">swap.ophis.fi</a>, pick a pair, and the order you sign
+can settle through a batch auction with a signed limit and uniform clearing
+per token pair, subject to liquidity and the published fee policies.</p>
+    <p class="tags">Filed under mev, batch auctions, swaps, defi</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="defi-on-robinhood-chain.html"><span class="d">Sep 15, 2026</span><span class="t"><b>DeFi on Robinhood Chain: a simpler way to swap with Ophis</b><span>Explore DeFi on Robinhood Chain and learn how to check an available Ophis quote, review its costs and sign a token swap with your own wallet.</span></span><img class="th" src="img/dex-aggregator-robinhood.cover.webp" alt="Token trading routes converge through Ophis toward Robinhood Chain." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

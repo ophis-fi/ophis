@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI agent token swaps with GOAT or Coinbase AgentKit · Ophis Blog</title>
+<meta name="description" content="Wire a swap tool into a GOAT SDK or Coinbase AgentKit agent with Ophis: bounded orders, pinned receiver, capped slippage, gasless MEV-protected settlement.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>AI agent token swaps with GOAT or Coinbase AgentKit</h1>
+    <p class="meta">Jul 12, 2026 · Updated Nov 22, 2026 · 8 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/ai-agent-swaps-goat-agentkit.cover.jpg" alt="Ophis emblem ringed by chain logos, a DEX aggregator for AI agents" loading="lazy">
+  <article class="prose"><p>To add token swaps to a TypeScript AI agent, install <code>@ophis/plugin-goat</code> (for the GOAT SDK) or <code>@ophis/agentkit-ophis</code> (for Coinbase AgentKit) and register it with your framework. Either package hands the agent a single swap tool that quotes the trade, builds a bounded order, signs it EIP-712 with the agent's own key, and settles it through <a href="https://ophis.fi/">Ophis</a>, the intent-based DEX aggregator at ophis.fi: gasless, MEV-protected, receiver pinned to the signing wallet. The rest of this post is the wiring for both frameworks, plus the safety model behind that one tool.</p>
+<p>This is the sequel to <a href="let-an-ai-agent-swap-tokens.html">our walkthrough of agent swaps via MCP, the Intent API, and the SDK</a>. That post explains why an autonomous signer needs <em>bounded orders</em> instead of market swaps; this one is the TypeScript integration, with minimal glue code.</p>
+<h2 id="what-the-swap-tool-does">What the swap tool does</h2>
+<p>Both packages register one capability (GOAT names the tool <code>ophis_swap</code>; AgentKit exposes an <code>OphisActionProvider_swap</code> action) with identical behavior underneath. On each call, the package:</p>
+<ol>
+<li>quotes the trade against the Ophis orderbook for the wallet's chain,</li>
+<li>applies the slippage cap (default 50 bps) to derive a minimum buy amount, which the order carries as a hard limit price,</li>
+<li>signs the order as EIP-712 typed data with the agent's own wallet,</li>
+<li>ensures sufficient ERC-20 allowance for the chain's vault relayer (an approval transaction when needed),</li>
+<li>submits the order and returns the order UID plus an explorer URL.</li>
+</ol>
+<p>From there it is Ophis's normal intent flow: solvers compete to fill the order, and settlement lands in a batch auction at a uniform clearing price. The order is not exposed as a public-mempool router swap; <a href="mev-protection-batch-auctions.html">MEV protection</a> is built into the settlement model. On every supported chain, Ophis retains its published capped share of reference-quote improvement; hosted chains additionally apply CoW Protocol's upstream fees. ERC-20 orders are <a href="gasless-swaps-how-intents-work.html">gasless</a> after any required approval.</p>
+<p>The packages also resolve the per-chain orderbook and EIP-712 settlement domain for you: on some chains Ophis runs its own settlement deployment derived from CoW Protocol's GPv2 design, on the rest orders settle through the canonical audited contracts. Guessing either value by hand produces silently rejected or misrouted orders.</p>
+<h2 id="wiring-a-goat-agent">Wiring a GOAT agent</h2>
+<p>GOAT surfaces one plugin through its adapters for Vercel AI, LangChain, Mastra, Eliza, or MCP.</p>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>@ophis/plugin-goat<span class="w"> </span>@goat-sdk/core<span class="w"> </span>@goat-sdk/wallet-evm<span class="w"> </span>@goat-sdk/wallet-viem<span class="w"> </span>@goat-sdk/adapter-vercel-ai<span class="w"> </span>viem
+</code></pre></div>
+<p>Add the plugin next to your wallet (the example uses the Vercel AI adapter):</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getOnChainTools</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@goat-sdk/adapter-vercel-ai&#39;</span><span class="p">;</span><span class="w"> </span><span class="c1">// or langchain / mastra / eliza / mcp</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">viem</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@goat-sdk/wallet-viem&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createWalletClient</span><span class="p">,</span><span class="w"> </span><span class="nx">http</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;viem&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">privateKeyToAccount</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;viem/accounts&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;viem/chains&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ophis</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/plugin-goat&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">walletClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createWalletClient</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">account</span><span class="o">:</span><span class="w"> </span><span class="kt">privateKeyToAccount</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">WALLET_PRIVATE_KEY</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="sb">`0x</span><span class="si">${</span><span class="kt">string</span><span class="si">}</span><span class="sb">`</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">chain</span><span class="o">:</span><span class="w"> </span><span class="kt">base</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">transport</span><span class="o">:</span><span class="w"> </span><span class="kt">http</span><span class="p">(),</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">tools</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getOnChainTools</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">wallet</span><span class="o">:</span><span class="w"> </span><span class="kt">viem</span><span class="p">(</span><span class="nx">walletClient</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">ophis</span><span class="p">({</span><span class="w"> </span><span class="nx">referralCode</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.OPHIS_REFERRAL_CODE</span><span class="o">!</span><span class="w"> </span><span class="p">})],</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>That registers an <code>ophis_swap</code> tool the model can call:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Param</th>
+<th>What it takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sellToken</code></td>
+<td>ERC-20 address (native ETH not supported; wrap to WETH first)</td>
+</tr>
+<tr>
+<td><code>buyToken</code></td>
+<td>ERC-20 address</td>
+</tr>
+<tr>
+<td><code>sellAmount</code></td>
+<td>whole units, e.g. <code>"1.5"</code></td>
+</tr>
+<tr>
+<td><code>slippageBps</code></td>
+<td>optional, default <code>50</code> (0.5%)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="wiring-a-coinbase-agentkit-agent">Wiring a Coinbase AgentKit agent</h2>
+<p>AgentKit wires the same capability as an action provider, against its EOA-backed EVM wallet providers:</p>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>@ophis/agentkit-ophis<span class="w"> </span>@coinbase/agentkit
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">AgentKit</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@coinbase/agentkit&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ophisActionProvider</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/agentkit-ophis&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">agentKit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">AgentKit</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">walletProvider</span><span class="p">,</span><span class="w"> </span><span class="c1">// any EOA-backed EvmWalletProvider (Viem, CDP, Privy); smart accounts need the presign path, not this flow</span>
+<span class="w">  </span><span class="nx">actionProviders</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="nx">ophisActionProvider</span><span class="p">({</span><span class="w"> </span><span class="nx">referralCode</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.OPHIS_REFERRAL_CODE</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="c1">// (or set OPHIS_REFERRAL_CODE and call ophisActionProvider())</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>This registers the <code>OphisActionProvider_swap</code> action with the same four parameters as the GOAT tool (here <code>slippageBps</code> takes <code>null</code> for the default) and returns the order UID and explorer URL as JSON.</p>
+<p>Both plugins run on supported EVM chains; the READMEs in the <a href="https://github.com/ophis-fi/ophis">Ophis monorepo</a> list the current set.</p>
+<h2 id="the-shared-core-ophisagent-swap">The shared core: @ophis/agent-swap</h2>
+<p>The two plugins are thin adapters over <code>@ophis/agent-swap</code>, a framework-agnostic core where the order flow is written and tested once: quote, fee-bearing appData, EIP-712 signature, relayer approval, submission, owner enrollment for indexing and trade rewards. If your agent runs on neither framework, implement the five-method <code>OphisAgentWallet</code> interface (<code>getAddress</code>, <code>getChainId</code>, <code>readErc20Decimals</code>, <code>ensureErc20Allowance</code>, <code>signTypedData</code>) and call the core directly:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">executeOphisSwap</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">OphisAgentWallet</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/agent-swap&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">executeOphisSwap</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">wallet</span><span class="p">,</span><span class="w"> </span><span class="c1">// your OphisAgentWallet</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">sellToken</span><span class="p">,</span><span class="w"> </span><span class="nx">buyToken</span><span class="p">,</span><span class="w"> </span><span class="nx">sellAmount</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;1.5&#39;</span><span class="w"> </span><span class="cm">/* whole units */</span><span class="p">,</span><span class="w"> </span><span class="nx">slippageBps</span><span class="o">:</span><span class="w"> </span><span class="kt">50</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">referralCode</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.OPHIS_REFERRAL_CODE</span><span class="o">!</span><span class="w"> </span><span class="p">},</span>
+<span class="p">);</span>
+<span class="c1">// result.orderUid, result.explorerUrl, result.minBuyAmount</span>
+</code></pre></div>
+<p>All three packages are published on npm with provenance.</p>
+<h2 id="the-safety-rails">The safety rails</h2>
+<p>An autonomous signer has no confirmation dialog, so the properties a human would eyeball must hold by construction:</p>
+<ul>
+<li><strong>Hard limit price.</strong> The signed order carries a minimum buy amount; a fill below it is invalid.</li>
+<li><strong>Receiver pinned to the signer.</strong> The agent's wallet is the order owner <em>and</em> receiver. Funds only ever move through the settlement contract, back to the same wallet; a prompt-injected "send the proceeds elsewhere" has no parameter to grab.</li>
+<li><strong>Slippage capped.</strong> <code>slippageBps</code> bounds the gap between quote and worst acceptable fill, defaulting to 0.5%.</li>
+<li><strong>The agent's own key.</strong> Signing happens inside your process, via the wallet you constructed; nothing custodial.</li>
+<li><strong>Batch settlement.</strong> Offchain orders and uniform prices per token pair mitigate common MEV. External-pool settlement can still be public.</li>
+<li><strong>Solver-paid ERC-20 settlement.</strong> Approvals, wrapping and other wallet transactions can still require gas; exact allowances can need renewal after each fill.</li>
+</ul>
+<p>Two limits to plan around: the flow is ERC-20 to ERC-20 only (wrap native ETH to WETH first), and it signs as an EOA via <code>signTypedData</code>, not as a Safe. Before removing the human from the loop entirely, read the autonomous-agent section of the first post: unattended operation also needs policy gates and spend caps around the signer.</p>
+<h2 id="attribute-routed-volume-to-the-builder">Attribute routed volume to the builder</h2>
+<p>Both snippets pass a <code>referralCode</code>. Every order carries the Ophis partner fee plus that code in its appData, attributing the swap volume your agent routes to your integration. Use <code>get_integrator_earnings</code> to read routed volume, the Ophis base fee, and your own fee on CoW-hosted chains by appCode. Create a code at <a href="https://swap.ophis.fi/#/affiliate">swap.ophis.fi/#/affiliate</a>. See the <a href="../docs/ai-agents.html">AI agent docs</a> for the workflow.</p>
+<h2 id="not-writing-typescript-use-the-mcp-server">Not writing TypeScript? Use the MCP server</h2>
+<p>If the agent is not TypeScript (an MCP-native setup, a Python loop, anything that speaks HTTP), point it at the hosted MCP server at <code>https://mcp.ophis.fi/mcp</code> (<a href="../docs/ai-agents.html#mcp-server-recommended">connection guide</a>): keyless, unauthenticated, all 13 supported EVM mainnets including Arc, thirteen tools from <code>parse_intent</code> through <code>validate_order</code> and <code>submit_order</code>, and the same rule that the agent signs locally with its own key. For Arc referrals through MCP, pass the optional <code>referrerCode</code> to <code>build_order</code>; settled Arc trades are indexed for routed volume and referral attribution. Direct SDK integrations need v0.4.4 or later for Arc referral tags. The <a href="let-an-ai-agent-swap-tokens.html">first post</a> walks through it.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="does-ophis-hold-my-agents-keys">Does Ophis hold my agent's keys?</h3>
+<p>No. The packages sign locally through the wallet object you construct (a viem account for GOAT, an <code>EvmWalletProvider</code> for AgentKit, your own <code>signTypedData</code> for the core), and only the signed order leaves your process. Ophis is self-custodial: it never holds funds, and nothing settles without the EIP-712 signature your agent produced.</p>
+<h3 id="what-stops-the-agent-from-draining-itself">What stops the agent from draining itself?</h3>
+<p>The order it signs is bounded: the receiver is the signing wallet itself, the minimum buy amount is a hard limit price derived from the quote and the slippage cap, and funds can only move through the settlement contract back to the same wallet. A bad model output can produce a bad trade within those bounds, but it cannot redirect proceeds or sign away unbounded value in one order. For fully unattended operation, add policy gates as covered in the first post.</p>
+<h3 id="should-i-pick-goat-or-agentkit">Should I pick GOAT or AgentKit?</h3>
+<p>Whichever framework your agent already runs on; the swap behavior is identical because both wrap <code>@ophis/agent-swap</code>. GOAT reaches Vercel AI, LangChain, Mastra, Eliza, and MCP through its adapters; AgentKit fits the Coinbase stack and its wallet providers. On neither? Implement the five-method wallet interface against the core, or use the MCP server with no npm dependency at all.</p>
+<h3 id="what-does-this-cost">What does this cost?</h3>
+<p>The packages are free and open source. Their SDK builders select the fee by chain and pair: a 1 bp base on Optimism, Robinhood Chain and Arc, where the backend also applies capped improvement capture; or the same 1 bp base plus pair-aware capped improvement policy in appData on CoW-hosted chains. CoW Protocol's fees apply upstream on hosted chains. Details are maintained at <a href="../docs/fees.html">docs.ophis.fi/fees</a>. A referral code attributes routed volume to your integration.</p>
+<h2 id="start-here">Start here</h2>
+<p>Fund a dedicated wallet for the agent, set <code>OPHIS_REFERRAL_CODE</code>, and add the plugin for your framework. If you want to feel the flow before wiring it, do one trade yourself at <a href="https://swap.ophis.fi/">swap.ophis.fi</a>: the quote, the bounded order, and the batch fill are the same mechanics your agent will run.</p>
+    <p class="tags">Filed under ai agents, goat, agentkit, mev, swaps</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="crosschain-swap.html"><span class="d">Sep 6, 2026</span><span class="t"><b>Crosschain Swap: A Simple Guide to Swapping With Ophis</b><span>Learn what a crosschain swap is, how it differs from a bridge, and how to use Ophis to check supported routes, fees, and the amount you could receive.</span></span><img class="th" src="img/crosschain-swap.cover.webp" alt="A glowing token crosses a saffron Ophis route between two separate blockchain network islands." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

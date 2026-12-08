@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ophis vs CoW Swap: what a CoW Protocol fork changes · Ophis Blog</title>
+<meta name="description" content="Ophis is a CoW Protocol fork with batch auctions, an agent stack, and solver-aligned sovereign pricing on Optimism, Robinhood Chain and Arc.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Ophis vs CoW Swap: what a CoW Protocol fork changes</h1>
+    <p class="meta">Jul 11, 2026 · Updated Nov 22, 2026 · 6 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/ophis-vs-cow-swap.cover.jpg" alt="Ophis emblem ringed by supported chain logos, a CoW Protocol fork" loading="lazy">
+  <article class="prose"><p>Ophis is a fork of CoW Protocol's frontend. On most chains an Ophis order settles through CoW Protocol's canonical audited GPv2 contracts and solver competition; on Optimism, Robinhood Chain and Arc, Ophis operates sovereign deployments with its own orderbook and a settlement derived from GPv2 at a non-canonical address. What the fork changes is the layer on top: natural-language intent input, an agent stack, chain-aware pricing, referral attribution, and a live trade-rewards campaign.</p>
+<p>That is the whole comparison in three sentences. The rest of this page unpacks it. Ophis (the intent-based DEX aggregator at <a href="https://ophis.fi/">ophis.fi</a>) exists because of CoW Protocol, not despite it. A maintained side-by-side also lives in the <a href="../docs/comparison.html">comparison docs</a>.</p>
+<h2 id="the-same-settlement-engine">The same settlement engine</h2>
+<p>Ophis did not reimplement settlement. A CoW Protocol fork inherits the three properties that matter, by construction rather than by imitation:</p>
+<p><strong>Batch auctions.</strong> You do not broadcast a swap transaction. You sign an EIP-712 order with a hard limit price, competing solvers race to fill it, and fills settle in batches at a uniform clearing price.</p>
+<p><strong>The <a href="mev-protection-batch-auctions.html">MEV mitigation</a> model.</strong> Offchain orders and uniform clearing prices per token pair reduce common ordering advantages. Settlement using external pools can still be public.</p>
+<p><strong>Wallet authorization.</strong> Standard signed ERC-20 orders keep funds in the wallet until settlement, with gas paid by the solver. Approvals and other transactions cost gas; native-token and bridge deposits have separate recovery rules.</p>
+<p>If you have used CoW Swap, all three behave exactly the way you expect. It is the same mechanism.</p>
+<h2 id="where-orders-settle">Where orders settle</h2>
+<p>The Ophis app supports thirteen chains: Ethereum, Optimism, BNB, Gnosis, Robinhood Chain, Polygon, Base, Plasma, Arbitrum, Avalanche, Ink, Linea, and Arc. They split into two groups:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chains</th>
+<th>Orderbook</th>
+<th>Settlement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ethereum, BNB, Gnosis, Polygon, Base, Plasma, Arbitrum, Avalanche, Ink, Linea</td>
+<td>CoW Protocol's, via api.cow.fi</td>
+<td>CoW Protocol's canonical audited GPv2 contracts</td>
+</tr>
+<tr>
+<td>Optimism, Robinhood Chain, Arc</td>
+<td>Ophis-operated</td>
+<td>A settlement deployment derived from GPv2 at a non-canonical address</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the ten hosted chains, an Ophis order is an order in CoW's orderbook, settled by the same contracts CoW Swap uses there. On Optimism, <a href="swap-on-robinhood-chain.html">Robinhood Chain</a> and Arc, Ophis runs the stack itself: its own orderbook and its own settlement deployment. On Optimism that contract is 0x310784c7FCE12d578dA6f53460777bAc9718B859.</p>
+<p>The practical consequence for anyone integrating: never hardcode api.cow.fi or the canonical settlement domain. Resolve supported orderbooks and signing domains with <code>@ophis/sdk</code> or MCP <code>list_chains</code>. SDK v0.4.3 and the hosted MCP server include Arc (5042). Signing against the wrong domain is the classic fork failure mode, and the tooling exists so you never have to guess.</p>
+<h2 id="what-ophis-adds">What Ophis adds</h2>
+<p><strong>Optional natural-language parsing.</strong> The <a href="../docs/intent-api.html">Intent API</a> turns text into structured fields (30 requests per minute per IP). It does not quote, sign or execute the trade; those are separate SDK/MCP or app steps.</p>
+<p><strong>An agent stack.</strong> A remote, keyless MCP server at <code>https://mcp.ophis.fi/mcp</code> (<a href="../docs/ai-agents.html#mcp-server-recommended">connection guide</a>) exposes thirteen tools, from <code>parse_intent</code> and <code>get_quote</code> to <code>validate_order</code>, <code>submit_order</code>, and <code>get_integrator_earnings</code>. The server never holds keys and never signs; <code>build_order</code> pins the receiver to the owner and caps slippage, and the agent signs locally with its own key. Around the server: the <code>@ophis/sdk</code> npm package, GOAT and AgentKit plugins, and a <a href="https://safe.ophis.fi/">Safe app</a> for smart-account trading. The full walkthrough is <a href="let-an-ai-agent-swap-tokens.html">how to let an AI agent swap tokens</a>.</p>
+<p><strong>Published, chain-aware pricing.</strong> The standard schedule charges a 1 bp base and retains 80% of reference-quote improvement on volatile pairs (99 bps cap), or 50% on stable pairs (20 bps cap). On the ten chains that settle through CoW Protocol's canonical contracts, CoW Protocol's fees apply separately upstream. The current schedule and worked examples are in the <a href="../docs/fees.html">fee docs</a>.</p>
+<p><strong>Referral attribution and trade rewards.</strong> Orders can carry a referral code in appData, including on Arc. MCP clients pass <code>referrerCode</code> to <code>build_order</code>, and <code>submit_order</code> enrolls the owner for indexing and the live trade-rewards campaign. <code>get_integrator_earnings</code> reports routed volume, the Ophis base fee, and the integrator's own fee on CoW-hosted chains by appCode. See the <a href="../docs/partners.html">partner docs</a>.</p>
+<h2 id="when-cow-swap-is-the-right-pick">When CoW Swap is the right pick</h2>
+<p>A comparison written by the fork owes you the cases where the original wins:</p>
+<ul>
+<li><strong>You want canonical contracts only.</strong> CoW Swap uses CoW Protocol's canonical audited contracts; Ophis matches that only on its ten hosted chains.</li>
+<li><strong>You want the longer track record.</strong> CoW Protocol built and has operated this settlement design in production; a fork is younger by definition.</li>
+<li><strong>You want the smallest trust surface.</strong> Ophis adds a frontend, an agent stack, and, on three chains, an operator role. The added code is open source, but it is added surface. If minimizing surface is the priority, use the original.</li>
+</ul>
+<p>For CoW Swap's current fee model, check <a href="https://docs.cow.fi">docs.cow.fi</a>.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="is-ophis-audited">Is Ophis audited?</h3>
+<p>Upstream CoW audits cover relevant shared code, not every Ophis modification or deployment. Ophis-specific code has internal and tool-assisted reviews. See <a href="../docs/audits.html">Security &amp; audits</a> for report scopes and source links.</p>
+<h3 id="can-i-keep-my-cow-workflow-on-ophis">Can I keep my CoW workflow on Ophis?</h3>
+<p>Mostly, yes. You still build and sign a CoW Protocol order: same order struct, same EIP-712 signing flow. On the ten hosted chains your existing tooling already targets the right orderbook, because it is CoW's. On Optimism, Robinhood Chain and Arc you must use the Ophis orderbook and non-canonical settlement domain. SDK v0.4.3 and the hosted MCP server resolve all three.</p>
+<h3 id="why-fork-cow-protocol-at-all">Why fork CoW Protocol at all?</h3>
+<p>Three reasons. First, an agent-first product: a keyless MCP server, an Intent API, receiver pinning, and slippage caps need a different surface than a human-first swap UI. Second, sovereign chains: on Optimism, Robinhood Chain and Arc, Ophis operates the orderbook and settlement deployment directly. Third, the economics: standard-policy revenue combines a low fixed base with capped price-improvement capture on eligible orders. Integrators can track routed volume and fees by appCode.</p>
+<h3 id="what-does-a-trade-on-ophis-cost">What does a trade on Ophis cost?</h3>
+<p>Every supported chain pays the 1 bp Ophis base. Under the standard schedule, capped improvement capture can bring the maximum to 100 bps on volatile pairs or 21 bps on stable pairs. CoW-hosted chains pay CoW Protocol's fees separately upstream. See the <a href="../docs/fees.html">canonical fee documentation</a> for the current schedule.</p>
+<h2 id="try-it">Try it</h2>
+<p>One trade makes the comparison concrete. Open <a href="https://swap.ophis.fi/">swap.ophis.fi</a>, choose the pair and amount, and review the limit price you are signing before you sign it. Building an agent instead? Start with the <a href="../docs/ai-agents.html">AI agent docs</a>.</p>
+    <p class="tags">Filed under cow protocol, comparison, defi, swaps, mev</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="defi-on-robinhood-chain.html"><span class="d">Sep 15, 2026</span><span class="t"><b>DeFi on Robinhood Chain: a simpler way to swap with Ophis</b><span>Explore DeFi on Robinhood Chain and learn how to check an available Ophis quote, review its costs and sign a token swap with your own wallet.</span></span><img class="th" src="img/dex-aggregator-robinhood.cover.webp" alt="Token trading routes converge through Ophis toward Robinhood Chain." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

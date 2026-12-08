@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade rewards · Ophis Docs</title>
+<meta name="description" content="Complete an eligible Ophis swap to receive a winning ticket and claim USDG on Robinhood Chain.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards" class=on aria-current=page>Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="ophis-trade-rewards">Ophis trade rewards</h1>
+<p>Complete an eligible swap to receive a winning ticket in the active USDG rewards campaign.</p>
+<h2 _ id="fixed-campaign">Campaign rewards</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Reward rule</th>
+<th>Amount or requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Winning tickets</td>
+<td>105</td>
+</tr>
+<tr>
+<td>Ticket values</td>
+<td>100 worth 1 USDG and 5 worth 10 USDG</td>
+</tr>
+<tr>
+<td>Total inventory</td>
+<td>150 USDG</td>
+</tr>
+<tr>
+<td>Wallet limit</td>
+<td>One ticket per wallet</td>
+</tr>
+<tr>
+<td>Claim deadline</td>
+<td>None; assigned rewards stay claimable until claimed</td>
+</tr>
+<tr>
+<td>Payment</td>
+<td>USDG on Robinhood Chain</td>
+</tr>
+<tr>
+<td>Claim transaction</td>
+<td>Sponsored by Ophis</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every issued ticket wins. Ticket denominations are committed before the campaign starts.</p>
+<div class="note tip">
+<p class="nt">[Check availability]</p>
+<p>Open the <a href="https://swap.ophis.fi/#/rewards">Rewards page</a> to check remaining tickets and your assigned reward.</p>
+</div>
+<h2 _ id="eligibility">Eligible swaps</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trade value</td>
+<td>At least $100</td>
+</tr>
+<tr>
+<td>Timing</td>
+<td>Swap settles after the campaign starts</td>
+</tr>
+<tr>
+<td>Networks</td>
+<td>Ethereum, BNB Chain, Arbitrum, Optimism, Base, Robinhood Chain, Plasma, Ink, Gnosis, Avalanche, Polygon</td>
+</tr>
+<tr>
+<td>Fee verification</td>
+<td>Settled Ophis trade with a verified Ophis fee</td>
+</tr>
+<tr>
+<td>Token pair</td>
+<td>Different sell and buy tokens</td>
+</tr>
+<tr>
+<td>Wallet age and balance</td>
+<td>No minimum</td>
+</tr>
+</tbody>
+</table></div>
+<p>Self-dealing, automation abuse and coordinated attempts to manufacture qualifying volume are excluded from rewards.</p>
+<h2 _ id="claiming">Claim your reward</h2>
+<div class="steps">
+<ol>
+<li><strong>Connect your wallet.</strong> Open <a href="https://swap.ophis.fi/#/rewards">swap.ophis.fi/#/rewards</a> with the wallet that made the qualifying swap.</li>
+<li><strong>Check your assignment.</strong> Wait for the signed assignment to be confirmed on Robinhood Chain.</li>
+<li><strong>Select Claim.</strong> Ophis submits and pays for the transaction, and the distributor sends USDG directly to your wallet.</li>
+</ol>
+</div>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="getting-started.html"><b>Getting started</b><span>Make your first Ophis swap.</span></a>
+<a class="lk" href="fees.html"><b>Fees</b><span>Review swap fees before trading.</span></a>
+</div>
+
+<p>Unichain was retired on 19 November 2026. Eligible historical trades retain their campaign accounting; no new Unichain trading is supported.</p>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/trade-rewards.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="fees.html"><small>Previous</small>Fees</a><a class="nx" href="comparison.html"><small>Next</small>Compare Ophis</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#fixed-campaign">Campaign rewards</a><a href="#eligibility">Eligible swaps</a><a href="#claiming">Claim your reward</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

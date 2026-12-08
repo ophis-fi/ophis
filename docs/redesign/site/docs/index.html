@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ophis DEX Aggregator Documentation · Ophis Docs</title>
+<meta name="description" content="Ophis lets you swap tokens across networks with your own wallet.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction" class=on aria-current=page>Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="ophis">Ophis</h1>
+<p>Ophis is a multichain DEX aggregator that brings token swaps, cross-chain transfers and private trading into one interface.</p>
+<h2 id="make-a-swap">Make a swap</h2>
+<div class="steps">
+<ol>
+<li><strong>Choose your tokens.</strong> Open <a href="https://swap.ophis.fi">the swap app</a>, select the networks and tokens, and enter an amount.</li>
+<li><strong>Review the quote.</strong> Check the fees, destination address and minimum amount you will receive.</li>
+<li><strong>Authorize the trade.</strong> Sign the order or confirm the transaction in your wallet, or fund the quoted deposit for an external-source swap.</li>
+</ol>
+</div>
+<h2 id="how-trading-works">How trading works</h2>
+<div class="lks">
+<div class="lk"><b>Wallet authorization</b><span>Review and authorize the order, transaction or deposit required by your route.</span></div>
+<div class="lk"><b>Signed limits</b><span>The settlement contract enforces the minimum amount you accept.</span></div>
+<div class="lk"><b>Batch auctions</b><span>For batch-auction orders, solvers find routes and settle at uniform clearing prices.</span></div>
+<a class="lk" href="networks-assets.html"><b>Cross-chain swaps</b><span>Use NEAR Intents, Circle or Across routes in the swap app.</span></a>
+</div>
+
+<p>Standard signed ERC-20 orders keep funds in your wallet until settlement. Direct swaps use wallet transactions; native-token and bridge routes have their own funding steps. Private mode uses a separate shielded wallet; see <a href="privacy-pools.html">Privacy pools and private swaps</a> for deposits, fees, recovery and privacy limits.</p>
+<h2 id="swap-fees">Swap fees</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis base fee</td>
+<td>1 bp</td>
+</tr>
+<tr>
+<td>Volatile-pair improvement capture</td>
+<td>80% of reference-quote improvement, capped at 99 bps of volume</td>
+</tr>
+<tr>
+<td>Stable-pair improvement capture</td>
+<td>50% of reference-quote improvement, capped at 20 bps of volume</td>
+</tr>
+<tr>
+<td>Partner-hosted batch auctions</td>
+<td>Upstream settlement fees also apply</td>
+</tr>
+</tbody>
+</table></div>
+<p>This table describes public batch-auction orders. See <a href="fees.html">Fees</a> for order eligibility, direct routes, private swaps and bridge costs.</p>
+<h2 id="build-with-ophis">Build with Ophis</h2>
+<div class="lks">
+<a class="lk" href="partners.html"><b>SDK</b><span>Build and submit wallet-signed orders in your app.</span></a>
+<a class="lk" href="ai-agents.html"><b>MCP server</b><span>Connect your AI assistant to Ophis tools.</span></a>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Parse natural-language requests into structured trade fields.</span></a>
+<a class="lk" href="widget.html"><b>Swap widget</b><span>Embed the swap interface in your app.</span></a>
+</div>
+
+<p>Find the <a href="https://github.com/ophis-fi/ophis">source code</a>, <a href="https://ophis.fi/openapi.json">OpenAPI spec</a> and <a href="https://ophis.fi/llms.txt">machine-readable summary</a> online.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="getting-started.html"><b>Getting started</b><span>Make your first swap.</span></a>
+<a class="lk" href="cli.html"><b>Ophis CLI</b><span>Swap and bridge from your terminal.</span></a>
+<a class="lk" href="privacy-pools.html"><b>Privacy pools</b><span>Use the shielded wallet and manage private swaps.</span></a>
+<a class="lk" href="audits.html"><b>Security and audits</b><span>Review wallet custody and settlement contracts.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/intro.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><span></span><a class="nx" href="getting-started.html"><small>Next</small>Getting started</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#make-a-swap">Make a swap</a><a href="#how-trading-works">How trading works</a><a href="#swap-fees">Swap fees</a><a href="#build-with-ophis">Build with Ophis</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

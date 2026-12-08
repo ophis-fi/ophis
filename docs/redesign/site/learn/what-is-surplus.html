@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is surplus, and who keeps it? · Ophis</title>
+<meta name="description" content="Surplus is execution beyond your signed limit: where it comes from (price movement, solver competition, peer matches) and who keeps it on each chain.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">What is surplus, and who keeps it?</span></nav>
+    <h1>What is surplus, and who keeps it?</h1>
+    <p class="lede">Your signed limit defines where your terms end. Everything better than that is surplus, and the rules for who keeps it are published per chain.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> surplus is the gap between what you signed for and the
+    better execution settlement achieved. It comes from price movement, solver competition, and,
+    where solvers combine orders, peer matches. The standard schedule shares reference-quote improvement under capped Ophis
+    policies; hosted chains also apply upstream CoW fees. Arc follows the same policy.
+    Check the <a href="../pricing.html">current fee scope</a> before calculating the trader's remainder.
+</p> <section> <h2 id="what-is-surplus">What is surplus?</h2> <p>Surplus is execution beyond the terms you signed: your order named a limit, settlement achieved better, and the difference is surplus. On a sell order it means receiving more of the buy token than your floor required; on a buy order, spending less of the sell token than your cap allowed.</p> </section><section> <h2 id="where-does-surplus-come-from">Where does surplus come from?</h2> <p>Three main places. Prices move between signing and settlement, and movement in your favor lands beyond your limit. Solvers compete, so a better route, a market-maker quote, or private inventory found by the winning solver shows up as execution above your floor. And where a solver combines orders, a coincidence of wants inside the batch skips pool fees and price impact for the matched portion, with the saving surfacing as surplus on both sides.</p> </section><section> <h2 id="who-keeps-the-surplus">Who keeps the surplus?</h2> <p>Under the standard policy, Ophis retains 80% of reference-quote improvement on volatile pairs, capped at 99 bps of volume, or 50% on stable pairs, capped at 20 bps; the trader receives the remainder. CoW-hosted chains additionally apply CoW Protocol's upstream fees.</p> </section><section> <h2 id="how-is-surplus-different-from-positive-slippage">How is surplus different from positive slippage?</h2> <p>Positive slippage is the tolerance-model cousin: price movement in your favor inside a router swap. Whether it reaches you depends on how the router handles it. Surplus in a batch auction is explicit by construction: the signed limit defines exactly where your terms end, so everything beyond it is measurable, attributable, and shared under published rules.</p> </section><section> <h2 id="can-i-see-the-surplus-on-my-trades">Can I see the surplus on my trades?</h2> <p>Yes. Every settlement is public, and the executed price against your signed limit is checkable on-chain per order. The Ophis explorer shows settlements, and the swap app surfaces the improvement on an order once it fills.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+The full fee and all-in cost picture per chain is on the
+<a href="../pricing.html">pricing page</a>. Why a signed limit makes surplus measurable at all:
+<a href="../learn/slippage-vs-signed-limit.html">slippage vs a signed limit price</a>. Two of the
+    three surplus sources in depth: <a href="../learn/what-is-a-solver.html">what is a solver</a> and
+<a href="../learn/coincidence-of-wants.html">what is a coincidence of wants</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/what-is-surplus/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-surplus">What is surplus?</a><a href="#where-does-surplus-come-from">Where does surplus come from?</a><a href="#who-keeps-the-surplus">Who keeps the surplus?</a><a href="#how-is-surplus-different-from-positive-slippage">How is surplus different from positive slippage?</a><a href="#can-i-see-the-surplus-on-my-trades">Can I see the surplus on my trades?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

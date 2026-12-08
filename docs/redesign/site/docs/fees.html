@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fees · Ophis Docs</title>
+<meta name="description" content="Check Ophis public swap fees, price-improvement capture, private-swap charges and bridge costs.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees" class=on aria-current=page>Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="fees">Fees</h1>
+<p>Public batch-auction orders carry a 0.01% Ophis base fee plus a capped share of price improvement over the reference quote. Direct routes, private swaps, native Solana swaps and bridges use the fee treatment below.</p>
+<div class="note tip">
+<p class="nt">[Example]</p>
+<p>On a 100 USDC swap, the Ophis base fee is 0.01 USDC.</p>
+</div>
+<h2 _ id="the-all-in-cost-per-chain">What you pay</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Ophis-operated chains</th>
+<th>Partner-hosted chains (10)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis base fee</td>
+<td>1 bp (0.01%)</td>
+<td>1 bp (0.01%)</td>
+</tr>
+<tr>
+<td>Volatile-pair improvement capture</td>
+<td>80%, capped at 99 bps (0.99%) of volume</td>
+<td>80%, capped at 99 bps (0.99%) of volume</td>
+</tr>
+<tr>
+<td>Stablecoin-pair improvement capture</td>
+<td>50%, capped at 20 bps (0.20%) of volume</td>
+<td>50%, capped at 20 bps (0.20%) of volume</td>
+</tr>
+<tr>
+<td>Upstream volume fee</td>
+<td>None</td>
+<td>0.02%, or none on correlated pairs such as stablecoins</td>
+</tr>
+<tr>
+<td>Combined volume fee</td>
+<td>0.01%</td>
+<td>0.03% volatile / 0.01% correlated stables</td>
+</tr>
+<tr>
+<td>Upstream improvement policy</td>
+<td>None</td>
+<td>Applies separately</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Settlement stack</th>
+<th>Networks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis-operated</td>
+<td>Optimism, Robinhood Chain, Arc</td>
+</tr>
+<tr>
+<td>Partner-hosted</td>
+<td>Ethereum, Arbitrum, Avalanche, Base, BNB Chain, Gnosis, Ink, Linea, Plasma, Polygon</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gas, liquidity-pool fees, price impact and bridge costs also affect the amount you receive. Review the final quote before signing.</p>
+<h2 _ id="standard-price-improvement-capture">Price improvement</h2>
+<p>Price improvement is the extra amount a solver finds beyond the reference quote. Ophis keeps 80% of price improvement on volatile pairs, capped at 99 bps of volume, or 50% on stablecoin pairs, capped at 20 bps. You get the rest, including everything above the cap. Surplus is a different measure: it counts from your signed minimum, which includes your slippage allowance.</p>
+<p>On Ophis-operated chains, improvement capture applies to <strong>in-market orders</strong>. Limit orders priced away from the market pay only the base fee.</p>
+<p>The ten partner-hosted mainnets use CoW Protocol's orderbooks and solver network. Its fees apply in addition to Ophis fees: a volume fee plus quote-improvement or out-of-market surplus fees where eligible. Check the <a href="https://docs.cow.fi/governance/fees">upstream fee policy</a> and final quote; the combined volume-fee row is not an all-in cost.</p>
+<p><span id="arc-release-exception" /></p>
+<h2 _ id="arc-price-improvement-policy">Arc fee policy</h2>
+<p>Arc follows the same rules as the other Ophis-operated chains, and USDC/EURC counts as a stablecoin pair. Whether an order is in-market depends on its price compared with its reference quote, including orders entered as limit orders.</p>
+<h2 _ id="solana-fee-policy">Solana fee policy</h2>
+<p><a href="networks-assets.html#native-solana-swaps">Native Solana swaps</a> use their own schedule.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Stablecoin pairs</th>
+<th>SOL against a stablecoin</th>
+<th>Other pairs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis base fee</td>
+<td>1 bp (0.01%)</td>
+<td>1 bp (0.01%)</td>
+<td>5 bp (0.05%)</td>
+</tr>
+<tr>
+<td>Share of improvement over the quoted output</td>
+<td>50%, capped at 0.20% of the trade</td>
+<td>50%, capped at 0.99% of the trade</td>
+<td>50%, capped at 0.99% of the trade</td>
+</tr>
+</tbody>
+</table></div>
+<p>Your wallet pays the Ophis fee in SOL, including when you swap two other tokens. Before you sign, the quote shows the estimated fee and the maximum SOL that Ophis can collect. Settlement uses the actual swap output to calculate Ophis’s capped share of price improvement. You receive the full buy-token output, and the SOL fee is a separate charge in the same transaction.</p>
+<p>Your wallet pays the Solana network fee, including when an included transaction fails. A successful market swap returns temporary storage deposits in the same transaction. If your wallet needs a new token account to hold what you receive, its separate SOL deposit stays in that account until you empty and close it.</p>
+<h2 _ id="bridge-and-conversion-routes">Bridge costs</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Fee treatment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NEAR Intents, including external deposits</td>
+<td>3 bps Ophis app fee plus provider costs in the quote</td>
+</tr>
+<tr>
+<td>Across</td>
+<td>10 bps Ophis app fee plus provider costs in the quote</td>
+</tr>
+<tr>
+<td>Relay</td>
+<td>3 bps Ophis app fee plus provider costs in the quote</td>
+</tr>
+<tr>
+<td>Direct NEAR deposit</td>
+<td>Uses the NEAR quote's fees</td>
+</tr>
+<tr>
+<td>Direct Circle bridge</td>
+<td>Uses the route quote's fees</td>
+</tr>
+<tr>
+<td>Source approval, deposit and destination execution</td>
+<td>Network gas costs</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="networks-assets.html">Networks &amp; assets</a> for funding and recovery requirements.</p>
+<h2 id="direct-swap-costs">Direct swap costs</h2>
+<p>For a direct wallet route, review the selected quote, displayed Ophis fee and network gas before confirming the transaction. Batch-auction improvement capture does not automatically describe these routes.</p>
+<h2 id="private-swap-costs">Private swap costs</h2>
+<p>Private mode charges <strong>0.1% (10 bps) of swap output</strong> to Ophis, plus pool fees, broadcaster fees and applicable shielding or withdrawal costs. This is separate from the public batch-auction schedule. The broadcaster fee depends on the network, transaction and payment mode; review the current quote before authorizing.</p>
+<p>Production private swaps use public native-currency gas credit held by the broadcaster, separate from shielded assets. Top-ups require public-wallet gas and chain finality. Successful and reverted attempts charge actual gas plus the reviewed margin; unused reservation returns to credit. Refunds require the operator's enabled signing service and have a processing allowance that can leave a small remainder. See <a href="privacy-pools.html#fund-transaction-fees">funding transaction fees</a> and <a href="privacy-pools.html#refund-unused-fee-credit">refunding unused credit</a>.</p>
+<h2 _ id="how-its-collected">Fee collection</h2>
+<p>The app and SDK record the base fee and applicable improvement policy in <code>appData</code>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Ophis-operated chains</th>
+<th>partner-hosted chains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base fee in <code>appData</code></td>
+<td>1 bp</td>
+<td>1 bp</td>
+</tr>
+<tr>
+<td>Improvement capture</td>
+<td>Backend policy</td>
+<td>CIP-75 <code>priceImprovementBps</code> with a <code>maxVolumeBps</code> cap</td>
+</tr>
+<tr>
+<td>Declared fee validation</td>
+<td>Backend rejects a declared fee below 1 bp for the Ophis recipient</td>
+<td>The hosted backend validates <code>appData</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="note tip">
+<p class="nt">[Building an integration]</p>
+<p>On Ophis-operated chains, write the base fee in <code>appData</code> and leave improvement capture to the backend. On partner-hosted chains, include both entries. The <a href="partners.html">SDK helpers</a> handle this distinction.</p>
+</div>
+<p><span id="what-you-save-versus-a-typical-amm" /></p>
+<h2 _ id="comparing-execution-costs">Compare execution costs</h2>
+<p>Compare the final amount received for the same token pair and trade size, including wallet gas. Solver routes that use an AMM also incur its pool fees.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="networks-assets.html"><b>Networks and assets</b><span>Check the settlement and bridge path for your trade.</span></a>
+<a class="lk" href="partners.html"><b>SDK integration</b><span>Build orders with the fee metadata for your chain.</span></a>
+<a class="lk" href="trade-rewards.html"><b>Trade rewards</b><span>See the USDG campaign and claim steps.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/fees.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="architecture.html"><small>Previous</small>How it works</a><a class="nx" href="trade-rewards.html"><small>Next</small>Trade rewards</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#the-all-in-cost-per-chain">What you pay</a><a href="#standard-price-improvement-capture">Price improvement</a><a href="#arc-price-improvement-policy">Arc fee policy</a><a href="#solana-fee-policy">Solana fee policy</a><a href="#bridge-and-conversion-routes">Bridge costs</a><a href="#direct-swap-costs">Direct swap costs</a><a href="#private-swap-costs">Private swap costs</a><a href="#how-its-collected">Fee collection</a><a href="#comparing-execution-costs">Compare execution costs</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

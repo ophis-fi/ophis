@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is a solver? · Ophis</title>
+<meta name="description" content="A solver is a professional execution party that competes to settle signed orders: routing, matching, and submitting the settlement while your signed limit binds it. What solvers do and why they compete.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">What is a solver?</span></nav>
+    <h1>What is a solver?</h1>
+    <p class="lede">The party that executes your trade, chosen by auction rather than by you. What solvers do, why they compete, and what happens when one fails.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> a solver is an execution specialist that competes in
+    per-batch auctions to settle signed orders. It finds the route or the match, submits the
+    settlement, pays the gas, and cannot fill you below your signed limit. Competition between
+    solvers is what turns better routing into better prices for you instead of profit for a
+    router.
+</p> <section> <h2 id="what-is-a-solver">What is a solver?</h2> <p>A solver is a professional execution party that competes to settle signed orders. Instead of the trader picking a route, solvers pick up the order from an orderbook, each proposes a settlement, and the auction picks the winners by what their settlements deliver to traders; winning settlements go on-chain.</p> </section><section> <h2 id="what-does-a-solver-do-with-my-order">What does a solver do with my order?</h2> <p>It searches for a way to fill it: routing across on-chain AMMs and aggregators, quoting professional market makers, using its own inventory, or, if it is built to combine orders, matching your order directly against an opposite one in the same batch. It then bundles the result into a settlement transaction, submits it, and pays the gas. Your signed limit binds it the whole way: a settlement below your limit reverts.</p> </section><section> <h2 id="why-does-solver-competition-help-me">Why does solver competition help me?</h2> <p>Because the auction turns routing skill into a competitive price. A solver that finds a better fill has an incentive to bid it, since that is how it wins the batch. Ophis retains the published capped share under its standard policy, and the trader receives the remainder; CoW-hosted chains additionally follow CoW Protocol's upstream policy.</p> </section><section> <h2 id="what-happens-if-a-solver-fails-or-misbehaves">What happens if a solver fails or misbehaves?</h2> <p>A failed settlement transaction is the solver's cost, not yours: your order stays open for the next batch, and an order that never settles pays no fee. Accountability differs by deployment: on CoW-governed deployments, solvers post bonds and answer to the protocol's onboarding rules, while on the Ophis-operated chains settlement submission is allowlisted and run by Ophis itself, so accountability there is operational rather than bond-based. In both cases, a lane that proposes worse executions than its competitors stops winning batches.</p> </section><section> <h2 id="do-i-choose-which-solver-settles-my-trade">Do I choose which solver settles my trade?</h2> <p>No. You sign what you want and the auction decides which solver settles it in that batch. Choosing a solver yourself would bring back the single-router model that the competition replaces.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+Where solvers fit in the full mechanism:
+<a href="../learn/intent-based-dex-aggregator.html">what is an intent-based DEX aggregator</a>. The
+    direct-match case where no AMM is touched at all:
+<a href="../learn/coincidence-of-wants.html">what is a coincidence of wants</a>. What the winning
+    execution's extra value is called and who keeps it: the surplus section of the
+<a href="../pricing.html">pricing page</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/what-is-a-solver/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-a-solver">What is a solver?</a><a href="#what-does-a-solver-do-with-my-order">What does a solver do with my order?</a><a href="#why-does-solver-competition-help-me">Why does solver competition help me?</a><a href="#what-happens-if-a-solver-fails-or-misbehaves">What happens if a solver fails or misbehaves?</a><a href="#do-i-choose-which-solver-settles-my-trade">Do I choose which solver settles my trade?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

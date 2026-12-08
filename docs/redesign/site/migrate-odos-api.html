@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrating an Odos API integration · Ophis</title>
+<meta name="description" content="Check whether the narrow Odos v3 quote-shape compatibility layer fits your integration, or move to the Ophis SDK for broader chain and signer support.">
+<link rel="icon" href="ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="content.css">
+
+</head>
+<body class="pg-page">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html"><img src="ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="index.html#markets">Markets</a><a href="docs/">Docs</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
+    <a class="btn" href="app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="index.html">Home</a><span>/</span><span aria-current="page">Migrating an Odos API integration</span></nav>
+    <h1>Migrating an Odos API integration</h1>
+    <p class="lede">Ophis offers a narrow quote-shape compatibility layer, not a drop-in replacement for a router. Check the boundaries before changing a base URL.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <h2 id="use-the-compatibility-layer-only-when-all-of-this-is-true">Use the compatibility layer only when all of this is true</h2> <ul> <li>You send one ERC-20 input and request one ERC-20 output.</li> <li>An EOA signs the resulting order with EIP-712 or <code>ethsign</code>.</li> <li>You trade on Optimism or Robinhood Chain.</li> <li>You can settle asynchronously through an intent rather than receive router calldata.</li> <li>You do not require native ETH, zaps, baskets, or the wider Odos endpoint surface.</li> </ul> <p>
+If every condition holds, review the current production status and field mapping in the
+<a href="docs/migrating-from-odos.html">Odos compatibility reference</a>.
+    The detailed page documents live endpoints, limits, pricing, error classes, and settlement
+    polling.
+</p> <h2 id="use-the-sdk-for-broader-integrations">Use the SDK for broader integrations</h2> <p>
+Use the <a href="docs/partners.html">partner SDK path</a> when you need a Safe, smart
+    account, vault, hosted chain, or direct control over the signing and orderbook flow. The SDK
+    resolves the correct domain and host across supported chains, including Base, Avalanche, and Ink.
+</p> <h2 id="the-settlement-model-difference">The settlement-model difference</h2> <p>
+A router API typically returns calldata for an atomic transaction. Ophis returns a bounded,
+    signable order that solvers compete to settle later. There is no transaction object to compose
+    inside another contract call. That is an architectural boundary, not a missing response field.
+</p> <p>
+The trade-off is a gasless user order with a hard signed limit and batch-auction MEV protection.
+    Your integration must follow order status until the order fills, expires, or is cancelled.
+</p> <section> <h2 id="is-ophis-a-drop-in-replacement-for-the-full-odos-api">Is Ophis a drop-in replacement for the full Odos API?</h2> <p>No. Ophis provides a narrow Odos v3 quote-shape compatibility layer for one ERC-20 input, one ERC-20 output and EOA signing, on Optimism and Robinhood Chain. It returns a signable intent rather than executable router calldata.</p> </section><section> <h2 id="can-a-safe-or-smart-account-use-the-odos-compatibility-layer">Can a Safe or smart account use the Odos compatibility layer?</h2> <p>No. The compatibility surface accepts EIP-712 and ethsign from an EOA; it does not expose contract-validated signing schemes. Safe, smart-account, vault, MPC-with-contract-validation, and DAO integrations should use the Ophis SDK path instead.</p> </section><section> <h2 id="does-the-compatibility-api-support-base-or-avalanche">Does the compatibility API support Base or Avalanche?</h2> <p>No. The compatibility surface serves Optimism and Robinhood Chain. Integrations that need Arc, Base, Avalanche, Ink, Ethereum, Arbitrum, or another chain should use the Ophis SDK and per-chain orderbook flow.</p> </section> 
+    <p class="edit"><a href="https://ophis.fi/migrate/odos-api/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#use-the-compatibility-layer-only-when-all-of-this-is-true">Use the compatibility layer only when all of this is true</a><a href="#use-the-sdk-for-broader-integrations">Use the SDK for broader integrations</a><a href="#the-settlement-model-difference">The settlement-model difference</a><a href="#is-ophis-a-drop-in-replacement-for-the-full-odos-api">Is Ophis a drop-in replacement for the full Odos API?</a><a href="#can-a-safe-or-smart-account-use-the-odos-compatibility-layer">Can a Safe or smart account use the Odos compatibility layer?</a><a href="#does-the-compatibility-api-support-base-or-avalanche">Does the compatibility API support Base or Avalanche?</a></aside>
+</div>
+<script src="content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="docs/">Docs</a><a href="learn/">Learn</a><a href="blog/">Blog</a><a href="pricing.html">Pricing</a><a href="security.html">Security</a><a href="supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

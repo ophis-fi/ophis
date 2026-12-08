@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status · Ophis Docs</title>
+<meta name="description" content="Check Ophis services, health endpoints and settlement providers.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status" class=on aria-current=page>Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="status">Status</h1>
+<p>Live status of every Ophis service is on <a href="https://status.ophis.fi">status.ophis.fi</a>. Each service is checked automatically around the clock, with its history over the last 90 days.</p>
+<p>To check a service yourself, use the apps and health endpoints below.</p>
+<h2 _ id="services">Service checks</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>URL</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Swap app</td>
+<td><a href="https://swap.ophis.fi">swap.ophis.fi</a></td>
+<td>The token-picker swap form loads.</td>
+</tr>
+<tr>
+<td>Landing</td>
+<td><a href="https://ophis.fi">ophis.fi</a></td>
+<td>The homepage loads.</td>
+</tr>
+<tr>
+<td>Docs</td>
+<td><a href="index.html">docs.ophis.fi</a></td>
+<td>Documentation pages load.</td>
+</tr>
+<tr>
+<td>Explorer</td>
+<td><a href="https://explorer.ophis.fi">explorer.ophis.fi</a></td>
+<td>Order and trade search loads.</td>
+</tr>
+<tr>
+<td>Intent API</td>
+<td><code>POST https://ophis.fi/api/intent</code></td>
+<td>Send a request using the <a href="intent-api.html">Intent API</a> format.</td>
+</tr>
+<tr>
+<td>MCP server</td>
+<td><code>https://mcp.ophis.fi/mcp</code></td>
+<td>Use Streamable HTTP POST with <code>Accept: application/json, text/event-stream</code>; see <a href="ai-agents.html">AI agents</a>.</td>
+</tr>
+<tr>
+<td>Indexer</td>
+<td><a href="https://rebates.ophis.fi/health">rebates.ophis.fi/health</a></td>
+<td>Check the JSON fields below.</td>
+</tr>
+<tr>
+<td>Optimism orderbook</td>
+<td><a href="https://optimism-mainnet.ophis.fi/api/v1/version">version check</a></td>
+<td>HTTP 200 and a version string confirm chain-10 orderbook reachability.</td>
+</tr>
+<tr>
+<td>Unichain (130)</td>
+<td>Retired</td>
+<td>Removed from active trading on 19 November 2026; historical trades remain onchain.</td>
+</tr>
+<tr>
+<td>Robinhood orderbook</td>
+<td><a href="https://robinhood-mainnet.ophis.fi/api/v1/version">version check</a></td>
+<td>HTTP 200 and a version string confirm chain-4663 orderbook reachability.</td>
+</tr>
+<tr>
+<td>Arc orderbook</td>
+<td><a href="https://arc-mainnet.ophis.fi/api/v1/version">version check</a></td>
+<td>Check chain-5042 orderbook reachability.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="health-responses">Health responses</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Response or field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP HTTP 406</td>
+<td>Include both <code>application/json</code> and <code>text/event-stream</code> in the <code>Accept</code> header.</td>
+</tr>
+<tr>
+<td>MCP GET /mcp HTTP 405</td>
+<td>Expected: this stateless endpoint accepts POST requests and does not open idle SSE streams.</td>
+</tr>
+<tr>
+<td><code>last_pipeline_run_at</code></td>
+<td>Time of the last completed nightly pipeline; null until the first completion.</td>
+</tr>
+<tr>
+<td><code>last_fetch</code></td>
+<td>Updates when a new tagged trade is inserted.</td>
+</tr>
+<tr>
+<td>Cloudflare <code>530</code> / error <code>1033</code></td>
+<td>The tunnel replica is disconnected.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note tip">
+<p class="nt">Tip</p>
+<p>Use <code>last_pipeline_run_at</code> to check pipeline liveness, including responses with <code>ok: true</code>. For an orderbook response other than HTTP 200, wait for recovery before routing orders.</p>
+</div>
+<p>The <a href="https://github.com/ophis-fi/ophis/actions/workflows/robinhood-mainnet-canary.yml">daily Robinhood canary</a> checks chain identity, settlement/relayer/EthFlow bytecode, WETH and USDG metadata, the Stock Token registry, ERC-8056 multiplier, token list and orderbook version.</p>
+<h2 _ id="settlement-model-per-chain">Settlement providers</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Chains</th>
+<th>Settlement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Partner-hosted</td>
+<td>Ethereum, BNB Chain, Gnosis, Polygon, Base, Arbitrum, Avalanche, Linea, Ink, Plasma</td>
+<td>Production orderbooks at <code>api.cow.fi</code> and the shared settlement contracts; check the <a href="https://status.cow.fi">upstream service status</a>.</td>
+</tr>
+<tr>
+<td>Ophis-operated</td>
+<td>Optimism (chain 10), Robinhood Chain (chain 4663), Arc (chain 5042)</td>
+<td>Ophis orderbooks listed above and Ophis-deployed <code>GPv2Settlement</code> contracts.</td>
+</tr>
+<tr>
+<td><a href="https://near.org/intents">NEAR Intents</a></td>
+<td>Solana, Bitcoin, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash</td>
+<td>Sources and destinations in the standalone app; external-source swaps begin with a deposit.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Private mode is enabled for Ethereum, Arbitrum and BNB Chain. Availability also depends on wallet synchronization, pool liquidity and the selected broadcaster. A reachable public orderbook does not confirm that a private route is available. Check the app's broadcaster and fee-credit status, and use the <a href="privacy-pools.html#interrupted-transactions">private-transaction recovery guide</a> for pending activity.</p>
+<p>Resolve supported chains through MCP <code>list_chains</code>, which includes Arc. Published <code>@ophis/sdk</code> v0.4.6 also includes Arc but still maps retired chain 130.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="networks-assets.html"><b>Networks &amp; assets</b><span>Check supported assets and bridge requirements.</span></a>
+<a class="lk" href="audits.html"><b>Security &amp; audits</b><span>Find settlement addresses and security controls.</span></a>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Send natural-language requests from your application.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/status.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="audits.html"><small>Previous</small>Security &amp; audits</a><a class="nx" href="faq.html"><small>Next</small>FAQ</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#services">Service checks</a><a href="#health-responses">Health responses</a><a href="#settlement-model-per-chain">Settlement providers</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

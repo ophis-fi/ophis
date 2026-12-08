@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is an intent-based DEX aggregator? · Ophis</title>
+<meta name="description" content="An intent-based DEX aggregator lets you sign the outcome you want instead of submitting a swap transaction: solvers compete to fill your signed order, batch-settled with MEV protection.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">What is an intent-based DEX aggregator?</span></nav>
+    <h1>What is an intent-based DEX aggregator?</h1>
+    <p class="lede">You sign the outcome you want, a solver competition executes it. Here is how intents differ from routers and RFQs, and why batch auctions change the trader&#x27;s position.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> an intent-based DEX aggregator lets you sign what you want
+    (sell this token, receive at least that amount) instead of submitting a routed swap transaction
+    yourself. Competing solvers execute the signed order, pay the gas, and cannot fill it below
+    your signed limit. Uniform clearing prices per token pair and offchain submission mitigate
+    common MEV; settlement itself can still be public. Ophis is an intent-based aggregator built on CoW Protocol's
+    batch-auction design, extended for autonomous agents.
+</p> <section> <h2 id="what-is-a-trading-intent">What is a trading intent?</h2> <p>A trading intent describes a desired outcome rather than a fixed route. A standard Ophis ERC-20 order is signed offchain with tokens, amounts, receiver, limit and expiry. The contract enforces those limits. Unfilled ERC-20 orders expire without moving unsold funds; native-token deposits and bridge routes have separate recovery rules.</p> </section><section> <h2 id="how-is-that-different-from-a-classic-dex-aggregator">How is that different from a classic DEX aggregator?</h2> <p>A classic aggregator quotes you a route, then hands you a transaction to submit yourself: you pay gas, the routing calldata is fixed at signing time, and the pending transaction is visible in the public mempool where slippage tolerance can be exploited. With an intent, you only sign the outcome. A solver builds and submits the settlement transaction, pays the gas, and absorbs the execution risk: if the market moves, the solver either fills you at your limit or better, or does not fill you at all.</p> </section><section> <h2 id="what-is-a-solver">What is a solver?</h2> <p>A solver is a professional execution party that competes to fill signed intents. In each batch, solvers propose settlements sourcing liquidity from on-chain AMMs, aggregators, and their own inventory; the auction picks the winners by what their settlements deliver to traders. Competition is what turns better routing into better prices for the trader instead of profit for the router.</p> </section><section> <h2 id="what-is-batch-auction-settlement">What is batch-auction settlement?</h2> <p>Orders are collected into discrete batches and all trades of the same token pair in a batch settle at one uniform clearing price. There is no advantage to being ordered first or last inside the batch, which reduces common ordering advantages without eliminating every external-pool settlement risk. When two orders in a batch want opposite sides of the same pair, they can settle against each other directly, a coincidence of wants, without touching an AMM at all.</p> </section><section> <h2 id="where-does-rfq-liquidity-fit-in">Where does RFQ liquidity fit in?</h2> <p>Request-for-quote systems ask professional market makers for a firm price on a specific size. Intents generalize this: solvers can incorporate RFQ quotes, AMM routes, and private inventory into one settlement, and the batch auction decides which combination wins. A trader does not choose between RFQ and on-chain routing; the solver competition does.</p> </section><section> <h2 id="is-an-intent-based-aggregator-custodial">Is an intent-based aggregator custodial?</h2> <p>It depends on the flow. Standard signed ERC-20 orders keep funds in the wallet until settlement, with the signing key held locally. Native-token, bridge and OTC paths can involve deposits or escrow. Upstream audits cover shared code, not every Ophis change or external provider; see the security page for scope.</p> </section><h2 id="how-ophis-implements-this">How Ophis implements this</h2> <p>
+Ophis adds a natural-language intent layer (describe the trade, the parser fills the order), a
+    public <a href="../docs/ai-agents.html">MCP server</a> so autonomous agents can trade
+    with their own keys, and the <a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">@ophis/sdk</a>
+safety helpers for building bounded orders. Fees are on the
+<a href="../pricing.html">pricing page</a>, the chain list on
+<a href="../supported-chains.html">supported chains</a>, and the custody and audit detail on the
+<a href="../security.html">security page</a>. For the MEV mechanics in depth, read
+<a href="../learn/mev-protected-swaps.html">MEV-protected swaps, explained</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/intent-based-dex-aggregator/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-a-trading-intent">What is a trading intent?</a><a href="#how-is-that-different-from-a-classic-dex-aggregator">How is that different from a classic DEX aggregator?</a><a href="#what-is-a-solver">What is a solver?</a><a href="#what-is-batch-auction-settlement">What is batch-auction settlement?</a><a href="#where-does-rfq-liquidity-fit-in">Where does RFQ liquidity fit in?</a><a href="#is-an-intent-based-aggregator-custodial">Is an intent-based aggregator custodial?</a><a href="#how-ophis-implements-this">How Ophis implements this</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

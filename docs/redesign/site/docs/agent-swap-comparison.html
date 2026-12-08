@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent swap controls · Ophis Docs</title>
+<meta name="description" content="Build agent swap orders with wallet signing, enforced price limits and solver-paid settlement.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls" class=on aria-current=page>Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="agent-swap-controls">Agent swap controls</h1>
+<p>Ophis gives your agent quotes and orders with signed limits on the tokens, amounts and receiver.</p>
+<h2 id="order-controls">Order controls</h2>
+<div class="lks">
+<div class="lk"><b>Keyless quoting</b><span>Get quotes and build orders without an API key or signup.</span></div>
+<div class="lk"><b>Your signer</b><span>Sign the returned EIP-712 order with your own wallet.</span></div>
+<div class="lk"><b>Signed limits</b><span>Settlement enforces your sell amount, minimum buy amount and receiver.</span></div>
+<div class="lk"><b>Batch settlement</b><span>Offchain orders and uniform clearing prices reduce common ordering advantages.</span></div>
+<div class="lk"><b>Solver-paid settlement</b><span>Solvers pay settlement gas for standard ERC-20 orders.</span></div>
+</div>
+
+<h2 _ id="try-it">Build an order</h2>
+<p>SDK source and hosted MCP cover 13 EVM mainnets, including Arc.</p>
+<div class="steps">
+<ol>
+<li><strong>Connect your client.</strong> Point an MCP client at <code>https://mcp.ophis.fi/mcp</code>.</li>
+<li><strong>Request an order.</strong> Call <code>build_order</code> to fetch a live quote, check your limit against your slippage bound and pin the receiver to the owner.</li>
+<li><strong>Check the fields.</strong> Review the tokens, sell amount, minimum received and receiver before signing.</li>
+<li><strong>Sign and submit.</strong> Sign the EIP-712 order with your wallet, then call <code>submit_order</code>.</li>
+</ol>
+</div>
+<p>Use <a href="agent-wallet-policies.html">Turnkey wallet policies</a> to restrict the signer to your token allowlist, the chain's settlement contract and your own receiver address.</p>
+<h2 id="fees-and-gas">Fees and gas</h2>
+<p><code>build_order</code> applies the chain's Ophis fee policy:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Fee</th>
+<th>Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>1 bp</td>
+</tr>
+<tr>
+<td>Volatile-pair price improvement</td>
+<td>80% of reference-quote improvement, capped at 99 bps</td>
+</tr>
+<tr>
+<td>Stable-pair price improvement</td>
+<td>50% of reference-quote improvement, capped at 20 bps</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ophis-operated backends apply the improvement policy; partner-hosted orders encode it in CIP-75 appData.</p>
+<p>Keep native gas for token approvals, renewed exact allowances, wrapping, native-token placement, hard cancellation and refunds.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="ai-agents.html"><b>Agent integration</b><span>Connect an MCP client or use a framework adapter.</span></a>
+<a class="lk" href="agent-wallet-policies.html"><b>Wallet policies</b><span>Configure Turnkey signing restrictions.</span></a>
+<a class="lk" href="fees.html"><b>Fees</b><span>Read the fee policy for each settlement path.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/agent-swap-comparison.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="ai-agents.html"><small>Previous</small>AI agents</a><a class="nx" href="agent-wallet-policies.html"><small>Next</small>Wallet policies</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#order-controls">Order controls</a><a href="#try-it">Build an order</a><a href="#fees-and-gas">Fees and gas</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

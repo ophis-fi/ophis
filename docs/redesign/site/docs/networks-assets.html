@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Networks, bridges &amp; assets · Ophis Docs</title>
+<meta name="description" content="Find supported networks, bridge routes, wallet requirements and token information for Ophis swaps.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets" class=on aria-current=page>Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="networks-bridges-assets">Networks, bridges &amp; assets</h1>
+<p>Use the swap app's token pickers to choose a network, asset and route.</p>
+<blockquote>
+<p><strong>Unichain retired (19 November 2026).</strong> Chain 130 is no longer supported for new swaps, bridge routes or agent orders. Older clients may still list it; do not submit new trades there. Historical trades remain onchain.</p>
+</blockquote>
+<p>Published packages from before retirement can still map chain 130. Reject it explicitly regardless of SDK version; source coverage below does not imply those older releases removed it.</p>
+<h2 _ id="app-parser-and-sdk-coverage">Network coverage</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Swap app and CLI</td>
+<td>14 EVM networks, including the Sepolia testnet; see <a href="getting-started.html#supported-networks">the network list</a></td>
+</tr>
+<tr>
+<td>SDK source and hosted MCP</td>
+<td>13 EVM mainnets, including Arc (5042), with chain-specific orderbook and signing-domain helpers</td>
+</tr>
+<tr>
+<td>Vault-order builder</td>
+<td>Current <code>@ophis/safe-swap</code> source uses the SDK for ERC-20 presigned orders on 13 EVM mainnets, including Arc</td>
+</tr>
+<tr>
+<td>Intent parser</td>
+<td>13 chain slugs, including <code>arc</code></td>
+</tr>
+<tr>
+<td>Swap app, native Solana swaps</td>
+<td>SOL and SPL tokens with a Solana wallet; see <a href="#native-solana-swaps">Native Solana swaps</a></td>
+</tr>
+<tr>
+<td>Standalone app through NEAR Intents</td>
+<td>Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Orderbook operator</th>
+<th>Networks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis</td>
+<td>Optimism, Robinhood Chain, Arc</td>
+</tr>
+<tr>
+<td>Partner-operated</td>
+<td>Ethereum, Arbitrum, Avalanche, Base, BNB Chain, Gnosis, Ink, Linea, Plasma, Polygon</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the SDK's chain-specific orderbook and signing-domain helpers for Arc orders.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Arc setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chain ID</td>
+<td>5042</td>
+</tr>
+<tr>
+<td>Orderbook</td>
+<td><code>https://arc-mainnet.ophis.fi</code></td>
+</tr>
+<tr>
+<td>EIP-712 settlement</td>
+<td><code>0x78799F98276efba1EdeeD32eae03a3fd8Cdfec3A</code></td>
+</tr>
+<tr>
+<td>Gas currency</td>
+<td>USDC</td>
+</tr>
+<tr>
+<td>Native balance decimals</td>
+<td>18</td>
+</tr>
+<tr>
+<td>ERC-20 USDC decimals</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Arc's native and ERC-20 USDC interfaces access the same balance. Use the ERC-20 interface for token amounts and bridging. See <a href="fees.html#arc-price-improvement-policy">Arc fees</a>.</p>
+<h2 _ id="native-solana-swaps">Native Solana swaps</h2>
+<p>Open <a href="https://swap.ophis.fi/#/swap?network=solana">Solana in the swap app</a> to trade SOL and supported SPL tokens on Solana. Choose the pair and amount, review the minimum you will receive, then confirm once in your wallet.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wallet</td>
+<td>A Solana wallet: Wallet Standard browser wallets such as Phantom and Solflare, or a mobile wallet by QR code through WalletConnect</td>
+</tr>
+<tr>
+<td>Assets</td>
+<td>SOL and SPL tokens. Search by symbol or name, or paste a mint address</td>
+</tr>
+<tr>
+<td>Settlement</td>
+<td>Both transfers settle in one transaction. The <a href="https://explorer.solana.com/address/BJZ5yma22Km3fsfrEEdZVGygdrcwoschb6uUNqQWaQ9h">Ophis settlement program</a> enforces your minimum. If an included transaction fails, both swap transfers revert and your wallet still pays the Solana network fee</td>
+</tr>
+<tr>
+<td>Direct liquidity</td>
+<td>Raydium, Orca, Meteora, Manifest, PumpSwap, Saros and DOOAR</td>
+</tr>
+<tr>
+<td>Via Jupiter</td>
+<td>Ophis also requests routes through Orca Whirlpools, Raydium CLMM, Scorch and BisonFi. Availability depends on the pair, amount and executable quotes</td>
+</tr>
+<tr>
+<td>Receipt</td>
+<td>Open <strong>Account → Recent Activity</strong>, select the swap and choose <strong>View settlement</strong> to see the transaction on Solana Explorer</td>
+</tr>
+<tr>
+<td>Fees</td>
+<td><a href="fees.html#solana-fee-policy">Solana fee policy</a></td>
+</tr>
+<tr>
+<td>SDK and MCP</td>
+<td>Not covered. They build EVM orders only</td>
+</tr>
+<tr>
+<td>Intent API</td>
+<td>Not covered. It returns a parsed intent, not an order</td>
+</tr>
+</tbody>
+</table></div>
+<p>Temporary storage deposits return to your wallet in the same market swap. Older orders that still have a separate order account keep their <strong>Cancel order</strong> or <strong>Reclaim account rent</strong> actions in the receipt.</p>
+<p>You can buy or sell by mint address when Ophis finds enough liquidity for your amount. Orca routes support ordinary Token-2022 transfers, including PYUSD and USDG while their transfer fees are zero and their transfer hooks are inactive. Mints that charge a transfer fee or invoke a custom transfer program are currently unavailable.</p>
+<p>To move between Solana and another network, use a <a href="#externally-funded-swaps-through-near-intents">NEAR Intents swap</a>.</p>
+<h2 _ id="externally-funded-swaps-through-near-intents">NEAR Intents swaps</h2>
+<p>The standalone app accepts external-source deposits through NEAR Intents and tracks destination delivery or refunds.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Route requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Additional sources and destinations</td>
+<td>Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash</td>
+</tr>
+<tr>
+<td>EVM receiving networks</td>
+<td>Ethereum, Base, Arbitrum, Optimism, Polygon, BNB, Avalanche, Gnosis, Plasma, Robinhood Chain</td>
+</tr>
+<tr>
+<td>Source funding</td>
+<td>Quoted deposit amount, deadline and any required memo</td>
+</tr>
+<tr>
+<td>Refund address</td>
+<td>Address on the source chain</td>
+</tr>
+<tr>
+<td>Hyperliquid (Hypercore)</td>
+<td>Hypercore spot balances; exact-input routes with a source-chain refund address</td>
+</tr>
+<tr>
+<td>Zcash</td>
+<td>Mainnet transparent t1/t3 address</td>
+</tr>
+<tr>
+<td>Network fees</td>
+<td>Source-chain gas or transfer fees</td>
+</tr>
+</tbody>
+</table></div>
+<div class="steps">
+<ol>
+<li><strong>Select your assets.</strong> Choose the source in <strong>You sell</strong> and the destination in <strong>You receive</strong>.</li>
+<li><strong>Review the quote.</strong> Check the exact deposit, minimum receive amount, destination address, refund address and deadline.</li>
+<li><strong>Fund the transfer.</strong> Confirm the quote to save the transfer record, then send the quoted deposit from your source wallet with any required memo.</li>
+<li><strong>Track delivery.</strong> Keep the transfer record until delivery or refund completes; use the app's transaction-reference recovery to resume tracking.</li>
+</ol>
+</div>
+<div class="note tip">
+<p class="nt">[Check addresses before funding]</p>
+<p>Use a refund address on the source chain. For Zcash, use a mainnet transparent t1/t3 address. Copy the deposit amount and memo from the saved quote.</p>
+</div>
+<h2 _ id="arc-and-circle-bridges">Circle bridges</h2>
+<p>The swap form bridges assets through Circle between Arc, Ethereum, Base, Arbitrum, Optimism. USDC uses CCTP. EURC, cirBTC and WETH use Circle's token service where both networks have a supported mapping.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network set</td>
+<td>Arc, Ethereum, Base, Arbitrum, Optimism</td>
+</tr>
+<tr>
+<td>Swap type</td>
+<td>Exact input</td>
+</tr>
+<tr>
+<td>Wallet</td>
+<td>Personal EOA without smart-account code</td>
+</tr>
+<tr>
+<td>Recipient</td>
+<td>Connected wallet</td>
+</tr>
+<tr>
+<td>Gas</td>
+<td>Required for approvals, conversion and bridge transactions</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>Keep the pending transfer record for delayed attestation or minting</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ethereum WBTC to Arc cirBTC</strong> takes two steps: convert WBTC on Ethereum, then bridge cirBTC to Arc.</p>
+<p>Check the quoted fees, minimum receive amount and destination gas requirements before signing. Follow the transfer until destination delivery completes.</p>
+<h2 id="across-bridges">Across bridges</h2>
+<p>The app also uses Across for supported cross-chain routes.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>App source route</th>
+<th>Destination example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism</td>
+<td>Base</td>
+</tr>
+<tr>
+<td>Polygon USDC</td>
+<td>Robinhood Chain USDG</td>
+</tr>
+</tbody>
+</table></div>
+<p>For terminal swaps, use the <a href="cli.html#bridge-tokens">CLI's bridge source list</a>.</p>
+<h2 id="relay-bridges">Relay bridges</h2>
+<p>The app also uses Relay for supported cross-chain routes, for example Plasma XPL to Base USDC.</p>
+<h2 _ id="tokenized-asset-labels">Tokenized assets</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Provider label</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ondo, xStocks, Coinbase, bStocks, Reality</td>
+<td>Configured token-list metadata for the chain and contract</td>
+</tr>
+<tr>
+<td>bStocks on BNB</td>
+<td>Configured CoinGecko lists and naming conventions</td>
+</tr>
+<tr>
+<td>Reality/rStock on Arbitrum</td>
+<td>Configured CoinGecko lists and naming conventions</td>
+</tr>
+<tr>
+<td>Robinhood Stock Tokens</td>
+<td>Canonical-registry and corporate-action multiplier checks</td>
+</tr>
+</tbody>
+</table></div>
+<p>Check the token contract, issuer disclosures and trading restrictions before swapping. Ophis displays Robinhood Stock Token restrictions and multipliers in the swap form.</p>
+<h2 id="private-swaps">Private swaps</h2>
+<p>Select <strong>Private</strong> in the standalone swap app to open the RAILGUN shielded-wallet flow. It supports <strong>Ethereum, Arbitrum and BNB Chain</strong>. Private mode has its own token list, balances, quotes and broadcaster availability; public-mode network coverage does not apply.</p>
+<ol>
+<li>Create or unlock the private wallet and keep its recovery material securely.</li>
+<li>Shield supported assets from your public wallet. Approvals and deposits require public transactions; a deposit must synchronize and become <strong>Spendable</strong> before it can fund a private swap.</li>
+<li>Review the supported pool route, minimum output, Ophis fee and broadcaster fee, then authorize the private transaction.</li>
+<li>Use the saved transaction and recovery controls to reconcile pending activity before retrying or withdrawing.</li>
+</ol>
+<p>Private swaps use supported Uniswap v3 pool routes rather than public batch auctions. Shielding and unshielding are public onchain actions; privacy does not mean that every transaction detail is hidden. Use the <a href="privacy-pools.html">Privacy pools guide</a> for supported assets, wallet setup, gas credit, refunds and recovery. See also <a href="fees.html#private-swap-costs">private-swap costs</a> and <a href="audits.html#private-wallet-security">security limits</a>.</p>
+<h2 _ id="otc-is-a-separate-ethereum-flow">Ethereum OTC trading</h2>
+<p>The OTC desk lets you create, fill and cancel public orders through immutable escrow on Ethereum.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assets</td>
+<td>WETH, USDC, DAI</td>
+</tr>
+<tr>
+<td>Wallet</td>
+<td>Standard EOA without contract or delegated code</td>
+</tr>
+<tr>
+<td>Fill type</td>
+<td>All-or-nothing</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Create, fill, cancel and approvals cost gas</td>
+</tr>
+<tr>
+<td>Expiry</td>
+<td>No automatic onchain order expiry</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note warning">
+<p class="nt">[Cancel an open OTC order]</p>
+<p>OTC orders stay open until filled or cancelled. A pending fill can race your cancellation; check the transaction result and order status.</p>
+</div>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="fees.html"><b>Fees</b><span>Review swap and bridge costs.</span></a>
+<a class="lk" href="cli.html"><b>Ophis CLI</b><span>Choose a network from your terminal.</span></a>
+<a class="lk" href="audits.html"><b>Security and audits</b><span>Review settlement and wallet custody.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/networks-assets.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="cli.html"><small>Previous</small>Ophis CLI</a><a class="nx" href="architecture.html"><small>Next</small>How it works</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#app-parser-and-sdk-coverage">Network coverage</a><a href="#native-solana-swaps">Native Solana swaps</a><a href="#externally-funded-swaps-through-near-intents">NEAR Intents swaps</a><a href="#arc-and-circle-bridges">Circle bridges</a><a href="#across-bridges">Across bridges</a><a href="#relay-bridges">Relay bridges</a><a href="#tokenized-asset-labels">Tokenized assets</a><a href="#private-swaps">Private swaps</a><a href="#otc-is-a-separate-ethereum-flow">Ethereum OTC trading</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

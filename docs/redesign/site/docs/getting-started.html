@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · Ophis Docs</title>
+<meta name="description" content="Make your first Ophis swap by choosing tokens, reviewing the quote and signing with your wallet.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started" class=on aria-current=page>Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="getting-started">Getting started</h1>
+<p>Choose your tokens, review the quote and authorize your first swap in your wallet. The steps below describe public batch-auction orders. For a direct route, review and confirm the quoted transaction instead; it requires network gas.</p>
+<h2 id="your-first-swap">Your first swap</h2>
+<div class="steps">
+<ol>
+<li><strong>Choose tokens and amount.</strong> <span id="1--intent-parse-the-request" /> Open <a href="https://swap.ophis.fi/#/swap">swap.ophis.fi/#/swap</a> and connect your EVM wallet. Select the token and network in <strong>You sell</strong>, enter an amount, then select the token and network in <strong>You receive</strong>.</li>
+<li><strong>Review and sign.</strong> <span id="2--auction-solver-competition" /> Check the quote, fees, destination address and spending limit. Approve the displayed token amount if requested, then sign the order in your wallet.</li>
+<li><strong>Track settlement.</strong> <span id="3--settle-on-chain-mev-protected" /> Follow the order in the app. A solver finds a route and settles the trade within your signed limits. For a cross-chain route, follow the transfer until the destination receives the tokens.</li>
+</ol>
+</div>
+<div class="note tip">
+<p class="nt">[Keep gas for approvals]</p>
+<p>Signing an ERC-20 order is gasless. Token approvals, wrapping and deposits require the network's gas currency. Standard ERC-20 orders keep your tokens in your wallet until settlement.</p>
+</div>
+<h2 id="fund-an-external-swap">Fund an external swap</h2>
+<p>Use the standalone app to swap from a NEAR Intents source such as Bitcoin or Solana.</p>
+<div class="steps">
+<ol>
+<li><strong>Select the route.</strong> Choose the source in <strong>You sell</strong> and the destination in <strong>You receive</strong>.</li>
+<li><strong>Enter your addresses.</strong> Check the destination address and provide a refund address on the source chain.</li>
+<li><strong>Fund the deposit.</strong> Confirm the quote and send the specified amount before its deadline, including any required memo.</li>
+<li><strong>Keep the transfer record.</strong> Use it to track delivery or recover a refund.</li>
+</ol>
+</div>
+<p>See <a href="networks-assets.html#externally-funded-swaps-through-near-intents">Networks &amp; assets</a> for address requirements and bridge coverage.</p>
+<p>For a swap that starts and ends on Solana, connect a Solana wallet, review the quoted output and minimum, and sign once. You can open the settlement receipt from <strong>Account → Recent Activity</strong>. See <a href="networks-assets.html#native-solana-swaps">Native Solana swaps</a>.</p>
+<h2 id="supported-networks">Supported networks</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Network group</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App and CLI total</td>
+<td>14 EVM networks, including the Sepolia testnet</td>
+</tr>
+<tr>
+<td>EVM mainnets (13)</td>
+<td>Ethereum, Arbitrum One, Avalanche, Base, BNB Smart Chain, Gnosis Chain, Ink, Linea, Optimism, Plasma, Polygon, Robinhood Chain, and Arc</td>
+</tr>
+<tr>
+<td>Testnet</td>
+<td>Sepolia</td>
+</tr>
+<tr>
+<td>Solana, native swaps</td>
+<td>SOL and SPL tokens with a Solana wallet</td>
+</tr>
+<tr>
+<td>NEAR Intents sources and destinations</td>
+<td>Solana, Bitcoin, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the token selector to find assets on each network. Arc is available in the swap app (chain ID 5042), uses USDC for gas and connects through Circle bridges.</p>
+<h2 id="private-mode">Private mode</h2>
+<p>Select <strong>Private</strong> in the standalone app to use a RAILGUN shielded wallet. Private mode supports Ethereum, Arbitrum and BNB Chain, with separate deposits, spendable balances, quotes and recovery steps. Public wallet balances do not become private merely by switching modes. Follow <a href="privacy-pools.html">Privacy pools and private swaps</a> for wallet setup, deposits, fee credit, refunds and recovery before depositing.</p>
+<h2 _ id="robinhood-stock-tokens">Stock tokens</h2>
+<p>On Robinhood Chain, Ophis checks Stock Tokens against Robinhood's canonical registry and displays trading restrictions and the corporate-action multiplier. A split changes the share-equivalent display while the raw ERC-20 balance stays the same.</p>
+<p>See Robinhood's <a href="https://docs.robinhood.com/chain/connecting/">network configuration</a>, <a href="https://docs.robinhood.com/chain/stock-tokens/">Stock Token guide</a> and <a href="https://docs.robinhood.com/chain/bridging/">bridging guide</a>.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="cli.html"><b>Ophis CLI</b><span>Make swaps from your terminal.</span></a>
+<a class="lk" href="fees.html"><b>Fees</b><span>Check base fees and price-improvement capture.</span></a>
+<a class="lk" href="architecture.html"><b>How it works</b><span>Follow an order from signing to settlement.</span></a>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Add natural-language parsing to your app.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/getting-started.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="index.html"><small>Previous</small>Introduction</a><a class="nx" href="privacy-pools.html"><small>Next</small>Privacy pools</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#your-first-swap">Your first swap</a><a href="#fund-an-external-swap">Fund an external swap</a><a href="#supported-networks">Supported networks</a><a href="#private-mode">Private mode</a><a href="#robinhood-stock-tokens">Stock tokens</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

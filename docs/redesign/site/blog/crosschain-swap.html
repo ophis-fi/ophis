@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crosschain Swap: A Simple Guide to Swapping With Ophis · Ophis Blog</title>
+<meta name="description" content="Learn what a crosschain swap is, how it differs from a bridge, and how to use Ophis to check supported routes, fees, and the amount you could receive.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Crosschain Swap: A Simple Guide to Swapping With Ophis</h1>
+    <p class="meta">Sep 6, 2026 · Updated Nov 26, 2026 · 8 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/crosschain-swap.cover.webp" alt="A glowing token crosses a saffron Ophis route between two separate blockchain network islands." loading="lazy">
+  <article class="prose"><p><strong>A crosschain swap exchanges an asset on one blockchain for an asset on another. It combines the steps needed to reach your chosen token and network, so you do not have to arrange each step separately.</strong></p>
+<p>Perhaps your funds are on one network, but the app you want to use runs on another. Or you want to exchange a token in your wallet for an asset on a different blockchain. A crosschain swap, also written “cross-chain swap,” helps connect those starting and finishing points.</p>
+<p>Ophis brings supported cross-chain routes into its swap interface. You select what you have, choose what you want to receive, and review the quote before approving the trade.</p>
+<h2 id="what-does-a-crosschain-swap-change">What does a crosschain swap change?</h2>
+<p>Two details matter whenever you hold a crypto asset: <strong>which token it is and which network it is on</strong>.</p>
+<p>For example, a hypothetical swap might start with USDC on Ethereum and finish with ETH on Base. The token changes from USDC to ETH, and the network changes from Ethereum to Base.</p>
+<p>Another route might start with USDC on one network and deliver USDC on another. The token name looks the same, but its location changes. Availability depends on the service and the specific route.</p>
+<p>This matters because apps use balances on particular networks. Having a token in your wallet does not mean every app can use it wherever it sits.</p>
+<h2 id="crosschain-swap-vs-bridge-what-is-the-difference">Crosschain swap vs bridge: what is the difference?</h2>
+<p>A bridge moves value between blockchains. A crosschain swap can combine that movement with exchanging one token for another. Some services offer both within the same interface, so the names can overlap.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+<th>Illustrative example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Same-chain swap</td>
+<td>Exchanges tokens on one network</td>
+<td>USDC to ETH, both on Ethereum</td>
+</tr>
+<tr>
+<td>Bridge</td>
+<td>Moves value from one network to another</td>
+<td>USDC on Ethereum to USDC on Base</td>
+</tr>
+<tr>
+<td>Crosschain swap</td>
+<td>Combines a change of network with the desired token outcome</td>
+<td>USDC on Ethereum to ETH on Base</td>
+</tr>
+</tbody>
+</table></div>
+<p>The practical question is the same in each case: <strong>Will this route deliver the asset I need on the network I intend to use?</strong></p>
+<h2 id="when-would-you-use-a-crosschain-swap">When would you use a crosschain swap?</h2>
+<h3 id="you-want-to-use-an-app-on-another-network">You want to use an app on another network</h3>
+<p>You may have funds available on one blockchain while a service you want to use requires a balance on another. A supported cross-chain route can help you get the right asset to that destination.</p>
+<h3 id="you-want-to-receive-a-different-asset">You want to receive a different asset</h3>
+<p>Sometimes moving the same token is only half the job. If you also need to exchange it, combining the steps can reduce the number of interfaces you have to navigate.</p>
+<h3 id="you-want-fewer-scattered-balances">You want fewer scattered balances</h3>
+<p>Using several networks can leave you with small balances in different places. Moving supported assets to a chosen destination may make them easier to manage. Check the costs first: a small transfer can lose much of its usefulness if fees consume a large share of it.</p>
+<h2 id="how-ophis-helps-with-cross-chain-swaps">How Ophis helps with cross-chain swaps</h2>
+<p>Ophis connects its swap experience to cross-chain providers including Across, Relay, NEAR Intents and configured Circle routes. The app requests supported routes so you can review the outcome without arranging every step in a separate service.</p>
+<p>The app covers 13 EVM blockchains, including Arc. SDK v0.4.3 and the hosted MCP server also cover these chains for ERC-20 orders. The standalone app also supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet and Zcash as NEAR sources and destinations where assets and quotes permit. External-source deposits are a separate flow from SDK/MCP orders. See the <a href="https://ophis.fi/supported-chains/">Ophis supported-chain list</a>.</p>
+<p>Arc has direct Circle routes for configured assets and a separate Ethereum WBTC → Ethereum cirBTC → Arc cirBTC conversion flow, which runs as two separate steps. Exact-input, same-wallet EOA restrictions and recovery details are in <a href="../docs/networks-assets.html">Networks &amp; assets</a>.</p>
+<p>If Robinhood Chain is your destination, the <a href="dex-aggregator-robinhood.html">Ophis Robinhood Chain swap guide</a> explains how to check assets and review a same-chain trade once your funds arrive.</p>
+<p><strong>Network support does not mean every route is available in both directions.</strong> Your starting network, destination, token pair, and amount all affect whether a quote can be offered. Use the app's available options and live quote to check your particular swap.</p>
+<p><strong><a href="https://swap.ophis.fi/#/1/swap/_/_">Check your crosschain swap route on Ophis</a>.</strong></p>
+<h2 id="how-to-make-a-crosschain-swap-with-ophis">How to make a crosschain swap with Ophis</h2>
+<h3 id="1-choose-how-to-fund-the-swap">1. Choose how to fund the swap</h3>
+<p>Open <a href="https://swap.ophis.fi/#/1/swap/_/_">the Ophis swap app</a>. Confirm which network holds the asset you want to sell. Connect a compatible EVM wallet for batch-auction orders; an externally funded route can use a separate source wallet.</p>
+<h3 id="2-choose-the-starting-token-and-network">2. Choose the starting token and network</h3>
+<p>Select your source network, the token you are selling, and the amount. Check the available balance on that specific network.</p>
+<h3 id="3-choose-the-destination-token-and-network">3. Choose the destination token and network</h3>
+<p>Select the asset you want to receive and where you want it delivered. If the app asks for a receiving address, use an address you control on the correct destination network.</p>
+<h3 id="4-review-the-available-quote">4. Review the available quote</h3>
+<p>Check the estimated output, minimum received, route costs, and delivery estimate where provided. Make sure the destination is correct before continuing.</p>
+<p>If a route is unavailable, another amount or supported pair may have a quote. Do not assume that increasing your tolerance for price changes will solve a route-availability problem.</p>
+<h3 id="5-authorize-the-order-or-fund-the-deposit">5. Authorize the order or fund the deposit</h3>
+<p>For a batch-auction route, you may need to approve a token and sign an order. For an external NEAR source, enter a refund address on the sending network, confirm the quote, then send the exact deposit before its deadline with any required memo. Keep the saved transfer for tracking and recovery. Review each wallet request and source network fee.</p>
+<h3 id="6-follow-delivery-through-to-completion">6. Follow delivery through to completion</h3>
+<p>A crosschain swap has more than one stage. Completion on the starting network does not necessarily mean the destination asset has arrived. Follow the order status and check the receiving balance before treating the whole swap as finished.</p>
+<p>For more background on choosing a trade and signing an order, read <a href="../docs/getting-started.html">Getting started with Ophis</a>.</p>
+<h2 id="what-should-you-check-before-confirming">What should you check before confirming?</h2>
+<h3 id="the-amount-you-will-receive-after-costs">The amount you will receive after costs</h3>
+<p>A low advertised fee is only one part of a swap. Compare the expected final amount alongside any minimum received figure and separate costs shown.</p>
+<p>For illustration, if two routes start with the same 100 units and deliver 98.8 or 98.2 units of the same destination asset, the first provides more output. Delivery time and other route conditions may still affect your choice.</p>
+<p>Ophis has its own trading fees, and a cross-chain route can add provider and network costs. The <a href="https://ophis.fi/pricing/">pricing page</a> explains the Ophis fee model; review your route's quote for the specific trade.</p>
+<h3 id="any-gas-needed-in-your-wallet">Any gas needed in your wallet</h3>
+<p>Supported Ophis token orders let solvers handle swap settlement gas. Token approvals and other direct transactions can still require the source network's gas token. Cross-chain provider costs also remain relevant even when an order is described as gasless. The <a href="gasless-swaps-how-intents-work.html">gasless swaps explanation</a> covers this distinction.</p>
+<h3 id="the-destination-address-and-asset">The destination address and asset</h3>
+<p>Check the receiving address, network, and token together. Similar names do not guarantee that two tokens are the same asset, and the intended recipient must be able to use the destination address.</p>
+<h3 id="delivery-time-and-route-status">Delivery time and route status</h3>
+<p>Cross-chain delivery depends on more than the first transaction. Network confirmations, provider processing, and available liquidity can affect the time needed.</p>
+<p>Check the status if delivery takes longer than expected. Review the selected provider's recovery or refund process when relevant; do not assume every route handles delays in the same way.</p>
+<h2 id="can-ophis-swap-from-or-to-bitcoin-or-solana">Can Ophis swap from or to Bitcoin or Solana?</h2>
+<p>Yes. The standalone app supports Bitcoin and Solana as NEAR sources and destinations when supported assets and a live quote are available.</p>
+<p>For an EVM order delivering to Bitcoin or Solana, provide a destination address you control and authorize the source flow. Receiving does not require a second wallet connection. To start with BTC or a supported Solana balance, select it under <strong>You sell</strong>; review the quote and refund address, then fund the deposit from your source wallet.</p>
+<p>Delivery is a separate stage and is not instant. The <a href="../docs/networks-assets.html#externally-funded-swaps-through-near-intents">NEAR Intents section of Networks &amp; assets</a> covers deposits, delivery tracking and refunds.</p>
+<p>A swap that starts and ends on Solana is not a crosschain swap. Ophis handles it natively with a Solana wallet, without a deposit address: see <a href="https://ophis.fi/swap/solana/">Swap on Solana</a>. For both directions between Solana and Ethereum, Base or Arbitrum, read the <a href="solana-bridge.html">Solana bridge guide</a>.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="what-is-a-crosschain-swap">What is a crosschain swap?</h3>
+<p>A crosschain swap exchanges an asset on one blockchain for an asset on another. It can combine a token exchange with moving value between networks.</p>
+<h3 id="is-a-crosschain-swap-the-same-as-a-bridge">Is a crosschain swap the same as a bridge?</h3>
+<p>A bridge focuses on moving value between networks. A crosschain swap can include a bridge and a token exchange within one coordinated flow. Some services use both terms for overlapping features.</p>
+<h3 id="can-i-swap-from-any-blockchain-to-any-other">Can I swap from any blockchain to any other?</h3>
+<p>No. Routes depend on supported source networks, destinations, tokens, amounts, and liquidity. A network appearing in a support list does not guarantee every possible connection.</p>
+<h3 id="how-long-does-a-crosschain-swap-take">How long does a crosschain swap take?</h3>
+<p>There is no single time for every route. Review any estimate provided, then follow the swap status until destination delivery completes.</p>
+<h3 id="does-gasless-mean-the-crosschain-swap-is-free">Does gasless mean the crosschain swap is free?</h3>
+<p>No. Gasless describes how certain settlement transactions are handled. Trading and provider fees can still apply, and some wallet actions require gas.</p>
+<h3 id="what-happens-if-no-route-is-available">What happens if no route is available?</h3>
+<p>You cannot complete the selected swap without an executable route. Check another supported amount or asset pair, or try again when liquidity and route availability change.</p>
+<h2 id="find-a-route-for-your-next-swap">Find a route for your next swap</h2>
+<p>Start with three details: the asset you have, the network it is on, and what you want to receive. Ophis helps you check the available route and review the result before signing.</p>
+<p><strong><a href="https://swap.ophis.fi/#/1/swap/_/_">Open Ophis and check your crosschain swap quote</a>.</strong></p>
+    <p class="tags">Filed under crosschain swap, cross chain, swaps, bridging</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-bridge.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana Bridge: Move Tokens Between Solana and Ethereum</b><span>Learn how to bridge SOL or USDC between Solana and Ethereum, Base or Arbitrum with Ophis, and what to check before sending a cross-chain transfer.</span></span><img class="th" src="img/solana-bridge.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana and Ethereum logos on opposite nodes joined by a highlighted route." loading="lazy"></a><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault manager rebalancing · Ophis Docs</title>
+<meta name="description" content="Rebalance your vault or treasury Safe with onchain rules for tokens, prices and turnover.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers" class=on aria-current=page>Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="vault-manager-rebalancing">Vault manager rebalancing</h1>
+<p>Rebalance your vault or treasury Safe through Ophis with onchain rules for tokens, prices and turnover.</p>
+<h2 id="how-it-works">How it works</h2>
+<div class="lks">
+<div class="lk"><b>Vault Safe</b><span>Your Safe holds the assets and receives the bought tokens.</span></div>
+<div class="lk"><b>Policy module</b><span>OphisVaultPolicyModule checks each order before authorizing it.</span></div>
+<div class="lk"><b>Curator key</b><span>Your curator calls rebalance and cancel within the module's rules.</span></div>
+</div>
+
+<p>The curator can be an EOA, MPC signer or multisig. It must be separate from the Safe's owners and enabled modules. The constructor rejects a curator with either role.</p>
+<p>The Safe is both <code>order.from</code> and <code>order.receiver</code>. Sold tokens leave at settlement, and bought tokens return to the Safe. Each order must carry the appData pinned in the module, which includes the Ophis partner fee.</p>
+<h2 id="policy-checks">Policy checks</h2>
+<p>Every <code>rebalance(order, minBuyOverride)</code> call checks the order onchain and reverts if a rule fails.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Receiver</td>
+<td><code>receiver == the Safe</code></td>
+</tr>
+<tr>
+<td>Token allowlist</td>
+<td>Both tokens must be in the configured list.</td>
+</tr>
+<tr>
+<td>Chainlink oracle floor</td>
+<td>The minimum buy amount must meet the oracle band at presign time; the default is 50 bps. Stale or invalid rounds are rejected.</td>
+</tr>
+<tr>
+<td>Pinned appData</td>
+<td>The order must carry the exact fee metadata fixed at deployment.</td>
+</tr>
+<tr>
+<td>Signed fee</td>
+<td><code>feeAmount</code> must be zero; fees use appData.</td>
+</tr>
+<tr>
+<td>Order expiry</td>
+<td>33 minutes in the deploy scripts, allowing for the builder's 30-minute order plus lag margin.</td>
+</tr>
+<tr>
+<td>Turnover capacity</td>
+<td>A shared USD bucket refills over 24 hours and can admit approximately twice its capacity in a rolling 24-hour window.</td>
+</tr>
+<tr>
+<td>L2 sequencer</td>
+<td>Oracle reads stop during sequencer downtime and the recovery grace period.</td>
+</tr>
+</tbody>
+</table></div>
+<p>After the checks pass, the module sets an exact-amount allowance for the settlement relayer and presigns the order. Each presign permits one full fill. The allowance returns to zero after a fill or <code>cancel</code>.</p>
+<h2 id="multi-token-vaults">Multi-token vaults</h2>
+<p>You can rebalance any allowlisted token into another, such as USDC, WETH, WBTC or DAI.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token count</td>
+<td>Minimum two; the upper limit depends on gas.</td>
+</tr>
+<tr>
+<td>Price feeds</td>
+<td>Each token needs a Chainlink USD feed and staleness window.</td>
+</tr>
+<tr>
+<td>Oracle floor</td>
+<td>Uses the sell-token/USD and buy-token/USD cross-rate minus the slippage band.</td>
+</tr>
+<tr>
+<td>Token type</td>
+<td>Do not allowlist fee-on-transfer or rebasing tokens; the module does not detect them, and the floor uses the gross sell amount.</td>
+</tr>
+<tr>
+<td>Active orders</td>
+<td>One live presigned order per sell token.</td>
+</tr>
+<tr>
+<td>Turnover budget</td>
+<td>Shared across every token.</td>
+</tr>
+<tr>
+<td>Policy changes</td>
+<td>Deploy and enable a new module to change tokens, feeds or caps.</td>
+</tr>
+</tbody>
+</table></div>
+<p>An unlisted token is rejected as <code>TokenNotAllowed</code>. Your vault can still hold assets excluded from rebalancing.</p>
+<h2 id="operational-chains">Operational chains</h2>
+<p>The current <code>@ophis/safe-swap</code> source supports these 13 chains. The published v0.1.8 package, through <code>@ophis/sdk</code> v0.4.6, still accepts the retired Unichain (130); reject chain 130 explicitly.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Orderbook</th>
+<th>Chains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis self-hosted</td>
+<td>Optimism, Robinhood Chain (4663), Arc (5042)</td>
+</tr>
+<tr>
+<td>partner-hosted</td>
+<td>Ethereum, Base, Arbitrum One, Polygon, Gnosis Chain, BNB Smart Chain, Avalanche, Linea, Ink, Plasma (9745)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use ERC-20 token addresses on Arc; native-token sentinels are rejected. Plasma orders use the production Plasma orderbook and shared settlement contracts.</p>
+<h2 id="deployment-addresses">Deployment addresses</h2>
+<p>Each vault deploys a module through a factory with its own Safe, curator, token allowlist and caps.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>Module factory</th>
+<th>Settlement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ethereum (1)</td>
+<td><code>0xd6e80ca05b8bfebdaf6338b1f22f98f065ce96f4</code></td>
+<td>Shared settlement</td>
+</tr>
+<tr>
+<td>Optimism (10)</td>
+<td><code>0xd6e80ca05b8bfebdaf6338b1f22f98f065ce96f4</code></td>
+<td>Ophis self-hosted</td>
+</tr>
+<tr>
+<td>Base (8453)</td>
+<td><code>0xd6e80ca05b8bfebdaf6338b1f22f98f065ce96f4</code></td>
+<td>Shared settlement</td>
+</tr>
+<tr>
+<td>Arbitrum One (42161)</td>
+<td><code>0xd6e80ca05b8bfebdaf6338b1f22f98f065ce96f4</code></td>
+<td>Shared settlement</td>
+</tr>
+<tr>
+<td>Plasma (9745)</td>
+<td><code>0x8bfd02f98854647f4235d770a284ddbbac0bf2ca</code></td>
+<td>Shared settlement</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Plasma module uses WXPL/USDT0 with Chainlink XPL/USD and USDT0/USD feeds. Plasma has no native USDC.</p>
+<h2 _ id="implementing-it">Set up rebalancing</h2>
+<p>The <a href="https://github.com/ophis-fi/ophis/blob/main/docs/operations/vault-policy-module-trial-runbook.md">operator runbook</a> contains deployment scripts and checks for each chain.</p>
+<div class="steps">
+<ol>
+<li><strong>Derive the appData hash.</strong> Pin the document containing the chain, fee metadata and your Safe as signer.</li>
+<li><strong>Deploy your module.</strong> Use the factory and the per-chain scripts in <a href="https://github.com/ophis-fi/ophis/tree/main/contracts/script"><code>contracts/script/</code></a>. The constructor validates the feeds and settlement.</li>
+<li><strong>Enable the module.</strong> Have the Safe owners sign <code>enableModule(module)</code>.</li>
+<li><strong>Build and submit an order.</strong> Use <code>@ophis/safe-swap</code> with full appData matching the hash pinned in your module. Have the curator call <code>module.rebalance(order, minBuyOverride)</code> and wait for confirmation before submitting the presigned order to the matching orderbook. Use the module to authorize the order; executing the builder's raw approval/presign batch directly would bypass its policy checks.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">buildOphisSafePresign</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/safe-swap&#39;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">orderUid</span><span class="p">,</span><span class="w"> </span><span class="nx">order</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">buildOphisSafePresign</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">chainId</span><span class="o">:</span><span class="w"> </span><span class="kt">10</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">safe</span><span class="o">:</span><span class="w"> </span><span class="kt">VAULT_SAFE</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">sellToken</span><span class="o">:</span><span class="w"> </span><span class="kt">USDC</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">buyToken</span><span class="o">:</span><span class="w"> </span><span class="kt">WETH</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">sellAmount</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;250000000000&#39;</span><span class="p">,</span><span class="w">   </span><span class="c1">// atomic units</span>
+<span class="w">  </span><span class="nx">slippageBps</span><span class="o">:</span><span class="w"> </span><span class="kt">30</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">ttlSeconds</span><span class="o">:</span><span class="w"> </span><span class="kt">1500</span><span class="p">,</span><span class="w">             </span><span class="c1">// keep under the module&#39;s maxTtl</span>
+<span class="p">})</span>
+
+<span class="c1">// The curator then calls, from its own key:</span>
+<span class="c1">//   module.rebalance(order, minBuyOverride)</span>
+<span class="c1">// The module re-derives the same orderUid, re-checks every field on-chain,</span>
+<span class="c1">// sets the exact allowance, and presigns. Solvers settle it as a presigned batch-auction order.</span>
+</code></pre></div>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Deployment value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module <code>maxTtl</code></td>
+<td>1980s</td>
+</tr>
+<tr>
+<td>Builder default TTL</td>
+<td>1800s</td>
+</tr>
+<tr>
+<td>Oracle floor band</td>
+<td>50 bps</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note tip">
+<p class="nt">Tip</p>
+<p>Leave TTL headroom for block-timestamp lag. The oracle band must cover slippage plus the quote fee. If an order fails with <code>BelowFloor</code>, rebuild with tighter slippage or retry after the next oracle update; the failed call signs nothing and moves no funds.</p>
+</div>
+<h2 id="security-model">Security model</h2>
+<p>The module checks the oracle floor only at presign time. Price movement before the fill, fees and repeated trades can reduce vault value. Set turnover capacity no higher than half your intended rolling-day tolerance to account for the bucket's refill.</p>
+<p>The module is immutable. To change its policy, deploy a new module and migrate your Safe.</p>
+<div class="note warning">
+<p class="nt">Warning</p>
+<p>Disabling the module leaves existing presignatures and allowances active. Resolve outstanding orders before disabling it, while the curator can still call <code>cancel</code>. Keep its token allowances separate from other enabled modules.</p>
+</div>
+<div class="steps">
+<ol>
+<li><strong>Resolve outstanding orders.</strong> Have the curator cancel recorded orders or wait for them to expire.</li>
+<li><strong>Clear allowances.</strong> Follow the runbook to clear remaining token allowances.</li>
+<li><strong>Disable the old module.</strong> Safe owners call <code>disableModule</code> to block new module calls.</li>
+</ol>
+</div>
+<h2 _ id="fees">Rebalance fees</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Fee</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>1 bp</td>
+</tr>
+<tr>
+<td>Volatile pairs</td>
+<td>80% of reference-quote improvement, capped at 99 bps</td>
+</tr>
+<tr>
+<td>Stable pairs</td>
+<td>50% of reference-quote improvement, capped at 20 bps</td>
+</tr>
+<tr>
+<td>Partner-hosted orders</td>
+<td>Upstream fees also apply; see <a href="fees.html">Fees</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ophis-operated backends apply the improvement policy. Partner-hosted orders encode it in CIP-75 appData.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="fees.html"><b>Fees</b><span>Read the swap fee schedule.</span></a>
+<a class="lk" href="audits.html"><b>Security &amp; audits</b><span>Review settlement controls and security reports.</span></a>
+<a class="lk" href="status.html"><b>Status</b><span>Check orderbook availability before submitting orders.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/vault-managers.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="agent-wallet-policies.html"><small>Previous</small>Wallet policies</a><a class="nx" href="widget.html"><small>Next</small>Swap widget</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#how-it-works">How it works</a><a href="#policy-checks">Policy checks</a><a href="#multi-token-vaults">Multi-token vaults</a><a href="#operational-chains">Operational chains</a><a href="#deployment-addresses">Deployment addresses</a><a href="#implementing-it">Set up rebalancing</a><a href="#security-model">Security model</a><a href="#fees">Rebalance fees</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

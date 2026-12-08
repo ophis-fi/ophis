@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ophis on Robinhood Chain: gasless, MEV-protected Stock Token swaps · Ophis Blog</title>
+<meta name="description" content="Ophis runs a sovereign deployment on Robinhood Chain (chain 4663): its own GPv2Settlement, orderbook, and solver lanes, with chain-aware pricing.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Ophis on Robinhood Chain: gasless, MEV-protected Stock Token swaps</h1>
+    <p class="meta">Jul 31, 2026 · Updated Nov 22, 2026 · 16 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/swap-on-robinhood-chain.cover.jpg" alt="Ophis emblem ringed by supported chains with the Robinhood feather as the featured node" loading="lazy">
+  <article class="prose"><p>Ophis is live on Robinhood Chain. Open <a href="https://swap.ophis.fi/#/4663/swap">swap.ophis.fi/#/4663/swap</a>, connect a wallet, and sign an EIP-712 order: for an ERC-20 sell you do not broadcast the settlement transaction or pay its gas (selling native ETH is the exception covered below). Solver lanes route the pair and the winning settlement lands through Ophis's <code>GPv2Settlement</code> at <code>0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD</code>. Pricing is a 1 bp base plus capped reference-quote-improvement capture. Robinhood Chain was the third network where Ophis launched its own orderbook and settlement contracts rather than routing through CoW Protocol's hosted stack, and the first where the tradable universe is mostly Stock Tokens and other tokenized real-world assets.</p>
+<p>Two sentences of context. Robinhood Chain is chain id 4663, an Arbitrum Orbit L2, and it is one of the 13 EVM chains <a href="https://ophis.fi/">Ophis</a> supports. Ophis is an intent-based DEX aggregator, a fork of <a href="https://docs.cow.fi">CoW Protocol</a>'s frontend with a natural-language intent layer and an agent stack on top, and on Robinhood Chain it runs a sovereign deployment whose specifics are the subject of the rest of this post.</p>
+<p>Ophis is an independent protocol and is not affiliated with, endorsed by, or officially connected with Robinhood Markets, Inc. Stock Token eligibility and jurisdictional restrictions apply; review <a href="https://robinhood.com/rhj/stocktokens/">Robinhood's current disclosures</a> before interacting with them.</p>
+<h2 id="swap-on-robinhood-chain-step-by-step">Swap on Robinhood Chain, step by step</h2>
+<p>For a shorter introduction, start with the <a href="dex-aggregator-robinhood.html">Robinhood Chain DEX aggregator guide</a>. The <a href="https://ophis.fi/swap/robinhood-chain/">chain reference</a> and <a href="https://ophis.fi/pricing/">pricing page</a> describe support and fee boundaries; the live quote determines whether your selected pair can execute.</p>
+<ol>
+<li>
+<p><strong>Open the app pinned to the chain.</strong> <code>https://swap.ophis.fi/#/4663/swap</code> loads the swap form already pointed at Robinhood Chain. The <code>4663</code> is the chain id.</p>
+</li>
+<li>
+<p><strong>Connect your wallet.</strong> Ophis is self-custodial. It never holds your funds, and nothing moves without a signature from your wallet (EIP-712 for regular accounts, ERC-1271 for smart-contract accounts).</p>
+</li>
+<li>
+<p><strong>Pick the pair, or describe it.</strong> Fill in sell token, buy token, and amount, or type the trade in plain language and let the intent layer fill the form.</p>
+</li>
+<li>
+<p><strong>Read the asset panel.</strong> On Robinhood Chain the swap form shows a panel specific to this network. If either side of your pair is an official Robinhood Stock Token, it names the asset, reports its corporate-action multiplier, and flags any trading restriction currently in force. More on what that check does below.</p>
+</li>
+<li>
+<p><strong>Review the quote and sign.</strong> The quote carries a hard limit price, and that limit is what you sign: the worst execution you can receive. Your wallet shows typed data, not a transaction. Orders are gasless, and the fee comes out of the traded amount rather than being billed separately.</p>
+</li>
+<li>
+<p><strong>Wait for settlement.</strong> Solvers race to fill the order and the winner settles it on-chain in a batch. Order status updates on the page until the trade lands.</p>
+</li>
+</ol>
+<h2 id="what-robinhood-chain-is-under-the-hood">What Robinhood Chain is, under the hood</h2>
+<p>This is the part that diverges most from the rest of the Ophis fleet. Optimism is an OP-Stack chain, where the sovereign playbook was <code>op-reth</code> plus <code>op-node</code>. Robinhood Chain is an <strong>Arbitrum Orbit L2 running stock Offchain Labs Nitro</strong>, so none of that applies.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chain id</td>
+<td>4663 (<code>0x1237</code>)</td>
+</tr>
+<tr>
+<td>Stack</td>
+<td>Arbitrum Orbit, Offchain Labs Nitro</td>
+</tr>
+<tr>
+<td>Data availability</td>
+<td>Rollup mode, EIP-4844 blobs posted to Ethereum L1 (not AnyTrust, so there is no DAC)</td>
+</tr>
+<tr>
+<td>Block time</td>
+<td>around 105ms, roughly 820,000 blocks a day (measured 28 October to 22 November 2026)</td>
+</tr>
+<tr>
+<td>Native currency</td>
+<td>ETH</td>
+</tr>
+<tr>
+<td>Public RPC</td>
+<td><code>https://rpc.mainnet.chain.robinhood.com</code></td>
+</tr>
+<tr>
+<td>Explorer</td>
+<td><a href="https://robinhoodchain.blockscout.com">robinhoodchain.blockscout.com</a></td>
+</tr>
+<tr>
+<td>Wrapped native</td>
+<td><code>0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73</code></td>
+</tr>
+<tr>
+<td>Canonical stablecoin</td>
+<td>USDG, 6 decimals, <code>0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two details from that table shaped the deployment more than anything else.</p>
+<p>The first is the RPC surface. Robinhood's public endpoint serves <code>net</code>, <code>web3</code>, and <code>eth</code> only. It has no <code>debug</code>, no <code>arb</code>, and no <code>arbtrace</code>. The Ophis autopilot requires <code>debug_traceTransaction</code> to decode settlement calldata, so Robinhood's public RPC alone could not carry the stack: Ophis runs its own Nitro node with the trace namespaces enabled.</p>
+<p>The second is how that node gets its state. A Nitro node reconstructs L2 state by replaying the chain's data availability from Ethereum L1, which for this chain means EIP-4844 blobs, and blobs are not retained forever. Measured against a public beacon endpoint, retention ran roughly 45 to 50 days, while the rollup was deployed at L1 block <code>24994238</code> on 2026-04-30. Verifying from genesis therefore needs a blob source reaching past standard beacon retention, which the stack has in a narrow, fail-closed archive adapter.</p>
+<p>The node in production did not take that route. Robinhood publishes no official snapshot, so the Cadia node was restored from a third-party one to reach the tip in reasonable time. It is the reason for a design decision further down: a restored snapshot's flat state layer cannot be validated by checking a few block hashes, so its state reads are not self-verifying. Protected reads are 2-of-2 against Robinhood's public RPC precisely to compensate for that, rather than because two voters are inherently better than one.</p>
+<h2 id="the-sovereign-deployment">The sovereign deployment</h2>
+<p>On most of its chains Ophis settles through CoW Protocol's canonical audited GPv2 contracts via <code>api.cow.fi</code>. On Optimism, Robinhood Chain and Arc it runs its own orderbook and settlement deployment derived from CoW Protocol. See <a href="../docs/audits.html">security and review scope</a>. The core suite was deployed on 2026-07-25; the EthFlow contract followed on 2026-07-28.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GPv2Settlement</code></td>
+<td><code>0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD</code></td>
+</tr>
+<tr>
+<td><code>GPv2VaultRelayer</code></td>
+<td><code>0xB52C38097c19cd38238c62DD36027a7918eFa890</code></td>
+</tr>
+<tr>
+<td><code>GPv2AllowListAuthentication</code></td>
+<td><code>0x5c802B14d9E132717aE78D42B19a4c517876F2E7</code></td>
+</tr>
+<tr>
+<td><code>CoWSwapEthFlow</code></td>
+<td><code>0xC1Ee77e8a1B85D5EED702a9bB435f434408A4d29</code></td>
+</tr>
+<tr>
+<td>Orderbook</td>
+<td><a href="https://robinhood-mainnet.ophis.fi">robinhood-mainnet.ophis.fi</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Protocol authority over the authenticator, which is the contract that decides who is allowed to settle, is held by a 2-of-3 Safe at <code>0xe049a64546fb8564CC4c7D64A0A1BAe00Aa801cF</code>. The EthFlow contract that handles native-ETH sells is ownerless and was constructor-wired to the settlement contract and to Robinhood's wrapped native token, so selling native ETH works on this chain the same way it does on Optimism.</p>
+<p>If you swap through the app, none of this is visible and none of it needs to be. It matters if you integrate programmatically, in exactly one way that bites hard: an order built for CoW's canonical settlement domain will not verify against this deployment. The EIP-712 domain separator is derived from the chain id and the settlement address, so a canonical address produces a domain the deployed contract rejects. Resolve the settlement domain and orderbook host per chain through <code>@ophis/sdk</code> (0.4.6 on npm) or the MCP <code>list_chains</code> tool. Do not hardcode either.</p>
+<h2 id="solver-lanes">Solver lanes</h2>
+<p>A sovereign deployment is only as good as the liquidity its solvers can reach. Much of Robinhood Chain's liquidity sits in protocols the CoW baseline solver cannot read, so on this chain baseline ships empty. Three lanes did the work at launch, described below; Ophis has since added lanes for Ekubo, UP33, pools.trade, PancakeSwap, RamsesX, Fables, Metric and ElfomoFi.</p>
+<ul>
+<li><strong>LI.FI.</strong> A same-chain aggregator lane. One chain-specific catch: on 4663 the LI.FI router is <code>0xB477751B76CF82d00a686A1232f5fCD772414Af3</code>, not the LiFiDiamond address used elsewhere. It has to be allowlisted in both the solver and the driver, or every quote fails the same-chain safety check.</li>
+<li><strong>KyberSwap.</strong> A second independent aggregator lane whose route builder reaches the deployed Robinhood DEX liquidity. The solver and driver pin its router through a static allowlist.</li>
+<li><strong>Direct Uniswap V4.</strong> A lane that depends on no external route API. It reads quotes from Uniswap's canonical V4Quoter through the sovereign eRPC proxy, and it executes through <code>OphisUniswapV4Adapter</code> at <code>0xb0F223B932B6C2a5CB6e3a6B04AAB82b44eA7C29</code>. It is deliberately narrow: it bids only on the pair it serves, so on any other pair, Stock Tokens included, the field is whichever other lanes can return a route.</li>
+</ul>
+<p>That narrowness is the point, because the adapter is where the security posture of the lane lives. It is immutable and pair-specific: it serves the canonical native ETH/USDG V4 pool and nothing else. It cannot route arbitrary tokens, cannot call arbitrary hooks, cannot be repointed at a different pool, and cannot send output anywhere except the Ophis settlement contract. Ophis orders trade wrapped tokens while the V4 pool is native, so the adapter performs the wrap and unwrap atomically around the swap.</p>
+<p>One Arbitrum-specific quirk surfaced while making that lane safe to simulate. Robinhood's canonical wrapper is upgradeable aeWETH, not WETH9, and its <code>balanceOf</code> mapping sits at storage slot 51 rather than WETH9's slot 3. Simulating a settlement against the WETH9 default reads the wrong slot and produces balances that do not exist. The solver now overrides the verified slot.</p>
+<h2 id="stock-tokens-what-ophis-checks-before-you-sign">Stock Tokens: what Ophis checks before you sign</h2>
+<p>Most chains list tokens. Robinhood Chain mostly lists Stock Tokens and other tokenized real-world assets. The exact set is a live, changing registry, so rather than quote a number that will be stale by the time you read this, here is the floor the stack is built to expect: Ophis's daily canary fails if the registry returns fewer than 80 assets, or if the default token list exposes fewer than 80 of them on chain 4663. For the current list, read <code>swap.ophis.fi/api/robinhood/assets</code> directly. These instruments behave in ways an ERC-20 router has no concept of, so Ophis added a Robinhood-specific verification path in front of the quote.</p>
+<p><strong>It confirms the token is the canonical deployment.</strong> The panel matches the selected token address against Robinhood's own published registry, scoped to chain id 4663. A token that merely calls itself AAPL does not match. This is the same anti-spoofing principle the <code>resolve_token</code> MCP tool applies, which matters more here than usual: a fake equity-linked token is a far more convincing lure than a fake memecoin.</p>
+<p><strong>It reads the corporate-action multiplier.</strong> A Stock Token's on-chain balance is not necessarily one-for-one with underlying shares. Each asset carries a multiplier, and the panel uses it to show what your balance represents. Most assets sit at exactly 1, so the distinction never surfaces, but not all of them do, and which ones changes over time. The mechanic is worth understanding before it matters to you: at a multiplier of 4, a balance of 10 tokens is shown as representing about 40 underlying shares. Read the current value per asset rather than assuming it is 1. When Robinhood publishes a multiplier change ahead of its effective time, the panel says a change is pending instead of quietly repricing after the fact.</p>
+<p><strong>It surfaces trading restrictions.</strong> Each asset publishes a trading status per session, across market, extended, and overnight hours, and separately for whole and fractional quantities. If any of them is anything other than tradable, or if the asset itself is not active, the panel switches to an attention state naming the affected symbol.</p>
+<p><strong>It fails visibly, not silently.</strong> If the registry cannot be reached, the panel says metadata is temporarily unavailable, notes that restrictions and multipliers could not be checked, and leaves quoting available so you can decide. Whatever the panel reports, the executable price is always the solver quote.</p>
+<p>The registry itself needed a small piece of infrastructure. Robinhood's first-party endpoint intentionally serves no browser CORS headers, so the swap app cannot read it directly. Ophis fronts it with a same-origin edge function that fetches upstream with a 5-second timeout, streams the body under a 1MB cap, rejects payloads over 500 assets, and then re-shapes every asset through a validator rather than passing the upstream JSON through. Addresses must match <code>^0x[0-9a-fA-F]{40}$</code>, the current multiplier must match a bounded decimal pattern and be strictly positive, deployment and capability collections are count-capped, and every string field has a length cap. If a single asset fails validation the whole response is rejected as a 502 rather than partially trusted. Valid responses are cached for 60 seconds in the browser and 300 at the edge.</p>
+<h2 id="why-the-stack-pauses-instead-of-guessing">Why the stack pauses instead of guessing</h2>
+<p>Settlement decoding depends on a trace-capable endpoint. Availability and trust therefore depend on the configured trace providers.</p>
+<ul>
+<li><strong>Reads are 2-of-2.</strong> Protected reads require agreement between the Ophis Nitro node and Robinhood's official public RPC. If the two disagree, or either is unreachable, the read fails rather than falling back to a single voter. That is the mitigation for the restored snapshot: a second independent voter on the reads that gate settlement.</li>
+<li><strong>The residual trust is in traces, and it is worth naming.</strong> The quorum covers those reads. It does not cover <code>debug_traceTransaction</code>, which only the Cadia node can serve. A snapshot with tampered state returns wrong values rather than errors, so a fail-closed guard has nothing to trip on, which means each trace is ultimately only as trustworthy as the snapshot's publisher. Closing that properly means a second independently derived node, not a second opinion on the same data.</li>
+<li><strong>Traces are single-source and gated.</strong> Without a trace, the autopilot pauses settlement. It does not settle a batch it cannot decode.</li>
+<li><strong>The topology is locked in CI.</strong> A check named <code>assert-erpc-failclosed.py</code> fails the build if the proxy configuration drifts toward failing open. A guard that cannot fail is worse than no guard, so this one is asserted in CI rather than assumed.</li>
+<li><strong>Scheduled production checks.</strong> A read-only canary re-checks chain identity, that the settlement, relayer, and EthFlow addresses it pins still carry code, that <code>settlement.vaultRelayer()</code> still returns the pinned relayer, that WETH still reports 18 decimals and USDG 6, that the stock-token registry still resolves and AAPL's on-chain <code>uiMultiplier()</code> is non-zero, that the default token list still exposes the canonical AAPL address, and that the orderbooks covered by the canary answer with a live auction id and block.</li>
+</ul>
+<p>The canary carries its own copy of the addresses, so what it catches is the deployment drifting away from that pinned set: a relayer rewired, a token's decimals changing under an upgradeable proxy, a registry that stops resolving, an orderbook that stops producing auctions. A successful run verifies these checks at its observation time.</p>
+<h2 id="fees">Fees</h2>
+<p>Every trade pays a 1 bp base. Ophis also retains 80% of reference-quote improvement on volatile pairs, capped at 99 bps of volume, or 50% on stablecoin pairs, capped at 20 bps. The trader receives the remainder and all improvement above the cap. Because Robinhood Chain is Ophis-operated, there is no upstream CoW-hosted fee layer.</p>
+<h2 id="building-on-robinhood-chain">Building on Robinhood Chain</h2>
+<p>The chain is wired through the whole Ophis stack, not just the app: the frontend, the SDK, the MCP server, the compatibility API, and the Safe app all carry checked Robinhood contract mappings.</p>
+<ul>
+<li><strong>MCP server.</strong> <code>https://mcp.ophis.fi/mcp</code> (<a href="../docs/ai-agents.html#mcp-server-recommended">connection guide</a>) is keyless and unauthenticated, with thirteen tools covering 13 EVM chains, including Robinhood and Arc. <code>list_chains</code> resolves the Robinhood orderbook host and settlement domain, <code>build_order</code> returns a bounded order with the receiver pinned to the owner, and the server never holds keys and never signs. The <a href="let-an-ai-agent-swap-tokens.html">agent walkthrough</a> covers the safety model.</li>
+<li><strong>SDK.</strong> <code>@ophis/sdk</code> resolves the orderbook URL, the EIP-712 signing domain, the vault relayer, and the EthFlow address per chain. On a sovereign chain that is the difference between an order that verifies and one that does not.</li>
+<li><strong>Widget.</strong> <code>@ophis/widget-react</code> embeds the swap form directly. See the <a href="../docs/widget.html">widget docs</a>.</li>
+<li><strong>Referral attribution.</strong> Create a referral code and pass it as <code>referrerCode</code> to <code>build_order</code>. Track routed volume and the Ophis base fee by appCode with <code>get_integrator_earnings</code>. Details in the <a href="../docs/partners.html">partner docs</a>.</li>
+</ul>
+<p>For another supported network, read <a href="how-to-swap-on-optimism.html">how to swap on Optimism</a>.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="is-ophis-live-on-robinhood-chain">Is Ophis live on Robinhood Chain?</h3>
+<p>Yes. Ophis deployed its core sovereign contracts on Robinhood Chain (chain 4663) on 2026-07-25, added the EthFlow contract for native-ETH sells on 2026-07-28, and trading is live at <a href="https://swap.ophis.fi/#/4663/swap">swap.ophis.fi/#/4663/swap</a>. Orders settle through an Ophis-deployed GPv2Settlement at <code>0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD</code>, served by an Ophis-operated orderbook at <code>robinhood-mainnet.ophis.fi</code>. Configured lanes include LI.FI, KyberSwap and a direct Uniswap V4 lane restricted to native ETH/USDG; runtime availability and liquidity must be checked in the live quote.</p>
+<h3 id="do-i-need-eth-on-robinhood-chain-to-pay-gas">Do I need ETH on Robinhood Chain to pay gas?</h3>
+<p>No. Orders are gasless: you sign an EIP-712 typed-data message rather than broadcasting a transaction, the winning solver pays the settlement gas, and the Ophis fee is deducted from the traded amount rather than charged separately. You do need a small amount of ETH for a one-time on-chain approval the first time you sell a given token, and for wrapping if you choose to wrap manually.</p>
+<h3 id="can-i-swap-stock-tokens-on-robinhood-chain">Can I swap Stock Tokens on Robinhood Chain?</h3>
+<p>Yes, and Ophis adds checks specific to them. Before you sign, it verifies the token is the canonical deployment listed in Robinhood's official registry for chain 4663, reports the asset's corporate-action multiplier so you can see how the balance maps to underlying shares, flags any pending multiplier change, and warns when an asset carries a trading restriction in market, extended, or overnight sessions. The registry is live and its contents change, so read <code>swap.ophis.fi/api/robinhood/assets</code> for the current set. If that metadata cannot be fetched, Ophis says so rather than presenting the trade as verified.</p>
+<h3 id="how-is-robinhood-chain-different-from-the-other-chains-ophis-supports">How is Robinhood Chain different from the other chains Ophis supports?</h3>
+<p>Technically it is an Arbitrum Orbit L2 running Offchain Labs Nitro, posting data availability as EIP-4844 blobs to Ethereum, whereas Optimism is OP-Stack and Arc is a separate operated network. Its public RPC serves no trace namespaces, so Ophis runs its own Nitro node to supply <code>debug_traceTransaction</code> and pauses settlement when that node is unavailable. Much of its liquidity sits in protocols the CoW baseline solver cannot read, so baseline ships empty and dedicated Ophis solver lanes do the work. Commercially it is Ophis-operated, so it uses the 1 bp base plus capped improvement-capture schedule without an upstream CoW fee.</p>
+<h3 id="does-a-higher-gas-price-get-my-order-filled-first">Does a higher gas price get my order filled first?</h3>
+<p>No. A normal ERC-20 order is an off-chain signed message rather than a transaction, so it carries no gas bid at all: there is no priority fee attached to it and nothing for anyone to outbid. What protects it from sandwiching is that the order flow stays off-chain until settlement and then settles in a batch, not the gas market.</p>
+<p>One exception is worth knowing, because this post advertises it. Selling native ETH goes through the EthFlow contract, and that placement is an on-chain transaction: you broadcast a payable <code>createOrder</code> call, it costs gas, and it is visible like any other transaction. What it creates is still an order that settles in a batch on the same terms as the rest. Approvals and wrapping are ordinary transactions too, and also cost gas.</p>
+<h3 id="what-happens-if-my-order-cannot-be-filled">What happens if my order cannot be filled?</h3>
+<p>For an ERC-20 order, nothing lands on chain and you pay nothing. The order is a signed message rather than a broadcast transaction, so there is no failed transaction to pay gas for: if no solver can fill it at or above your signed limit before it expires, it simply expires. Execution below the limit you signed cannot settle at all.</p>
+<p>Selling native ETH differs, because placing that order is itself an on-chain EthFlow transaction. That placement already cost gas and already moved your ETH into the contract, so an unfilled order there is not free: it ends in a refund of the ETH rather than in nothing having happened. The limit price protects you the same way in both cases.</p>
+<h2 id="start-swapping">Start swapping</h2>
+<p>Open <a href="https://swap.ophis.fi/#/4663/swap">swap.ophis.fi/#/4663/swap</a>, connect a wallet, and sign your first Robinhood Chain order. ERC-20 settlement is gasless, the signed limit is enforced, and Stock Token checks run before signing. If you are integrating rather than trading, start from the <a href="../docs/getting-started.html">getting-started guide</a> and resolve the chain's settlement domain and fee through the SDK.</p>
+    <p class="tags">Filed under robinhood chain, stock tokens, dex aggregator, mev, swaps</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="stock-tokens-tokenized-stocks.html"><span class="d">Sep 18, 2026</span><span class="t"><b>Stock Tokens: How to Buy and Trade Tokenized Stocks</b><span>Explore tokenized stocks from Ondo, xStocks, Reality and Robinhood Chain. Learn how stock tokens work, where to buy them, and what to check before trading.</span></span><img class="th" src="img/stock-tokens-tokenized-stocks.cover.webp" alt="A paper stock certificate transforms into digital stock tokens that flow into a wallet, in Ophis&#x27;s white, peach and brown palette." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

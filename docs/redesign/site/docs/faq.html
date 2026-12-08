@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ · Ophis Docs</title>
+<meta name="description" content="Find answers about Ophis wallets, networks, fees, settlement and developer access.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq" class=on aria-current=page>FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="faq">FAQ</h1>
+<p>Find the wallet, network and order requirements for your Ophis swap.</p>
+<h2 id="trading-questions">Trading questions</h2>
+<details id="how-is-ophis-different-from-1inch-or-matcha">
+<summary>How is Ophis different from 1inch or Matcha?</summary>
+
+Ophis public batch-auction orders use solver competition and signed price limits. Direct swaps, private swaps and bridges have separate execution flows. You authorize the trade in your wallet, and solvers find a route within those limits. Compare the final amount received for the same trade.
+
+</details>
+
+<details id="do-i-need-to-connect-a-wallet">
+<summary>Do I need to connect a wallet?</summary>
+
+Connect an EVM wallet for batch-auction orders, or a Solana wallet for native Solana swaps. For an external NEAR source, use your source wallet to fund the quoted deposit and provide a source-chain refund address. Standard ERC-20 orders keep funds in your wallet until settlement.
+
+</details>
+
+<details id="which-networks-are-supported">
+<summary>Which networks are supported?</summary>
+
+The swap app and CLI support 13 EVM chains on mainnet, plus the Sepolia testnet. The swap app also swaps SOL and SPL tokens natively on Solana. The standalone app also accepts NEAR Intents sources and destinations.
+
+| Interface | Networks |
+| --- | --- |
+| App and CLI | 14 EVM networks, including Sepolia |
+| EVM mainnets | Ethereum, Arbitrum One, Avalanche, Base, BNB Smart Chain, Gnosis Chain, Ink, Linea, Optimism, Plasma, Polygon, Robinhood Chain, Arc |
+| Solana, native swaps | SOL and SPL tokens with a Solana wallet |
+| NEAR Intents | Bitcoin, Solana, Monad, X Layer, Sui, Tron, Hyperliquid (Hypercore), Starknet, Zcash |
+| SDK source and hosted MCP | 13 EVM mainnets, including Arc |
+
+</details>
+
+<details id="is-my-trade-protected-from-mev">
+<summary>Is my trade protected from MEV?</summary>
+
+Batch auctions use offchain order submission and uniform clearing prices to reduce front-running and sandwich opportunities. This describes the batch-auction path; direct swaps, private swaps and bridges have different protections and risks. The settlement contract enforces your signed limits.
+
+</details>
+
+<details id="what-happens-if-no-solver-matches-my-intent">
+<summary>What happens if no solver matches my intent?</summary>
+
+An unfilled standard ERC-20 order expires, leaving unsold funds in your wallet. Native-token deposits require an onchain refund, and bridge routes use provider recovery. Soft cancellation can race an in-flight settlement.
+
+| Order setting | Value |
+| --- | --- |
+| Default validity window | 30 minutes |
+
+</details>
+
+<details id="who-runs-the-solvers">
+<summary>Who runs the solvers?</summary>
+
+The solver operator depends on the network. Ophis runs the solver on Optimism, Robinhood Chain and Arc; partner-operated solver networks handle the other public batch-auction chains. The onchain allowlist controls which solvers can settle orders, and settlement enforces your signed limit price.
+
+| Ophis-operated chains |
+| --- |
+| Optimism, Robinhood Chain, Arc |
+
+</details>
+
+<details id="how-are-partner-fees-collected">
+<summary>How are partner fees collected?</summary>
+
+Batch-auction orders carry Ophis's **1 bp base**. The app and SDK put the base fee in appData. The Ophis backend applies improvement capture on operated chains; appData carries both components on partner-hosted chains.
+
+| Ophis fee component | Rate |
+| --- | --- |
+| Base | 1 bp |
+| Volatile-pair improvement capture | 80%, capped at 99 bps |
+| Stable-pair improvement capture | 50%, capped at 20 bps |
+
+</details>
+
+<details id="is-ophis-open-source">
+<summary>Is Ophis open source?</summary>
+
+Yes. The frontend, intent-parser proxy and infrastructure runbooks are public at github.com/ophis-fi/ophis.
+
+</details>
+
+<details id="can-i-use-ophiss-intent-parser-in-my-own-app">
+<summary>Can I use Ophis's intent parser in my own app?</summary>
+
+Yes. Use the public API to turn natural-language requests into structured trade fields for your app or agent.
+
+| API setting | Value |
+| --- | --- |
+| Endpoint | POST /api/intent |
+| Rate limit | 30 req/min/IP |
+| Authentication | No auth or key required |
+
+</details>
+
+<h2 id="private-swaps">Private swaps</h2>
+<p><strong>Private</strong> mode uses a RAILGUN shielded wallet on Ethereum, Arbitrum and BNB Chain. Switching modes does not shield your public balance. Deposits must synchronize and become <strong>Spendable</strong> before use. The Ophis private-swap fee is 0.1% of output, with pool, broadcaster and applicable deposit or withdrawal costs in addition. Follow <a href="privacy-pools.html">Privacy pools and private swaps</a> for wallet setup, supported assets, funding and recovery.</p>
+<p>Gas credit is a separate, operator-held native-currency balance. It is not part of your shielded wallet; <a href="privacy-pools.html#refund-unused-fee-credit">refunds</a> depend on the operator and have processing costs. Ophis does not require PPOI checks, though other RAILGUN services may. Public deposits, withdrawals, pool trades and gas-credit transfers remain visible; see <a href="privacy-pools.html#what-remains-visible">privacy limits</a>.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="fees.html"><b>Fees</b><span>Read the full fee schedule.</span></a>
+<a class="lk" href="networks-assets.html"><b>Networks and assets</b><span>Check bridge and address requirements.</span></a>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Build natural-language parsing into your app.</span></a>
+<a class="lk" href="audits.html"><b>Security and audits</b><span>Review custody and settlement contracts.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/faq.mdx">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="status.html"><small>Previous</small>Status</a><span></span></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#trading-questions">Trading questions</a><a href="#private-swaps">Private swaps</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

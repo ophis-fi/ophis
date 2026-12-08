@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain · Ophis Blog</title>
+<meta name="description" content="Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</h1>
+    <p class="meta">Sep 27, 2026 · Updated Nov 22, 2026 · 9 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy">
+  <article class="prose"><p><strong>Ophis is now live on Arc, the stablecoin blockchain built by Circle. You can swap tokens on Arc, starting with USDC, EURC and cirBTC, bring USDC over from Ethereum, Base, Arbitrum and Optimism, and trade with the protections Ophis offers on its other chains: gasless settlement, MEV protection and a minimum you sign yourself.</strong></p>
+<p>Ophis is a member of the <a href="https://www.circle.com/alliance-program">Circle Alliance Program</a>, as shown in <a href="https://partners.circle.com/partner/ophis">Circle's member directory</a>.</p>
+<p>On most blockchains, your first errand is buying the network's own coin to pay fees. Arc skips that step. Fees are paid in USDC, the digital dollar many people already hold, so the money you trade with also covers the network.</p>
+<p>Ophis went live on Arc on September 24, 2026, eight days after Arc's public mainnet launch.</p>
+<p><strong><a href="https://swap.ophis.fi/#/5042/swap">Check an Arc swap quote on Ophis</a>.</strong></p>
+<h2 id="what-does-ophis-on-arc-mean-for-you">What does Ophis on Arc mean for you?</h2>
+<h3 id="circles-blockchain-with-ophis-protections">Circle's blockchain, with Ophis protections</h3>
+<p>Ophis is an intent-based DEX aggregator. You set the trade you want, and Ophis's <a href="https://ophis.fi/learn/what-is-a-solver/">solvers</a> check several routing paths through Uniswap pools and other on-chain liquidity on Arc. Ophis operates these solvers itself. You get one quote instead of checking venues one by one.</p>
+<p>Every order includes the minimum amount you agree to receive, and it cannot settle below that. Orders are also MEV-protected: they settle in batch auctions designed to reduce exposure to front-running and sandwich attacks. Here is <a href="mev-protection-batch-auctions.html">how batch auctions work</a>.</p>
+<h3 id="what-does-an-arc-swap-cost">What does an Arc swap cost?</h3>
+<p>You sign an order instead of paying Arc gas to submit the swap yourself. The winning solver pays the network gas to settle it; the quoted trade accounts for settlement costs. Arc now follows the standard Ophis market-order policy: a 0.01% base plus 80% of reference-quote improvement capped at 99 bps for volatile pairs, or 50% capped at 20 bps for recognized stablecoin pairs such as USDC/EURC. Check the current quote and signed fee details before trading; the <a href="../docs/fees.html">fee documentation</a> explains the fee schedule. If a token needs approval first, that separate wallet transaction costs USDC gas on Arc. The <a href="gasless-swaps-how-intents-work.html">gasless swaps guide</a> explains the distinction.</p>
+<p>For one example, the first Ophis swap on Arc, on September 24, 2026, sold 2 USDC for 1.740907 EURC. The solver's on-chain transaction used about 0.0066 USDC in network gas. That figure is the network gas for this transaction, not the total cost of every swap. <a href="https://explorer.arc.io/tx/0xba2f98b61df1c265f1f3d5e795293085523d2146c664bd2a5e8670c137e0685e">See the transaction on Arc's explorer</a>.</p>
+<h3 id="bridge-and-swap-in-one-place">Bridge and swap in one place</h3>
+<p>Getting started on a new network usually means juggling a bridge, an exchange and a block explorer. With Ophis, you can bring USDC to Arc and then trade it from the same swap box. The bridge and swap are separate steps.</p>
+<h3 id="an-ophis-operated-network">An Ophis-operated network</h3>
+<p>Arc joins Optimism and Robinhood Chain as a network where Ophis runs its own trading infrastructure. The <a href="https://ophis.fi/supported-chains/">supported chains page</a> lists every network Ophis covers.</p>
+<h2 id="what-is-arc">What is Arc?</h2>
+<p>Arc is an open, EVM-compatible Layer-1 blockchain built by Circle, the company that issues the USDC stablecoin. It is designed for payments, currency exchange and tokenized assets, and it uses USDC to pay network fees. Arc's public mainnet launched on September 16, 2026.</p>
+<p>EVM-compatible means Arc works with the same kind of wallets and apps as Ethereum. What sets it apart is its focus on money:</p>
+<ul>
+<li><strong>Fees in dollars.</strong> Network fees are paid in USDC instead of a volatile token, and Arc is <a href="https://docs.arc.io/arc/references/gas-and-fees">designed</a> to keep a simple token transfer at about $0.001.</li>
+<li><strong>Fast, final blocks.</strong> Arc confirms transactions in under a second, and once confirmed, they are final. An Ophis order may take longer to fill, and a crosschain transfer can take several minutes.</li>
+<li><strong>Institutional validators.</strong> Arc launched with Circle and eleven other founding validators, including BlackRock, Visa, Mastercard and DTCC, according to <a href="https://www.circle.com/pressroom/circle-announces-founding-validator-cohort-and-major-integrations-for-arc-ahead-of-september-16-mainnet-launch">Circle's validator announcement</a>.</li>
+</ul>
+<p>Before mainnet, Arc's test network processed more than 700 million transactions in under a year, according to <a href="https://www.circle.com/pressroom/circle-launches-arc-mainnet-an-economic-operating-system-for-the-internet">Circle</a>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Detail</th>
+<th>Arc mainnet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Built by</td>
+<td>Circle</td>
+</tr>
+<tr>
+<td>Public launch</td>
+<td>September 16, 2026</td>
+</tr>
+<tr>
+<td>Network fees paid in</td>
+<td>USDC</td>
+</tr>
+<tr>
+<td>Finality</td>
+<td>Under one second</td>
+</tr>
+<tr>
+<td>Chain ID</td>
+<td>5042</td>
+</tr>
+<tr>
+<td>Official explorer</td>
+<td><a href="https://explorer.arc.io">explorer.arc.io</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-can-you-do-with-ophis-on-arc">What can you do with Ophis on Arc?</h2>
+<h3 id="swap-between-dollar-and-euro-stablecoins">Swap between dollar and euro stablecoins</h3>
+<p><a href="https://www.circle.com/eurc">EURC</a> is Circle's euro-backed stablecoin. Eligible holders can redeem it 1:1 for euros through Circle, subject to <a href="https://www.circle.com/legal/eurc-terms">Circle's terms</a>. An Arc swap exchanges USDC for EURC at the quoted market rate in your wallet; it does not send euros to a bank account. Our <a href="https://ophis.fi/stablecoin-swaps/">stablecoin swaps overview</a> explains how intent-based stablecoin swaps work.</p>
+<h3 id="check-quotes-for-bitcoin-ether-gold-and-stock-tokens">Check quotes for bitcoin, ether, gold and stock tokens</h3>
+<p>The Ophis token list for Arc holds more than 40 tokens, including:</p>
+<ul>
+<li><strong>cirBTC</strong>, <a href="https://www.circle.com/cirbtc">Circle Wrapped Bitcoin</a>, backed 1:1 by bitcoin, with reserves you can check on-chain.</li>
+<li><strong>WETH</strong>, wrapped ether.</li>
+<li><strong>XAUM</strong>, a gold-backed token from Matrixdock.</li>
+<li><strong>Tokenized stocks from Ondo</strong> for eligible traders, such as CRCLon, which tracks Circle Internet Group's shares. Our <a href="stock-tokens-tokenized-stocks.html">stock tokens guide</a> explains how they work.</li>
+</ul>
+<p>A token's presence on the list does not guarantee an executable quote. Check the live price and minimum received before signing; tokenized stocks also have <a href="https://ondo.finance/ondo-stocks">eligibility restrictions</a>.</p>
+<h3 id="bring-usdc-and-more-to-arc">Bring USDC and more to Arc</h3>
+<p>In the Ophis swap box, choose USDC on Ethereum, Base, Arbitrum or Optimism as the token you send, and USDC on Arc as the token you receive. Ophis moves it with Circle's Cross-Chain Transfer Protocol (CCTP): your USDC is burned on the source network and native USDC is issued to you on Arc, so you never hold a wrapped copy. The same route takes you back when you want to leave Arc.</p>
+<p>Ophis also lists Circle-based bridge routes for EURC between Ethereum, Base and Arc, and for cirBTC between Ethereum and Arc. Check the current route, fee and wallet eligibility in the app. If you hold WBTC on Ethereum, the app can first swap it for cirBTC and then bridge it to Arc. Those are separate steps with separate costs, each confirmed in the same box.</p>
+<h2 id="how-to-swap-on-arc-with-ophis">How to swap on Arc with Ophis</h2>
+<ol>
+<li><strong>Open Ophis on Arc.</strong> Go to <a href="https://swap.ophis.fi/#/5042/swap">swap.ophis.fi/#/5042/swap</a>. The number 5042 is Arc's chain ID, so the app opens on the right network.</li>
+<li><strong>Connect your wallet.</strong> Arc works with wallets built for Ethereum apps. If yours needs the network details, add Arc with the <a href="https://docs.arc.io/arc/references/connect-to-arc">official settings</a>.</li>
+<li><strong>Add USDC on Arc.</strong> USDC is what you trade and what pays network fees. If your USDC is on another network, bring it over first, as shown below.</li>
+<li><strong>Choose your tokens and amount.</strong></li>
+<li><strong>Review the quote.</strong> You see the expected amount, the minimum you will receive and the fee.</li>
+<li><strong>Approve if needed, then sign.</strong> If your token allowance is insufficient, approve it with an on-chain wallet transaction paid in USDC on Arc. Then sign the swap order; signing the order itself does not use gas.</li>
+<li><strong>Your order settles.</strong> Ophis's solvers check available routing paths to fill it, and you can follow your Arc trades in the <a href="https://explorer.ophis.fi/arc">Ophis explorer</a>.</li>
+</ol>
+<h2 id="how-to-bridge-usdc-to-arc">How to bridge USDC to Arc</h2>
+<ol>
+<li><strong>Choose your USDC.</strong> In the swap box, select USDC on Ethereum, Base, Arbitrum or Optimism as the token to send.</li>
+<li><strong>Choose USDC on Arc</strong> as the token to receive.</li>
+<li><strong>Review the transfer.</strong> The swap box shows Circle's bridge fee and the minimum you will receive on Arc. Ophis adds no fee to this direct USDC bridge; source-network gas is separate.</li>
+<li><strong>Approve if needed and confirm in your wallet.</strong> Approval and the source transfer each use ETH for gas. This CCTP route currently supports personal wallets and delivers to the same wallet address on Arc.</li>
+<li><strong>Receive native USDC on Arc.</strong> Circle burns the USDC on the source network and normally forwards native USDC to your wallet on Arc without requiring an existing Arc balance. If automatic delivery stalls, a manual claim requires USDC on Arc for gas. Standard transfers can take several minutes.</li>
+</ol>
+<p>For more on moving assets between networks, read the <a href="crosschain-swap.html">crosschain swap guide</a>.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="what-is-the-arc-blockchain">What is the Arc blockchain?</h3>
+<p>Arc is an open Layer-1 blockchain built by Circle, the issuer of USDC. It uses USDC for network fees, confirms transactions in under a second and is designed for payments, currency exchange and tokenized assets. Its public mainnet launched on September 16, 2026.</p>
+<h3 id="is-ophis-live-on-arc">Is Ophis live on Arc?</h3>
+<p>Yes. Ophis went live on Arc on September 24, 2026. You can swap tokens on Arc and move USDC between Arc and Ethereum, Base, Arbitrum or Optimism in the Ophis swap app.</p>
+<h3 id="do-i-need-a-separate-token-to-pay-fees-on-arc">Do I need a separate token to pay fees on Arc?</h3>
+<p>No separate gas token is needed. Arc charges network fees in USDC. A solver pays to settle your signed swap order, while any approval you make yourself uses USDC gas.</p>
+<h3 id="how-do-i-bridge-usdc-to-arc">How do I bridge USDC to Arc?</h3>
+<p>In the Ophis swap box, choose USDC on Ethereum, Base, Arbitrum or Optimism as the token to send and USDC on Arc as the token to receive. Circle's CCTP burns the USDC on the source network and normally forwards native USDC to the same personal wallet on Arc. Review the bridge fee and source gas before confirming.</p>
+<h3 id="how-much-does-it-cost-to-swap-on-arc-with-ophis">How much does it cost to swap on Arc with Ophis?</h3>
+<p>Ophis charges a 0.01% base on Arc plus capped reference-quote improvement: 80% capped at 99 bps for volatile pairs, or 50% capped at 20 bps for recognized stablecoin pairs. The quote reflects settlement costs; a token approval, if needed, uses USDC gas separately. Check the current quote and signed fee details, and see the <a href="../docs/fees.html">Arc fee documentation</a>.</p>
+<h3 id="what-is-arcs-chain-id">What is Arc's chain ID?</h3>
+<p>Arc mainnet uses chain ID 5042. Its official RPC address is <code>https://rpc.mainnet.arc.io</code> and its official block explorer is explorer.arc.io.</p>
+<h3 id="what-is-ophiss-relationship-with-circle">What is Ophis's relationship with Circle?</h3>
+<p>Ophis is an independent project and a member of the Circle Alliance Program. It supports Arc and uses Circle's public transfer protocol; it is not a Circle product.</p>
+<h2 id="start-trading-on-arc">Start trading on Arc</h2>
+<p>Arc gives stablecoins a network of their own, and Ophis gives you a simple way to trade on it. Bring your USDC over, pick a pair and sign from your own wallet.</p>
+<p><strong><a href="https://swap.ophis.fi/#/5042/swap">Open Ophis on Arc</a>.</strong></p>
+    <p class="tags">Filed under arc, circle, usdc, stablecoins, dex aggregator, swaps, cctp</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="defi-on-robinhood-chain.html"><span class="d">Sep 15, 2026</span><span class="t"><b>DeFi on Robinhood Chain: a simpler way to swap with Ophis</b><span>Explore DeFi on Robinhood Chain and learn how to check an available Ophis quote, review its costs and sign a token swap with your own wallet.</span></span><img class="th" src="img/dex-aggregator-robinhood.cover.webp" alt="Token trading routes converge through Ophis toward Robinhood Chain." loading="lazy"></a><a class="row" href="crosschain-swap.html"><span class="d">Sep 6, 2026</span><span class="t"><b>Crosschain Swap: A Simple Guide to Swapping With Ophis</b><span>Learn what a crosschain swap is, how it differs from a bridge, and how to use Ophis to check supported routes, fees, and the amount you could receive.</span></span><img class="th" src="img/crosschain-swap.cover.webp" alt="A glowing token crosses a saffron Ophis route between two separate blockchain network islands." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>
