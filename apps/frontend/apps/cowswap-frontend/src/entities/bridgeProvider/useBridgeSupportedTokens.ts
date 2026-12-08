@@ -8,6 +8,7 @@ import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
 import { useTokensByAddressMapForChain } from '@cowprotocol/tokens'
 
 import { arcOutboundBuyTokens, cctpBuyTokens, useIsCctpEnabled } from 'entities/cctp'
+import { paxosPathBuyTokens } from 'entities/paxosPath'
 import { atomWithQuery } from 'jotai-tanstack-query'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
@@ -15,6 +16,11 @@ import { isDeprecatedBridgeToken } from './deprecatedBridgeToken'
 import { useBridgeProvidersIds } from './useBridgeProvidersIds'
 
 export type BridgeSupportedToken = { tokens: TokenWithLogo[]; isRouteAvailable: boolean }
+
+// Destinations of the direct wallet bridges, which no quote provider advertises.
+function walletBridgeBuyTokens(params: BuyTokensParams | undefined): TokenWithLogo[] {
+  return [...cctpBuyTokens(params), ...arcOutboundBuyTokens(params), ...paxosPathBuyTokens(params)]
+}
 
 export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
   data: BridgeSupportedToken | undefined
@@ -32,15 +38,13 @@ export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
 
   const cctpTokens = useMemo(
     () =>
-      (isBridgingEnabled && cctpEnabled ? [...cctpBuyTokens(params), ...arcOutboundBuyTokens(params)] : []).map(
-        (token) => {
-          const listed = tokensByAddress[getAddressKey(token.address)]
-          return TokenWithLogo.fromToken(
-            { ...token, name: listed?.name || token.name || '', symbol: token.symbol || '' },
-            listed?.logoURI,
-          )
-        },
-      ),
+      (isBridgingEnabled && cctpEnabled ? walletBridgeBuyTokens(params) : []).map((token) => {
+        const listed = tokensByAddress[getAddressKey(token.address)]
+        return TokenWithLogo.fromToken(
+          { ...token, name: listed?.name || token.name || '', symbol: token.symbol || '' },
+          listed?.logoURI || token.logoURI,
+        )
+      }),
     [params, tokensByAddress, isBridgingEnabled, cctpEnabled],
   )
   const queryAtom = useMemo(

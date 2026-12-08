@@ -136,6 +136,10 @@ jobs:
         working-directory: apps/frontend
         run: pnpm exec nx run cowswap-frontend:test --testPathPatterns 'modules/cctp|entities/cctp|cctpDiscovery.test|BridgingEnabledUpdater.test|useTokensToSelect.test|OphisHeader.test|cowSdk.retry.test|doQuotePolling.test|useTradeQuotePolling.test|BlockNumberProvider.test|usePendingTransactionsContext.test' --passWithNoTests=false --runInBand
 
+      - name: Paxos PATH transfer, recovery and polling regressions
+        working-directory: apps/frontend
+        run: pnpm exec nx run cowswap-frontend:test --testPathPatterns 'paxosPath' --passWithNoTests=false --runInBand
+
       - name: NEAR bidirectional quote, funding and recovery regressions
         working-directory: apps/frontend
         run: pnpm exec nx run cowswap-frontend:test --testPathPatterns 'modules/nearDirect|tradingSdk/bridgingSdk.test|tokensList/containers/SelectTokenWidget/.*test|tokensList/pure/TokenListItem/index.test|useTokensToSelect.test|useOpenTokenSelectWidget.test|useChainsToSelect.test|parameterizeTradeSearch.test' --passWithNoTests=false --runInBand
@@ -294,6 +298,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
           REACT_APP_ARC_ENABLED: 'true'
           REACT_APP_CCTP_ENABLED: 'true'
+          REACT_APP_PAXOS_PATH_ENABLED: 'true'
           REACT_APP_ARC_LOCAL: 'false'
           REACT_APP_ARC_SETTLEMENT: '0x1111111111111111111111111111111111111111'
           REACT_APP_ARC_VAULT_RELAYER: '0x2222222222222222222222222222222222222222'
