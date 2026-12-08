@@ -104,6 +104,8 @@ it('reads a burn hash the network no longer knows as no hash, so a dropped burn 
   // Dropped, with nothing else sent from the account: the user, who sees the wallet, decides.
   chain.transactions.delete(burnHash)
   chain.mined = chain.pending = live.sourceNonce
+  // Unseen for the first minutes, as a transaction sent privately is, it is still in flight.
+  expect(await paxosPathSourceStatus({ ...transfer, sentAt: Date.now() - 60_000 })).toEqual(waiting)
   expect(await paxosPathSourceStatus(transfer)).toMatchObject({
     abandonable: true,
     text: expect.stringContaining('privately'),

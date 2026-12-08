@@ -107,7 +107,8 @@ it('clears the journal only when the wallet states a rejection, and saves the re
   expect(await stored()).toBeNull()
   burn.mockImplementationOnce(signing(() => burnHash))
   await submitPaxosPathBurn(wallet, quote, persist, current)
-  expect(await stored()).toEqual({ ...journaled, burnHash })
+  // With the time the wallet returned it: a transaction sent privately stays unseen for a while.
+  expect(await stored()).toEqual({ ...journaled, burnHash, sentAt: expect.any(Number) })
 })
 
 it('fails closed when the journal cannot be locked, cannot be saved or is no longer current', async () => {

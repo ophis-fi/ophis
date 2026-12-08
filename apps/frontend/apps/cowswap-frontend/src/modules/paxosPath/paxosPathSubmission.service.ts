@@ -99,7 +99,7 @@ export async function submitPaxosPathBurn(
       if (!pending || !HASH.test(burnHash))
         throw new Error('Wallet returned no valid source hash. Check wallet activity to resume.')
       try {
-        persist({ ...pending, burnHash })
+        persist({ ...pending, burnHash, sentAt: Date.now() })
       } catch {
         throw new Error(`Bridge submitted. Save this source hash to resume: ${burnHash}`)
       }

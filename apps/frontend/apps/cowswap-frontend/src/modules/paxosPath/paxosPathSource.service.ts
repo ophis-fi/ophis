@@ -26,6 +26,8 @@ export interface PaxosPathNoBurn {
 }
 
 const waiting: PaxosPathNoBurn = { text: 'Waiting for the source transaction', sourceConfirmed: false }
+// Some wallets send privately: the network does not see such a transaction for minutes, until it lands.
+const DROPPED_AFTER_MS = 15 * 60_000
 
 export async function paxosPathTxReceipt(chainId: number, transactionHash: Hex): Promise<TransactionReceipt | null> {
   try {
@@ -182,7 +184,10 @@ export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promis
   if (!transfer.burnHash) return unsentStatus(transfer)
   const receipt = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
   // Dropped, the saved hash reads as no hash at all: the counts then say whether anything was sent.
-  if (!receipt) return (await isKnown(transfer.source, transfer.burnHash)) ? waiting : unsentStatus(transfer)
+  if (!receipt) {
+    const recent = Date.now() - (transfer.sentAt ?? transfer.quotedAt) < DROPPED_AFTER_MS
+    return recent || (await isKnown(transfer.source, transfer.burnHash)) ? waiting : unsentStatus(transfer)
+  }
   // A saved hash that fails the rules, as after a reorg, is no burn of this transfer, and
   // replacing it hides nothing: it reads as no hash at all, so a pasted one can replace it.
   return paxosPathBurnStatus(transfer, transfer.burnHash, receipt).catch((error: unknown) => {
