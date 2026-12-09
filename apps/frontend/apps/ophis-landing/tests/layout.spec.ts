@@ -18,3 +18,16 @@ test('body and hero use the self-hosted Geist family', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.fonts.check('500 16px Geist'))).toBe(true)
 })
+
+test('fee terms fit inside the build panel on a 320px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/')
+  const panel = await page.locator('#build .build').boundingBox()
+  const descriptions = page.locator('#build .brow p')
+  await expect(descriptions).toHaveCount(3)
+  for (const description of await descriptions.all()) {
+    const bounds = await description.boundingBox()
+    expect(bounds!.width).toBeGreaterThan(180)
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(panel!.x + panel!.width)
+  }
+})
