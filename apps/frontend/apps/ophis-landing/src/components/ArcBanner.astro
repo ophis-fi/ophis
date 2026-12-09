@@ -4,9 +4,28 @@
     <strong>Arc is live on Ophis.</strong>
     <span>Trade now</span>
   </a>
+  <button type="button" aria-label="Dismiss announcement" hidden><span aria-hidden="true">×</span></button>
 </aside>
+<script>
+  const banner = document.querySelector<HTMLElement>('.arc-banner')
+  const dismiss = banner?.querySelector('button')
+  if (banner && dismiss) {
+    try { banner.hidden = localStorage.getItem('ophisArcBanner:v0') === 'dismissed' } catch {}
+    dismiss.hidden = false
+    dismiss.addEventListener('click', () => {
+      banner.hidden = true
+      try { localStorage.setItem('ophisArcBanner:v0', 'dismissed') } catch {}
+      document.querySelector<HTMLAnchorElement>('.nav .logo')?.focus()
+    })
+  }
+</script>
 
 <style>
+  .arc-banner[hidden], button[hidden] {display:none}
+  .arc-banner a {margin-inline:44px}
+  button { position:absolute; top:0; right:6px; height:100%; min-width:38px; border:0; background:transparent; color:#644737; font:400 18px/1 system-ui; cursor:pointer; }
+  button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+
   .arc-banner {
     position: relative;
     z-index: 51;

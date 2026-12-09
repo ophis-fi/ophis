@@ -1,0 +1,59 @@
+---
+const solvers = [
+  { name: 'Horadrim', logo: '/logos/swap-story/solver-horadrim.svg' },
+  { name: 'Tsolver', logo: '/logos/swap-story/solver-tsolver.svg' },
+  { name: 'OKX', logo: '/logos/swap-story/solver-okx.png' },
+]
+const venues = [
+  { name: 'Uniswap', logo: '/logos/protocols/uniswap-v2.svg' },
+  { name: 'Aerodrome', logo: '/logos/protocols/aerodrome.png' },
+  { name: 'SushiSwap', logo: '/logos/protocols/sushi-v2.svg' },
+]
+const levels = [128, 254, 380]
+const columns = [100, 337, 597, 842, 1082]
+function curve(x1: number, y1: number, x2: number, y2: number) {
+  const mid = (x1 + x2) / 2
+  return `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`
+}
+const connections = [
+  curve(columns[0],254,columns[1],254),
+  ...levels.map(y => curve(columns[1],254,columns[2],y)),
+  ...levels.flatMap(y => levels.map(z => curve(columns[2],y,columns[3],z))),
+  ...levels.map(y => curve(columns[3],y,columns[4],254)),
+]
+const nodes = [
+  { x:columns[0], y:254, r:43, logo:'/logos/usdc.png', name:'USDC order' },
+  { x:columns[1], y:254, r:54, logo:'/ophis-mono.svg', name:'Batch auction' },
+  ...solvers.map((s,i) => ({...s,x:columns[2],y:levels[i],r:32})),
+  ...venues.map((s,i) => ({...s,x:columns[3],y:levels[i],r:32})),
+  { x:columns[4], y:254, r:43, logo:'/logos/eth.png', name:'ETH received' },
+]
+---
+<section class="flow" aria-labelledby="flow-title">
+  <header><h2 id="flow-title">From intent to <em>settlement.</em></h2>
+    <p>A signed order joins a batch auction. Solvers compete for the fill and the winning solution settles onchain.</p></header>
+  <div class="board">
+    <svg viewBox="0 0 1180 490" role="img" aria-labelledby="batch-diagram-title batch-diagram-description">
+      <title id="batch-diagram-title">An example USDC to ETH batch auction</title>
+      <desc id="batch-diagram-description">The signed order joins the batch. Solvers compete using DEX liquidity, and ETH is delivered onchain.</desc>
+      <g class="wires">{connections.map(path => <path d={path} />)}</g>
+      <path class="winning" pathLength="100" d={`M100 254 H1082`} />
+      <text x="597" y="58">Solvers compete</text><text x="842" y="58">DEX liquidity</text>
+      {nodes.map(node => <g transform={`translate(${node.x} ${node.y})`}>
+        <circle r={node.r} /><image href={node.logo} x={-node.r*.68} y={-node.r*.68} width={node.r*1.36} height={node.r*1.36} />
+        <text y={node.r+22}>{node.name}</text>
+      </g>)}
+    </svg>
+    <ol class="small-flow"><li><img src="/logos/usdc.png" alt="" />Signed USDC order</li><li><img src="/ophis-mono.svg" alt="" />Batch auction</li><li><img src="/logos/swap-story/solver-horadrim.svg" alt="" />Solvers compete</li><li><img src="/logos/protocols/uniswap-v2.svg" alt="" />DEX liquidity</li><li><img src="/logos/eth.png" alt="" />ETH received</li></ol>
+  </div>
+</section>
+<style>
+  .flow {max-width:1180px;padding:72px 28px 0;margin:auto}.flow header{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:38px}
+  h2{margin:0;font:500 clamp(36px,5vw,60px)/1.04 var(--ophis-font-body);letter-spacing:-.04em}em{font-style:normal;color:var(--rust)}
+  header p{max-width:400px;margin:0;color:var(--mute);font-size:17px;line-height:1.55}.board{border:1px solid var(--g3);border-radius:16px;background:var(--g1);overflow:hidden}
+  svg{display:block;width:100%;height:auto}.wires path{stroke:#d9d9dc;stroke-width:1.5;fill:none}.winning{fill:none;stroke:#ad7962;stroke-width:2;stroke-dasharray:100;animation:draw 3s ease-out both}
+  circle{fill:white;stroke:#dedee0;stroke-width:1.5}text{fill:#4c4e55;text-anchor:middle;font:500 15px var(--ophis-font-body)}
+  .small-flow{display:none}@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+  @media(max-width:720px){.flow{padding:42px 20px 0}.flow header{display:grid;gap:12px;margin-bottom:22px}.board svg{display:none}.small-flow{display:grid;gap:0;list-style:none;padding:18px 22px;margin:0}.small-flow li{position:relative;display:flex;align-items:center;gap:16px;min-height:53px;color:var(--ink2)}.small-flow img{position:relative;width:28px;height:28px;background:var(--g1);z-index:1}.small-flow li:not(:last-child)::after{position:absolute;content:'';width:1px;height:100%;top:50%;left:14px;background:#d1b3a5}}
+  @media(prefers-reduced-motion:reduce){.winning{animation:none}}
+</style>

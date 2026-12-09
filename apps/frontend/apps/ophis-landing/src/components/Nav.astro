@@ -1,4 +1,5 @@
 ---
+const home = Astro.url.pathname === '/'
 const links = [
   { href: '/#markets', label: 'Markets' },
   { href: 'https://docs.ophis.fi', label: 'Docs' },
@@ -6,10 +7,10 @@ const links = [
   { href: '/ai-agent-crypto-swap-api/', label: 'Integrate' },
   { href: '/learn/', label: 'Learn' },
   { href: '/blog/', label: 'Blog' },
-  { href: 'https://github.com/ophis-fi/ophis/blob/main/CHANGELOG.md', label: 'Changelog' },
+  ...(home ? [] : [{ href: 'https://github.com/ophis-fi/ophis/blob/main/CHANGELOG.md', label: 'Changelog' }]),
 ]
 ---
-<nav class:list={['nav', { 'home-nav': Astro.url.pathname === '/' }]}>
+<nav class:list={['nav', { 'home-nav': home }]}>
   <div class="nav-inner">
     <a class="logo" href="/">
       <img class="logo-mark" src="/ophis-mono.svg" alt="" width="24" height="24" />
@@ -63,10 +64,10 @@ const links = [
 </script>
 
 <style>
-  .nav.home-nav { background: #17191c; border-bottom-color: #34363b; }
+  .nav.home-nav { padding-block:0; background: #17191c; border-bottom-color: transparent; }
   .home-nav .logo-word, .home-nav .nav-burger, .home-nav .nav-links a:hover { color: #fff; }
   .home-nav .logo-mark { filter: brightness(0) invert(1); }
-  .home-nav .nav-links a { color: #d3d4d7; }
+  .home-nav .nav-links a { color: #b7b9bf; }
   .home-nav .nav-cta { color: #17191c; background: #fff; }
   .home-nav :focus-visible { outline-color: #fbe1d1; }
   .nav {
@@ -247,4 +248,14 @@ const links = [
     .nav-drawer, .nav-scrim,
     .nav-burger-bar, .nav-burger-bar::before, .nav-burger-bar::after { transition: none !important; }
   }
+  .nav.home-nav.scrolled {background:#fff;border-bottom-color:#e8e8ea}
+  .home-nav.scrolled .logo-word,.home-nav.scrolled .nav-links a,.home-nav.scrolled .nav-burger {color:#3b3e44}
+  .home-nav.scrolled .logo-mark {filter:none}
+  .home-nav.scrolled .nav-cta {background:#17191c;color:#fff}
+  .home-nav.scrolled .nav-burger {background:#f2f2f3}
+  .home-nav.scrolled :focus-visible {outline-color:#17191c}
+  .home-nav .nav-burger {background:#2c2e32;border-color:transparent;border-radius:10px}
+  .home-nav .nav-links a {font-size:14px}
+  .nav.home-nav .nav-inner { width:min(100%,1180px); max-width:none; padding-inline:28px; min-height:68px; }
+  @media(max-width:760px){.nav.home-nav .nav-inner {padding-inline:20px}}
 </style>

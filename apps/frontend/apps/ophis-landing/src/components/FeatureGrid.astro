@@ -14,9 +14,7 @@ const features = [
 ---
 <section class="features" id="features">
   <div class="features-inner">
-    <h2 class="serif reveal-up" data-reveal>
-      Built for <em>order flow.</em>
-    </h2>
+
     <div class="features-grid stagger">
       {features.map(f => (
         <article class="feat reveal-up" data-reveal>
@@ -42,42 +40,6 @@ const features = [
 </section>
 
 <style>
-  .features { padding: 80px 56px; }
-  .features-inner { max-width: 1200px; margin: 0 auto; }
-  h2 {
-    text-align: center;
-    font-size: 40px;
-    margin: 0 0 50px;
-  }
-  .features-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px;
-  }
-  .feat {
-    background: var(--ophis-surface);
-    border: 1px solid var(--ophis-border);
-    border-radius: var(--ophis-radius);
-    padding: 28px;
-  }
-  .feat-icon {
-    width: 32px;
-    height: 32px;
-    padding: 6px;
-    border-radius: var(--ophis-radius-sm);
-    background: var(--ophis-surface);
-    color: var(--ophis-fg);
-    margin-bottom: 16px;
-    display: block;
-  }
-  .feat h3 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
-  .feat p {
-    color: var(--ophis-fg-muted);
-    font-size: 14px;
-    line-height: 1.5;
-    margin: 0;
-  }
-  @media (max-width: 720px) {
-    .features-grid { grid-template-columns: 1fr; }
-  }
+  .features {margin-top:24px}.features-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.feat{border-top:1px solid var(--g3);padding-top:12px}
+  .feat-icon{width:18px;height:18px}.feat h3{margin:6px 0;font-size:15px}.feat p{color:var(--mute);font-size:14px;line-height:1.55}
 </style>

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 test('native animation rotates crosschain, same-chain and stock examples without controls', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
+  await page.getByText('Explore other swap examples', { exact: true }).click()
   const story = page.locator('#swap-story')
   await story.scrollIntoViewIfNeeded()
   await expect(story).toHaveAttribute('data-playing', 'true')
@@ -41,6 +42,7 @@ for (const width of [320, 390, 768, 850, 851, 1024, 1440, 1920]) {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto('/')
+  await page.getByText('Explore other swap examples', { exact: true }).click()
     const story = page.locator('#swap-story')
     await story.scrollIntoViewIfNeeded()
     await expect(story).toHaveAttribute('data-playing', 'false')
@@ -87,30 +89,22 @@ for (const width of [320, 390, 768, 850, 851, 1024, 1440, 1920]) {
   })
 }
 
-test('chips show one kind of swap at a time: EVM order, native Solana, deposit', async ({ page }) => {
+test('the three execution models have visible cards and working guide links', async ({ page }) => {
   await page.goto('/')
-  const evm = page.locator('[data-panel="ethereum"]')
-  const solana = page.locator('[data-panel="solana"]')
-  const bitcoin = page.locator('[data-panel="bitcoin"]')
-  await expect(evm).toBeVisible()
-  await expect(evm).toContainText('more EVM chains')
-  await expect(solana).toBeHidden()
-  await page.locator('[data-chain="solana"]').click()
-  await expect(solana).toBeVisible()
-  await expect(solana).toContainText('settles on Solana through the Ophis program')
-  await expect(evm).toBeHidden()
-  await page.locator('[data-chain="bitcoin"]').click()
-  await expect(bitcoin).toContainText('one-time deposit address')
-  await expect(solana).toBeHidden()
-  await page.locator('[data-chain="ethereum"]').click()
-  await expect(evm).toBeVisible()
-  await expect(page.locator('[data-chain="ethereum"]')).toHaveAttribute('aria-pressed', 'true')
+  const product = page.locator('#product')
+  for (const [panel, destination] of [['ethereum', '/supported-chains/'], ['solana', '/swap/solana/'], ['bitcoin', '/supported-chains/']]) {
+    const card = product.locator(`[data-panel="${panel}"]`)
+    await expect(card).toBeVisible()
+    await expect(card.getByRole('link')).toHaveAttribute('href', destination)
+  }
+  await expect(page.getByRole('img', { name: 'An example USDC to ETH batch auction' })).toBeVisible()
 })
 
- test('static SVG remains coherent without JavaScript', async ({ browser }) => {
+test('static SVG remains coherent without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
   await page.goto('/')
+  await page.getByText('Explore other swap examples', { exact: true }).click()
   const story = page.locator('#swap-story')
   await expect(story).toBeVisible()
   await expect(story.locator('#portal')).toHaveAttribute('transform', 'translate(755,285) scale(1)')

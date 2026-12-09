@@ -3,12 +3,6 @@ import CodeTabs from '../islands/CodeTabs.tsx'
 ---
 <section class="code-section" id="code">
   <div class="code-inner">
-    <h2 class="serif reveal-up" data-reveal>
-      Trade <em>tonight.</em>
-    </h2>
-    <p class="sub reveal-up" data-reveal>
-      Turn a sentence into structured swap fields with the Intent API. Then use MCP, or combine @ophis/sdk helpers with @cowprotocol/cow-sdk to quote, build and submit, signing in your own wallet. Try the parser with JavaScript, Rust, or <code>curl</code>.
-    </p>
     <div class="reveal-up" data-reveal>
       <CodeTabs client:load />
     </div>
@@ -16,61 +10,10 @@ import CodeTabs from '../islands/CodeTabs.tsx'
 </section>
 
 <style>
-  .code-section { padding: 80px 56px; }
-  .code-inner { max-width: 880px; margin: 0 auto; }
-  h2 {
-    text-align: center;
-    font-size: 40px;
-    margin: 0 0 12px;
-  }
-  .sub {
-    text-align: center;
-    color: var(--ophis-fg-muted);
-    margin: 0 auto 40px;
-    max-width: 540px;
-  }
-  .sub code {
-    background: var(--ophis-surface);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-family: ui-monospace, SFMono-Regular, monospace;
-    font-size: 14px;
-  }
-  :global(.code-frame) {
-    background: var(--ophis-bg);
-    border: 1px solid var(--ophis-border);
-    border-radius: var(--ophis-radius);
-    overflow: hidden;
-  }
-  :global(.tabs) {
-    display: flex;
-    gap: 4px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--ophis-border);
-  }
-  :global(.tab) {
-    appearance: none;
-    background: transparent;
-    border: 0;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    color: var(--ophis-fg-faded);
-    cursor: pointer;
-    font-family: inherit;
-  }
-  :global(.tab.active) {
-    background: var(--ophis-surface);
-    color: var(--ophis-fg);
-  }
-  :global(.code-body) {
-    margin: 0;
-    padding: 24px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--ophis-fg);
-    overflow-x: auto;
-    white-space: pre-wrap;
-  }
+  .code-section{min-width:0}.code-inner{min-width:0}
+  .code-section :global(.code-frame){overflow:hidden;border-radius:16px;color:#ececef;background:#17191c}
+  .code-section :global(.tabs){display:flex;gap:4px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #414348}
+  .code-section :global(.tab){background:transparent;color:#c4c6cc;border:0;border-radius:6px;font:inherit;font-size:13px;min-height:36px;padding:4px 10px;cursor:pointer}
+  .code-section :global(.tab.active){color:white;background:#383a3f}
+  .code-section :global(.code-body){margin:0;padding:20px;max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 ui-monospace,monospace}
 </style>
