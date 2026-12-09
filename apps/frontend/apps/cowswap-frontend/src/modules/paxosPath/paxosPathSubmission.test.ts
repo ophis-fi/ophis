@@ -170,6 +170,38 @@ it('changes the journal only when it still holds the transfer the user is lookin
   expect(await stored()).toBeNull()
 })
 
+it('requires a day, the owner and acknowledgement to close an unresolved card', async () => {
+  const day = 24 * 60 * 60_000
+  const sentAt = Date.now()
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(sentAt + day - 1)
+  try {
+    const transfer = { ...savedTransfer, sentAt }
+    persist(transfer)
+    chain.receipts.delete(burnHash)
+    const close = (ownerConnected: boolean, acknowledged: boolean): Promise<void> =>
+      finishPaxosPathTransfer(transfer, persist, ownerConnected, acknowledged)
+    await expect(close(true, true)).rejects.toThrow('cannot be dismissed')
+    clock.mockReturnValue(sentAt + day)
+    await expect(close(false, true)).rejects.toThrow('Connect the wallet')
+    await expect(close(true, false)).rejects.toThrow('cannot be dismissed')
+    // A burn discovered when the user clicks keeps its journal and its claim.
+    resetPaxosPathChain()
+    api.mockResolvedValue(paxosApiResponse(signedAttestation()))
+    await expect(close(true, true)).rejects.toThrow('Burn confirmed')
+    chain.minted = true
+    api.mockResolvedValue(paxosApiResponse(completedAttestation))
+    await expect(close(true, true)).rejects.toThrow('Review its receipt')
+    expect(await stored()).toEqual(transfer)
+    // An older wallet returned no hash. Its quote time and the owner's confirmation still allow closure.
+    const lost = { ...savedTransfer, burnHash: undefined }
+    persist(lost)
+    await finishPaxosPathTransfer(lost, persist, true, true)
+    expect(await stored()).toBeNull()
+  } finally {
+    clock.mockRestore()
+  }
+})
+
 it('releases the journal only on a status read at that moment, never on what the card showed', async () => {
   const authorizationKey = `paxosPathAuthorization:v0:1000:${burnHash.toLowerCase()}`
   const finish = (): Promise<void> => finishPaxosPathTransfer(savedTransfer, persist, true)

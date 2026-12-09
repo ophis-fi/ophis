@@ -27,6 +27,12 @@ export interface PaxosPathNoBurn {
 
 const waiting: PaxosPathNoBurn = { text: 'Waiting for the source transaction', sourceConfirmed: false }
 const DROPPED_AFTER_MS = 15 * 60_000
+const STALE_SOURCE_MS = 24 * 60 * 60_000
+
+export function isStalePaxosPathSource(transfer: PaxosPathTransfer, status: PaxosPathNoBurn): boolean {
+  if (status.outcome || status.abandonable || transfer.claimRequested || transfer.mintHash) return false
+  return Date.now() - (transfer.sentAt ?? transfer.quotedAt) >= STALE_SOURCE_MS
+}
 
 /** Some wallets send privately: the network does not see such a transaction for minutes, until it lands. */
 function isPaxosPathSendRecent(transfer: PaxosPathTransfer): boolean {
@@ -64,22 +70,11 @@ function isBurnCall(transaction: Transaction, transfer: PaxosPathTransfer): bool
 
 // The hash the wallet returned is this request's own, however it was sent: a wallet can wrap or relay the call,
 // as when it upgrades the account in the same transaction (EIP-7702). The messenger's event then shows the burn.
-// A revert shows that nothing was burned only for the owner's own transaction carrying the burn call: a sponsor's
-// revert can leave the signed request valid, to be sent again.
-function isReturnedBurn(transaction: Transaction, transfer: PaxosPathTransfer, receipt: TransactionReceipt): boolean {
-  if (receipt.status !== 'reverted') return showsBurn(receipt, transfer)
-  return (
-    areAddressesEqual(transaction.from, transfer.owner) &&
-    transaction.input.toLowerCase().includes(paxosPathBurnData(transfer).slice(2).toLowerCase())
-  )
-}
-
-// True when the transaction is the saved burn. False when another transaction of the owner
-// holds exactly the saved nonce: the burn, if it was sent, carries a later one. Anything else
-// proves nothing, and accepting it could unlock a second burn after the first succeeded.
+// A reverted wrapper can leave its signed inner request usable. Only a direct owner call proves failure.
 function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, receipt: TransactionReceipt): boolean {
   const { sourceNonce: nonce, recovered } = transfer
-  if (!recovered && isReturnedBurn(transaction, transfer, receipt)) return true
+  const burned = receipt.status === 'success' && showsBurn(receipt, transfer)
+  if (!recovered && burned) return true
   const mismatch = new PaxosPathMismatchError(
     `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
   )
@@ -89,7 +84,7 @@ function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, rece
     // requested, so only an older identical burn sits below it. The hash the wallet returned is
     // this request's own, whatever its nonce, as when a reorg dropped an earlier transaction.
     transaction.nonce >= nonce || !recovered,
-    showsBurn(receipt, transfer) || isBurnCall(transaction, transfer),
+    burned || isBurnCall(transaction, transfer),
     // Pasted, a reverted burn may be an older identical one: it stands only for its own nonce.
     !(receipt.status === 'reverted' && recovered),
   ].every(Boolean)
@@ -218,9 +213,13 @@ export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<n
   const { source, burnHash, recovered, owner } = transfer
   if (!burnHash || recovered) return null
   try {
-    const { from, nonce, blockNumber } = await paxosPathClient(source).getTransaction({ hash: burnHash })
+    const { from, nonce } = await paxosPathClient(source).getTransaction({ hash: burnHash })
     if (areAddressesEqual(from, owner)) return nonce
-    if (blockNumber === null) throw new Error("Your wallet's transaction is still pending: wait for it to confirm.")
+    const receipt = await paxosPathTxReceipt(source, burnHash)
+    if (!receipt) throw new Error("Your wallet's transaction is still pending. Wait for it to confirm.")
+    if (showsBurn(receipt, transfer)) throw new Error('This bridge is already confirmed on the source network.')
+    if (!(await isPaxosPathFinalized(source, receipt)))
+      throw new Error("Wait for your wallet's transaction to be final.")
     return null
   } catch (error) {
     if (!(error instanceof TransactionNotFoundError)) throw error

@@ -71,9 +71,12 @@ it('follows a burn the wallet wrapped or relayed, as when it upgrades the accoun
   chain.mined = chain.pending = live.sourceNonce + 2
   chain.transactions.set(burnHash, burnTransaction({ to: owner, input: wrapped }))
   expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
-  // Reverted and final, the owner's own transaction carrying the burn call burned nothing, for good.
+  // A self-call or a call to a bundler can carry a separately authorized request that survives the outer revert.
   chain.receipts.set(burnHash, minedReceipt({ status: 'reverted' }))
-  expect(await paxosPathSourceStatus(transfer)).toMatchObject({ outcome: 'notBurned' })
+  for (const to of [owner, sponsor]) {
+    chain.transactions.set(burnHash, burnTransaction({ to, input: wrapped }))
+    expect(await paxosPathSourceStatus(transfer)).not.toHaveProperty('outcome')
+  }
   // Another revert of the owner proves nothing.
   chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce - 1, to: owner, input: '0x' }))
   expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
@@ -83,6 +86,7 @@ it('follows a burn the wallet wrapped or relayed, as when it upgrades the accoun
   expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
   expect(await paxosPathHeldNonce(transfer)).toBeNull()
   // Pending, it still holds its place: no pasted transaction replaces it.
+  chain.receipts.delete(burnHash)
   chain.transactions.set(burnHash, { ...sponsored, blockNumber: null })
   await expect(paxosPathHeldNonce(transfer)).rejects.toThrow('still pending')
   chain.transactions.set(burnHash, sponsored)

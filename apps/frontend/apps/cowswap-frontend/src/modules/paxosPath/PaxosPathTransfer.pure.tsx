@@ -144,12 +144,13 @@ function PaxosPathSourceRecovery(props: PaxosPathSourceRecoveryProps): ReactNode
         </p>
       )}
       <BridgeHashRecovery label="Source transaction hash" busy={busy} onResume={onResume} />
-      {/* Busy, this tab waits on the wallet: the request open there is the one being signed. */}
       {status?.abandonable && !busy && (
         <p>
           Before you dismiss this transfer, open your wallet: reject any bridge request still waiting there, and check
           that its activity shows no pending bridge transaction. A bridge sent after you dismiss it is not followed
           here.
+          {status.abandonable === 'stale' &&
+            ' After 24 hours you can close this card. Save the source transaction link for Paxos Support. If the hash is missing, check the source wallet activity for it or keep the network, wallet address and saved nonce. A pending transfer can still go through.'}
         </p>
       )}
     </>
@@ -157,6 +158,7 @@ function PaxosPathSourceRecovery(props: PaxosPathSourceRecoveryProps): ReactNode
 }
 
 function finishLabel(status: PaxosPathStatus): string {
+  if (status.abandonable === 'stale') return 'I saved the recovery details. Dismiss this transfer'
   if (status.outcome === 'stopped') return 'I saved the receipt. Dismiss this transfer'
   return status.outcome ? 'Start another transfer' : 'My wallet shows no bridge request. Dismiss this transfer'
 }
@@ -183,7 +185,6 @@ interface PaxosPathTransferDetailsProps extends Omit<PaxosPathClaimDetailsProps,
   transfer: PaxosPathTransfer
   /** The burned amount, with its USD value. */
   amount: ReactNode
-  /** The connected wallet started the transfer. */
   owner: boolean
   onResume(hash: string): void
   onFinish(): void
@@ -193,6 +194,8 @@ export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): 
   const { transfer, amount, status, busy, owner, onResume, onFinish } = props
   const source = paxosPathNetwork(transfer.source).chain
   const destination = paxosPathNetwork(transfer.destination).chain
+  const sourceExplorer = source.blockExplorers?.default.url
+  const stale = status?.abandonable === 'stale'
   return (
     <>
       <h2>Your {transfer.asset} transfer</h2>
@@ -205,9 +208,14 @@ export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): 
       </dl>
       <p>Recipient: {transfer.owner}</p>
       <p role="status">{status?.text || 'Checking transfer status…'}</p>
-      <PaxosPathTransactionLink explorer={source.blockExplorers?.default.url} hash={transfer.burnHash}>
+      <PaxosPathTransactionLink explorer={sourceExplorer} hash={transfer.burnHash}>
         Source transaction
       </PaxosPathTransactionLink>
+      {stale && !transfer.burnHash && sourceExplorer && (
+        <a href={`${sourceExplorer}/address/${transfer.owner}`} target="_blank" rel="noopener noreferrer">
+          Source wallet activity
+        </a>
+      )}
       {status?.receipt && <p>Paxos receipt: {status.receipt}</p>}
       {status?.sourceConfirmed && !status.outcome && (
         <p>
@@ -218,7 +226,6 @@ export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): 
           . A second transfer will not speed this one up.
         </p>
       )}
-      {/* Also after a reverted burn: a transaction the wallet resent can still be attached. */}
       {!status?.sourceConfirmed && (
         <PaxosPathSourceRecovery
           transfer={transfer}
@@ -232,7 +239,7 @@ export function PaxosPathTransferDetails(props: PaxosPathTransferDetailsProps): 
         Destination transaction
       </PaxosPathTransactionLink>
       <PaxosPathClaimDetails {...props} destinationName={destination.name} />
-      {status?.outcome === 'stopped' && (
+      {(status?.outcome === 'stopped' || stale) && (
         <a href={PAXOS_SUPPORT} target="_blank" rel="noopener noreferrer">
           Paxos Support
         </a>

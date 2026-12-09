@@ -94,6 +94,21 @@ it('checks a pasted hash against the receipt it read, whatever a lagging endpoin
   await expect(resumePaxosPathTransfer(lost, older)).rejects.toThrow('does not match the saved bridge')
 })
 
+it('keeps a sponsored burn that confirms while a different source hash is being checked', async () => {
+  const pasted = claimHash
+  chain.transactions.set(burnHash, burnTransaction({ from: '0x0000000000000000000000000000000000000002' }))
+  chain.receipts.set(pasted, minedReceipt())
+  chain.transactions.set(pasted, burnTransaction({ to: owner, input: '0x' }))
+  jest.mocked(createPublicClient).mockImplementationOnce((() => ({
+    ...fakePaxosPathClient(),
+    getTransactionReceipt: async () => {
+      throw new TransactionReceiptNotFoundError({ hash: burnHash })
+    },
+  })) as never)
+  await expect(resumePaxosPathTransfer(savedTransfer, pasted)).rejects.toThrow('already confirmed')
+  expect(await paxosPathSourceStatus(savedTransfer)).toMatchObject({ receipt: live.receipt })
+})
+
 it('lets a pasted hash replace a saved one that a reorg turned into a mismatch', async () => {
   const lost = { ...savedTransfer, burnHash: undefined }
   const later: Hex = `0x${'ef'.repeat(32)}`

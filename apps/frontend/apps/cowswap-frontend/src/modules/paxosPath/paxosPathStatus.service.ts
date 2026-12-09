@@ -15,7 +15,12 @@ import {
   type PaxosPathBurn,
   type PaxosPathClaim,
 } from './paxosPathAttestation.service'
-import { isPaxosPathFinalized, paxosPathSourceStatus, paxosPathTxReceipt } from './paxosPathSource.service'
+import {
+  isPaxosPathFinalized,
+  isStalePaxosPathSource,
+  paxosPathSourceStatus,
+  paxosPathTxReceipt,
+} from './paxosPathSource.service'
 
 // Paxos: mint yourself when an auto-delivery transfer is still unminted this close to expiry.
 const CLAIM_URGENT_SECONDS = 30 * 60
@@ -27,7 +32,7 @@ export interface PaxosPathStatus {
   /** completed: delivered. notBurned: nothing left the wallet. stopped: burned, and Paxos will not deliver. */
   outcome?: 'completed' | 'notBurned' | 'stopped'
   /** Never an outcome: the chain shows no burn, yet cannot rule one out. Only the user, who sees the wallet, can. */
-  abandonable?: boolean
+  abandonable?: boolean | 'stale'
   sourceConfirmed: boolean
   receipt?: Hex
   mintHash?: Hex
@@ -224,7 +229,7 @@ export async function getPaxosPathStatus(transfer: PaxosPathTransfer): Promise<P
   // Paxos signs a burn only once it is final, so the authorization kept for it binds the burn
   // for good: a source network out of reach never costs the claim.
   const burn = keptPaxosPathBurn(transfer) ?? (await paxosPathSourceStatus(transfer))
-  if ('text' in burn) return burn
+  if ('text' in burn) return isStalePaxosPathSource(transfer, burn) ? { ...burn, abandonable: 'stale' } : burn
   const found = await attestationOrSaved(transfer, burn).catch((error: Error) => error)
   if (!(found instanceof Error) && found.attestation && [...FINAL, 'SIGNED'].includes(found.attestation.status))
     return destinationStatus(transfer, burn, found.attestation, found.saved)
