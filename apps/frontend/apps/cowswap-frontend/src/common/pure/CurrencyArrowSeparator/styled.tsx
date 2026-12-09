@@ -89,14 +89,14 @@ export const LoadingWrapper = styled.button`
     theme.isOphisMobileSwap &&
     css`
       --size: 44px;
-      border: 4px solid #fff;
+      border: 4px solid ${theme.paper};
       box-shadow: none;
-      background: #f2f2f3;
+      background: ${theme.bg2};
       &:not(:disabled):hover {
         transform: none;
         box-shadow: none;
-        background: #e8e8ea;
-        color: #17191c;
+        background: ${theme.border};
+        color: ${theme.text};
       }
     `}
 `

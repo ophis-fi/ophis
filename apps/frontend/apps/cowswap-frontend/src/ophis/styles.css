@@ -8,6 +8,14 @@
  * `theme/getCowswapTheme.ts`).
  */
 
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/geist-sans-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Brand — saffron sunset (mirrors src/ophis/tokens.ts colors.brand) */
   --ophis-brand-10: #fef4e6;
@@ -124,8 +132,8 @@
   --ophis-gradient-sunset-radial: radial-gradient(120% 80% at 20% 20%, #FF8A52 0%, #E66A55 40%, #C73D6C 75%, #5C1D14 100%);
 
   /* Editorial headings, body text and financial data use distinct families. */
-  --ophis-font-display: Georgia, "Times New Roman", ui-serif, serif;
-  --ophis-font-body: 'Neue Haas Unica Pro', system-ui, sans-serif;
+  --ophis-font-display: var(--ophis-font-body);
+  --ophis-font-body: Geist, system-ui, sans-serif;
   --ophis-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   /* Override CoW's font-family CSS variables so existing components inherit Ophis fonts */
@@ -390,14 +398,14 @@
 /* Ophis live-input adaptation. Give amounts room to edit, while keeping
    Bencho's 3px seam and one physical slab per asset. The grid grows for
    fee/balance content instead of clipping it to a fixed demo height. */
-.swp-loading { min-height: 355px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.swp-loading { min-height: calc(2 * var(--ophis-trade-face-height, 176px) + 3px); display: flex; align-items: center; justify-content: center; gap: 12px; }
 .swp.swp-live {
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(2, minmax(176px, 1fr));
+  grid-template-rows: repeat(2, minmax(var(--ophis-trade-face-height, 176px), 1fr));
   gap: 3px;
-  --swp-r: 28px;
+  --swp-r: var(--ophis-trade-radius, 28px);
 }
 .swp-live-card {
   grid-column: 1;
@@ -406,7 +414,7 @@
   z-index: 1;
   overflow: hidden;
   border-radius: var(--swp-r);
-  background: var(--fill-slab);
+  background: var(--ophis-trade-surface, var(--fill-slab));
 }
 .swp-live-card[data-lifted] { z-index: 3; }
 .swp-live-card[hidden], .swp-live .swp-flip[hidden] { display: none; }
@@ -414,10 +422,10 @@
 .swp-live-face > div { height: 100%; }
 .swp-live-face #input-currency-input,
 .swp-live-face #output-currency-input {
-  min-height: 176px;
+  min-height: var(--ophis-trade-face-height, 176px);
   flex: 1;
   border-radius: var(--swp-r);
-  border: 1px solid transparent;
+  border: 1px solid var(--ophis-trade-border, transparent);
   background: transparent;
   padding: 18px;
 }
@@ -466,6 +474,6 @@
 .swp-lab-theme:focus-visible { outline: 2px solid var(--cow-color-primary); outline-offset: 2px; }
 /* The real selector also contains networks, search and favourites. Open the
    local swap study to 480px so its scrolling token list keeps useful space. */
-.swp.swp-live { --swp-picker-height: min(480px, calc(var(--swp-viewport-height, 100dvh) - 112px)); scroll-margin-top: 88px; min-height: 355px; }
+.swp.swp-live { --swp-picker-height: min(480px, calc(var(--swp-viewport-height, 100dvh) - 112px)); scroll-margin-top: 88px; min-height: calc(2 * var(--ophis-trade-face-height, 176px) + 3px); }
 .swp.swp-live[data-picker-open] { height: var(--swp-picker-height); min-height: var(--swp-picker-height); grid-template-rows: repeat(2, minmax(0, 1fr)); }
 @media (prefers-reduced-motion: reduce) { .swp.swp-live, .swp-live .swp-flip { transition: none; } }

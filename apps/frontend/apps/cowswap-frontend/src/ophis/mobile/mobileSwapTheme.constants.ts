@@ -10,7 +10,7 @@ export const mobileSwapTheme: CoWSwapTheme = {
   isOphisMobileSwap: true,
   primary: '#17191c',
   buttonTextCustom: '#ffffff',
-  background: '#ffffff',
+  background: '#fafafb',
   paper: '#ffffff',
   paperCustom: '#ffffff',
   paperDarkerCustom: '#f2f2f3',

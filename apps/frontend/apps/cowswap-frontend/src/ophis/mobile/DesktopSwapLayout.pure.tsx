@@ -1,108 +1,81 @@
-import { ReactNode } from 'react'
+import { lazy, ReactNode, Suspense } from 'react'
 
 import { Trans } from '@lingui/react/macro'
+import { useAtomValue } from 'jotai'
 import styled from 'styled-components/macro'
 
-import { MobileSwapHeading } from './MobileSwapHeading.pure'
+import { PRIVATE_SWAP_DOCUMENT } from '../privateSwap/privateSwapSession.utils'
+import { proSwapViewAtom } from './swapView.atoms'
 
-const Layout = styled.div`
-  width: 100%;
-  max-width: 1200px;
+const PriceChart = lazy(() => import('../components/PriceChart').then(({ PriceChart }) => ({ default: PriceChart })))
+
+const Layout = styled.div<{ $pro: boolean }>`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
-  gap: 64px;
-  padding: 32px 8px;
+  align-content: safe center;
+  width: min(100%, ${({ $pro }) => ($pro ? '960px' : '520px')});
+  grid-template-columns: ${({ $pro }) => ($pro ? 'minmax(0, .85fr) minmax(0, 1.15fr)' : 'minmax(0, 1fr)')};
+  column-gap: 22px;
   align-items: start;
+  min-height: calc(100svh - 200px);
+  margin: 0 auto;
+  padding: 32px 0;
   > div {
     min-width: 0;
   }
-  @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-    display: block;
-    padding: 0;
-    > aside {
-      display: none;
-    }
+  > h1 {
+    grid-column: ${({ $pro }) => ($pro ? 2 : 1)};
+    margin: 0 0 12px;
+    color: ${({ theme }) => theme.text};
+    font: 550 20px/1.2 var(--ophis-font-body);
+    letter-spacing: -0.025em;
   }
-  @media (min-width: 721px) and (max-width: 960px) {
-    max-width: 560px;
+  @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    > aside {
-      padding: 0;
+    max-width: 520px;
+    min-height: auto;
+    .history {
+      grid-row: 3;
+      margin-top: 16px;
     }
-    > aside h1 {
-      text-align: center;
-      margin: 0;
-      font-size: 44px;
-    }
-    > aside p,
-    > aside ul {
+    padding: 0;
+    > h1 {
       display: none;
     }
   }
 `
-const Introduction = styled.aside`
-  padding-top: 24px;
-  h1 {
-    font-size: clamp(44px, 5vw, 64px);
-    text-align: left;
-    line-height: 1.2;
-    margin-top: 0;
+
+const History = styled.div`
+  width: 100%;
+  & > p {
+    padding: 20px;
+    margin: 0;
+    border: 1px solid ${({ theme }) => theme.border};
+    border-radius: 16px;
+    background: ${({ theme }) => theme.paper};
+    color: ${({ theme }) => theme.text};
   }
-  p {
-    color: #686d78;
-    font-size: 17px;
-    line-height: 1.6;
-    max-width: 38ch;
-  }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 28px 0;
-    border-top: 1px solid #e8e8ea;
-  }
-  li {
-    padding: 18px 0;
-    border-bottom: 1px solid #e8e8ea;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #686d78;
-  }
-  strong {
-    color: #17191c;
-    font-weight: 500;
+  & > aside + p {
+    display: none;
   }
 `
 
 export function DesktopSwapLayout({ children }: { children: ReactNode }): ReactNode {
+  const pro = useAtomValue(proSwapViewAtom) === true && !PRIVATE_SWAP_DOCUMENT
   return (
-    <Layout>
-      <Introduction>
-        <MobileSwapHeading />
-        <p>
-          <Trans>Choose your tokens. Review your limits. Make your next move.</Trans>
-        </p>
-        <ul>
-          <li>
-            <strong>
-              <Trans>Choose what to receive.</Trans>
-            </strong>{' '}
-            <Trans>Find the asset on the right network.</Trans>
-          </li>
-          <li>
-            <strong>
-              <Trans>Review the details.</Trans>
-            </strong>{' '}
-            <Trans>Amounts, fees, and destination, together.</Trans>
-          </li>
-          <li>
-            <strong>
-              <Trans>Set the spending limit.</Trans>
-            </strong>{' '}
-            <Trans>Check the exact approval before signing.</Trans>
-          </li>
-        </ul>
-      </Introduction>
+    <Layout $pro={pro}>
+      <h1>
+        <Trans>Swap</Trans>
+      </h1>
+      {pro && (
+        <History className="history">
+          <Suspense fallback={null}>
+            <PriceChart />
+          </Suspense>
+          <p>
+            <Trans>Price history is unavailable for this token.</Trans>
+          </p>
+        </History>
+      )}
       <div>{children}</div>
     </Layout>
   )

@@ -26,11 +26,11 @@ const STEEP = {
   brown: '#5d2a1a',
   hair: '#e8e8ea',
   line: '#d9d9dc',
-  darkBg: '#17191c',
-  darkCard: '#1e2126',
-  darkCardHover: '#262b31',
+  darkBg: '#0b0b0c',
+  darkCard: '#141416',
+  darkCardHover: '#1c1c1f',
   darkText: '#f4f4f5',
-  darkHair: '#2e333a',
+  darkHair: '#26262b',
 }
 
 /**
