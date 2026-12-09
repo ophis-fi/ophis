@@ -48,7 +48,7 @@ html::-webkit-scrollbar{display:none}
 
 .wrap{max-width:var(--w);margin:0 auto;padding:0 28px}
 em{font-style:normal}
-h1 em,h2 em,h3 em{color:var(--mute)}
+h1 em,h2 em,h3 em{color:var(--rust)}
 .tagl{font-size:13.5px;color:var(--mute);font-weight:500}
 h2{font-family:var(--serif);font-weight:500;font-size:clamp(36px,5vw,60px);line-height:1.04;letter-spacing:-.03em}
 .lead{color:var(--mute);font-size:18px;max-width:520px}
@@ -99,7 +99,7 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(36px,5vw,60px);line-
 /* hero (constellation) */
 .hero{background:var(--ink);color:#fff;text-align:left!important}
 .hero .lead{color:rgba(255,255,255,.62)!important;margin:0!important}
-.hero h1{color:#fff}.hero h1 em{color:var(--peach)}
+.hero h1{color:#fff}.hero h1 em{color:var(--peach);background:none}
 .hero .cta{justify-content:flex-start!important}
 .hero .btn-ink{background:#fff;color:var(--ink)}
 .hero .btn-line{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
@@ -160,6 +160,7 @@ section{padding:128px 0}
 .board{position:relative;width:100%;aspect-ratio:1200/600;container-type:inline-size}
 .board svg.wires{position:absolute;inset:0;width:100%;height:100%}
 .wires path{fill:none;stroke:#d9d4cf;stroke-width:1.6}
+.wires path.mesh{stroke:#ebe7e3}
 .wires path.tr{stroke:var(--ink);stroke-width:1.8;transition:opacity .45s var(--ease)}
 .wires path.tr.lose{opacity:.16}
 .wires .ring{fill:none;stroke:var(--g3);stroke-width:5}
@@ -190,6 +191,7 @@ section{padding:128px 0}
 @keyframes pop{40%{transform:scale(1.12)}}
 .nd .st{font-size:max(11px,1.1cqw);color:var(--mute);font-weight:500;white-space:nowrap;margin-top:-.4cqw;transition:color .3s}
 .nd .st.ok{color:var(--rust)}
+#fst2{color:var(--rust);opacity:0;transition:opacity .4s}
 .board .logo{object-fit:contain}
 .hint{position:absolute;right:2.2cqw;bottom:2cqw;font-size:max(11px,1cqw);color:var(--soft);display:flex;align-items:center;gap:6px}
 .hint kbd{font:inherit;font-size:.9em;padding:1px 6px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--g3);background:#fff;color:var(--mute)}
@@ -199,7 +201,7 @@ section{padding:128px 0}
 /* build band */
 .build{display:grid;grid-template-columns:1fr 1.15fr;gap:64px;align-items:center;background:var(--ink);color:#fff;border-radius:16px;padding:64px;position:relative;overflow:hidden;isolation:isolate}
 .build::before{content:"";position:absolute;inset:0;background:radial-gradient(520px circle at var(--mx,20%) var(--my,30%),rgba(251,225,209,.12),transparent 60%);z-index:-1}
-.build h2{color:#fff}.build h2 em{color:var(--peach)}
+.build h2{color:#fff}.build h2 em{color:var(--peach);background:none}
 .build .bl p{color:rgba(255,255,255,.62);font-size:18px;margin:18px 0 32px;max-width:420px}
 .build .acts{display:flex;gap:10px;flex-wrap:wrap}
 .btn-ghost{color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
@@ -257,7 +259,7 @@ section{padding:128px 0}
 .story .sticky::before{content:"";position:absolute;right:-10%;top:10%;width:60%;height:80%;background:radial-gradient(closest-side,rgba(251,225,209,.12),transparent);pointer-events:none}
 .story .wrap{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
 .story h2{color:#fff;margin-bottom:40px}
-.story h2 em{color:var(--peach)}
+.story h2 em{color:var(--peach);background:none}
 .slist{position:relative;padding-left:28px;display:grid;gap:26px}
 .slist::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;background:rgba(255,255,255,.12);border-radius:2px}
 .slist .bar{position:absolute;left:0;top:6px;width:2px;height:0;background:var(--peach);border-radius:2px}
@@ -414,7 +416,7 @@ section{padding:128px 0}
 .fbox::before{content:"";position:absolute;inset:0;background:radial-gradient(520px circle at var(--mx,70%) var(--my,50%),rgba(255,255,255,.5),transparent 60%);z-index:-1}
 .fbox h2{font-size:clamp(30px,3.3vw,52px);line-height:1.05}
 .nw{white-space:nowrap}
-.fbox h2 em{color:var(--rust,#a0644a)}
+.fbox h2 em{color:var(--rust,#a0644a);background:none}
 .fbox p{color:var(--ink2);margin:20px 0 32px;max-width:400px;font-size:18px}
 .fbox .acts{display:flex;gap:10px;flex-wrap:wrap}
 .fbox .acts .btn-line{background:transparent;box-shadow:inset 0 0 0 1px rgba(23,25,28,.2)}
@@ -578,7 +580,7 @@ h2 .w>span{transform:none!important;transition:none!important}
     <div class="wrap">
       <div class="sec-head flow-h">
         <h2 class="rv">From intent to <em>settlement.</em></h2>
-        <p class="lead rv" style="--d:1;max-width:400px">One signed order. Solvers race across DEX liquidity, a batch auction settles it.</p>
+        <p class="lead rv" style="--d:1;max-width:400px">One signed order joins a batch auction. Solvers compete to fill it across DEX liquidity, and the best one settles it onchain.</p>
       </div>
       <div class="stage rv" data-fx="zoom" id="stage" tabindex="0" aria-label="Animated settlement flow">
         <div class="board" id="board"></div>
@@ -831,74 +833,70 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
 
 /* ================= FLOW ================= */
 (()=>{
-  const W=1200,H=600,ys=[175,320,465],XU=120,XD=390,XB=505,XS=640,XA=905,XO=1095,YC=320;
+  // Order of the story, as Ophis works: sign, join a batch auction, solvers compete,
+  // the winner routes across DEX liquidity, settlement onchain.
+  const W=1200,H=600,ys=[175,320,465],XU=115,XA=360,XS=610,XD=850,XO=1095,YC=320;
   const P=(x,y)=>`left:${x/W*100}%;top:${y/H*100}%`;
   const dex=[['Uniswap','protocols/uniswap-v2.svg'],['Aerodrome','protocols/aerodrome.png'],['SushiSwap','protocols/sushi-v2.svg']];
   const sol=[['Horadrim','swap-story/solver-horadrim.svg'],['Tsolver','swap-story/solver-tsolver.svg'],['OKX','swap-story/solver-okx.png']];
-  const paths={
-    in:ys.map(y=>y===YC?`M${XU} ${YC} L${XD} ${y}`:`M${XU} ${YC} C${XU+130} ${YC} ${XD-150} ${y} ${XD} ${y}`),
-    mid:ys.map(y=>`M${XD} ${y} L${XS} ${y}`),
-    out:ys.map(y=>y===YC?`M${XS} ${y} L${XA} ${YC}`:`M${XS} ${y} C${XS+130} ${y} ${XA-150} ${YC} ${XA} ${YC}`),
-    fin:`M${XA} ${YC} L${XO} ${YC}`};
+  const curve=(x1,y1,x2,y2,c=120)=>y1===y2?`M${x1} ${y1} L${x2} ${y2}`:`M${x1} ${y1} C${x1+c} ${y1} ${x2-c} ${y2} ${x2} ${y2}`;
   const R=40,C=2*Math.PI*R;
   const b=$('#board');
   b.innerHTML=`<svg class="wires" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    ${paths.in.map((d,i)=>`<path id="pi${i}" d="${d}"/>`).join('')}
-    ${paths.mid.map((d,i)=>`<path id="pm${i}" d="${d}"/>`).join('')}
-    <path d="M${XB} ${ys[0]} L${XB} ${ys[2]}"/>
-    ${paths.out.map((d,i)=>`<path id="po${i}" d="${d}"/>`).join('')}
-    <path id="pf" d="${paths.fin}"/>
+    <path id="pin" d="M${XU} ${YC} L${XA} ${YC}"/>
+    ${ys.map((y,i)=>`<path id="pf${i}" d="${curve(XA,YC,XS,y,130)}"/>`).join('')}
+    ${ys.map((y,i)=>ys.map((z,j)=>`<path class="mesh" id="pm${i}${j}" d="${curve(XS,y,XD,z,110)}"/>`).join('')).join('')}
+    ${ys.map((y,j)=>`<path id="po${j}" d="${curve(XD,y,XO,YC,130)}"/>`).join('')}
     ${ys.map((y,i)=>`<circle class="ring" cx="${XS}" cy="${y}" r="${R}"/><circle class="ringp" id="rg${i}" cx="${XS}" cy="${y}" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>`).join('')}
     <g id="pts"></g></svg>
-    <span class="colh" style="${P(XD,96)}">DEX liquidity</span><span class="colh" style="${P(XS,96)}">Solvers compete</span>
+    <span class="colh" style="${P(XS,96)}">Solvers compete</span><span class="colh" style="${P(XD,96)}">DEX liquidity</span>
     <div class="nd in" style="${P(XU,YC)};--s:8.4cqw"><div class="c">${img('usdc.png','USDC')}<span class="badge">${img('chain-ethereum.png')}</span></div><b style="margin-top:1.2cqw">1,000 USDC to ETH</b><span class="st" id="fst"><span>Signing</span></span></div>
-    ${dex.map((d,i)=>`<div class="nd" style="${P(XD,ys[i])};--s:6cqw"><div class="c">${img(d[1],d[0])}</div><b>${d[0]}</b></div>`).join('')}
+    <div class="nd batch" id="batch" style="${P(XA,YC)};--s:10.5cqw"><span class="title">Batch auction</span><div class="orbit"><i style="left:-4%;top:62%">${img('usdc.png')}</i><i style="left:37%;top:96%">${img('eth.png')}</i><i style="left:84%;top:66%">${img('usdc.png')}</i></div><div class="c"><svg><use href="#m"/></svg></div></div>
     ${sol.map((d,i)=>`<div class="nd sv" id="sv${i}" style="${P(XS,ys[i])};--s:5.4cqw"><span class="tag">Best quote</span><div class="c">${img(d[1],d[0])}</div><b style="margin-top:1.1cqw">${d[0]}</b></div>`).join('')}
-    <div class="nd batch" id="batch" style="${P(XA,YC)};--s:12.5cqw"><span class="title">Batch auction</span><div class="orbit"><i style="left:-4%;top:62%">${img('usdc.png')}</i><i style="left:37%;top:96%">${img('eth.png')}</i><i style="left:84%;top:66%">${img('usdc.png')}</i></div><div class="c"><svg><use href="#m"/></svg></div></div>
-    <div class="nd out" id="eth" style="${P(XO,YC)};--s:9cqw"><div class="c">${img('eth.png','ETH')}<span class="badge">${img('chain-ethereum.png')}</span></div><b style="margin-top:1.2cqw">ETH received</b></div>`;
+    ${dex.map((d,i)=>`<div class="nd dx" id="dx${i}" style="${P(XD,ys[i])};--s:6cqw"><div class="c">${img(d[1],d[0])}</div><b>${d[0]}</b></div>`).join('')}
+    <div class="nd out" id="eth" style="${P(XO,YC)};--s:9cqw"><div class="c">${img('eth.png','ETH')}<span class="badge">${img('chain-ethereum.png')}</span></div><b style="margin-top:1.2cqw">ETH received</b><span class="st" id="fst2"><span>Settled onchain</span></span></div>`;
   $$('#board img').forEach(i=>i.addEventListener('error',()=>i.style.visibility='hidden'));
   const g=$('#pts'),NS='http://www.w3.org/2000/svg';
   const dot=()=>{const c=document.createElementNS(NS,'circle');c.setAttribute('r',6);c.setAttribute('class','pt');c.style.opacity=0;g.append(c);return c};
-  const segs=[];
   // each routed segment gets an ink trail that draws behind its dot
   const trail=p=>{const t=p.cloneNode();t.removeAttribute('id');t.setAttribute('class','tr');p.after(t);const len=p.getTotalLength();t.style.strokeDasharray=len;t.style.strokeDashoffset=len;return t};
   const seg=(id,start,dur,row)=>{const p=document.getElementById(id);return{p,start,dur,row,el:dot(),tr:trail(p),len:p.getTotalLength()}};
-  const add=(id,start,dur,row)=>segs.push(seg(id,start,dur,row));
-  [0,1,2].forEach(i=>add('pi'+i,600+i*120,1100,i));
-  [0,1,2].forEach(i=>add('pm'+i,1750+i*120,800,i));
-  const rings=[0,1,2].map(i=>$('#rg'+i)), svs=[0,1,2].map(i=>$('#sv'+i));
-  let winner=1, speeds=[1,1,1], winSeg=null;
-  const T=8600; let t=0,last=performance.now(),paused=false,visible=false;
-  const st=$('#fst');
+  const segs=[seg('pin',600,900,-1),...[0,1,2].map(i=>seg('pf'+i,1950+i*110,1000,i)),...[0,1,2].map(j=>seg('po'+j,5750+j*110,900,-1))];
+  const rings=[0,1,2].map(i=>$('#rg'+i)),svs=[0,1,2].map(i=>$('#sv'+i)),dxs=[0,1,2].map(i=>$('#dx'+i));
+  let winner=1,speeds=[1,1,1],winSeg=[];
+  const T=8800; let t=0,last=performance.now(),paused=false,visible=false;
+  const st=$('#fst'),st2=$('#fst2');
   function reset(){winner=Math.floor(Math.random()*3);speeds=[0,1,2].map(i=>i===winner?1:.55+Math.random()*.3);
     svs.forEach(s=>s.classList.remove('dim','win'));rings.forEach(r=>{r.classList.remove('win');r.style.strokeDashoffset=C});
     segs.forEach(s=>{s.el.style.opacity=0;s.tr.classList.remove('lose');s.tr.style.strokeDashoffset=s.len});$('#eth').classList.remove('pop');
-    if(winSeg)winSeg.forEach(s=>{s.el.remove();s.tr.remove()});
-    winSeg=[seg('po'+winner,4500,1000,winner),seg('pf',5900,900,winner)]}
+    winSeg.forEach(s=>{s.el.remove();s.tr.remove()});
+    winSeg=[0,1,2].map(j=>seg('pm'+winner+j,4650+j*110,1000,-1))}
   reset();
+  const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   function frame(now){const dt=Math.min(64,now-last);last=now;if(!paused&&visible)t+=dt;
     if(t>T){t=0;reset()}
-    // status pill
-    const s=t<450?'Signing':t<5900?'Signed':t<6850?'Settling':'Settled';
-    if(st.dataset.s!==s){st.dataset.s=s;st.querySelector('span').textContent=s+(s==='Signed'||s==='Settled'?' ✓':'…').replace('…','…');st.classList.toggle('ok',s==='Signed'||s==='Settled')}
+    const s=t<450?'Signing':t<5650?'Signed':t<6700?'Settling':'Settled';
+    if(st.dataset.s!==s){st.dataset.s=s;st.querySelector('span').textContent=s+(s==='Signed'||s==='Settled'?' ✓':'…');st.classList.toggle('ok',s==='Signed'||s==='Settled')}
+    st2.style.opacity=t>6700?1:0;
     for(const sg of [...segs,...winSeg]){const k=(t-sg.start)/sg.dur;
-      sg.tr.style.strokeDashoffset=k<=0?sg.len:k>=1?0:sg.len*(1-(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2));
+      sg.tr.style.strokeDashoffset=k<=0?sg.len:k>=1?0:sg.len*(1-ease(k));
       if(k<0||k>1){sg.el.style.opacity=0;continue}
-      const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,pt=sg.p.getPointAtLength(e*sg.len);
+      const pt=sg.p.getPointAtLength(ease(k)*sg.len);
       sg.el.setAttribute('cx',pt.x);sg.el.setAttribute('cy',pt.y);sg.el.style.opacity=Math.min(1,Math.min(k,1-k)*8)}
-    // solver rings 2600–4300
-    const rk=Math.max(0,Math.min(1,(t-2600)/1700));
-    rings.forEach((r,i)=>{const v=Math.min(1,rk*speeds[i]*(i===winner?1:1));r.style.strokeDashoffset=C*(1-v)});
-    if(rk>=1&&!svs[winner].classList.contains('win')){svs[winner].classList.add('win');rings[winner].classList.add('win');svs.forEach((s,i)=>i!==winner&&s.classList.add('dim'));segs.forEach(s=>s.row!==winner&&s.tr.classList.add('lose'))}
-    const bt=$('#batch');bt.classList.toggle('pulse',t>5450&&t<6200);
-    if(t>6750&&!$('#eth').classList.contains('pop'))$('#eth').classList.add('pop');
+    // solver rings 3000-4500
+    const rk=Math.max(0,Math.min(1,(t-3000)/1500));
+    rings.forEach((r,i)=>{r.style.strokeDashoffset=C*(1-Math.min(1,rk*speeds[i]))});
+    if(rk>=1&&!svs[winner].classList.contains('win')){svs[winner].classList.add('win');rings[winner].classList.add('win');svs.forEach((s,i)=>i!==winner&&s.classList.add('dim'));segs.forEach(s=>s.row>=0&&s.row!==winner&&s.tr.classList.add('lose'))}
+    dxs.forEach(d=>d.classList.toggle('dim',t<4650));
+    $('#batch').classList.toggle('pulse',t>1450&&t<2100);
+    if(t>6700&&!$('#eth').classList.contains('pop'))$('#eth').classList.add('pop');
     requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
   new IntersectionObserver(es=>visible=es[0].isIntersecting,{threshold:.25}).observe($('#stage'));
   const toggle=()=>{paused=!paused;$('#stage').classList.toggle('paused',paused)};
   $('#stage').addEventListener('click',toggle);
   document.addEventListener('keydown',e=>{if(e.code==='Space'&&visible&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
-  if(reduce){t=7000}
+  if(reduce){t=7200}
 })();
 
 /* hero constellation */
@@ -1025,7 +1023,7 @@ fxScan();onScroll();
   addEventListener('message',e=>{if(e.source===fr.contentWindow&&e.data&&e.data.ophisHero)setDark(!!e.data.ophisHero.dark)});
   function draw(){menu.innerHTML='<small>Hero idea</small>'+H.map(h=>`<button role="menuitemradio" aria-checked="${h[0]===cur}" data-k="${h[0]}" class="${h[0]===cur?'on':''}">${h[1]}${ck}</button>`).join('');$('#hswl').textContent=H.find(h=>h[0]===cur)[1]}
   function apply(k){cur=k;try{localStorage.setItem('ophis-hero',k)}catch(e){}const h=H.find(x=>x[0]===k);
-    if(h[2]){setDark(false);fr.hidden=false;fr.src=`${h[2]}?embed=1&h=${h[3]}#${h[3]}`;hero.classList.add('ext')}else{fr.hidden=true;fr.removeAttribute('src');hero.classList.remove('ext');setDark(true)}draw()}
+    if(h[2]){setDark(false);fr.hidden=false;fr.src=`${h[2]}?embed=1&h=${h[3]}&v=3#${h[3]}`;hero.classList.add('ext')}else{fr.hidden=true;fr.removeAttribute('src');hero.classList.remove('ext');setDark(true)}draw()}
   btn.onclick=e=>{e.stopPropagation();const o=box.classList.toggle('open');btn.setAttribute('aria-expanded',o)};
   menu.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;e.stopPropagation();box.classList.remove('open');btn.setAttribute('aria-expanded','false');if(b.dataset.k!==cur)apply(b.dataset.k)};
   document.addEventListener('click',e=>{if(!box.contains(e.target)){box.classList.remove('open');btn.setAttribute('aria-expanded','false')}});
