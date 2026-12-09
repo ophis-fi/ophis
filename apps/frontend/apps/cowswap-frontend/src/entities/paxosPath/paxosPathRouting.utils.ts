@@ -1,4 +1,5 @@
 import { TokenWithLogo } from '@cowprotocol/common-const'
+import { isIframe } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
@@ -12,8 +13,14 @@ import {
   type PaxosPathAsset,
 } from './paxosPath.const'
 
+// Recovery depends on this browser's storage, which a browser partitions, and may clear, for a
+// page embedded in another site: a transfer started there could not be followed from the app.
+function isPaxosPathOffered(): boolean {
+  return PAXOS_PATH_ENABLED && !isIframe()
+}
+
 function paxosPathRouteAssets(source: number, destination: number): PaxosPathAsset[] {
-  if (!PAXOS_PATH_ENABLED || source === destination) return []
+  if (!isPaxosPathOffered() || source === destination) return []
   return PAXOS_PATH_ASSET_SYMBOLS.filter(
     (asset) => PAXOS_PATH_ASSETS[asset].tokens[source] && PAXOS_PATH_ASSETS[asset].tokens[destination],
   )
@@ -25,7 +32,7 @@ export function hasPaxosPathRoute(source: number, destination: number): boolean 
 
 /** Networks PATH adds to the bridge network list. None while the feature is off. */
 export function paxosPathBridgeChainIds(): number[] {
-  return PAXOS_PATH_ENABLED ? PAXOS_PATH_NETWORKS.map(({ chain }) => chain.id) : []
+  return isPaxosPathOffered() ? PAXOS_PATH_NETWORKS.map(({ chain }) => chain.id) : []
 }
 
 export function paxosPathRouteAsset(

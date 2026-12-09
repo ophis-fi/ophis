@@ -2,13 +2,23 @@ import { TokenWithLogo } from '@cowprotocol/common-const'
 import { type TargetChainId } from '@cowprotocol/cow-sdk'
 
 import { PAXOS_PATH_ASSETS, PAXOS_PATH_NETWORKS, type PaxosPathAsset } from './paxosPath.const'
-import { hasPaxosPathRoute, paxosPathBuyTokens, paxosPathRouteAsset } from './paxosPathRouting.utils'
+import {
+  hasPaxosPathRoute,
+  paxosPathBridgeChainIds,
+  paxosPathBuyTokens,
+  paxosPathRouteAsset,
+} from './paxosPathRouting.utils'
 
 let mockEnabled = true
+let mockFramed = false
 jest.mock('common/constants/featureFlags', () => ({
   get PAXOS_PATH_ENABLED() {
     return mockEnabled
   },
+}))
+jest.mock('@cowprotocol/common-utils', () => ({
+  ...jest.requireActual('@cowprotocol/common-utils'),
+  isIframe: () => mockFramed,
 }))
 
 const token = (chainId: number, asset: PaxosPathAsset): TokenWithLogo =>
@@ -22,6 +32,7 @@ const token = (chainId: number, asset: PaxosPathAsset): TokenWithLogo =>
 
 beforeEach(() => {
   mockEnabled = true
+  mockFramed = false
 })
 
 it('routes each asset only between networks where Paxos issues it', () => {
@@ -76,9 +87,17 @@ it('offers the destination token only for the matching sell token', () => {
   expect(paxosPathBuyTokens(undefined)).toEqual([])
 })
 
-it('advertises nothing while the feature is off', () => {
-  mockEnabled = false
-  expect(hasPaxosPathRoute(1, 42161)).toBe(false)
-  expect(paxosPathRouteAsset(token(1, 'USDG'), token(42161, 'USDG'))).toBeUndefined()
-  expect(paxosPathBuyTokens({ sellChainId: 1, buyChainId: 42161 })).toEqual([])
+it('advertises nothing while the feature is off, or inside a page embedded in another site', () => {
+  expect(paxosPathBridgeChainIds()).toHaveLength(PAXOS_PATH_NETWORKS.length)
+  for (const [enabled, framed] of [
+    [false, false],
+    [true, true],
+  ]) {
+    mockEnabled = enabled
+    mockFramed = framed
+    expect(hasPaxosPathRoute(1, 42161)).toBe(false)
+    expect(paxosPathRouteAsset(token(1, 'USDG'), token(42161, 'USDG'))).toBeUndefined()
+    expect(paxosPathBuyTokens({ sellChainId: 1, buyChainId: 42161 })).toEqual([])
+    expect(paxosPathBridgeChainIds()).toEqual([])
+  }
 })

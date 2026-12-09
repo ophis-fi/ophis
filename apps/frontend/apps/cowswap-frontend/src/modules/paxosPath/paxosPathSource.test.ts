@@ -12,7 +12,7 @@ import {
   resetPaxosPathChain,
   savedTransfer as transfer,
 } from './paxosPath.test-utils'
-import { paxosPathBurnStatus, paxosPathSourceStatus } from './paxosPathSource.service'
+import { paxosPathBurnStatus, paxosPathHeldNonce, paxosPathSourceStatus } from './paxosPathSource.service'
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
 
@@ -34,12 +34,15 @@ it('accepts only this burn as the source transaction', async () => {
     [burnTransaction({ from: '0x0000000000000000000000000000000000000002' }), 'does not match the saved bridge'],
     [burnTransaction({ nonce: live.sourceNonce + 1, to: owner, input: '0x' }), 'does not match the saved bridge'],
   ]
+  // Neither one burned: the messenger's event, not the call, says what a transaction did.
+  chain.receipts.set(burnHash, minedReceipt())
   for (const [transaction, message] of cases) {
     chain.transactions.set(burnHash, transaction)
     await expect(paste()).rejects.toThrow(message)
     // Saved, as after a reorg, it is no burn of this transfer: it reads as no hash at all.
     expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
   }
+  chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
   // An identical burn sent before this one was saved: pasted, it is refused. The hash the wallet
   // returned is this request's own, whatever its nonce, as when a reorg dropped an earlier one.
   chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce - 1 }))
@@ -58,6 +61,38 @@ it('accepts only this burn as the source transaction', async () => {
   chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
   chain.transactions.set(burnHash, burnTransaction({ input: paxosPathBurnData(toEthereum) }))
   await expect(paxosPathSourceStatus(toEthereum)).rejects.toThrow('does not match the saved bridge')
+})
+
+it('follows a burn the wallet wrapped or relayed, as when it upgrades the account (EIP-7702)', async () => {
+  // The owner's call to its own account, which runs the burn. The upgrade took the next nonce.
+  const wrapped = `0xe9ae5c53${'00'.repeat(32)}${live.burnInput.slice(2)}`
+  const sponsor = '0x0000000000000000000000000000000000000002'
+  const sponsored = burnTransaction({ from: sponsor, nonce: 1234, to: owner, input: wrapped })
+  chain.mined = chain.pending = live.sourceNonce + 2
+  chain.transactions.set(burnHash, burnTransaction({ to: owner, input: wrapped }))
+  expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
+  // Reverted and final, the owner's own transaction carrying the burn call burned nothing, for good.
+  chain.receipts.set(burnHash, minedReceipt({ status: 'reverted' }))
+  expect(await paxosPathSourceStatus(transfer)).toMatchObject({ outcome: 'notBurned' })
+  // Another revert of the owner proves nothing.
+  chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce - 1, to: owner, input: '0x' }))
+  expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
+  // Nor does a sponsor's revert, which can leave the signed request valid, to be sent again. Its
+  // nonce counts the sponsor's transactions, so it pins none of the owner's.
+  chain.transactions.set(burnHash, sponsored)
+  expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
+  expect(await paxosPathHeldNonce(transfer)).toBeNull()
+  // Sent by a sponsor, the transaction the wallet returned is followed when it shows the burn.
+  chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
+  expect(await paxosPathSourceStatus(transfer)).toEqual(burn)
+  // Pasted, it must come from the owner, at the saved nonce or later: an older burn is refused.
+  const pasted = { ...transfer, recovered: true as const }
+  await expect(paste(pasted)).rejects.toThrow('does not match the saved bridge')
+  chain.transactions.set(burnHash, burnTransaction({ to: owner, input: wrapped }))
+  expect(await paxosPathHeldNonce(transfer)).toBe(live.sourceNonce)
+  expect(await paste(pasted)).toEqual(burn)
+  chain.transactions.set(burnHash, burnTransaction({ nonce: live.sourceNonce - 1, to: owner, input: wrapped }))
+  await expect(paste(pasted)).rejects.toThrow('does not match the saved bridge')
 })
 
 it('calls a burn not burned only when the burn itself reverted, and only once that is final', async () => {

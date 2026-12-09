@@ -1,6 +1,6 @@
 import { RPC_URLS } from '@cowprotocol/common-const'
 
-import { PAXOS_PATH_NETWORKS } from 'entities/paxosPath'
+import { PAXOS_PATH_ASSETS, PAXOS_PATH_NETWORKS } from 'entities/paxosPath'
 import { createPublicClient, type Address } from 'viem'
 
 import live from './fixtures/usdg-arbitrum-robinhood.json'
@@ -30,7 +30,7 @@ const quote: PaxosPathQuote = {
   quotedAt: 1000,
 }
 const route: Record<string, unknown> = {}
-// The time each remaining-limit read was asked for. Each fake network's clock reads its chain id.
+// What each remaining-limit and token read was asked for. Each fake network's clock reads its chain id.
 const clocks: Record<string, unknown> = {}
 
 jest.mock('viem', () => ({ ...jest.requireActual('viem'), createPublicClient: jest.fn() }))
@@ -44,13 +44,16 @@ beforeEach(() => {
     getOutboundTokenConfig: [true, 3, 0, 50_000_000_000_000n, 1],
     getRemainingOutbound: 50_000_000_000_000n,
     getRemainingInbound: 50_000_000_000_000n,
+    paused: false,
+    isFrozen: false,
   })
   jest.mocked(createPublicClient).mockImplementation((({ chain }: { chain: { id: number } }) => ({
     getChainId: async () => chain.id,
     getBlock: async () => ({ number: BigInt(chain.id) * 10n, timestamp: BigInt(chain.id) }),
-    readContract: async (read: { functionName: string; args?: unknown[]; blockNumber?: bigint }) => {
+    readContract: async (read: { address: string; functionName: string; args?: unknown[]; blockNumber?: bigint }) => {
       const { functionName, args, blockNumber } = read
       if (functionName.startsWith('getRemaining')) clocks[functionName] = [args?.[2], blockNumber]
+      if (['paused', 'isFrozen'].includes(functionName)) clocks[functionName] = [chain.id, read.address, args?.[0]]
       return functionName === 'pathChainId' ? (route.pathChainId ?? (chain.id === 42161 ? 2 : 8)) : route[functionName]
     },
   })) as unknown as typeof createPublicClient)
@@ -119,11 +122,21 @@ it('rejects terms outside the documented routes and stale quotes', () => {
 
 it('refuses a paused, unconfigured, restricted or full route before anything is signed', async () => {
   await expect(assertPaxosPathRoute(quote)).resolves.toBeUndefined()
-  // Each limit at its own network's block and clock, never the device's.
-  expect(clocks).toEqual({ getRemainingOutbound: [42161n, 421610n], getRemainingInbound: [4663n, 46630n] })
+  // Each limit at its own network's block and clock, never the device's. The token checks read
+  // the destination token, for the owner, who is the recipient.
+  const usdg = PAXOS_PATH_ASSETS.USDG.tokens[4663]
+  expect(clocks).toEqual({
+    getRemainingOutbound: [42161n, 421610n],
+    getRemainingInbound: [4663n, 46630n],
+    paused: [4663, usdg, undefined],
+    isFrozen: [4663, usdg, owner],
+  })
   const cases: [string, unknown, string][] = [
     ['burnsPaused', true, 'paused transfers from Arbitrum One'],
     ['mintsPaused', true, 'paused deliveries to Robinhood Chain'],
+    ['paused', true, 'paused USDG on Robinhood Chain'],
+    // Paxos neither delivers nor returns a transfer to a recipient frozen on the destination token.
+    ['isFrozen', true, 'frozen for USDG on Robinhood Chain'],
     ['openToAll', false, 'restricts who can send'],
     ['getOutboundTokenConfig', [false, 0, 0, 0n, 0], 'no USDG route'],
     ['getOutboundTokenConfig', [true, 4, 0, 0n, 1], 'no USDG route'],
