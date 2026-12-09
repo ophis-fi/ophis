@@ -13,6 +13,7 @@ import {
 } from './paxosPath.service'
 import { forgetPaxosPathKept, keptPaxosPathBurn } from './paxosPathAttestation.service'
 import {
+  matchesPaxosPathHeldNonce,
   paxosPathBurnStatus,
   paxosPathHeldNonce,
   paxosPathSourceStatus,
@@ -127,7 +128,7 @@ export async function resumePaxosPathTransfer(transfer: PaxosPathTransfer, value
   // Read the owner's held nonce or the sponsor's receipt again before accepting a replacement.
   // Final, the revert of the wallet's own burn settles it: a resent burn can then be attached.
   const held = saved.outcome === 'notBurned' ? null : await paxosPathHeldNonce(transfer)
-  if (held !== null && (await paxosPathClient(transfer.source).getTransaction({ hash })).nonce !== held)
+  if (held !== null && !(await matchesPaxosPathHeldNonce(transfer, hash, held)))
     throw new Error(
       `This transfer follows the transaction your wallet returned, with nonce ${held}. Paste a transaction with that nonce, such as its speed-up or cancellation, once confirmed.`,
     )

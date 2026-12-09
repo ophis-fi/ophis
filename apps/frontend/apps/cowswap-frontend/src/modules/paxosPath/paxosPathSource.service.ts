@@ -103,13 +103,7 @@ async function hasSent(transfer: PaxosPathTransfer, count: number): Promise<bool
   return counts.every((sent) => sent === count)
 }
 
-// A reorg must not restore the burn after the UI allows a new transfer, so nothing here is
-// concluded before finality. A reverted burn is the burn itself: proof that nothing was
-// bridged. Another transaction at the saved nonce proves nothing, because the wallet
-// allocates its own nonce: a request can still be open in the wallet, and a transaction can
-// wait in a private mempool. With nothing else visible from the account, mined or pending,
-// the transfer becomes abandonable. That is never an outcome: the user, who sees the wallet,
-// decides, and the journal is released only on a fresh read.
+// Only a final direct burn revert proves failure. Account counts cannot rule out a private or open wallet request.
 async function notBurned(
   transfer: PaxosPathTransfer,
   receipt: TransactionReceipt,
@@ -164,11 +158,7 @@ function showsBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): bo
   }
 }
 
-/**
- * What the confirmed transaction at `hash` says about the saved burn, from this receipt alone: a
- * second read could hit an endpoint that lags. Throws unless it is the burn, or the owner's
- * transaction at the saved nonce. A burn final on the source network is kept for good.
- */
+/** Use the receipt already seen. A second read could reach a lagging endpoint. */
 export async function paxosPathBurnStatus(
   transfer: PaxosPathTransfer,
   hash: Hex,
@@ -206,9 +196,7 @@ async function isKnown(chainId: number, hash: Hex): Promise<boolean> {
   }
 }
 
-// The transaction the wallet returned pins its nonce, pending or mined. Unknown to the network, or pasted by the
-// user, it pins nothing: the source rules decide. Sent by a sponsor, its nonce counts the sponsor's transactions: it
-// pins none, but holds its place while pending, as one unseen in its first minutes (sent privately) does.
+// A sponsor's nonce cannot identify an owner replacement. Recheck the sponsored receipt before releasing its hash.
 export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<number | null> {
   const { source, burnHash, recovered, owner } = transfer
   if (!burnHash || recovered) return null
@@ -229,6 +217,18 @@ export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<n
       )
     return null
   }
+}
+
+export async function matchesPaxosPathHeldNonce(
+  transfer: PaxosPathTransfer,
+  hash: Hex,
+  held: number,
+): Promise<boolean> {
+  const { nonce } = await paxosPathClient(transfer.source).getTransaction({ hash })
+  if (nonce === held) return true
+  if (nonce < held || !transfer.burnHash) return false
+  const original = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
+  return original?.status === 'reverted' && (await isPaxosPathFinalized(transfer.source, original))
 }
 
 // Re-read on every poll until the burn is final: the source chain, not a cached answer, says whether it stands.

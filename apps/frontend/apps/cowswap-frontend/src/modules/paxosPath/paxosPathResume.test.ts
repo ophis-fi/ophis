@@ -149,6 +149,32 @@ it("attaches a resent burn once the wallet's own burn has reverted for good", as
   })
 })
 
+it('attaches a later matching burn only after the owner wrapper revert is canonical and final', async () => {
+  const held = savedTransfer.sourceNonce + 1
+  chain.transactions.set(burnHash, burnTransaction({ to: owner, input: '0x', nonce: held }))
+  chain.receipts.set(burnHash, minedReceipt({ status: 'reverted' }))
+  chain.transactions.set(claimHash, burnTransaction({ nonce: held + 1 }))
+  chain.receipts.set(claimHash, minedReceipt({ logs: [live.burnLog] }))
+  chain.finalized = 99n
+  await expect(resumePaxosPathTransfer(savedTransfer, claimHash)).rejects.toThrow('your wallet returned')
+  chain.finalized = 100n
+  chain.canonicalHash = '0xb2'
+  await expect(resumePaxosPathTransfer(savedTransfer, claimHash)).rejects.toThrow('your wallet returned')
+  chain.canonicalHash = '0xb1'
+  await expect(resumePaxosPathTransfer(savedTransfer, claimHash)).resolves.toMatchObject({
+    burnHash: claimHash,
+    sourceNonce: held,
+    recovered: true,
+  })
+  resetPaxosPathKept()
+  localStorage.clear()
+  chain.transactions.set(claimHash, burnTransaction({ nonce: held - 1 }))
+  await expect(resumePaxosPathTransfer(savedTransfer, claimHash)).rejects.toThrow('your wallet returned')
+  chain.transactions.set(claimHash, burnTransaction({ to: owner, input: '0x', nonce: held + 1 }))
+  chain.receipts.set(claimHash, minedReceipt())
+  await expect(resumePaxosPathTransfer(savedTransfer, claimHash)).rejects.toThrow('does not match the saved bridge')
+})
+
 it('never lets a pasted hash hide a transaction the wallet returned that is still pending', async () => {
   // The wallet returned a burn with the nonce after the saved one, still pending, while the saved
   // nonce went to an older identical burn that reverted.
