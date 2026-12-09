@@ -56,8 +56,9 @@ for (const width of [320, 390, 768, 850, 851, 1024, 1100, 1440, 1920]) {
     expect(await story.innerText()).not.toMatch(/Illustrative auction|Ethereum|Solana|Base/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     const bounds = await story.boundingBox()
-    expect(bounds!.x).toBeGreaterThanOrEqual(0)
-    expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width)
+    if (!bounds) throw new Error('Swap examples must be visible')
+    expect(bounds.x).toBeGreaterThanOrEqual(0)
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(width)
     const clipped = await story.locator('#playground').evaluate(svg => {
       const box = svg.getBoundingClientRect()
       return [...svg.querySelectorAll('#source-node,#portal,#destination-node,.venue,.solver')].some(node => {

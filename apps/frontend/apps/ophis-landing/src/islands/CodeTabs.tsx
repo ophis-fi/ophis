@@ -1,3 +1,4 @@
+import type { ComponentChild, JSX } from 'preact'
 import { useState } from 'preact/hooks'
 import { EVM_CHAINS, NEAR_NETWORKS } from '../data/chains'
 import { copyText } from '../lib/copy-text'
@@ -82,12 +83,14 @@ for (const name of NEAR_NETWORKS) chains.set(name.toLowerCase(),name.toLowerCase
 const networkNames = [...chains.keys()].sort((a,b) => b.length-a.length)
 
 // This small, local demonstration follows the grammar shown in the playground.
-function parse(text: string) {
+type Entity = { type: string; value: string; start: number }
+function parse(text: string): { intent: string; entities: Entity[] } {
   const intent = text.match(/\b(swap|sell|buy|bridge)\b/i)?.[1]?.toLowerCase()
-  const entities: {type: string; value: string; start: number}[] = []
-  const amount = /\b(\d+(?:\.\d+)?)\s+([A-Za-z]{2,6})\b/.exec(text)
+  const entities: Entity[] = []
+  const amount = /(?:^|\s)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s+([A-Za-z]{2,6})\b/.exec(text)
   if (amount) {
-    entities.push({type:'amount',value:amount[1],start:amount.index},
+    const value = amount[1].replace(/,/g,'').replace(/^\./,'0.')
+    entities.push({type:'amount',value,start:amount.index+amount[0].indexOf(amount[1])},
       {type:'sellToken',value:amount[2].toUpperCase(),start:amount.index+amount[0].length-amount[2].length})
   }
   const buy = /\b(?:for|to|into)\s+([A-Za-z]{2,6})\b/i.exec(text)
@@ -97,12 +100,13 @@ function parse(text: string) {
     const start = on.index+on[0].length
     const tail = text.slice(start).toLowerCase()
     const network = networkNames.find(name => tail.startsWith(name) && !/\w/.test(tail.charAt(name.length)))
-    if (network) entities.push({type:'chain',value:chains.get(network)!,start})
+    const slug = network && chains.get(network)
+    if (slug) entities.push({type:'chain',value:slug,start})
   }
   return {intent:intent ?? 'unknown',entities}
 }
 
-function highlight(line: string) {
+function highlight(line: string): ComponentChild {
   if (/^\s*(#|\/\/)/.test(line)) return <span class="c-c">{line}</span>
   return line.split(/("(?:[^"\\]|\\.)*"|\b(?:true|false|\d+|import|from|const|await|let)\b)/g).map((token,i,parts) => {
     if (i%2 === 0) return token
@@ -111,12 +115,12 @@ function highlight(line: string) {
   })
 }
 
-export default function CodeTabs() {
+export default function CodeTabs(): JSX.Element {
   const [active,setActive] = useState<typeof tabs[number]>('Playground')
   const [input,setInput] = useState('swap 100 USDC for ETH on Optimism')
   const data = parse(input)
   const output = active === 'Playground'
-    ? '// Response (parsed in your browser, demo)\n'+JSON.stringify({ok:data.intent !== 'unknown',data},null,2)
+    ? '// Response (parsed in your browser, demo)\n'+JSON.stringify({ok:data.intent !== 'unknown' && data.entities.some(e => e.type === 'amount'),data},null,2)
     : samples[active]
   return <div class="play code-frame">
     <div class="top">

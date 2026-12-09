@@ -1,4 +1,4 @@
-export async function copyText(button: HTMLButtonElement, value: string) {
+export async function copyText(button: HTMLButtonElement, value: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value)
     button.textContent = 'Copied'

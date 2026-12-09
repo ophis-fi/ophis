@@ -37,6 +37,7 @@ const commands = [
 <script>
   import { copyText } from '../lib/copy-text'
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    button.addEventListener('click', () => copyText(button,button.dataset.copy!))
+    const command = button.dataset.copy
+    if (command) button.addEventListener('click', () => copyText(button,command))
   }
 </script>

@@ -91,14 +91,16 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
   if (route) {
     // Relative bar lengths illustrate routing; they are not live quote weights.
     const splits = [[64,18,18],[42,23,35],[63,22,15]]
-    const rows = Array.from(route.querySelectorAll('.rbar'), row => ({ bar:row.querySelector('i')!, label:row.querySelector('b')! }))
+    const rows = Array.from(route.querySelectorAll('.rbar'), row => ({ bar:row.querySelector('i'), label:row.querySelector('b') }))
     let phase = 0
     animateEvery(route,3200,() => {
       phase = (phase+1) % splits.length
       rows.forEach(({bar,label},i) => {
         const percent = splits[phase][i]+'%'
-        bar.style.width = percent
-        label.textContent = percent
+        if (bar && label) {
+          bar.style.width = percent
+          label.textContent = percent
+        }
       })
     })
   }

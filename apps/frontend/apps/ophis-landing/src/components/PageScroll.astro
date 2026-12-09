@@ -6,45 +6,49 @@
 </div>
 <button type="button" class="to-top" hidden aria-label="Back to top">Top</button>
 <script>
-  const rail = document.querySelector<HTMLElement>('.rail')!
-  const slider = rail.querySelector('input')!
-  const progress = document.querySelector<HTMLElement>('.page-scroll .progress')!
-  const top = document.querySelector<HTMLButtonElement>('.to-top')!
-  const label = rail.querySelector('output')!
-  let fade: number
-  let frame = 0
-  const extent = () => document.documentElement.scrollHeight-innerHeight
-  const draw = () => {
-    frame = 0
-    const ratio = Math.max(0,Math.min(1,scrollY/Math.max(1,extent())))
-    progress.style.transform = `scaleX(${ratio})`
-    slider.value = String(Math.round(ratio*1000))
-    const percent = Math.round(ratio*100)+'%'
-    slider.setAttribute('aria-valuetext',percent)
-    label.value = percent
-    const thumb = Math.max(48,rail.clientHeight*innerHeight/document.documentElement.scrollHeight)
-    rail.style.setProperty('--thumb',thumb+'px')
-    rail.style.setProperty('--position',(thumb/2+ratio*(rail.clientHeight-thumb))+'px')
-    rail.style.setProperty('--rotation',ratio*720+'deg')
-    top.hidden = scrollY <= 900
+  function initPageScroll(): void {
+    const rail = document.querySelector<HTMLElement>('.rail')
+    const slider = rail?.querySelector('input')
+    const progress = document.querySelector<HTMLElement>('.page-scroll .progress')
+    const top = document.querySelector<HTMLButtonElement>('.to-top')
+    const label = rail?.querySelector('output')
+    if (!rail || !slider || !progress || !top || !label) return
+    let fade: number
+    let frame = 0
+    const extent = () => document.documentElement.scrollHeight-innerHeight
+    const draw = () => {
+      frame = 0
+      const ratio = Math.max(0,Math.min(1,scrollY/Math.max(1,extent())))
+      progress.style.transform = `scaleX(${ratio})`
+      slider.value = String(Math.round(ratio*1000))
+      const percent = Math.round(ratio*100)+'%'
+      slider.setAttribute('aria-valuetext',percent)
+      label.value = percent
+      const thumb = Math.max(48,rail.clientHeight*innerHeight/document.documentElement.scrollHeight)
+      rail.style.setProperty('--thumb',thumb+'px')
+      rail.style.setProperty('--position',(thumb/2+ratio*(rail.clientHeight-thumb))+'px')
+      rail.style.setProperty('--rotation',ratio*720+'deg')
+      top.hidden = scrollY <= 900
+    }
+    rail.hidden = false
+    draw()
+    function update() {
+      if (!frame) frame = requestAnimationFrame(draw)
+    }
+    addEventListener('resize',update)
+    addEventListener('scroll',() => {
+      update()
+      rail.classList.add('visible')
+      clearTimeout(fade)
+      fade = window.setTimeout(() => rail.classList.remove('visible'),1100)
+    },{passive:true})
+    slider.addEventListener('input', () => scrollTo({top:extent()*Number(slider.value)/1000,behavior:'instant'}))
+    top.addEventListener('click',() => {
+      document.getElementById('main')?.focus({preventScroll:true})
+      scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+    })
   }
-  rail.hidden = false
-  draw()
-  function update() {
-    if (!frame) frame = requestAnimationFrame(draw)
-  }
-  addEventListener('resize',update)
-  addEventListener('scroll',() => {
-    update()
-    rail.classList.add('visible')
-    clearTimeout(fade)
-    fade = window.setTimeout(() => rail.classList.remove('visible'),1100)
-  },{passive:true})
-  slider.addEventListener('input', () => scrollTo({top:extent()*Number(slider.value)/1000,behavior:'instant'}))
-  top.addEventListener('click',() => {
-    document.getElementById('main')?.focus({preventScroll:true})
-    scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-  })
+  initPageScroll()
 </script>
 <style>
   .page-scroll .progress{position:fixed;inset:0 0 auto;height:2px;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#f3bfa0,#17191c);z-index:100;pointer-events:none}

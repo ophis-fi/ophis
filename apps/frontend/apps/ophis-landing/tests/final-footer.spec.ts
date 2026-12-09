@@ -9,7 +9,7 @@ test('final CTA presents the swap and docs paths', async ({ page }) => {
   await expect(page.locator('.final .cta-secondary')).toHaveAttribute('href', 'https://docs.ophis.fi')
 })
 
-test('footer has 4 columns + nav-back-to-top link', async ({ page }) => {
+test('footer has four navigation columns', async ({ page }) => {
   await page.goto('/')
   const cols = page.locator('.footer .footer-col')
   await expect(cols).toHaveCount(4)
@@ -30,3 +30,17 @@ test('analytics preferences reopen after a decision and save the new choice', as
   expect(await page.evaluate(() => localStorage.getItem('ophis_consent'))).toBe('granted')
   await expect(page.getByRole('button',{name:'Analytics preferences'})).toBeFocused()
 })
+
+for (const reducedMotion of ['reduce','no-preference'] as const) {
+  test(`scroll control and back-to-top work with ${reducedMotion} motion`, async ({page}) => {
+    await page.emulateMedia({reducedMotion})
+    await page.goto('/')
+    const slider = page.getByRole('slider',{name:'Scroll page'})
+    await slider.focus()
+    await slider.press('End')
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(900)
+    await page.getByRole('button',{name:'Back to top'}).click()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    await expect(page.locator('#main')).toBeFocused()
+  })
+}

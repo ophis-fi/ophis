@@ -63,23 +63,28 @@ const settled = `Settled · +${((best / lanes[3][2]-1)*100).toFixed(2)}% vs AMM`
 </style>
 <script>
   import { animateTimeline } from '../lib/landing-motion'
-  const race = document.querySelector<HTMLElement>('.home-final .race')
-  const status = race?.querySelector<HTMLElement>('[data-settled]')
-  if (race && status) {
-    const lanes = Array.from(race.querySelectorAll('.rl'), row => ({
-      row, bar:row.querySelector('i')!, quote:row.querySelector<HTMLElement>('[data-quote]')!,
-    }))
+  function initAuction(): void {
+    const race = document.querySelector<HTMLElement>('.home-final .race')
+    const status = race?.querySelector<HTMLElement>('[data-settled]')
+    const settled = status?.dataset.settled
+    if (!race || !status || !settled) return
+    const lanes = Array.from(race.querySelectorAll('.rl')).flatMap(row => {
+      const bar = row.querySelector('i')
+      const quote = row.querySelector<HTMLElement>('[data-quote]')
+      const bid = quote?.dataset.quote
+      return bar && quote && bid ? [{row,bar,quote,bid}] : []
+    })
+    if (lanes.length !== 4) return
     const durations = [2200,1800,2400,1400]
-    const baseline = Number(lanes[3].quote.dataset.quote)
-    const quotes = lanes.slice(0,3).map(({quote}) => quote.dataset.quote!)
+    const quotes = lanes.slice(0,3).map(({bid}) => bid)
     const winningQuote = Math.max(...quotes.map(Number)).toFixed(5)
     animateTimeline(race, elapsed => {
       const t = elapsed % 6200
       const round = Math.floor(elapsed/6200)
-      const phase = t < 2800 ? 'Auction open' : status.dataset.settled!
+      const phase = t < 2800 ? 'Auction open' : settled
       if (status.textContent !== phase) status.textContent = phase
       lanes.forEach(({row,bar,quote},i) => {
-        const bid = i === 3 ? baseline.toFixed(5) : quotes[(i+round)%3]
+        const bid = i === 3 ? lanes[i].bid : quotes[(i+round)%3]
         const part = Math.min(1,t/durations[i])
         bar.style.transform = `scaleX(${1-(1-part)**3})`
         row.classList.toggle('win',t>=2800 && i!==3 && bid===winningQuote)
@@ -89,12 +94,13 @@ const settled = `Settled · +${((best / lanes[3][2]-1)*100).toFixed(2)}% vs AMM`
     })
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => {
       if (!event.matches) return
-      status.textContent = status.dataset.settled!
-      for (const {row,bar,quote} of lanes) {
+      status.textContent = settled
+      for (const {row,bar,quote,bid} of lanes) {
         row.classList.toggle('win',row.hasAttribute('data-best'))
         bar.style.transform = ''
-        quote.textContent = quote.dataset.quote!
+        quote.textContent = bid
       }
     })
   }
+  initAuction()
 </script>
