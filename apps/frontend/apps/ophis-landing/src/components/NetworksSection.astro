@@ -1,4 +1,6 @@
 ---
+import { EVM_CHAIN_COUNT } from '../data/chains'
+
 const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain-optimism.png','/logos/chain-polygon.png','/logos/chain-gnosis.png','/logos/chain-linea.jpg','/logos/chain-avalanche.png','/logos/chain-bnb.png']
 ---
 <section class="product" id="product">
@@ -10,7 +12,7 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
       <div class="prod">
         <article class="pc" data-panel="ethereum">
           <div class="vis" aria-hidden="true"><div class="evm" id="evm"><div class="ring1"></div><div class="rot" aria-hidden="true">{orbit.map((logo, i) => <img class="logo" src={logo} alt="" style={`left:${50 + 43 * Math.cos(i * 2 * Math.PI / orbit.length)}%;top:${50 + 43 * Math.sin(i * 2 * Math.PI / orbit.length)}%`} />)}</div><div class="core"><img class="logo" src="/logos/chain-ethereum.png" alt="Ethereum"></div></div></div>
-          <div class="txt"><div class="net"><img class="logo" src="/logos/chain-ethereum.png" alt="">EVM</div><h3>Ethereum and <em>12 more EVM chains</em></h3><p>Sign one order. Solvers compete to fill it, and tokens land in your wallet.</p><a href="/supported-chains/">View supported chains</a></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/chain-ethereum.png" alt="">EVM</div><h3>Ethereum and <em>{EVM_CHAIN_COUNT - 1} more EVM chains</em></h3><p>Sign one order. Solvers compete to fill it, and tokens land in your wallet.</p><a href="/supported-chains/">View supported chains</a></div>
         </article>
         <article class="pc" data-panel="solana">
           <div class="vis" aria-hidden="true"><div class="route" id="route">
