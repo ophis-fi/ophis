@@ -4,7 +4,7 @@ export const Wrapper = styled.div`
   width: 100%;
   max-width: 470px;
   margin: 0 auto;
-  color: var(--ophis-steep-ink);
+  color: ${({ theme }) => theme.text};
   font-size: 14px;
   button,
   input,
@@ -25,7 +25,7 @@ export const Mode = styled.nav`
   > div {
     display: flex;
     padding: 4px;
-    background: var(--ophis-steep-mist);
+    background: ${({ theme }) => theme.bg2};
     border-radius: 999px;
   }
   button {
@@ -37,11 +37,11 @@ export const Mode = styled.nav`
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: var(--ophis-steep-muted);
+    color: ${({ theme }) => theme.text4};
   }
   button[aria-pressed='true'] {
-    background: white;
-    color: var(--ophis-steep-ink);
+    background: ${({ theme }) => theme.paper};
+    color: ${({ theme }) => theme.text};
     box-shadow: 0 1px 3px #17191c14;
   }
 `

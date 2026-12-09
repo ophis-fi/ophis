@@ -669,10 +669,10 @@ msgstr "Fee details"
 msgid "Only proceed if you trust this provider."
 msgstr "Only proceed if you trust this provider."
 
+#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeader.container.tsx
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ChunkLoadError.tsx
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ErrorWithStackTrace.tsx
 #: apps/cowswap-frontend/src/modules/bridge/pure/ProtocolIcons/StackedProtocolIcons.tsx
-#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeader.container.tsx
 #: apps/cowswap-frontend/src/pages/error/AnySwapAffectedUsers/index.tsx
 msgid "Ophis"
 msgstr "Ophis"
@@ -731,10 +731,6 @@ msgstr "The connection attempt failed. Please click try again and follow the ste
 #: apps/cowswap-frontend/src/pages/Otc/OtcOrderDetailView.pure.tsx
 msgid "Terms"
 msgstr "Terms"
-
-#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
-msgid "Review the details."
-msgstr "Review the details."
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderStatusBox/getOrderStatusTitleAndColor.ts
 msgid "Scheduled"
@@ -859,10 +855,6 @@ msgstr "Safe bundle flow context is not ready"
 msgid "No RPC provider available for chain ID: {chainId}"
 msgstr "No RPC provider available for chain ID: {chainId}"
 
-#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
-msgid "Review"
-msgstr "Review"
-
 #: apps/cowswap-frontend/src/common/pure/CancellationModal/index.tsx
 msgid "Cancelling order with id {shortId}:<0/><1>{orderSummary}</1>"
 msgstr "Cancelling order with id {shortId}:<0/><1>{orderSummary}</1>"
@@ -908,10 +900,6 @@ msgstr "Signing"
 #: apps/cowswap-frontend/src/ophis/components/AssetSwap/AssetSwapFields.tsx
 msgid "You buy: choose a token"
 msgstr "You buy: choose a token"
-
-#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
-msgid "Choose what to receive."
-msgstr "Choose what to receive."
 
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/ActivityDetails.tsx
 msgid "Enough signatures, <0>but not executed</0>"
@@ -1328,6 +1316,7 @@ msgstr "Read-only order detail, verified directly against Ethereum."
 msgid "Estimated fees and rent reserved · {reservedSol} SOL"
 msgstr "Estimated fees and rent reserved · {reservedSol} SOL"
 
+#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaPage.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaPage.container.tsx
 msgid "Review your swap"
@@ -2358,10 +2347,6 @@ msgstr "Warning sign. Wallet not supported"
 #: apps/cowswap-frontend/src/common/containers/CancellationModal/index.tsx
 msgid "to receiver"
 msgstr "to receiver"
-
-#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
-msgid "your"
-msgstr "your"
 
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/StatusDetails.tsx
 msgid "Show progress"
@@ -3767,10 +3752,6 @@ msgstr "Order"
 msgid "TWAP orders require a one-time update to your Safe to enable automated execution of scheduled transactions."
 msgstr "TWAP orders require a one-time update to your Safe to enable automated execution of scheduled transactions."
 
-#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
-msgid "Check the exact approval before signing."
-msgstr "Check the exact approval before signing."
-
 #: apps/cowswap-frontend/src/common/pure/OrderSubmittedContent/index.tsx
 msgid "Order Submitted"
 msgstr "Order Submitted"
@@ -3787,10 +3768,6 @@ msgstr "Maximum tokens you'll sell."
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 msgid " or <0/>"
 msgstr " or <0/>"
-
-#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
-msgid "Amounts, fees, and destination, together."
-msgstr "Amounts, fees, and destination, together."
 
 #: apps/cowswap-frontend/src/modules/swap/containers/SwapWidget/index.tsx
 msgid "Expected sell amount"
@@ -4138,14 +4115,6 @@ msgstr "Can't find a hook that you like?"
 #: apps/cowswap-frontend/src/modules/limitOrders/containers/RateInput/index.tsx
 msgid "Market:"
 msgstr "Market:"
-
-#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
-msgid "Choose your tokens. Review your limits. Make your next move."
-msgstr "Choose your tokens. Review your limits. Make your next move."
-
-#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
-msgid "swap."
-msgstr "swap."
 
 #: apps/cowswap-frontend/src/modules/hooksStore/containers/HookRegistryList/index.tsx
 msgid "You haven't added any custom hooks yet. Add a custom hook to get started."
@@ -4560,10 +4529,6 @@ msgstr "Swap on"
 msgid "Show fewer trades"
 msgstr "Show fewer trades"
 
-#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
-msgid "with"
-msgstr "with"
-
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/ActivityDetails.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 msgid "Transaction"
@@ -4721,10 +4686,6 @@ msgstr "Fills at"
 #: apps/cowswap-frontend/src/common/hooks/useConfirmPriceImpactWithoutFee.ts
 msgid "Confirm Price Impact"
 msgstr "Confirm Price Impact"
-
-#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
-msgid "clarity."
-msgstr "clarity."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 msgid "Executing"
@@ -5941,10 +5902,6 @@ msgstr "Confirm with your wallet"
 msgid "Ophis places these as {0} independent orders sharing one deadline. They are submitted best-effort together, but they are not atomic: some legs may fill while others do not. Unfilled legs can be cancelled in one click."
 msgstr "Ophis places these as {0} independent orders sharing one deadline. They are submitted best-effort together, but they are not atomic: some legs may fill while others do not. Unfilled legs can be cancelled in one click."
 
-#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
-msgid "Set the spending limit."
-msgstr "Set the spending limit."
-
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 msgid "Limit orders on Ophis capture surplus - so if the price moves in your favor, you're likely to get more than you asked for."
 msgstr "Limit orders on Ophis capture surplus - so if the price moves in your favor, you're likely to get more than you asked for."
@@ -6906,11 +6863,13 @@ msgstr "Destination transaction"
 msgid "Because you are using a smart contract wallet"
 msgstr "Because you are using a smart contract wallet"
 
-#: apps/cowswap-frontend/src/modules/account/containers/AccountDetails/index.tsx
 #: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeader.container.tsx
+#: apps/cowswap-frontend/src/modules/account/containers/AccountDetails/index.tsx
 msgid "Profile"
 msgstr "Profile"
 
+#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
+#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
 #: apps/cowswap-frontend/src/legacy/utils/trade.ts
 #: apps/cowswap-frontend/src/modules/bridge/pure/BridgeActivitySummary/SwapStepRow.tsx
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowModalContent/configs.ts
@@ -6919,7 +6878,6 @@ msgstr "Profile"
 #: apps/cowswap-frontend/src/modules/trade/hooks/useGetConfirmButtonLabel.ts
 #: apps/cowswap-frontend/src/modules/yield/containers/TradeButtons/index.tsx
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/elements.tsx
-#: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
 #: apps/cowswap-frontend/src/utils/orderUtils/getUiOrderType.ts
 #: libs/common-const/src/common.ts
 msgid "Swap"
@@ -7209,10 +7167,6 @@ msgstr "If the balance remains insufficient at creation time, this order portion
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/index.tsx
 msgid "Leverage advanced strategies for optimal growth"
 msgstr "Leverage advanced strategies for optimal growth"
-
-#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
-msgid "Find the asset on the right network."
-msgstr "Find the asset on the right network."
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/ListItem/index.tsx
 msgid "View List"
@@ -7619,3 +7573,7 @@ msgstr "View previous Swapboard orders and allowances"
 #: apps/cowswap-frontend/src/pages/Otc/OtcDisclosure.tsx
 msgid "The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the price on a successful fill."
 msgstr "The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the price on a successful fill."
+
+#: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
+msgid "Price history is unavailable for this token."
+msgstr "Price history is unavailable for this token."

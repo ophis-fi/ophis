@@ -58,7 +58,7 @@ const OphisBodyWrapper = styled.div`
     padding: 20px 12px 32px;
   }
 
-  ${({ theme }) => theme.isOphisMobileSwap && `padding: 8px 16px 32px; background: #fff; color: #17191c;`}
+  ${({ theme }) => theme.isOphisMobileSwap && `padding: 8px 16px 32px;`}
 
   & > * {
     margin: 0 auto;

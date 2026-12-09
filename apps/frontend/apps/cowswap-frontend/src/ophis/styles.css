@@ -8,6 +8,14 @@
  * `theme/getCowswapTheme.ts`).
  */
 
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/geist-sans-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Brand — saffron sunset (mirrors src/ophis/tokens.ts colors.brand) */
   --ophis-brand-10: #fef4e6;
@@ -124,8 +132,8 @@
   --ophis-gradient-sunset-radial: radial-gradient(120% 80% at 20% 20%, #FF8A52 0%, #E66A55 40%, #C73D6C 75%, #5C1D14 100%);
 
   /* Editorial headings, body text and financial data use distinct families. */
-  --ophis-font-display: Georgia, "Times New Roman", ui-serif, serif;
-  --ophis-font-body: 'Neue Haas Unica Pro', system-ui, sans-serif;
+  --ophis-font-display: var(--ophis-font-body);
+  --ophis-font-body: Geist, system-ui, sans-serif;
   --ophis-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   /* Override CoW's font-family CSS variables so existing components inherit Ophis fonts */

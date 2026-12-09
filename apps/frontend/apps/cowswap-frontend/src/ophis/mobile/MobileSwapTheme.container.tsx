@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from 'react'
+import { ReactNode, useEffect, useMemo } from 'react'
 
 import { ThemeProvider, useTheme } from 'styled-components/macro'
 import { ThemedGlobalStyle } from 'theme/ThemedGlobalStyle'
@@ -11,7 +11,10 @@ import { useIsOphisSwap } from '../hooks/useIsOphisSwap'
 export function MobileSwapTheme({ children }: { children: ReactNode }): ReactNode {
   const inheritedTheme = useTheme()
   const isSwap = useIsOphisSwap()
-  const theme = isSwap ? mobileSwapTheme : inheritedTheme
+  const theme = useMemo(() => {
+    if (!isSwap) return inheritedTheme
+    return inheritedTheme.darkMode ? { ...inheritedTheme, isOphisMobileSwap: true } : mobileSwapTheme
+  }, [inheritedTheme, isSwap])
 
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.background)

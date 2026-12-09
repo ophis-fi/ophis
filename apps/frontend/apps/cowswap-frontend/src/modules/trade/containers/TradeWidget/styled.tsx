@@ -33,7 +33,8 @@ export const ContainerBox = styled.div`
   padding: var(--ophis-space-3, 12px);
   position: relative;
   ${({ theme }) =>
-    theme.isOphisMobileSwap && `border: 1px solid #e8e8ea; box-shadow: 0 1px 2px rgba(23,25,28,.04); padding: 16px;`}
+    theme.isOphisMobileSwap &&
+    `border: 1px solid ${theme.border}; border-radius: 16px; box-shadow: 0 8px 36px rgba(23,25,28,.05); padding: 12px;`}
 
   > div,
   > span {

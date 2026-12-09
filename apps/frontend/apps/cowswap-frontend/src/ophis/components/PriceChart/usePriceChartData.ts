@@ -25,31 +25,19 @@ export function usePriceChartData(
   tokenAddress: string | undefined,
   range: PriceChartRange,
 ): PriceChartData {
-  const [points, setPoints] = useState<readonly PricePoint[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const key = chainId && tokenAddress ? `${chainId}:${tokenAddress}:${range}` : null
+  const [loaded, setLoaded] = useState<{ key: string; points: readonly PricePoint[] }>()
 
   useEffect(() => {
-    if (!chainId || !tokenAddress) {
-      setPoints([])
-      setIsLoading(false)
-      return
-    }
-
+    if (!chainId || !tokenAddress || !key) return
     const controller = new AbortController()
-    setIsLoading(true)
-
-    getDefillamaPriceChart(chainId, tokenAddress, range, controller.signal).then((result) => {
-      // getDefillamaPriceChart never rejects, so no catch is needed; it resolves
-      // to [] on abort too. The signal check keeps a late response from a
-      // superseded range out of state.
-      if (controller.signal.aborted) return
-
-      setPoints(result)
-      setIsLoading(false)
+    getDefillamaPriceChart(chainId, tokenAddress, range, controller.signal).then((points) => {
+      if (!controller.signal.aborted) setLoaded({ key, points })
     })
-
     return () => controller.abort()
-  }, [chainId, tokenAddress, range])
+  }, [chainId, tokenAddress, range, key])
 
-  return { points, isLoading }
+  return loaded && loaded.key === key
+    ? { points: loaded.points, isLoading: false }
+    : { points: [], isLoading: Boolean(key) }
 }

@@ -54,15 +54,15 @@ export const Wrapper = styled.label<{ withReceiveAmountInfo: boolean; readOnly: 
     theme.isOphisMobileSwap &&
     css`
       padding: 16px;
-      background: #f2f2f3;
-      border: 1px solid transparent;
-      border-radius: ${withReceiveAmountInfo ? '24px 24px 0 0' : '24px'};
-      min-height: 224px;
+      background: ${theme.darkMode ? theme.paperDarkerCustom : theme.paper};
+      border: 1px solid ${theme.border};
+      border-radius: ${withReceiveAmountInfo ? '12px 12px 0 0' : '12px'};
+      min-height: 116px;
       @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-        min-height: 160px;
+        min-height: 108px;
       }
       &:focus-within {
-        border-color: #17191c;
+        border-color: ${theme.text};
         box-shadow: none;
       }
     `}
