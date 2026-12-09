@@ -7,7 +7,6 @@ import SwapStory from '../components/SwapStory.astro'
 import BuildOnOphis from '../components/BuildOnOphis.astro'
 import NetworksSection from '../components/NetworksSection.astro'
 import ChainsStrip from '../components/ChainsStrip.astro'
-import HowSection from '../components/HowSection.astro'
 import MarketsSection from '../components/MarketsSection.astro'
 import ProtocolsSection from '../components/ProtocolsSection.astro'
 import CodeSection from '../components/CodeSection.astro'
@@ -24,11 +23,10 @@ import Footer from '../components/Footer.astro'
   <Nav />
   <main id="main" tabindex="-1">
     <Hero />
-    <SwapStory />
-    <BuildOnOphis />
-    <NetworksSection />
     <ChainsStrip />
-    <HowSection />
+    <div id="how"><SwapStory /></div>
+    <NetworksSection />
+    <BuildOnOphis />
     <MarketsSection />
     <ProtocolsSection />
     <CodeSection />
@@ -41,3 +39,6 @@ import Footer from '../components/Footer.astro'
   </main>
   <Footer />
 </Base>
+<script>
+  import '../lib/reveal'
+</script>

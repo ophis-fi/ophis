@@ -17,8 +17,7 @@ const fmtDate = (d: Date) => new Intl.DateTimeFormat('en-US', { dateStyle: 'long
   <Nav />
   <main id="main" tabindex="-1" class="blog-index">
     <header class="blog-head">
-      <p class="eyebrow">Ophis Blog</p>
-      <h1 class="serif">Writing for the <em>agent era</em></h1>
+      <h1 class="serif">Ophis Blog</h1>
       <p class="lede">
         Intent-based, MEV-protected swaps, and how to build on them. Notes on AI agents,
         trade rewards, and multi-chain DeFi.
@@ -28,9 +27,15 @@ const fmtDate = (d: Date) => new Intl.DateTimeFormat('en-US', { dateStyle: 'long
     {posts.length === 0 ? (
       <p class="empty">No posts yet. Check back soon.</p>
     ) : (
+      <div>
+      <label class="topic" hidden>Filter by topic
+        <select id="blog-topic"><option value="">All topics</option>
+          {Array.from(new Set(posts.flatMap((post) => post.data.tags))).sort().map((tag) => <option>{tag}</option>)}
+        </select>
+      </label>
       <ul class="post-list">
         {posts.map((post) => (
-          <li class="post-card feat">
+          <li class="post-card" data-tags={JSON.stringify(post.data.tags)}>
             <a class="post-link" href={`/blog/${post.id}/`}>
               {post.data.cover && (
                 <Image
@@ -38,7 +43,7 @@ const fmtDate = (d: Date) => new Intl.DateTimeFormat('en-US', { dateStyle: 'long
                   src={post.data.cover}
                   alt={post.data.coverAlt ?? `Cover image for: ${post.data.title}`}
                   widths={[400, 760]}
-                  sizes="(max-width: 760px) 100vw, 720px"
+                  sizes="(max-width: 640px) 100vw, 420px"
                   loading="lazy"
                 />
               )}
@@ -48,126 +53,41 @@ const fmtDate = (d: Date) => new Intl.DateTimeFormat('en-US', { dateStyle: 'long
               </div>
               <h2>{post.data.title}</h2>
               <p class="post-desc">{post.data.description}</p>
-              <span class="read-more">Read<span aria-hidden="true"> →</span></span>
             </a>
           </li>
         ))}
       </ul>
+      </div>
     )}
   </main>
   <Footer />
 </Base>
 
+<script>
+  const select = document.querySelector<HTMLSelectElement>('#blog-topic')
+  if (select) {
+    select.closest('label')?.removeAttribute('hidden')
+    const posts = document.querySelectorAll<HTMLElement>('.post-card')
+    select.addEventListener('change', () => {
+      for (const post of posts) post.hidden = Boolean(select.value) && !JSON.parse(post.dataset.tags || '[]').includes(select.value)
+    })
+  }
+</script>
 <style>
-  .blog-index {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 72px 24px 96px;
-  }
-  .blog-head {
-    text-align: center;
-    margin-bottom: 56px;
-  }
-  .eyebrow {
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ophis-saffron-60);
-    margin: 0 0 14px;
-  }
-  .blog-head h1 {
-    font-size: clamp(34px, 6vw, 52px);
-    margin: 0 0 18px;
-  }
-  .lede {
-    color: var(--ophis-fg-muted);
-    font-size: 18px;
-    line-height: 1.6;
-    max-width: 56ch;
-    margin: 0 auto;
-  }
-  .post-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .post-card {
-    border: 1px solid var(--ophis-border);
-    border-radius: var(--ophis-radius);
-    background: var(--ophis-surface);
-  }
-  .post-link {
-    display: block;
-    padding: 28px 28px 24px;
-    text-decoration: none;
-    color: inherit;
-  }
-  .post-link:focus-visible {
-    outline: 2px solid var(--ophis-saffron-60);
-    outline-offset: 3px;
-    border-radius: var(--ophis-radius);
-  }
-  .card-thumb {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2 / 1;
-    object-fit: cover;
-    border: 1px solid var(--ophis-border);
-    border-radius: var(--ophis-radius-sm);
-    margin-bottom: 16px;
-  }
-
-  .post-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    font-size: 12.5px;
-    color: var(--ophis-fg-faded);
-    margin-bottom: 12px;
-  }
-  .post-meta time {
-    color: var(--ophis-fg-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .tag {
-    border: 1px solid var(--ophis-border);
-    border-radius: 999px;
-    padding: 2px 10px;
-    color: var(--ophis-fg-muted);
-    font-size: 11.5px;
-  }
-  .post-card h2 {
-    font-size: 23px;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
-    font-weight: 600;
-    margin: 0 0 10px;
-    color: var(--ophis-fg);
-  }
-  .post-desc {
-    color: var(--ophis-fg-muted);
-    font-size: 15.5px;
-    line-height: 1.62;
-    margin: 0 0 16px;
-  }
-  .read-more {
-    color: var(--ophis-saffron-60);
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .empty {
-    text-align: center;
-    color: var(--ophis-fg-faded);
-    padding: 48px 0;
-  }
-  @media (max-width: 600px) {
-    .blog-index { padding: 48px 18px 72px; }
-    .post-link { padding: 22px 20px; }
-  }
+  .blog-index { max-width: 1120px; margin: auto; padding: 64px 28px 96px; }
+  .blog-head h1 { font-size: clamp(44px, 6vw, 76px); margin: 0; }
+  .lede { max-width: 55ch; margin: 16px 0 42px; }
+  .topic { font-size: 14px; color: var(--ophis-fg-muted); }
+  .topic select { margin: 0 0 18px 8px; padding: 6px; border: 1px solid var(--ophis-border); border-radius: 6px; font: inherit; background: white; }
+  .post-list { list-style: none; margin: 0; padding: 0; }
+  .post-card { border-top: 1px solid var(--ophis-border); }
+  .post-link { display: grid; grid-template-columns: minmax(0, 1fr) 120px; column-gap: 24px; align-content: center; padding: 22px 0; text-decoration: none; color: inherit; }
+  .card-thumb { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 100%; aspect-ratio: 16/10; height: auto; object-fit: cover; border-radius: 8px; }
+  .post-meta, h2, .post-desc { grid-column: 1; }
+  .post-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--ophis-fg-muted); }
+  h2 { margin: 6px 0; font-size: clamp(21px, 2.8vw, 32px); line-height: 1.15; font-weight: 500; letter-spacing: -.025em; }
+  .post-link:hover h2 { text-decoration: underline; text-underline-offset: 3px; }
+  .post-desc { margin: 0; color: var(--ophis-fg-muted); }
+  .post-card:first-child .post-link { grid-template-columns: 1fr minmax(160px, 42%); padding-block: 32px; }
+  @media (max-width: 640px) { .blog-index { padding-inline: 20px; } .post-link, .post-card:first-child .post-link { grid-template-columns: minmax(0, 1fr) 88px; gap: 8px; } .post-desc { grid-column: 1 / -1; } .card-thumb { grid-row: 1 / span 2; } }
 </style>

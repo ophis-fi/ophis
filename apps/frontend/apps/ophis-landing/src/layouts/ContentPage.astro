@@ -92,11 +92,41 @@ const faqLd = faqs.length
         <slot />
       </div>
     </article>
+    <nav id="article-sections" aria-label="On this page" hidden><strong>On this page</strong><ul></ul></nav>
   </main>
   <Footer />
 </Base>
 
+<script>
+  const contents = document.querySelector<HTMLElement>('#article-sections')
+  const list = contents?.querySelector('ul')
+  const headings = document.querySelectorAll<HTMLHeadingElement>('.prose h2')
+  if (contents && list && headings.length > 1) {
+    headings.forEach((heading, index) => {
+      if (!heading.id) {
+        let id = `article-section-${index + 1}`
+        while (document.getElementById(id)) id += '-section'
+        heading.id = id
+      }
+      const link = document.createElement('a')
+      link.href = `#${encodeURIComponent(heading.id)}`
+      link.textContent = heading.textContent
+      const item = document.createElement('li')
+      item.append(link)
+      list.append(item)
+    })
+    contents.hidden = false
+  }
+</script>
 <style>
+  #article-sections { display: none; }
+  @media (min-width: 1100px) {
+    .page:has(#article-sections:not([hidden])) { max-width: 1176px; display: grid; grid-template-columns: minmax(0, 760px) minmax(0, 220px); justify-content: space-between; gap: 48px; }
+    #article-sections:not([hidden]) { display: block; position: sticky; top: 88px; align-self: start; max-height: calc(100dvh - 116px); overflow: auto; font-size: 14px; }
+    #article-sections ul { list-style: none; padding: 0; margin: 12px 0; }
+    #article-sections :global(a) { display: block; padding: 5px 0; text-decoration: none; color: var(--ophis-fg-muted); }
+    #article-sections :global(a:hover) { text-decoration: underline; }
+  }
   .page {
     max-width: 760px;
     margin: 0 auto;

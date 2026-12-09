@@ -3,54 +3,61 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
 ---
 <section class="hero" aria-labelledby="heroTitle">
   <div class="hero-inner">
-    <p class="eyebrow reveal-up" data-reveal>Your next move starts here</p>
-    <h1 class="serif reveal-up" id="heroTitle" data-reveal>MEV-protected swaps.<br /><em>On your terms.</em></h1>
-    <p class="lede reveal-up" data-reveal>Ophis is an intent-based DEX aggregator for MEV-protected swaps. Trade supported stablecoins and tokenized assets with your own wallet, or integrate through MCP, SDK, and API.</p>
-    <div class="ctas reveal-up" data-reveal>
+    <h1 id="heroTitle">MEV-protected swaps.<br /><em>On your terms.</em></h1>
+    <p class="lede">Ophis is an intent-based DEX aggregator. Set your minimum, compare the quote, and sign from your own wallet.</p>
+    <div class="ctas">
       <a class="cta-primary" href={SWAP_URL}>Swap now</a>
       <a class="cta-secondary" href="#how">How it works</a>
     </div>
   </div>
+  <section class="settlements" aria-labelledby="settlement-title">
+    <header><h2 id="settlement-title">Settlements</h2><a href="https://explorer.ophis.fi">Open explorer</a></header>
+    <dl>
+      <div><dt>Network</dt><dd><img src="/logos/chain-optimism.png" alt="" width="18" height="18" /> Optimism</dd></div>
+      <div><dt>Auction</dt><dd id="settlement-auction">Latest report</dd></div>
+      <div><dt>Transactions</dt><dd id="settlement-transactions"><a href="https://optimism-mainnet.ophis.fi/api/v2/solver_competition/latest">View orderbook report</a></dd></div>
+    </dl>
+  </section>
 </section>
 <script>
-  import '../lib/reveal.ts'
+  async function showLatestSettlement() {
+    const auction = document.getElementById('settlement-auction')
+    const transactions = document.getElementById('settlement-transactions')
+    if (!auction || !transactions) return
+    const report = await fetch('https://optimism-mainnet.ophis.fi/api/v2/solver_competition/latest', {
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(6000),
+    })
+    if (!report.ok) return
+    const data = await report.json()
+    if (!Number.isSafeInteger(data?.auctionId) || !Array.isArray(data.transactionHashes)) return
+    const links: HTMLAnchorElement[] = []
+    for (const hash of data.transactionHashes) {
+      if (typeof hash !== 'string' || !/^0x[0-9a-f]{64}$/i.test(hash)) continue
+      const link = document.createElement('a')
+      link.href = `https://optimistic.etherscan.io/tx/${hash}`
+      link.textContent = `${hash.slice(0, 8)}…${hash.slice(-6)}`
+      links.push(link)
+    }
+    auction.textContent = String(data.auctionId)
+    if (links.length) transactions.replaceChildren(...links)
+    else if (!data.transactionHashes.length) transactions.textContent = 'Awaiting settlement'
+  }
+  // The static report link remains available when the orderbook is unreachable.
+  void showLatestSettlement().catch(() => {})
 </script>
-
 <style>
-  .hero-inner {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 64px 24px 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .hero .eyebrow { margin: 0 0 12px; }
-  h1 {
-    font-size: clamp(44px, 6.3vw, 90px);
-    letter-spacing: -0.025em;
-    margin: 0;
-  }
-  .hero .lede { margin: 12px 0 0; }
-  .ctas { display: flex; gap: 12px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
-  .cta-primary, .cta-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    min-height: 48px;
-    padding: 12px 22px;
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-    border: 1px solid transparent;
-    white-space: nowrap;
-  }
-  .cta-primary { background: var(--ophis-saffron-60); color: #fff; }
-  .cta-secondary { background: transparent; color: var(--ophis-fg); border-color: var(--ophis-border); }
-  .cta-secondary:hover { background: var(--ophis-surface); }
-  @media (max-width: 640px) {
-    .hero-inner { padding: 44px 16px 16px; }
-  }
+  .hero { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: clamp(36px, 7vh, 80px); min-height: calc(100svh - 110px); padding: clamp(50px, 9vh, 112px) 24px clamp(36px, 6vh, 76px); background: #17191c; color: #fff; }
+  .hero-inner { text-align: center; }
+  h1 { margin: 0; font-size: clamp(48px, 6.4vw, 94px); font-weight: 500; letter-spacing: -.055em; line-height: 1.01; }
+  h1 em { font-style: normal; color: var(--ophis-peach); }
+  .hero .lede { max-width: 46ch; margin: 24px auto 0; color: #c6c7cb; }
+  .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+  .ctas a { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 20px; border: 1px solid #585a61; border-radius: 9px; font-size: 15px; font-weight: 550; text-decoration: none; }
+  .cta-primary { color: #17191c; background: #fff; }.cta-secondary { color: #fff; }
+  .hero :global(a:focus-visible) { outline-color: #fbe1d1; }.cta-secondary:hover { background: #282a2e; }
+  .settlements { width: min(100%, 860px); border: 1px solid #393b40; border-radius: 14px; background: #212327; overflow: hidden; }
+  .settlements header, dl { padding: 16px 22px; }.settlements header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #393b40; }
+  h2 { margin: 0; font-size: 15px; font-weight: 550; }.settlements :global(a) { color: inherit; text-underline-offset: 3px; font-size: 14px; }
+  dl { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 16px; margin: 0; } dt { font-size: 13px; color: #b4b6bb; } dd { margin: 6px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 15px; }
+  @media (max-width: 540px) { .hero { padding-inline: 16px; } h1 { font-size: clamp(38px, 9vw, 48px); } dl { grid-template-columns: 1fr 1fr; } dl > div:last-child { grid-column: 1/-1; } }
 </style>

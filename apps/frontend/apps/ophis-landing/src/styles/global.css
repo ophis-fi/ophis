@@ -1,7 +1,8 @@
 /* Imports tokens.css (generated). MUST be first. */
 @import './tokens.css';
 
-:root { --ophis-font-body: 'Neue Haas Unica Pro', system-ui, sans-serif; }
+@font-face { font-family: Geist; src: url('/fonts/geist-sans-variable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+:root { --ophis-font-body: Geist, system-ui, sans-serif; }
 * { box-sizing: border-box; }
 button, input, select, textarea { font-family: inherit; }
 html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip; scroll-behavior: smooth; }
@@ -18,15 +19,13 @@ body {
 
 :focus-visible { outline: 2px solid var(--ophis-fg); outline-offset: 3px; border-radius: 8px; }
 
-/* Shared editorial type: Georgia display serif (regular, italic for emphasis),
-   body text with tabular figures for financial numerals. */
 .serif {
-  font-family: Georgia, 'Times New Roman', ui-serif, serif;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
+  font-family: var(--ophis-font-body);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 1.1;
 }
-.serif em, .accent { font-style: italic; }
+.serif em, .accent { font-style: normal; }
 .eyebrow {
   font-size: 12px;
   letter-spacing: 0.08em;
