@@ -2,6 +2,8 @@
 
 A design proposal for the Ophis landing page, swap app, docs, blog, Learn and fact pages, delivered as a static prototype.
 
+The goal is a step up in craft. The current site uses several patterns that read at a glance as AI-generated without direction, such as uppercase labels above headings, single italic words in titles, glows, pills and arrows in every button. This proposal removes them and replaces them with deliberate choices: one type family, brand-coloured emphasis, hairline rows instead of cards, and motion only where it explains the product. "Why this redesign" in [CHANGES.md](CHANGES.md) explains the reasoning.
+
 It changes no production code. Everything sits in this folder, so it can be reviewed as is, kept as a reference, or ported one part at a time.
 
 - **AI assistants:** read [AGENTS.md](AGENTS.md) first. It explains how to summarise this proposal and how to port each part.
