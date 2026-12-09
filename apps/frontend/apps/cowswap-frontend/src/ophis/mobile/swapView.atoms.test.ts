@@ -3,7 +3,7 @@ import { createStore } from 'jotai'
 import { proSwapViewAtom } from './swapView.atoms'
 
 describe('trading view preference', () => {
-  const key = 'ophis:pro-swap-view'
+  const key = 'ophisProSwapView:v0'
 
   afterEach(() => localStorage.removeItem(key))
 
