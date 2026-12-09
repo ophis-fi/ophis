@@ -28,18 +28,18 @@ const segments = [
   ...levels.map((y,i) => ({ path:curve(842,y,1082,254), start:5750+i*110, duration:900 })),
 ]
 const nodes = [
-  { x:columns[0], y:254, r:43, logo:'/logos/usdc.png', name:'USDC order' },
+  { x:columns[0], y:254, r:43, logo:'/logos/usdc.png', name:'1,000 USDC to ETH' },
   { x:columns[1], y:254, r:54, logo:'/ophis-mono.svg', name:'Batch auction' },
   ...solvers.map((s,i) => ({...s,x:columns[2],y:levels[i],r:32})),
   ...venues.map((s,i) => ({...s,x:columns[3],y:levels[i],r:32})),
   { x:columns[4], y:254, r:43, logo:'/logos/eth.png', name:'ETH received' },
 ]
 ---
-<section class="flow" aria-labelledby="flow-title">
+<section id="how" class="flow" aria-labelledby="flow-title">
   <header><h2 id="flow-title">From intent to <em>settlement.</em></h2>
     <p>A signed order joins a batch auction. Solvers compete for the fill and the winning solution settles onchain.</p></header>
   <div class="board" data-auction>
-    <svg viewBox="0 0 1180 490" role="img" aria-labelledby="batch-diagram-title batch-diagram-description">
+    <svg viewBox="0 -42 1180 590" role="img" aria-labelledby="batch-diagram-title batch-diagram-description">
       <title id="batch-diagram-title">An example USDC to ETH batch auction</title>
       <desc id="batch-diagram-description">The signed order joins the batch. Solvers compete using DEX liquidity, and ETH is delivered onchain.</desc>
       <g class="wires">{segments.map(({path}) => <path d={path} />)}</g>
@@ -49,10 +49,12 @@ const nodes = [
         </g>)}</g>
       <g class="secondary-orders" aria-hidden="true">{otherOrders.map(({y,logo}) =>
         <image x="60" y={y-16} width="32" height="32" href={logo} />)}</g>
-      <text x="597" y="58">Solvers compete</text><text x="842" y="58">DEX liquidity</text>
-      {nodes.map(node => <g transform={`translate(${node.x} ${node.y})`}><g class:list={[{ batch:node.x===337, output:node.x===1082 }]} >
+      <text x="75" y="58">Other orders</text><text x="597" y="58">Solvers compete</text><text x="842" y="58">DEX liquidity</text>
+      {nodes.map(node => <g transform={`translate(${node.x} ${node.y})`}><g class:list={[{ batch:node.x===337, output:node.x===1082, venue:node.x===842 }]} >
         <circle r={node.r} /><image href={node.logo} x={-node.r*.68} y={-node.r*.68} width={node.r*1.36} height={node.r*1.36} />
-        <text y={node.r+22}>{node.name}</text>
+        {(node.x===columns[0] || node.x===columns[4]) && <image class="chain-badge" href="/logos/chain-ethereum.png" x={node.r*.42} y={node.r*.42} width={node.r*.60} height={node.r*.60} />}
+        <text y={node.x===337 ? -node.r-20 : node.r+22}>{node.name}</text>
+        {node.x===337 && <text class="batch-count" y={node.r+24}>Your order and 2 others</text>}
         {node.x === columns[2] && <circle class="progress-ring" r={node.r+5} pathLength="1" />}
       </g></g>)}
       <text class="flow-status" x="100" y="338">Signed order</text>
@@ -63,7 +65,7 @@ const nodes = [
   </div>
 </section>
 <style>
-  .flow {max-width:1180px;padding:72px 28px 0;margin:auto}.flow header{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:38px}
+  .flow {max-width:1180px;padding:72px 28px 128px;margin:auto}.flow header{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:38px}
   h2{margin:0;font:500 clamp(36px,5vw,60px)/1.04 var(--ophis-font-body);letter-spacing:-.04em}em{font-style:normal;color:var(--rust)}
   header p{max-width:400px;margin:0;color:var(--mute);font-size:17px;line-height:1.55}.board{border:1px solid var(--g3);border-radius:16px;background:var(--g1);overflow:hidden}
   .board{position:relative}
@@ -78,8 +80,11 @@ const nodes = [
   @keyframes node-pulse{40%{transform:scale(1.09)}}
   .small-flow{display:none}.flow-control{display:block;margin:0 12px 10px auto;background:transparent;color:var(--ink2);border:1px solid #ccc;border-radius:6px;padding:4px 8px;cursor:pointer}
   .flow-control[hidden]{display:none}
-  @media(max-width:720px){.flow{padding:42px 20px 0}.flow header{display:grid;gap:12px;margin-bottom:22px}.small-flow{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;list-style:none;padding:0 12px 12px;margin:0;font-size:12px}.small-flow img{display:none}}
+  @media(max-width:720px){.flow{padding:72px 18px 88px}.flow header{display:grid;gap:12px;margin-bottom:22px}.small-flow{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;list-style:none;padding:0 12px 12px;margin:0;font-size:12px}.small-flow img{display:none}}
   @media(prefers-reduced-motion:reduce){.flow-control,.flow-status,.routes,.progress-ring{display:none}.board .outcome,.board[data-playback] .outcome{opacity:1}.dim{opacity:1}}
+  .board{border-radius:32px}.batch>circle{fill:var(--peach);stroke:var(--peach2)}.secondary-orders,.board[data-playback] .venue{filter:grayscale(1);opacity:.5}.board[data-venues] .venue{filter:none;opacity:1}.batch-count{opacity:0}.board[data-in-batch] .batch-count{opacity:1}
+  .flow-control{position:absolute;bottom:8px;right:8px;opacity:0}.board:hover .flow-control,.flow-control:focus-visible{opacity:1}
+  @media(max-width:720px){.small-flow{display:none}.flow{padding-inline:18px}.board text{display:none}}
 </style>
 <script>
   import { animateTimeline } from '../lib/landing-motion'
@@ -116,6 +121,8 @@ const nodes = [
       })
       board?.toggleAttribute('data-batching',t>=1450 && t<2100)
       board?.toggleAttribute('data-settled',t>=6700)
+      board.toggleAttribute('data-in-batch',t>=1800)
+      board.toggleAttribute('data-venues',t>=4650)
       const phase = t<450 ? 'Signing' : t<5650 ? 'Signed' : t<6700 ? 'Settling' : 'Settled'
       if (status && status.textContent !== phase) status.textContent = phase
     })

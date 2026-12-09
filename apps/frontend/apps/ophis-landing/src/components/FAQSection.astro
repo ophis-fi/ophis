@@ -16,7 +16,6 @@ import {
   EVM_CHAIN_COUNT,
   SOVEREIGN_CHAIN_LIST as sovereignList,
   NEAR_NETWORK_LIST as nearNetworkList,
-  SOLANA_VENUE_LIST as solanaVenues,
 } from '../data/chains'
 import { jsonLdSafe } from '../lib/jsonld'
 
@@ -44,37 +43,22 @@ const homeFaqs: { q: string; a: string }[] = [
     a: `The app covers ${EVM_CHAIN_COUNT} EVM chains, with ${sovereignList} as its operated networks, and swaps natively on Solana with a Solana wallet. SDK v0.4.3 and the hosted MCP server include Arc. The standalone app also supports ${nearNetworkList} as NEAR sources and destinations where assets and quotes permit. External-source swaps use a deposit and refund address; SDK/MCP order builders remain scoped to EVM orderbooks.`,
   },
   {
-    q: 'Can I swap on Solana with Ophis?',
-    a: `Yes. Ophis swaps SOL and SPL tokens natively on Solana. Connect a Solana wallet in the swap app, review the quote and place one order. The Ophis solver fills it across ${solanaVenues}, and can route through Jupiter, at your minimum received or better.`,
-  },
-  {
-    q: 'How is Ophis different from CoW Swap?',
-    a: 'Ophis is a CoW Protocol fork with its own operated deployments, a public MCP server, Intent API and agent-safety SDK. Agents must resolve the supported per-chain settlement domain through the SDK or MCP before signing. SDK v0.4.3 and the hosted MCP server include Arc with its own orderbook and signing domain.',
-  },
-  {
     q: 'Is MEV protection guaranteed?',
     a: 'Batch auctions, run by CoW Protocol or by Ophis deployments on operated chains, are designed to protect trades from MEV such as front-running and sandwiching by settling at a uniform clearing price per token pair. An order can never be settled below its signed limit price. Batch-auction settlement mitigates MEV by design; it is not an absolute guarantee against all adversarial conditions.',
   },
   {
-    q: 'Who controls the keys, and is Ophis custodial?',
+    q: 'Who controls the keys?',
     a: 'Signing keys stay with the trader or agent. Standard signed ERC-20 orders keep funds in the wallet until settlement. Native-token orders and bridge routes can require onchain transactions and deposits, with gas and separate recovery rules. Always review what your wallet authorizes.',
   },
   {
-    q: 'Can I swap from my terminal?',
-    a: 'Yes. The Ophis CLI lets you trade by typing commands. Install it with npm install -g @ophis/cli (Node.js 20 or later). Run ophis connect and scan the QR code with your wallet app\'s own scanner, then run ophis swap 5 USDC ETH. Confirm in the terminal and approve in your wallet. Your keys stay in your wallet.',
-  },
-  {
-    q: 'What is the Ophis MCP server?',
-    a: 'The Ophis MCP server at mcp.ophis.fi is a Streamable-HTTP Model Context Protocol server that lets AI agents trade. It exposes 13 tools including parse_intent, get_quote, build_order, submit_order, get_integrator_earnings, and list_chains. It is public, unauthenticated, and keyless: it never holds keys or signs, so the agent signs with its own key.',
-  },
-  {
-    q: 'How does an agent swap on Ophis?',
+    q: 'Can agents use Ophis?',
     a: 'An agent parses a natural-language intent, gets a quote, and builds a bounded EIP-712 order with the receiver pinned to the owner using the @ophis/sdk or the MCP build_order tool. It signs the order locally with its own key, then submits the pre-signed order to the Ophis orderbook or via the MCP submit_order tool. The agent can also call the public Intent API at POST /api/intent, rate-limited to 30 requests per minute per IP.',
   },
 ]
 
 const { faqs = homeFaqs, schemaId = 'https://ophis.fi/#faq', lead = 'Common', emphasis = 'questions.' } = Astro.props
 
+const home = faqs === homeFaqs
 const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -87,18 +71,19 @@ const faqSchema = {
 }
 ---
 
-<section class="faq" id="faq">
+<section class:list={['faq',{home}]} id="faq">
   <div class="faq-inner">
-    <div class="label reveal-up" data-reveal>Questions</div>
+    {!home && <div class="label reveal-up" data-reveal>Questions</div>}
     <h2 class="serif reveal-up" data-reveal>
       {lead} <em>{emphasis}</em>
     </h2>
     <div class="faq-list stagger">
       {
         faqs.map((f) => (
-          <details class="faq-item reveal-up" data-reveal>
+          <details name={home ? 'home-faq' : undefined} class="faq-item reveal-up" data-reveal>
             <summary>
               <h3 class="faq-q">{f.q}</h3>
+              {home && <span class="pm" aria-hidden="true"></span>}
               <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m6 9 6 6 6-6" />
               </svg>
@@ -179,4 +164,14 @@ const faqSchema = {
     .faq-item summary { font-size: 16px; padding: 18px 20px; }
     .faq-a { padding: 0 20px 20px; }
   }
+
+  .home.faq{padding:40px 28px 128px}.home .faq-list{gap:0}.home .faq-item{background:transparent;border:0;border-bottom:1px solid var(--g3);border-radius:0}
+  .home h2{font:500 clamp(36px,5vw,60px)/1.04 var(--sans);letter-spacing:-.04em;margin:0 0 44px}.home h2 em{font-style:normal;color:var(--rust)}
+  .home summary{padding:24px 0;font-size:19px;font-weight:500;letter-spacing:-.01em}.home .faq-chevron{display:none}.home .faq-a{padding:0 0 24px;max-width:680px}
+.home .pm{width:32px;height:32px;border-radius:8px;background:var(--g2);position:relative;flex:none;transition:background .3s,transform .45s var(--ease)}
+.home .pm::before,.home .pm::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:1.5px;background:var(--ink);transform:translate(-50%,-50%);transition:.35s var(--ease)}
+.home .pm::after{transform:translate(-50%,-50%) rotate(90deg)}
+.home details[open] .pm{background:var(--peach);transform:rotate(180deg)}
+.home details[open] .pm::after{transform:translate(-50%,-50%) rotate(0)}
+  @media(max-width:980px){.home.faq{padding:40px 18px 88px}}
 </style>

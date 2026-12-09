@@ -76,8 +76,8 @@ test('Solana has its own page, and the fee, chain and AI surfaces agree with it'
   await expect(page.locator('.prose table a[href="/swap/solana/"]')).toBeVisible()
 
   await page.goto('/')
-  await expect(page.locator('#faq')).toContainText('Can I swap on Solana with Ophis?')
-  await expect(page.locator('footer a[href="/swap/solana/"]')).toHaveText('Solana swaps')
+  await expect(page.locator('#faq')).toContainText('swaps natively on Solana with a Solana wallet')
+  await expect(page.locator('#product a[href="/swap/solana/"]')).toBeVisible()
   await expect(page.locator('#product a[href="/swap/solana/"]')).toHaveCount(1)
 
   for (const guide of ['/blog/solana-dex-aggregator', '/blog/solana-bridge']) {

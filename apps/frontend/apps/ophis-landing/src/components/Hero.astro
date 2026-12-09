@@ -1,9 +1,22 @@
 ---
-// Historical fills link to their permanent receipts. The latest batch is fetched separately.
-const receipts = [
-  { network: 'Robinhood Chain', icon: '/logos/eth.png', order: '0.004 WETH → 7.135954 USDG', url: 'https://robinhoodchain.blockscout.com/tx/0x3d24099078a1be07f525d562b1a8e4bbb679e28823577d114834b8d940c458fe' },
-  { network: 'Arc', icon: '/logos/usdc.png', order: '2 USDC → 1.740907 EURC', url: 'https://explorer.arc.io/tx/0xba2f98b61df1c265f1f3d5e795293085523d2146c664bd2a5e8670c137e0685e' },
-]
+// Examples for the animated preview, independent of orderbook availability.
+const networks = {
+  Ethereum: 'chain-ethereum.png', Robinhood: 'chain-robinhood-v2.svg', Polygon: 'chain-polygon.png',
+  Base: 'chain-base.png', Optimism: 'chain-optimism.png', Arbitrum: 'chain-arbitrum.jpg',
+}
+const examples = [
+  ['7,807 USDC', '5.3594 ETH', 'Ethereum', '7.01'],
+  ['12.769 ETH', '18,601 USDC', 'Robinhood', '8.24'],
+  ['9.574 ETH', '13,947 USDC', 'Polygon', '27.63'],
+  ['9,356 USDC', '6.4227 ETH', 'Ethereum', '17.29'],
+  ['3.110 ETH', '4,530 USDC', 'Arbitrum', '3.61'],
+  ['1,920 USDC', '1.3180 ETH', 'Base', '2.31'],
+  ['0.468 ETH', '682 USDC', 'Optimism', '0.64'],
+  ['4,228 USDC', '2.9025 ETH', 'Polygon', '3.92'],
+  ['1.722 ETH', '2,508 USDC', 'Ethereum', '2.47'],
+  ['5,120 USDC', '3.5148 ETH', 'Base', '6.81'],
+] as const
+const icon = (amount: string) => amount.endsWith('ETH') ? '/logos/eth.png' : '/logos/usdc.png'
 const SWAP_URL = 'https://swap.ophis.fi/#/swap'
 ---
 <section class="hero" aria-labelledby="heroTitle">
@@ -16,23 +29,15 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
     </div>
   </div>
   <section class="settlements" aria-labelledby="settlement-title">
-    <header><div class="tape-heading"><h2 id="settlement-title">Settlement replay</h2><button type="button" data-motion-control hidden aria-pressed="false">Pause motion</button></div><a href="https://explorer.ophis.fi">Open explorer</a></header>
-    <div class="tape-rows">
-      <table>
-        <thead><tr><th scope="col">Order</th><th scope="col">Network</th><th scope="col">Source</th><th scope="col">Receipt</th></tr></thead>
-        <tbody>
-          <tr>
-            <th scope="row"><span class="asset"><img src="/logos/chain-optimism.png" alt="" />Latest batch</span></th>
-            <td>Optimism</td><td>Orderbook</td>
-            <td id="settlement-transactions"><a href="https://optimism-mainnet.ophis.fi/api/v2/solver_competition/latest"><span id="settlement-auction">Report</span></a></td>
-          </tr>
-          {receipts.map((r) => <tr>
-            <th scope="row"><span class="asset"><img src={r.icon} alt="" />{r.order}</span></th>
-            <td>{r.network}</td><td>Onchain</td><td><a href={r.url} aria-label={`View ${r.network} settlement transaction`}>Transaction</a></td>
-          </tr>)}
-        </tbody>
-      </table>
-    </div>
+    <header><div class="tape-heading"><h2 id="settlement-title">Settlements</h2><button type="button" data-motion-control hidden aria-pressed="false">Pause motion</button></div><span title="Illustrative orders and surplus">Preview</span></header>
+    <table aria-label="Illustrative settlements preview">
+      <thead><tr>{['Order','Network','Surplus','Time'].map(label => <th scope="col">{label}</th>)}</tr></thead>
+      <tbody>{examples.map(([sell,buy,network,surplus], i) => <tr>
+        <th scope="row"><span class="asset"><span class="pair"><img src={icon(sell)} alt="" /><img src={icon(buy)} alt="" /></span>{sell} → {buy}</span></th>
+        <td><span class="network"><img src={`/logos/${networks[network]}`} alt="" />{network}</span></td>
+        <td class="surplus">+${surplus}</td><td class="time">{i ? `${i*2}s` : 'now'}</td>
+      </tr>)}</tbody>
+    </table>
   </section>
 </section>
 <script>
@@ -42,33 +47,15 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
   const rows = tape?.querySelector('tbody')
   if (tape && rows) {
     animateEvery(tape, 1600, () => {
-      if (tape.matches(':hover, :focus-within') || !rows.lastElementChild) return
+      if (!rows.lastElementChild) return
       const next = rows.lastElementChild
       for (const row of rows.children) row.classList.remove('arriving')
       rows.prepend(next)
       next.classList.add('arriving')
+      Array.from(rows.rows).forEach((row,i) => { row.cells[3].textContent = i ? `${Math.round(i*1.6)}s` : 'now' })
     })
   }
 
-  async function showLatestSettlement() {
-    const auction = document.getElementById('settlement-auction')
-    const transactions = document.getElementById('settlement-transactions')
-    if (!auction || !transactions) return
-    const report = await fetch('https://optimism-mainnet.ophis.fi/api/v2/solver_competition/latest', {
-      credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(6000),
-    })
-    if (!report.ok) return
-    const data = await report.json()
-    if (!Number.isSafeInteger(data?.auctionId) || !Array.isArray(data.transactionHashes)) return
-    const hash = data.transactionHashes.find((value: unknown) => typeof value === 'string' && /^0x[0-9a-f]{64}$/i.test(value))
-    if (!hash) return
-    const link = transactions.querySelector('a')
-    if (!link) return
-    link.href = `https://optimistic.etherscan.io/tx/${hash}`
-    auction.textContent = String(data.auctionId)
-  }
-  // The static report link remains available when the orderbook is unreachable.
-  void showLatestSettlement().catch(() => {})
 </script>
 <style>
   .hero { position:relative; isolation:isolate; display:grid; place-items:center; min-height:max(610px,calc(100svh - var(--landing-top,112px))); padding:0 24px clamp(195px,25vh,300px); overflow:clip; background:#17191c; color:#fff; text-align:center; }
@@ -83,23 +70,25 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
   .cta-secondary:hover { background:#292b2e; }
   .hero :global(a:focus-visible) { outline:2px solid #fbe1d1; outline-offset:2px; }
   .settlements { position:absolute; bottom:-40px; left:50%; width:min(960px,92vw); height:clamp(245px,33.5svh,360px); transform:translateX(-50%) perspective(1600px) rotateX(10deg); transform-origin:50% 100%; background:#1d1f23; border:1px solid #33353a; border-radius:14px 14px 0 0; overflow:hidden; text-align:left; }
-  .settlements::after { position:absolute; inset:50% 0 0; content:""; pointer-events:none; background:linear-gradient(transparent,#17191c 90%); }
-  .settlements:focus-within::after { opacity:0; }
-  .settlements header { display:flex; align-items:center; justify-content:space-between; height:46px; padding:0 20px; border-bottom:1px solid #34363b; }
-  h2 { margin:0; font-size:14px; font-weight:500; }
-  .settlements a { color:#c7c8ca; text-decoration:underline; text-underline-offset:3px; }
-  header a { font-size:13px; }
-  table { width:100%; table-layout:fixed; border-collapse:collapse; color:#c9cacf; font-size:14px; font-variant-numeric:tabular-nums; }
-  th,td { text-align:left; font-weight:400; padding:10px 6px; border-bottom:1px solid #303236; }
-  th:first-child { width:42%; padding-left:20px; } th:last-child,td:last-child { padding-right:20px; text-align:right; }
-  thead th { font-size:12px; color:#b5b7bc; }
-  .asset { display:flex; align-items:center; gap:9px; color:#f1f1f2; }
-  .asset img { width:21px; height:21px; border-radius:50%; object-fit:contain; }
+  .settlements {mask-image:linear-gradient(#000 30%,transparent 92%)}
+  .settlements header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;height:46px;border-bottom:1px solid #ffffff12;font-size:13px;color:#b1b2b5}
+  h2{margin:0;color:white;font-size:14px;font-weight:500}
+  table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+  th,td{font-weight:400;text-align:left;padding:11px 6px;border-bottom:1px solid #ffffff0d}
+  thead th{padding-top:12px;padding-bottom:7px;color:#a6a7ab;font-size:12px}
+  th:first-child{width:42%;padding-left:20px} th:nth-child(2){width:24%}
+  th:last-child,td:last-child{padding-right:20px;text-align:right}
+  .asset,.network,.pair{display:flex;align-items:center}.asset{gap:10px;white-space:nowrap}.network{gap:7px;color:#c5c6c8}
+  .pair img,.network img{border-radius:50%;object-fit:contain}.pair img{width:22px;height:22px;box-shadow:0 0 0 2px #1d1f23}.pair img+img{margin-left:-7px}
+  .network img{width:16px;height:16px}.surplus{color:var(--peach);font:13px var(--mono)}.time{font:12px var(--mono);color:#abacaf}
+  tbody tr:first-child{background:#fbe1d112}
+  [data-motion-control]:not(:focus-visible){opacity:0}.settlements header:hover [data-motion-control]{opacity:1}
   @media(max-width:700px) {
     .hero { min-height:max(620px,calc(100svh - var(--landing-top,112px))); padding:0 22px clamp(215px,27vh,270px); }
     .hero .lede { font-size:18px; } .settlements { width:92vw; height:clamp(245px,33svh,335px); }
     th:nth-child(3),td:nth-child(3) { display:none; } th:first-child { width:46%; padding-left:12px; } table { font-size:12px; } th:last-child,td:last-child { padding-right:12px; }
   }
+  @media(max-width:520px){th:first-child{width:54%}.asset{gap:5px}.pair img{width:15px;height:15px}.network{gap:4px}.network img{width:12px;height:12px}.settlements table{font-size:10px}.time{font-size:10px}}
   @media(max-height:550px) and (min-width:701px) { .hero { min-height:660px; } }
   .tape-heading{display:flex;align-items:center;gap:12px}
   [data-motion-control]{font:inherit;font-size:12px;padding:2px 6px;border:1px solid #67696c;border-radius:4px;background:transparent;color:#c7c8ca;cursor:pointer}
@@ -109,7 +98,7 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
     .settlements{animation:tape-enter 1s .3s var(--ease) backwards}
     .arriving{animation:receipt-enter .6s var(--ease),receipt-flash 1.4s ease-out}
     @keyframes hero-enter{from{opacity:0;transform:translateY(16px)}}
-    @keyframes tape-enter{from{opacity:0;transform:translateY(16px)}}
+    @keyframes tape-enter{from{opacity:0;translate:0 16px}}
     @keyframes receipt-enter{from{opacity:0;transform:translateY(-12px)}}
     @keyframes receipt-flash{from{background:#2c2829}to{background:transparent}}
   }

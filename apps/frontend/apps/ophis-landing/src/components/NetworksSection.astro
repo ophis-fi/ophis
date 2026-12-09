@@ -12,16 +12,16 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
       <div class="prod">
         <article class="pc" data-panel="ethereum">
           <div class="vis" aria-hidden="true"><div class="evm" id="evm"><div class="ring1"></div><div class="rot" aria-hidden="true">{orbit.map((logo, i) => <img class="logo" src={logo} alt="" style={`left:${50 + 43 * Math.cos(i * 2 * Math.PI / orbit.length)}%;top:${50 + 43 * Math.sin(i * 2 * Math.PI / orbit.length)}%`} />)}</div><div class="core"><img class="logo" src="/logos/chain-ethereum.png" alt="Ethereum"></div></div></div>
-          <div class="txt"><div class="net"><img class="logo" src="/logos/chain-ethereum.png" alt="">EVM</div><h3>Ethereum and <em>{EVM_CHAIN_COUNT - 1} more EVM chains</em></h3><p>Sign one order. Solvers compete to fill it, and tokens land in your wallet.</p><a href="/supported-chains/">View supported chains</a></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/chain-ethereum.png" alt="">EVM</div><h3><a href="/supported-chains/">Ethereum and <em>{EVM_CHAIN_COUNT - 1} more</em></a></h3><p>Sign one order. Solvers compete to fill it, and tokens land in your wallet.</p></div>
         </article>
         <article class="pc" data-panel="solana">
           <div class="vis" aria-hidden="true"><div class="route" id="route">
             <div class="top"><span><img class="logo" src="/logos/solana.svg" alt="">SOL</span><span style="color:var(--soft)">→</span><span>USDC<img class="logo" src="/logos/usdc.png" alt=""></span></div>
-            <div class="rbar"><img class="logo" src="/logos/protocols/raydium.png" alt="Raydium"><div class="t"><i></i></div><b>Raydium</b></div>
-            <div class="rbar"><img class="logo" src="/logos/protocols/orca.png" alt="Orca"><div class="t"><i></i></div><b>Orca</b></div>
-            <div class="rbar"><img class="logo" src="/logos/protocols/meteora.png" alt="Meteora"><div class="t"><i></i></div><b>Meteora</b></div>
+            <div class="rbar"><img class="logo" src="/logos/protocols/raydium.png" alt="Raydium"><div class="t"><i></i></div><b>64%</b></div>
+            <div class="rbar"><img class="logo" src="/logos/protocols/orca.png" alt="Orca"><div class="t"><i></i></div><b>18%</b></div>
+            <div class="rbar"><img class="logo" src="/logos/protocols/meteora.png" alt="Meteora"><div class="t"><i></i></div><b>18%</b></div>
           </div></div>
-          <div class="txt"><div class="net"><img class="logo" src="/logos/solana.svg" alt="">Solana</div><h3>With <em>your</em> Solana wallet</h3><p>Settles natively through the Ophis program, routed across Raydium, Orca and Meteora.</p><a href="/swap/solana/">How Solana swaps work</a></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/solana.svg" alt="">Solana</div><h3><a href="/swap/solana/">With <em>your</em> Solana wallet</a></h3><p>Settles natively through the Ophis program, routed across Raydium, Orca and Meteora.</p></div>
         </article>
         <article class="pc" data-panel="bitcoin">
           <div class="vis" aria-hidden="true"><div class="dep" id="dep">
@@ -29,7 +29,7 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
             <div class="steps3"><div>Quote</div><div>Deposit</div><div>Received</div></div>
             <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>Example deposit</span><b style="color:var(--ink)" id="depst">Quote</b></div>
           </div></div>
-          <div class="txt"><div class="net"><img class="logo" src="/logos/bitcoin.svg" alt="">Bitcoin</div><h3>Native BTC, <em>by deposit</em></h3><p>Get a quote and a one-time address, send from your own wallet, receive on the other side.</p><a href="/supported-chains/">View deposit networks</a></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/bitcoin.svg" alt="">Bitcoin</div><h3><a href="/supported-chains/">Native BTC, <em>by deposit</em></a></h3><p>Get a quote and a one-time address, send from your own wallet, receive on the other side.</p></div>
         </article>
       </div>
     </div>
@@ -63,7 +63,7 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
 .rbar{display:grid;grid-template-columns:24px 1fr 42px;gap:10px;align-items:center;font-size:12.5px;color:var(--ink2)}
 .rbar img{width:24px;height:24px}
 .rbar .t{height:10px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--g3);overflow:hidden}
-.rbar .t i{display:block;height:100%;width:100%;border-radius:99px;background:var(--g3);transition:width 1.1s var(--ease)}
+.rbar .t i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--peach2),var(--ink));transition:width 1.1s var(--ease)}
 .rbar b{text-align:right;font-weight:600}
 /* btc deposit */
 .dep{width:84%;background:#fff;border-radius:12px;padding:18px;box-shadow:0 14px 40px -24px rgba(0,0,0,.3);display:grid;gap:14px}
@@ -75,13 +75,13 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
 .dep .steps3 div::before{content:"";height:4px;border-radius:9px;background:var(--g2);transition:background .4s}
 .dep .steps3 div.on{color:var(--ink)}
 .dep .steps3 div.on::before{background:var(--ink)}
-  .product { padding-block:40px; }
-  .pc { min-width:0; } .txt a { display:inline-block; margin-top:12px; font-size:14px; color:var(--ink2); text-underline-offset:3px; }
-  .evm .rot img { translate:-50% -50%; } .rbar {grid-template-columns:24px 1fr 56px}
+  .product { padding:40px 0 128px; }
+  .pc { min-width:0; } .pc .txt h3 {margin-bottom:10px}.txt a {color:inherit;text-decoration:none}.txt a:hover {text-decoration:underline}
+  .evm .rot img { translate:-50% -50%; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  @media(max-width:780px){.prod{grid-template-columns:1fr}.pc .vis{height:200px}.pc .txt{padding:10px 24px 24px}}
+  @media(max-width:980px){.prod{grid-template-columns:1fr}.product{padding-bottom:88px}}
   @media(prefers-reduced-motion:reduce){.evm .rot,.evm .rot img{animation:none}.pc:hover{transform:none}}
-  .rbar:nth-child(2) i{width:55%}.rbar:nth-child(3) i{width:30%}.rbar:nth-child(4) i{width:15%}
+  .rbar:nth-child(2) i{width:64%}.rbar:nth-child(3) i{width:18%}.rbar:nth-child(4) i{width:18%}
   @media(prefers-reduced-motion:reduce){.rbar .t i{transition:none}}
 </style>
 <script>
@@ -90,12 +90,18 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
   const route = document.querySelector<HTMLElement>('#route')
   if (route) {
     // Relative bar lengths illustrate routing; they are not live quote weights.
-    const splits = [[55,30,15],[42,23,35],[63,22,15]]
-    const bars = route.querySelectorAll<HTMLElement>('.rbar i')
+    const splits = [[64,18,18],[42,23,35],[63,22,15]]
+    const rows = Array.from(route.querySelectorAll('.rbar'), row => ({ bar:row.querySelector('i'), label:row.querySelector('b') }))
     let phase = 0
     animateEvery(route,3200,() => {
       phase = (phase+1) % splits.length
-      bars.forEach((bar,i) => { bar.style.width = splits[phase][i]+'%' })
+      rows.forEach(({bar,label},i) => {
+        const percent = splits[phase][i]+'%'
+        if (bar && label) {
+          bar.style.width = percent
+          label.textContent = percent
+        }
+      })
     })
   }
   const deposit = document.querySelector<HTMLElement>('#dep')

@@ -6,6 +6,8 @@
  * rest of the site. scripts/check-chain-count.mjs locks llms.txt to the same
  * list at build time.
  */
+import SwapStory from '../components/SwapStory.astro'
+import ProtocolsSection from '../components/ProtocolsSection.astro'
 import ContentPage from '../layouts/ContentPage.astro'
 import sdkPackage from '../../../../../../packages/sdk/package.json'
 import { canonicalPage } from '../data/canonicalPages'
@@ -181,4 +183,11 @@ const itemListLd = {
     <a href="https://docs.ophis.fi/networks-assets">networks, assets and feature availability</a>
     for bridge recovery, confidentiality and institutional-feature boundaries.
   </p>
+  <div slot="examples" class="examples">
+    <details class="more"><summary>Explore other swap examples</summary><SwapStory /></details>
+    <details class="more"><summary>Explore supported liquidity venues</summary><ProtocolsSection /></details>
+  </div>
 </ContentPage>
+<style>
+  .examples{grid-column:1/-1;min-width:0;width:min(1080px,calc(100vw - 48px));margin-left:50%;transform:translateX(-50%)}.more{margin:18px auto}.more summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+</style>

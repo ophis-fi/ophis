@@ -1,0 +1,106 @@
+---
+const lanes = [
+  ['Horadrim','swap-story/solver-horadrim.svg',0.68521],
+  ['Tsolver','swap-story/solver-tsolver.svg',0.68588],
+  ['OKX','swap-story/solver-okx.png',0.68726],
+  ['Uniswap','protocols/uniswap-v2.svg',0.68430],
+] as const
+const best = Math.max(...lanes.slice(0,3).map(([, ,quote]) => quote))
+const settled = `Settled · +${((best / lanes[3][2]-1)*100).toFixed(2)}% vs AMM`
+---
+<section class="final home-final" aria-labelledby="ctaTitle">
+  <div class="landing-wrap"><div class="fbox">
+    <div><h2 id="ctaTitle">Solvers race for your order.<br/><em>You keep the surplus.</em></h2>
+      <p>Solvers compete inside your signed limit. You receive the surplus after applicable fees.</p>
+      <div class="acts"><a class="btn cta-primary" href="https://swap.ophis.fi/#/swap">Open Ophis</a><a class="btn btn-line cta-secondary" href="https://docs.ophis.fi">Read the docs</a></div>
+    </div>
+    <div class="race" aria-label="Illustrative auction with example quotes in ETH">
+      <div class="top"><b><img src="/logos/usdc.png" alt="" />1,000 USDC <span>→</span><img src="/logos/eth.png" alt="" /> ETH</b>
+        <span class="race-status">Preview · <span data-settled={settled}>{settled}</span></span></div>
+      {lanes.map(([name,logo,quote]) => <div class:list={['rl','race-line',{win:quote===best}]} data-best={quote === best ? '' : undefined}>
+        <div class="who"><img src={`/logos/${logo}`} alt="" />{name}{name !== 'Uniswap' && <em>Best</em>}</div>
+        <div class="trk track"><i></i></div><div class="q" data-quote={quote.toFixed(5)}>{quote.toFixed(5)}</div>
+      </div>)}
+    </div>
+  </div></div>
+</section>
+<style>
+.final{padding:0 0 28px}
+.fbox{position:relative;border-radius:16px;overflow:hidden;background:var(--peach);display:grid;grid-template-columns:auto minmax(0,1fr);gap:56px;align-items:center;padding:72px 64px;isolation:isolate}
+.fbox h2{font-size:clamp(30px,3.3vw,52px);line-height:1.05}
+.nw{white-space:nowrap}
+.fbox h2 em{color:var(--rust,#a0644a);background:none}
+.fbox p{color:var(--ink2);margin:20px 0 32px;max-width:400px;font-size:18px}
+.fbox .acts{display:flex;gap:10px;flex-wrap:wrap}
+.fbox .acts .btn-line{background:transparent;box-shadow:inset 0 0 0 1px rgba(23,25,28,.2)}
+.fbox .acts .btn-line::before{background:rgba(255,255,255,.5)}
+.race{background:#fff;border-radius:12px;padding:22px 24px;box-shadow:0 30px 60px -36px rgba(160,100,74,.6)}
+.race .top{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;margin-bottom:14px;font-size:13.5px;color:var(--mute);gap:5px}
+#rstat{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.race{container-type:inline-size}
+.race .top b{color:var(--ink);font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.race .top img{width:22px;height:22px}
+.rl{display:grid;grid-template-columns:130px 1fr 86px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--g2)}
+.rl .who{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.rl .who img{width:28px;height:28px}
+.rl .trk{height:8px;border-radius:3px;background:var(--g2);overflow:hidden}
+.rl .trk i{display:block;height:100%;width:0;border-radius:3px;background:var(--g3)}
+.rl.win .trk i{background:linear-gradient(90deg,var(--peach2),var(--ink))}
+.rl .q{text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--mute)}
+.rl.win .q{color:var(--ink);font-weight:600}
+.rl .who em{font-style:normal;font-size:10.5px;background:var(--ink);color:#fff;padding:2px 7px;border-radius:5px;opacity:0;transition:.35s var(--ease)}
+.rl.win .who em{opacity:1}
+
+
+  .landing-wrap .fbox h2{font-size:clamp(30px,3.3vw,52px);line-height:1.05}.landing-wrap .fbox p{margin:20px 0 32px}
+  .rl .who em{background:none;color:var(--rust);padding:0;font-weight:600}.rl .q{border-bottom:1px solid var(--g3)}.rl .trk i{width:85%}.rl.win .trk i{width:100%}
+  .fbox{border-radius:32px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;font-weight:500;text-decoration:none;color:var(--ink)}.cta-primary{background:var(--ink);color:white}
+  .rl .who em{visibility:hidden}.rl.win .who em{visibility:visible}.trk i{transform-origin:left}
+  .race img{object-fit:contain}.top b span{color:var(--soft)}.race-status{font-variant-numeric:tabular-nums}
+  @media(max-width:1100px){.fbox{grid-template-columns:1.4fr 1fr;gap:26px;padding:50px 36px}.rl{grid-template-columns:106px 1fr 64px;gap:8px}}
+  @media(max-width:560px){.fbox>div:first-child{padding:56px 28px 0}.landing-wrap .fbox h2{margin-inline:-28px;font-size:clamp(24px,7.5vw,30px)}}
+  @media(max-width:800px){.fbox{grid-template-columns:1fr;padding:48px 22px;gap:32px}.race{width:100%;max-width:440px;margin:auto;padding:16px}.rl{grid-template-columns:102px 1fr 70px}.fbox h2{overflow-wrap:anywhere}}
+</style>
+<script>
+  import { animateTimeline } from '../lib/landing-motion'
+  function initAuction(): void {
+    const race = document.querySelector<HTMLElement>('.home-final .race')
+    const status = race?.querySelector<HTMLElement>('[data-settled]')
+    const settled = status?.dataset.settled
+    if (!race || !status || !settled) return
+    const lanes = Array.from(race.querySelectorAll('.rl')).flatMap(row => {
+      const bar = row.querySelector('i')
+      const quote = row.querySelector<HTMLElement>('[data-quote]')
+      const bid = quote?.dataset.quote
+      return bar && quote && bid ? [{row,bar,quote,bid}] : []
+    })
+    if (lanes.length !== 4) return
+    const durations = [2200,1800,2400,1400]
+    const quotes = lanes.slice(0,3).map(({bid}) => bid)
+    const winningQuote = Math.max(...quotes.map(Number)).toFixed(5)
+    animateTimeline(race, elapsed => {
+      const t = elapsed % 6200
+      const round = Math.floor(elapsed/6200)
+      const phase = t < 2800 ? 'Auction open' : settled
+      if (status.textContent !== phase) status.textContent = phase
+      lanes.forEach(({row,bar,quote},i) => {
+        const bid = i === 3 ? lanes[i].bid : quotes[(i+round)%3]
+        const part = Math.min(1,t/durations[i])
+        bar.style.transform = `scaleX(${1-(1-part)**3})`
+        row.classList.toggle('win',t>=2800 && i!==3 && bid===winningQuote)
+        const value = part === 1 ? bid : '…'
+        if (quote.textContent !== value) quote.textContent = value
+      })
+    })
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => {
+      if (!event.matches) return
+      status.textContent = settled
+      for (const {row,bar,quote,bid} of lanes) {
+        row.classList.toggle('win',row.hasAttribute('data-best'))
+        bar.style.transform = ''
+        quote.textContent = bid
+      }
+    })
+  }
+  initAuction()
+</script>

@@ -1,12 +1,15 @@
 import { test, expect } from '@playwright/test'
 
-test('SDK section shows the routing/safety snippet + install command', async ({ page }) => {
+test('SDK commands copy the full text and JavaScript shows signing safeguards', async ({page,context}) => {
+  await context.grantPermissions(['clipboard-read','clipboard-write'])
   await page.goto('/')
-  await expect(page.locator('.sdk h2')).toContainText('Ship integrations')
-  await expect(page.locator('.sdk .sdk-tag')).toContainText('@ophis/sdk')
-  await expect(page.locator('.sdk details pre')).toContainText('getOphisOrderbookUrl')
-  await expect(page.locator('.sdk details pre')).toContainText('assertReceiverIsOwner')
-  // Partner-fee mechanics are intentionally NOT advertised on the landing.
-  await expect(page.locator('.sdk details pre')).not.toContainText('ophisDefaultPartnerFee')
-  await expect(page.locator('.sdk a[href*="npmjs"], .sdk a[href*="github.com/ophis-fi"]').first()).toBeVisible()
+  const commands = page.locator('.cmd')
+  await expect(commands).toHaveCount(3)
+  for (const command of await commands.all()) {
+    await command.getByRole('button').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await command.locator('.c').innerText())
+  }
+  await page.getByRole('tab',{name:'JavaScript'}).click()
+  await expect(page.getByRole('tabpanel')).toContainText('assertReceiverIsOwner')
+  await expect(page.getByRole('tabpanel')).toContainText('getOphisOrderbookUrl')
 })

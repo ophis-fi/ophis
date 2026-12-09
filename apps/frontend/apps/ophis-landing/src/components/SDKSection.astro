@@ -1,48 +1,43 @@
 ---
-import FeatureGrid from './FeatureGrid.astro'
 import CodeSection from './CodeSection.astro'
-const code = `import {
-  getOphisOrderbookUrl,
-  getOphisOrderDomain,
-  assertReceiverIsOwner,
-} from '@ophis/sdk'
-
-// The correct orderbook host per chain: Optimism is self-hosted,
-// not api.cow.fi; the wrong host silently bypasses Ophis.
-const orderbook = getOphisOrderbookUrl(/* chainId */ 10)
-
-// The EIP-712 signing domain with the right per-chain verifying
-// contract (cow-sdk's default is wrong on the Ophis-operated chains).
-const domain = getOphisOrderDomain(10)
-
-// Pin the receiver to the owner before signing; an unpinned
-// receiver can send the proceeds to another address.
-assertReceiverIsOwner(owner, order.receiver)`
+import FeatureGrid from './FeatureGrid.astro'
+const commands = [
+  ['npm', 'npm i @ophis/sdk'],
+  ['MCP', 'claude mcp add --transport http ophis https://mcp.ophis.fi/mcp'],
+  ['CLI', 'npm install -g @ophis/cli'],
+]
 ---
-<section class="sdk" id="sdk">
-  <div class="sdk-inner" id="dev">
+<section id="sdk" class="sdk">
+  <div id="dev" class="dev landing-wrap">
     <div>
-      <h2>Ship integrations <em>with the Ophis SDK.</em></h2>
-      <div class="commands">
-        <a href="https://www.npmjs.com/package/@ophis/sdk"><b>npm</b><code>npm i <span class="sdk-tag">@ophis/sdk</span></code></a>
-        <a href="https://docs.ophis.fi/ai-agents#connect-your-mcp-client"><b>MCP</b><code>claude mcp add --transport http ophis https://mcp.ophis.fi/mcp</code></a>
-        <a href="https://docs.ophis.fi/cli"><b>CLI</b><code>npm install -g @ophis/cli</code></a>
-      </div>
+      <h2>Ship integrations <em>in an afternoon.</em></h2>
+      <div class="cmds">{commands.map(([label,command]) => <div class="cmd">
+        <span class="tag">{label}</span><span class="c">{command}</span>
+        <button type="button" data-copy={command} aria-label={`Copy ${label} command`}>Copy</button>
+      </div>)}</div>
       <FeatureGrid />
       <a class="guide" href="https://docs.ophis.fi/">Read the integration guides</a>
     </div>
-    <div>
-      <CodeSection />
-      <details><summary>SDK signing example</summary><pre>{code}</pre></details>
-    </div>
+    <CodeSection />
   </div>
 </section>
 <style>
-  .sdk{padding:55px 28px}.sdk-inner{max-width:1124px;margin:auto;display:grid;grid-template-columns:1fr 1.12fr;gap:64px;align-items:center}.sdk-inner>div{min-width:0}
-  h2{margin:0 0 24px;font-size:clamp(36px,4.6vw,60px);font-weight:500;line-height:1.04;letter-spacing:-.04em}em{color:var(--rust);font-style:normal}
-  .commands{display:grid;gap:8px}.commands a{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--g1);border:1px solid var(--g3);border-radius:10px;text-decoration:none;color:var(--ink)}
-  .commands code{min-width:0;overflow-wrap:anywhere;font:13px/1.4 ui-monospace,monospace}.commands b{font-size:12px;color:var(--mute);min-width:32px}
-  .guide,summary{display:inline-block;margin-top:18px;color:var(--ink);font-size:14px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-  pre{max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-  @media(max-width:780px){.sdk{padding:38px 20px}.sdk-inner{grid-template-columns:1fr;gap:28px}}
+.dev{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
+.cmds{display:grid;gap:10px;margin-top:30px}
+.cmd{display:flex;align-items:center;gap:12px;height:52px;padding:0 8px 0 16px;border-radius:16px;background:var(--g2);font-family:var(--mono);font-size:13px;overflow:hidden}
+.cmd .pr{color:var(--soft)}
+.cmd span.c{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd button{height:36px;padding:0 14px;border-radius:12px;background:#fff;font-family:var(--sans);font-size:13px;font-weight:500;transition:.25s;flex:none}
+.cmd button:hover{background:var(--ink);color:#fff}
+.cmd .tag{font-family:var(--sans);font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;min-width:34px}
+
+  .sdk{padding:40px 0 128px}.dev>div{min-width:0}.cmd button{cursor:pointer;border:0;color:var(--ink)}.guide{display:inline-block;margin-top:24px;color:var(--ink);font-weight:500;text-decoration:none}.guide:hover{text-decoration:underline}
+  @media(max-width:980px){.dev{grid-template-columns:1fr;gap:56px}.sdk{padding-bottom:88px}}
 </style>
+<script>
+  import { copyText } from '../lib/copy-text'
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const command = button.dataset.copy
+    if (command) button.addEventListener('click', () => copyText(button,command))
+  }
+</script>

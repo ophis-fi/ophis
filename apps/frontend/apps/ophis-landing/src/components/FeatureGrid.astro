@@ -1,45 +1,12 @@
----
-const features = [
-  {
-    name: 'MEV protection',
-    desc: 'Offchain orders and batch auctions mitigate common MEV risks. Signed limits bound execution.',
-    icon: 'shield',
-  },
-  {
-    name: 'Agent-safety SDK',
-    desc: 'Receiver-pin checks, chain-id validation, partner-fee config: guardrails out of the box.',
-    icon: 'lock',
-  },
-]
----
-<section class="features" id="features">
-  <div class="features-inner">
-
-    <div class="features-grid stagger">
-      {features.map(f => (
-        <article class="feat reveal-up" data-reveal>
-          {f.icon === 'shield' && (
-            <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2 4 6v6c0 5 3.5 9.5 8 10 4.5-.5 8-5 8-10V6l-8-4z"/>
-              <path d="m9 12 2 2 4-4"/>
-            </svg>
-          )}
-          {f.icon === 'lock' && (
-            <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="11" width="16" height="10" rx="2"/>
-              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-              <circle cx="12" cy="16" r="1.5"/>
-            </svg>
-          )}
-          <h3>{f.name}</h3>
-          <p>{f.desc}</p>
-        </article>
-      ))}
-    </div>
-  </div>
-</section>
-
+<div class="features feats" id="features">
+  <div class="feat"><b>MEV protection</b><p>Offchain orders and batch auctions. Signed limits bound execution.</p></div>
+  <div class="feat"><b>Agent-safety SDK</b><p>Correct hosts, signing domains and receiver checks.</p></div>
+</div>
 <style>
-  .features {margin-top:24px}.features-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.feat{border-top:1px solid var(--g3);padding-top:12px}
-  .feat-icon{width:18px;height:18px}.feat h3{margin:6px 0;font-size:15px}.feat p{color:var(--mute);font-size:14px;line-height:1.55}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.feats div{padding:16px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--g3);transition:.3s}
+.feats div:hover{background:var(--g1)}
+.feats b{display:block;font-size:14.5px;margin-bottom:3px}
+.feats p{font-size:13.5px;color:var(--mute)}
+@media(max-width:560px){.feats{grid-template-columns:1fr}}
 </style>

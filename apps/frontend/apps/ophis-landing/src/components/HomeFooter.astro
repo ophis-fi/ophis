@@ -1,0 +1,27 @@
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot">
+      <div><a class="brand" href="/"><img src="/ophis-mono.svg" width="24" height="24" alt="" />Ophis</a><p class="about">MEV-protected, intent-based swaps for people, agents and tokenized assets.</p></div>
+      <div class="footer-col"><h3>Product</h3><ul><li><a href="https://swap.ophis.fi/#/swap">Trade</a></li><li><a href="#markets">Markets</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/supported-chains/">Supported chains</a></li><li><a href="https://swap.ophis.fi/#/rewards">Rewards</a></li><li><a href="https://explorer.ophis.fi/">Explorer</a></li></ul></div>
+      <div class="footer-col"><h3>Resources</h3><ul><li><a href="https://docs.ophis.fi/">Docs</a></li><li><a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">SDK</a></li><li><a href="/ai-agent-crypto-swap-api/">Integrate</a></li><li><a href="/learn/">Learn</a></li><li><a href="/blog/">Blog</a></li><li><a href="https://github.com/ophis-fi/ophis/blob/main/CHANGELOG.md">Changelog</a></li></ul></div>
+      <div class="footer-col"><h3>Company</h3><ul><li><a href="https://business.ophis.fi/">Institutional</a></li><li><a href="/security/">Security</a></li><li><a href="#build">Partners</a></li><li><a href="https://swap.ophis.fi/#/legal">Legal</a></li></ul></div>
+      <div class="footer-col"><h3>Reach</h3><ul><li><a href="https://x.com/ophisfi">X</a></li><li><a href="https://t.me/ophisfi">Telegram</a></li><li><a href="https://github.com/ophis-fi/ophis">GitHub</a></li></ul></div>
+    </div>
+    <div class="legal"><span class="copyright">© Ophis {new Date().getUTCFullYear()}</span><button type="button" id="analytics-preferences">Analytics preferences</button></div>
+  </div>
+</footer>
+<style>
+footer{padding:56px 0 40px}
+.foot{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:32px}
+.foot h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);font-weight:500;margin-bottom:16px}
+.foot ul{list-style:none;display:grid;gap:10px;font-size:14.5px}
+.foot ul a{color:var(--mute);transition:color .2s}
+.foot ul a:hover{color:var(--ink)}
+.foot .about{color:var(--mute);font-size:14.5px;max-width:260px;margin-top:14px}
+.legal{display:flex;justify-content:space-between;margin-top:56px;padding-top:24px;border-top:1px solid var(--g3);font-size:13px;color:var(--soft);gap:16px;flex-wrap:wrap}
+
+
+.footer{font-size:16px;line-height:1.55;--ink:#17191c;--mute:#686c75;--soft:#656972;--g3:#e8e8ea}.wrap{max-width:1180px;padding:0 28px;margin:auto}.brand{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600}
+.foot a{text-decoration:none}.foot a:hover{text-decoration:underline}.foot .brand{color:var(--ink)}.foot h3{margin-top:0}.foot ul{padding:0;margin:0}.foot p{line-height:1.55}.legal button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.legal button:hover{text-decoration:underline}
+@media(max-width:980px){.foot{grid-template-columns:repeat(2,minmax(0,1fr))}.foot>div:first-child{grid-column:1/-1}}@media(max-width:560px){.wrap{padding:0 20px}}
+</style>
