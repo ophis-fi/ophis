@@ -42,7 +42,7 @@ export const onRequest: PagesFunction<FeedsEnv> = async ({ request, env, waitUnt
     if (!quota.ok) return failure(503)
     if ((await quota.json<{ success: boolean }>()).success !== true) return failure(429, '60')
     const result = await fetch(target.toString(), {
-      headers: { 'X-API-Key': env.GOLDSKY_FEEDS_API_KEY }, redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers: { 'X-API-Key': env.GOLDSKY_FEEDS_API_KEY }, redirect: 'manual', signal: AbortSignal.timeout(15000),
     })
     if (!result.ok || !result.headers.get('Content-Type')?.includes('application/json')) {
       return failure(result.status === 429 ? 429 : 503, result.headers.get('Retry-After'))
