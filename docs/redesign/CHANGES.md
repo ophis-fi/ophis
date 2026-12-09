@@ -82,10 +82,13 @@ What changed and why:
   - It holds install commands for the SDK, MCP and CLI, and a curl / JavaScript / Rust playground.
   - Four sections said overlapping things; one section with copyable commands is faster to act on.
 - **Final CTA.** Two lines and one action. The solver race, which was a standalone idea, sits inside it as the visual.
-  - The box keeps one size while the race runs. Its columns never grow with their content, and the status line ("Settled · +0.41% vs AMM") is reserved one line, or moves under the pair when the card is narrow.
+  - The box keeps one size while the race runs. Its columns never grow with their content, and the pair and the status line ("Settled · +0.41% vs AMM") sit on two centred lines at the top of the card.
 - **Announcement bar.** Dismissing it is remembered, and the hero is resized to fill the screen again. The nav keeps one height while scrolling, so the page no longer jumps near the top.
 - **Partners.** Every logo sits on the same rounded square tile, in its own colours, on two rows of four.
-- **Settlement animation details.** The order and its status ("Signed ✓") are the caption of the source token instead of a floating label, and token logos are never cropped. Four alternative treatments are in `flow-ideas.html`.
+- **Settlement animation details.** The order and its status ("Signed ✓") are the caption of the source token instead of a floating label, and token logos are never cropped.
+  - The routing is easier to follow. Each line draws in ink as the order travels through it. Once a solver wins, the losing routes fade, and the winning route stays drawn through the batch auction to the ETH received.
+  - "Best quote" sits under the winning solver's name instead of on its ring.
+  - The dashed final line and the dashed orbit around the batch auction are now solid hairlines, in line with the no-dotted-pattern rule.
 
 ## Swap app (`app.html`)
 

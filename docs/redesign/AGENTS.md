@@ -19,7 +19,6 @@ Read in this order:
    - the wallet list in the connect dialog.
 3. **Do not port the review scaffolding:**
    - the hero switcher: `.hsw`, `#hframe`, `hero-ideas*.html` and `?hero=`;
-   - `flow-ideas.html`: four alternatives to the settlement animation. Port the one the maintainer picks, not the page;
    - the "Design concept · demo data, no real transactions" notice;
    - the `?surface=` parameter;
    - the `noindex` meta tags.
@@ -149,7 +148,7 @@ Section by section, using this map:
 | `header.nav` | `Nav.astro`: the `links` array gets Integrate and Learn; Trade stays the CTA |
 | `.hero` | `Hero.astro`: pick one concept from `hero-ideas*.html`. The default is "Live tape", in `hero-ideas-2.html`, `#h1` |
 | `.chainband` | `ChainsStrip.astro`, moved right after the hero |
-| `#how` | `SwapStory.astro` with `src/lib/swap-story.ts`. Alternatives in `flow-ideas.html` |
+| `#how` | `SwapStory.astro` with `src/lib/swap-story.ts` |
 | product section (after `#how`) | `NetworksSection.astro` |
 | `#build` | `BuildOnOphis.astro`, moved after NetworksSection |
 | `#markets` | `MarketsSection.astro` |

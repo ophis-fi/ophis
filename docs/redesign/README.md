@@ -30,7 +30,6 @@ Every part of the prototype, the production code it corresponds to, and where to
 | --- | --- | --- | --- |
 | Landing | `index.html` | `apps/frontend/apps/ophis-landing/src/pages/index.astro` and `src/components/*.astro` | `landing.jpg` |
 | Landing hero concepts | `hero-ideas.html`, `hero-ideas-2.html` | `src/components/Hero.astro` | `heroes/*.jpg` |
-| Settlement flow alternatives | `flow-ideas.html` (Timeline, Live order, One batch, Mempool or Ophis) | `src/components/SwapStory.astro`, `src/lib/swap-story.ts` | `flow/*.jpg` |
 | Swap app | `app.html` | `apps/frontend/apps/cowswap-frontend` (`src/ophis/`, `src/modules/`, `src/pages/`) | `app-lite-light.jpg`, `app-pro-dark.jpg` |
 | Docs | `docs/*.html` (20 pages) | `apps/docs-ophis/docs/*.md(x)`, `sidebars.ts`, `src/css/custom.css` | `docs.jpg` |
 | Blog | `blog/index.html`, `blog/*.html` (20 posts) | `ophis-landing/src/pages/blog/`, `src/content/blog/*.md` | `blog.jpg` |
@@ -56,7 +55,6 @@ docs/redesign/
 │   ├── index.html          landing
 │   ├── app.html            swap app (demo data)
 │   ├── hero-ideas*.html    hero concepts, also shown by the landing's hero switcher
-│   ├── flow-ideas.html     four alternatives to the settlement flow animation
 │   ├── docs/  blog/  learn/            generated
 │   ├── integrate.html  pricing.html  security.html  supported-chains.html  ...   generated
 │   ├── content.css  content.js  code.css     styles and scripts of the generated pages

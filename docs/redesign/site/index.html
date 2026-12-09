@@ -160,12 +160,12 @@ section{padding:128px 0}
 .board{position:relative;width:100%;aspect-ratio:1200/600;container-type:inline-size}
 .board svg.wires{position:absolute;inset:0;width:100%;height:100%}
 .wires path{fill:none;stroke:#d9d4cf;stroke-width:1.6}
-.wires path.dash{stroke-dasharray:3 7;stroke:#c9c3bd}
+.wires path.tr{stroke:var(--ink);stroke-width:1.8;transition:opacity .45s var(--ease)}
+.wires path.tr.lose{opacity:.16}
 .wires .ring{fill:none;stroke:var(--g3);stroke-width:5}
 .wires .ringp{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;transform-box:fill-box;transform-origin:center;transform:rotate(-90deg);transition:stroke .3s}
 .wires .ringp.win{stroke:var(--rust)}
 .wires .pt{fill:var(--rust)}
-.wires .bus{fill:var(--rust)}
 .nd{position:absolute;transform:translate(-50%,calc(var(--s) / -2));display:flex;flex-direction:column;align-items:center;gap:.9cqw;transition:opacity .4s,filter .4s}
 .nd .c{width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--g3),0 .8cqw 2cqw -1cqw rgba(0,0,0,.18);display:grid;place-items:center;position:relative;transition:transform .5s var(--ease)}
 .nd .c img{width:78%;height:78%}
@@ -175,7 +175,7 @@ section{padding:128px 0}
 .nd .badge{position:absolute;right:-3%;bottom:-3%;width:32%;height:32%;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff;display:grid;place-items:center;overflow:hidden}
 .nd .badge img{width:100%;height:100%}
 .nd .shadow{position:absolute;bottom:calc(-1 * var(--s) * .42);width:calc(var(--s) * 1.25);height:calc(var(--s) * .2);border-radius:50%;border:1px solid var(--g3);background:radial-gradient(closest-side,rgba(0,0,0,.04),transparent)}
-.nd .tag{position:absolute;top:-1.6cqw;left:50%;transform:translate(-50%,6px);font-size:max(10px,1cqw);font-weight:600;color:var(--rust);white-space:nowrap;opacity:0;transition:.35s var(--ease)}
+.nd .tag{position:absolute;top:calc(100% + .3cqw);left:50%;transform:translate(-50%,-4px);font-size:max(10px,1cqw);font-weight:600;color:var(--rust);white-space:nowrap;opacity:0;transition:.35s var(--ease)}
 .nd.win .tag{opacity:1;transform:translate(-50%,0)}
 .colh{position:absolute;transform:translateX(-50%);font-size:max(11px,1.1cqw);color:var(--mute);white-space:nowrap}
 .batch .c{background:var(--peach);box-shadow:0 0 0 1px var(--peach2),0 2cqw 4cqw -2cqw rgba(160,100,74,.45)}
@@ -183,7 +183,7 @@ section{padding:128px 0}
 .batch.pulse .c{animation:pulse .7s var(--ease)}
 @keyframes pulse{40%{transform:scale(1.08)}}
 .batch .title{position:absolute;top:calc(var(--s) * -.82);font-family:var(--sans);font-size:max(13px,1.6cqw);font-weight:600;white-space:nowrap;color:var(--ink)}
-.orbit{position:absolute;inset:calc(var(--s) * -.2);border-radius:50%;border:1px dashed #d4c3b8;animation:spin 16s linear infinite}
+.orbit{position:absolute;inset:calc(var(--s) * -.2);border-radius:50%;border:1px solid #ecd3c3;animation:spin 16s linear infinite}
 .orbit i{position:absolute;width:calc(var(--s) * .26);height:calc(var(--s) * .26);border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 4px 10px -4px rgba(0,0,0,.3);overflow:hidden;animation:spin 16s linear infinite reverse}
 .orbit i img{width:100%;height:100%}
 .out.pop .c{animation:pop .6s var(--ease)}
@@ -229,7 +229,7 @@ section{padding:128px 0}
 .pc:hover .evm .rot{animation-duration:12s}
 .evm .rot img{position:absolute;width:32px;height:32px;box-shadow:0 0 0 3px var(--g1),0 6px 14px -6px rgba(0,0,0,.35);animation:spin 40s linear infinite reverse}
 .pc:hover .evm .rot img{animation-duration:12s}
-.evm .ring1{position:absolute;inset:0;border-radius:50%;border:1px dashed var(--g3)}
+.evm .ring1{position:absolute;inset:0;border-radius:50%;border:1px solid var(--g3)}
 /* sol route */
 .route{width:82%;display:grid;gap:12px}
 .route .top{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px}
@@ -420,10 +420,9 @@ section{padding:128px 0}
 .fbox .acts .btn-line{background:transparent;box-shadow:inset 0 0 0 1px rgba(23,25,28,.2)}
 .fbox .acts .btn-line::before{background:rgba(255,255,255,.5)}
 .race{background:#fff;border-radius:12px;padding:22px 24px;box-shadow:0 30px 60px -36px rgba(160,100,74,.6)}
-.race .top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;margin-bottom:12px;font-size:13.5px;color:var(--mute);gap:12px}
-#rstat{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.race .top{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;margin-bottom:14px;font-size:13.5px;color:var(--mute);gap:5px}
+#rstat{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .race{container-type:inline-size}
-@container (max-width:430px){.race .top{grid-template-columns:minmax(0,1fr);gap:4px}#rstat{text-align:left}}
 .race .top b{color:var(--ink);font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .race .top img{width:22px;height:22px}
 .rl{display:grid;grid-template-columns:130px 1fr 86px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--g2)}
@@ -847,9 +846,8 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
     ${paths.in.map((d,i)=>`<path id="pi${i}" d="${d}"/>`).join('')}
     ${paths.mid.map((d,i)=>`<path id="pm${i}" d="${d}"/>`).join('')}
     <path d="M${XB} ${ys[0]} L${XB} ${ys[2]}"/>
-    ${ys.map((y,i)=>`<circle class="bus" cx="${XB+[48,26,8][i]}" cy="${y}" r="5"/>`).join('')}
     ${paths.out.map((d,i)=>`<path id="po${i}" d="${d}"/>`).join('')}
-    <path id="pf" class="dash" d="${paths.fin}"/>
+    <path id="pf" d="${paths.fin}"/>
     ${ys.map((y,i)=>`<circle class="ring" cx="${XS}" cy="${y}" r="${R}"/><circle class="ringp" id="rg${i}" cx="${XS}" cy="${y}" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>`).join('')}
     <g id="pts"></g></svg>
     <span class="colh" style="${P(XD,96)}">DEX liquidity</span><span class="colh" style="${P(XS,96)}">Solvers compete</span>
@@ -862,18 +860,21 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
   const g=$('#pts'),NS='http://www.w3.org/2000/svg';
   const dot=()=>{const c=document.createElementNS(NS,'circle');c.setAttribute('r',6);c.setAttribute('class','pt');c.style.opacity=0;g.append(c);return c};
   const segs=[];
-  const add=(id,start,dur)=>segs.push({p:document.getElementById(id),start,dur,el:dot()});
-  [0,1,2].forEach(i=>add('pi'+i,600+i*120,1100));
-  [0,1,2].forEach(i=>add('pm'+i,1750+i*120,800));
+  // each routed segment gets an ink trail that draws behind its dot
+  const trail=p=>{const t=p.cloneNode();t.removeAttribute('id');t.setAttribute('class','tr');p.after(t);const len=p.getTotalLength();t.style.strokeDasharray=len;t.style.strokeDashoffset=len;return t};
+  const seg=(id,start,dur,row)=>{const p=document.getElementById(id);return{p,start,dur,row,el:dot(),tr:trail(p),len:p.getTotalLength()}};
+  const add=(id,start,dur,row)=>segs.push(seg(id,start,dur,row));
+  [0,1,2].forEach(i=>add('pi'+i,600+i*120,1100,i));
+  [0,1,2].forEach(i=>add('pm'+i,1750+i*120,800,i));
   const rings=[0,1,2].map(i=>$('#rg'+i)), svs=[0,1,2].map(i=>$('#sv'+i));
   let winner=1, speeds=[1,1,1], winSeg=null;
   const T=8600; let t=0,last=performance.now(),paused=false,visible=false;
   const st=$('#fst');
   function reset(){winner=Math.floor(Math.random()*3);speeds=[0,1,2].map(i=>i===winner?1:.55+Math.random()*.3);
     svs.forEach(s=>s.classList.remove('dim','win'));rings.forEach(r=>{r.classList.remove('win');r.style.strokeDashoffset=C});
-    segs.forEach(s=>s.el.style.opacity=0);$('#eth').classList.remove('pop');
-    if(winSeg)winSeg.forEach(s=>s.el.remove());
-    winSeg=[{p:$('#po'+winner),start:4500,dur:1000,el:dot()},{p:$('#pf'),start:5900,dur:900,el:dot()}]}
+    segs.forEach(s=>{s.el.style.opacity=0;s.tr.classList.remove('lose');s.tr.style.strokeDashoffset=s.len});$('#eth').classList.remove('pop');
+    if(winSeg)winSeg.forEach(s=>{s.el.remove();s.tr.remove()});
+    winSeg=[seg('po'+winner,4500,1000,winner),seg('pf',5900,900,winner)]}
   reset();
   function frame(now){const dt=Math.min(64,now-last);last=now;if(!paused&&visible)t+=dt;
     if(t>T){t=0;reset()}
@@ -881,13 +882,14 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
     const s=t<450?'Signing':t<5900?'Signed':t<6850?'Settling':'Settled';
     if(st.dataset.s!==s){st.dataset.s=s;st.querySelector('span').textContent=s+(s==='Signed'||s==='Settled'?' ✓':'…').replace('…','…');st.classList.toggle('ok',s==='Signed'||s==='Settled')}
     for(const sg of [...segs,...winSeg]){const k=(t-sg.start)/sg.dur;
+      sg.tr.style.strokeDashoffset=k<=0?sg.len:k>=1?0:sg.len*(1-(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2));
       if(k<0||k>1){sg.el.style.opacity=0;continue}
-      const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,pt=sg.p.getPointAtLength(e*sg.p.getTotalLength());
+      const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,pt=sg.p.getPointAtLength(e*sg.len);
       sg.el.setAttribute('cx',pt.x);sg.el.setAttribute('cy',pt.y);sg.el.style.opacity=Math.min(1,Math.min(k,1-k)*8)}
     // solver rings 2600–4300
     const rk=Math.max(0,Math.min(1,(t-2600)/1700));
     rings.forEach((r,i)=>{const v=Math.min(1,rk*speeds[i]*(i===winner?1:1));r.style.strokeDashoffset=C*(1-v)});
-    if(rk>=1&&!svs[winner].classList.contains('win')){svs[winner].classList.add('win');rings[winner].classList.add('win');svs.forEach((s,i)=>i!==winner&&s.classList.add('dim'))}
+    if(rk>=1&&!svs[winner].classList.contains('win')){svs[winner].classList.add('win');rings[winner].classList.add('win');svs.forEach((s,i)=>i!==winner&&s.classList.add('dim'));segs.forEach(s=>s.row!==winner&&s.tr.classList.add('lose'))}
     const bt=$('#batch');bt.classList.toggle('pulse',t>5450&&t<6200);
     if(t>6750&&!$('#eth').classList.contains('pop'))$('#eth').classList.add('pop');
     requestAnimationFrame(frame)}
