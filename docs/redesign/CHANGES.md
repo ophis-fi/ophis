@@ -27,7 +27,7 @@ This proposal was also built with AI tools. The difference is direction. AI used
 - **Decoration:** glows, dots, pills and arrows are gone. Motion stays only where it explains the product: the settlement flow, the settlement tape and the solver race.
 - **Copy:** full sentences, and no invented numbers.
 
-The brand, the palette and the product stay the same. What changes is the level of craft, which moves from a recognisably generated look to one that matches a protocol that handles user funds. This is a quality upgrade across every page, not a recolour. Much of it is cheap to port: tokens and fonts are the first step of the port plan in AGENTS.md.
+The proposal keeps the brand palette and changes the typography, navigation and page layouts. The port plan in AGENTS.md starts with tokens and fonts.
 
 ## Across every part
 
@@ -88,7 +88,7 @@ Section order in the prototype:
 7. Markets ("Built for assets that move")
 8. Developers ("Ship integrations in an afternoon"): SDK, MCP and CLI install commands, plus a request playground
 9. Partners (BuiltOnStrip), FAQ
-10. Final CTA: "Solvers race for your order. You keep the surplus." on two lines, with the solver race
+10. Final CTA: "Solvers race for your order. You keep the surplus after fees." on two lines, with the solver race
 11. Footer, with links to Pricing, Supported chains, Learn, Integrate, Security and GitHub
 
 Removed or merged: HowSection and ProtocolsSection into the settlement animation; CodeSection, FeatureGrid, DevelopersSection and SDKSection into Developers.

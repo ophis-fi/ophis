@@ -1,16 +1,13 @@
 """Build the Learn, Integrate, Pricing, Security, Supported chains and use-case pages.
 
-Usage: python tools/build_pages.py [<path-to-ophis-repo>] [<cache-dir>]
+Usage: python tools/build_pages.py [<path-to-ophis-repo>]
 
-These pages are Astro components in apps/frontend/apps/ophis-landing/src/pages whose text
-sits in JS arrays and JSX, so the script reads the rendered pages from https://ophis.fi
-(cached in <cache-dir>) and moves the article content into the redesign's layout.
+Build the Astro landing for this revision first. This tool restyles its rendered HTML.
 """
 import html
 import re
 import shutil
 import sys
-import urllib.request
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -19,13 +16,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import build_content as bc  # noqa: E402  (reuses the page shell and paths)
 
 ROOT = bc.ROOT
-CACHE = Path(sys.argv[2] if len(sys.argv) > 2 else Path(__file__).parent / '.cache-live')
-CACHE.mkdir(exist_ok=True)
+LANDING = bc.SRC / 'apps/frontend/apps/ophis-landing'
+DIST = LANDING / 'dist'
 
 LEARN = ['intent-based-dex-aggregator', 'mev-protected-swaps', 'what-is-a-sandwich-attack', 'mev-blockers-vs-batch-auctions', 'what-is-a-solver',
          'what-is-surplus', 'coincidence-of-wants', 'slippage-vs-signed-limit', 'what-is-eip-712', 'api-keys-vs-wallet-signatures',
          'ai-agent-token-swaps', 'ai-agent-custody', 'mcp-server-for-trading']
-# live path -> output file (relative to ROOT)
+# Landing route and corresponding file under ROOT.
 PAGES = {f'/learn/{s}/': f'learn/{s}.html' for s in LEARN}
 PAGES.update({
     '/ai-agent-crypto-swap-api/': 'integrate.html',
@@ -45,15 +42,6 @@ CHAIN_LOGOS = {'Arbitrum One': 'chain-arbitrum.jpg', 'Arc': 'chain-arc-network.s
                'Robinhood Chain': 'chain-robinhood-v2.svg', 'Solana': 'solana.svg', 'Bitcoin': 'bitcoin.svg', 'Monad': 'chain-monad.png',
                'Hyperliquid': 'chain-hyperliquid.svg', 'X Layer': 'chain-xlayer.png', 'Sui': 'chain-sui.png', 'Tron': 'chain-tron.svg',
                'Starknet': 'chain-starknet.svg', 'Zcash': 'chain-zcash.svg'}
-
-
-def fetch(path):
-    f = CACHE / (path.strip('/').replace('/', '__') or 'home')
-    f = f.with_suffix('.html')
-    if not f.exists():
-        req = urllib.request.Request('https://ophis.fi' + path, headers={'User-Agent': 'Mozilla/5.0 (redesign build script)'})
-        f.write_bytes(urllib.request.urlopen(req, timeout=30).read())
-    return f.read_text(encoding='utf-8')
 
 
 def rel(from_file, to_file):
@@ -106,15 +94,18 @@ def clean(node, out):
         t.decompose()
     for t in node.find_all(True):
         for a in list(t.attrs):
-            if a.startswith('data-astro') or a in ('style',):
+            if a.startswith(('data-astro', 'on')) or a == 'style':
                 del t.attrs[a]
         if t.name == 'a' and t.get('href'):
             t['href'] = rewrite_href(t['href'], out)
             t.attrs.pop('target', None)
         if t.name == 'img' and t.get('src', '').startswith('/'):
             src = t['src'].lstrip('/')
-            local = bc.SRC / 'apps/frontend/apps/ophis-landing/public' / src
-            dest = ROOT / src
+            public = (LANDING / 'public').resolve()
+            local = (public / src).resolve()
+            dest = (ROOT / src).resolve()
+            if not local.is_relative_to(public) or not dest.is_relative_to(ROOT):
+                raise ValueError(f'Image outside the asset directories: {src}')
             if local.exists() and not dest.exists():
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(local, dest)
@@ -138,7 +129,10 @@ def add_chain_logos(soup, out):
 
 
 def extract(path, out):
-    soup = BeautifulSoup(fetch(path), 'html.parser')
+    source = DIST / path.strip('/') / 'index.html'
+    if not source.is_file():
+        raise SystemExit(f'Missing {source}. Build @ophis/landing before regenerating these pages.')
+    soup = BeautifulSoup(source.read_text(encoding='utf-8'), 'html.parser')
     art = soup.select_one('main article') or soup.select_one('main')
     h1 = art.select_one('h1').get_text(' ', strip=True)
     lede = art.select_one('.lede')
@@ -154,6 +148,11 @@ def extract(path, out):
     for h in prose.find_all('h2'):
         if not h.get('id'):
             h['id'] = re.sub(r'[^a-z0-9]+', '-', h.get_text().lower()).strip('-')[:60]
+    if out == 'pricing.html':
+        # The landing at the proposal base still describes the older fee payment method.
+        old = 'Fees are taken in the token you receive and shown in the quote.'
+        for text in prose.find_all(string=re.compile(re.escape(old))):
+            text.replace_with(text.replace(old, 'On a wallet-paid swap, your wallet pays the Ophis fee in SOL and receives the full buy-token output. The quote shows the estimated and maximum Ophis fee before you sign.'))
     desc = soup.find('meta', attrs={'name': 'description'})
     return h1, lede, upd, prose, (unfill(desc['content']) if desc else lede)
 

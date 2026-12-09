@@ -551,7 +551,7 @@ h2 .w>span{transform:none!important;transition:none!important}
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="brand" href="#top"><svg fill="currentColor"><use href="#m"/></svg>Ophis</a>
-    <nav class="links"><a href="#markets">Markets</a><a href="docs/">Docs</a><a href="docs/intent-api.html">SDK</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
+    <nav class="links"><a href="#markets">Markets</a><a href="docs/">Docs</a><a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">SDK</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
     <a class="btn btn-ink mag" href="app.html">Trade</a>
     <button class="burger" id="burger" aria-label="Menu"><span></span></button>
   </div>
@@ -634,11 +634,11 @@ h2 .w>span{transform:none!important;transition:none!important}
         <div class="bl">
           <h2>Build on <em>Ophis.</em></h2>
           <p>Put MEV-protected swaps in your app, wallet or agent, and earn a fee on the order flow you bring.</p>
-          <div class="acts"><a class="btn btn-white mag" href="#">Partner terms</a><a class="btn btn-ghost" href="#">Talk to us</a></div>
+          <div class="acts"><a class="btn btn-white mag" href="docs/partners.html">Partner terms</a><a class="btn btn-ghost" href="https://business.ophis.fi/">Talk to us</a></div>
         </div>
         <div class="br">
-          <div class="brow"><div class="n"><span data-count="90">0</span><small>bps</small></div><div><b>Your integrator fee</b><p>Add up to 90 bps on each swap, on CoW-hosted chains.</p></div></div>
-          <div class="brow"><div class="n">Weekly</div><div><b>Paid out by CoW</b><p>After its service fee, once the weekly amount reaches 0.001 WETH.</p></div></div>
+          <div class="brow"><div class="n"><span data-count="90">0</span><small>bps</small></div><div><b>Your integrator fee</b><p>Registered integrators can add up to 90 bps on eligible market orders on CoW-hosted chains.</p></div></div>
+          <div class="brow"><div class="n">Weekly</div><div><b>Paid out by CoW</b><p>CoW deducts its service fee. Weekly amounts below 0.001 WETH may be voided.</p></div></div>
           <div class="brow"><div class="n"><span data-count="1">0</span><small>bp</small></div><div><b>Standard base fee</b><p>Plus capped improvement capture. Hosted paths add upstream CoW fees.</p></div></div>
         </div>
       </div>
@@ -648,9 +648,9 @@ h2 .w>span{transform:none!important;transition:none!important}
   <!-- MARKETS -->
   <section id="markets">
     <div class="wrap">
-      <div class="sec-head"><h2 class="rv">Built for assets <em>that move.</em></h2><a class="link rv" style="--d:1" href="#">All markets</a></div>
+      <div class="sec-head"><h2 class="rv">Built for assets <em>that move.</em></h2></div>
       <div class="bento" data-fx="tilt">
-        <a class="card s4 rv" href="#">
+        <a class="card s4 rv" href="stablecoin-swaps.html">
           <span class="tagl">Stablecoins</span>
           <div class="vis"><div class="lane"><div class="ln"></div>
             <div class="stop" style="left:6%"><img class="logo" src="logos/chain-base.png" alt=""><span>Base</span></div>
@@ -661,7 +661,7 @@ h2 .w>span{transform:none!important;transition:none!important}
           </div></div>
           <h3>Route stablecoin swaps</h3><p>Base, Avalanche, Ink, Robinhood Chain and the rest of the network.</p>
         </a>
-        <a class="card s2 rv" style="--d:1" href="#">
+        <a class="card s2 rv" style="--d:1" href="tokenized-stocks-rwa.html">
           <span class="tagl">Tokenized assets</span>
           <div class="vis"><div class="tick">
             <div><b>TSLA</b><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M0 18 L20 15 40 17 60 10 80 12 100 6 120 9 140 5 160 8 180 3 200 4"/></svg></div>
@@ -670,7 +670,7 @@ h2 .w>span{transform:none!important;transition:none!important}
           </div></div>
           <h3>Onchain markets</h3><p>Stock tokens and supported real-world assets.</p>
         </a>
-        <a class="card s2 rv" style="--d:2" href="#">
+        <a class="card s2 rv" style="--d:2" href="swap-robinhood-chain.html">
           <span class="tagl">Robinhood Chain</span>
           <div class="vis" style="place-items:start stretch"><div>
             <div class="rh"><img class="logo" src="logos/chain-robinhood-v2.svg" alt=""><span class="live">Live</span></div>
@@ -700,7 +700,7 @@ h2 .w>span{transform:none!important;transition:none!important}
           <div class="rv" style="--d:4"><b>MEV protection</b><p>Offchain orders and batch auctions. Signed limits bound execution.</p></div>
           <div class="rv" style="--d:5"><b>Agent-safety SDK</b><p>Correct hosts, signing domains and receiver checks.</p></div>
         </div>
-        <a class="link rv" style="--d:6;margin-top:24px" href="#">Read the integration guides</a>
+        <a class="link rv" style="--d:6;margin-top:24px" href="docs/">Read the integration guides</a>
       </div>
       <div class="play rv" style="--d:2" data-fx="par:.12">
         <div class="top"><span class="dots"><i></i><i></i><i></i></span><button class="on" data-lang="out">Playground</button><button data-lang="curl">curl</button><button data-lang="js">JavaScript</button><button data-lang="rs">Rust</button><button class="cp" id="cpcode">Copy</button></div>
@@ -732,9 +732,9 @@ h2 .w>span{transform:none!important;transition:none!important}
     <div class="wrap">
       <div class="fbox rv" data-fx="zoom" id="fbox">
         <div class="l">
-          <h2><span class="nw">Solvers race for your order.</span><br><em class="nw">You keep the surplus.</em></h2>
+          <h2><span class="nw">Solvers race for your order.</span><br><em class="nw">You keep the surplus after fees.</em></h2>
           <p>Every order goes to auction. The best fill takes it, inside your signed limit.</p>
-          <div class="acts"><a class="btn btn-ink mag" href="app.html">Open Ophis</a><a class="btn btn-line" href="#dev">Read the docs</a></div>
+          <div class="acts"><a class="btn btn-ink mag" href="app.html">Open Ophis</a><a class="btn btn-line" href="docs/">Read the docs</a></div>
         </div>
         <div class="race" id="race">
           <div class="top"><b><img class="logo" src="logos/usdc.png" alt="">1,000 USDC <span style="color:var(--soft);font-weight:400">→</span> <img class="logo" src="logos/eth.png" alt="">ETH</b><span id="rstat">Auction open</span></div>
@@ -749,10 +749,10 @@ h2 .w>span{transform:none!important;transition:none!important}
   <div class="wrap">
     <div class="foot">
       <div><a class="brand" href="#top"><svg fill="currentColor"><use href="#m"/></svg>Ophis</a><p class="about">MEV-protected, intent-based swaps for people, agents and tokenized assets.</p></div>
-      <div><h4>Product</h4><ul><li><a href="app.html">Trade</a></li><li><a href="#markets">Markets</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="supported-chains.html">Supported chains</a></li><li><a href="#">Rewards</a></li><li><a href="#">Explorer</a></li></ul></div>
-      <div><h4>Resources</h4><ul><li><a href="docs/">Docs</a></li><li><a href="docs/intent-api.html">SDK</a></li><li><a href="integrate.html">Integrate</a></li><li><a href="learn/">Learn</a></li><li><a href="blog/">Blog</a></li><li><a href="https://github.com/ophis-fi/ophis/blob/main/CHANGELOG.md">Changelog</a></li></ul></div>
-      <div><h4>Company</h4><ul><li><a href="#">Institutional</a></li><li><a href="security.html">Security</a></li><li><a href="#build">Partners</a></li><li><a href="#">Legal</a></li></ul></div>
-      <div><h4>Reach</h4><ul><li><a href="#">X</a></li><li><a href="#">Telegram</a></li><li><a href="https://github.com/ophis-fi/ophis">GitHub</a></li></ul></div>
+      <div><h4>Product</h4><ul><li><a href="app.html">Trade</a></li><li><a href="#markets">Markets</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="supported-chains.html">Supported chains</a></li><li><a href="docs/trade-rewards.html">Rewards</a></li><li><a href="https://explorer.ophis.fi/">Explorer</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="docs/">Docs</a></li><li><a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">SDK</a></li><li><a href="integrate.html">Integrate</a></li><li><a href="learn/">Learn</a></li><li><a href="blog/">Blog</a></li><li><a href="https://github.com/ophis-fi/ophis/blob/main/CHANGELOG.md">Changelog</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="https://business.ophis.fi/">Institutional</a></li><li><a href="security.html">Security</a></li><li><a href="#build">Partners</a></li><li><a href="https://swap.ophis.fi/#/legal">Legal</a></li></ul></div>
+      <div><h4>Reach</h4><ul><li><a href="https://x.com/ophisfi">X</a></li><li><a href="https://t.me/ophisfi">Telegram</a></li><li><a href="https://github.com/ophis-fi/ophis">GitHub</a></li></ul></div>
     </div>
     <div class="legal"><span>© Ophis 2026</span><span>Analytics preferences</span></div>
   </div>
@@ -970,26 +970,26 @@ function parse(text){const ents=[];const re=/\b(swap|sell|buy|bridge)\b|\b(\d+(?
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function jsonHi(o){return esc(JSON.stringify(o,null,2)).replace(/"([^"]+)":/g,'<span class="c-k">"$1"</span>:').replace(/: "([^"]*)"/g,': <span class="c-s">"$1"</span>').replace(/: (\d+|true|false)/g,': <span class="c-n">$1</span>')}
 const CODE={
-curl:q=>`<span class="c-c"># Parse a natural-language swap intent</span>
+curl:()=>`<span class="c-c"># Parse a natural-language swap intent</span>
 curl -X POST https://swap.ophis.fi/api/intent \\
   -H <span class="c-s">"Content-Type: application/json"</span> \\
-  -d <span class="c-s">'{ "text": "${esc(q)}" }'</span>`,
-js:()=>`<span class="c-k">import</span> { getOphisOrderbookUrl, getOphisDomain }
+  -d <span class="c-s">'{ "text": "swap 100 USDC for ETH on Optimism" }'</span>`,
+js:()=>`<span class="c-k">import</span> { getOphisOrderbookUrl, getOphisOrderDomain }
   <span class="c-k">from</span> <span class="c-s">'@ophis/sdk'</span>
 
 <span class="c-c">// Correct orderbook host per chain</span>
 <span class="c-k">const</span> orderbook = getOphisOrderbookUrl(<span class="c-n">10</span>)
 
 <span class="c-c">// EIP-712 domain for the right chain</span>
-<span class="c-k">const</span> domain = getOphisDomain(<span class="c-n">10</span>)`,
-rs:q=>`<span class="c-k">let</span> res = client
+<span class="c-k">const</span> domain = getOphisOrderDomain(<span class="c-n">10</span>)`,
+rs:()=>`<span class="c-k">let</span> res = client
     .post(<span class="c-s">"https://swap.ophis.fi/api/intent"</span>)
-    .json(&amp;json!({ <span class="c-s">"text"</span>: <span class="c-s">"${esc(q)}"</span> }))
+    .json(&amp;json!({ <span class="c-s">"text"</span>: <span class="c-s">"swap 100 USDC for ETH on Optimism"</span> }))
     .send().<span class="c-k">await</span>?;`};
 let lang='out';
 function renderPlay(){const q=$('#pq').value,r=parse(q);
   $('#pents').innerHTML=r.entities.map(e=>`<span><i>${e.type}</i>${esc(e.value)}</span>`).join('')||'<span style="background:none;color:#6b6f78">No entity found</span>';
-  $('#code').innerHTML=lang==='out'?`<span class="c-c">// Response (parsed in your browser, demo)</span>\n`+jsonHi({ok:true,data:r}):CODE[lang](q);
+  $('#code').innerHTML=lang==='out'?`<span class="c-c">// Response (parsed in your browser, demo)</span>\n`+jsonHi({ok:true,data:r}):CODE[lang]();
   $$('.play [data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang))}
 $('#pq').oninput=renderPlay;$$('.play [data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;renderPlay()});renderPlay();
 $('#cpcode').onclick=()=>{navigator.clipboard?.writeText($('#code').innerText);toast('Copied')};

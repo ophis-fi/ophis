@@ -12,17 +12,32 @@ It changes no production code. Everything sits in this folder, so it can be revi
 
 ## View it locally
 
-From the repository root:
+From the repository root, create a Python environment, generate the untracked blog images and serve the preview on localhost.
 
 ```bash
-python -m pip install markdown pyyaml pygments pymdown-extensions
-python docs/redesign/tools/build_content.py
-python -m http.server 8765 --directory docs/redesign/site
+python3 -m venv docs/redesign/.venv
+docs/redesign/.venv/bin/python -m pip install -r docs/redesign/tools/requirements.txt
+docs/redesign/.venv/bin/python docs/redesign/tools/build_content.py
+docs/redesign/.venv/bin/python -m http.server 8765 --bind 127.0.0.1 --directory docs/redesign/site
 ```
 
-Then open http://localhost:8765.
+Open http://127.0.0.1:8765. The content build copies the images from the existing blog sources and regenerates the docs and blog HTML.
 
-The first command is needed only once. It copies the blog covers from `src/content/blog` instead of committing a second copy of them, and rebuilds the docs and blog pages from this repo's Markdown.
+To regenerate the Learn and fact pages from the same revision, build the landing first. On a committed checkout, the last command verifies byte-for-byte regeneration of tracked preview files.
+
+```bash
+pnpm --dir apps/frontend --filter @ophis/landing... install --frozen-lockfile
+pnpm --dir apps/frontend --filter @ophis/landing build
+docs/redesign/.venv/bin/python docs/redesign/tools/build_pages.py
+git diff --exit-code -- docs/redesign/site
+```
+
+The browser regression check uses the landing workspace’s Playwright installation. Run these commands after installing the frontend dependencies.
+
+```bash
+pnpm --dir apps/frontend/apps/ophis-landing exec playwright install chromium
+node docs/redesign/tools/check_preview.cjs
+```
 
 ## Map
 
@@ -53,7 +68,7 @@ docs/redesign/
 ├── README.md           this file: overview and map
 ├── AGENTS.md           instructions for AI assistants (summary and port plan)
 ├── CHANGES.md          what changed in each part, and why
-├── site/               the static prototype, served as is
+├── site/               the static prototype, with blog images supplied by the content build
 │   ├── index.html          landing
 │   ├── app.html            swap app (demo data)
 │   ├── hero-ideas*.html    hero concepts, also shown by the landing's hero switcher
@@ -63,12 +78,12 @@ docs/redesign/
 │   └── logos/  ophis-mark.svg
 ├── tools/
 │   ├── build_content.py    docs and blog, from this repo's Markdown
-│   └── build_pages.py      Learn, Integrate and fact pages, from ophis.fi
+│   └── build_pages.py      Learn, Integrate and fact pages, from the local Astro build
 └── screenshots/
 ```
 
 ## Where the content comes from
 
 - **Docs and blog:** generated from this repo's Markdown by `tools/build_content.py`. The text is unchanged.
-- **Learn, Integrate, Pricing, Security, Supported chains and the use-case pages:** their text lives inside Astro components. So `tools/build_pages.py` reads the rendered pages from https://ophis.fi and moves the article into the new layout. Two edits are applied to the copy: trailing arrows are removed from link text, and the filler word "simply" is dropped.
+- **Learn, Integrate, Pricing, Security, Supported chains and the use-case pages:** their text lives inside Astro components. The generator reads the local Astro build and moves each article into the new layout. The pricing preview corrects the fee currency for wallet-paid Solana swaps using the repository’s [Solana fee policy](../../apps/docs-ophis/docs/fees.md#solana-fee-policy). Other copy edits remove trailing arrows from links and the word "simply".
 - **Landing and app:** written by hand. The app uses demo data and contains no wallet, quote or signing code.

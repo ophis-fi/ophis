@@ -87,6 +87,7 @@ main{flex:1;min-height:0;display:grid;place-items:center;padding:8px 16px 16px}
 .head{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px;min-height:36px}
 .head b{font-weight:600;font-size:15px}
 .ghost{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--mute);transition:.15s;position:relative}
+.ghost[hidden]{display:none}
 .ghost:hover{color:var(--ink);background:var(--field)}
 .ghost.on{color:#17191c;background:var(--peach)}
 .badge{position:absolute;top:3px;right:3px;min-width:14px;height:14px;border-radius:7px;background:var(--ink);color:var(--card);font-size:9px;display:grid;place-items:center;padding:0 3px}
@@ -518,6 +519,12 @@ function field(id,lbl,st,key,ro){
 
 /* ---------------- swap ---------------- */
 function renderSwap(){
+  const privateAvailable = ['Ethereum', 'Arbitrum', 'BNB'].includes(CHAINS[S.chain][0]);
+  const privateButton = $('#privBtn');
+  privateButton.hidden = !privateAvailable;
+  privateButton.disabled = !privateAvailable;
+  if (!privateAvailable) S.priv = false;
+  privateButton.setAttribute('aria-pressed', String(S.priv));
   $('#s-sell').innerHTML=field('ss','Sell',S.s,'a');
   $('#s-buy').innerHTML=field('sb','Buy',S.s,'b',true);
   $('#ss-in').value=S.s.v; $('#ss-in').oninput=e=>{S.s.v=e.target.value;calcSwap()};
@@ -526,23 +533,32 @@ function renderSwap(){
   $('#s-recip').style.display=S.recip?'':'none';
   calcSwap();
 }
+function demoSwapQuote() {
+  const {a, b, v: amount} = S.s;
+  const v = num(amount);
+  const gross = v * rate(a, b);
+  if (CHAINS[S.chain][0] === 'Solana') {
+    return {v, out: gross, fee: 'Paid in SOL', network: 'Separate SOL fee'};
+  }
+  return {v, out: gross * (1 - 0.0005), fee: usd(Math.max(.12, v * T[a].p * .0005)), network: 'Included'};
+}
 function calcSwap(){
-  const {a,b}=S.s, v=num(S.s.v), out=v*rate(a,b)*(1-0.0005);
+  const {a,b}=S.s, {v,out,fee,network}=demoSwapQuote();
   $('#sb-in').value=v?fmt(out):'';
   $('#ss-usd').textContent=usd(v*T[a].p); $('#sb-usd').textContent=usd(out*T[b].p);
-  const fee=v?Math.max(.12,v*T[a].p*.0005):0, slip=S.slip==='auto'?.5:+S.slip;
+  const slip=S.slip==='auto'?.5:+S.slip;
   $('#s-rate').textContent=`1 ${a} = ${fmt(rate(a,b))} ${b}`;
-  $('#s-fee').textContent=v?`Fee ${usd(fee)}`:'';
+  $('#s-fee').textContent=v?`Fee · ${fee}`:'';
   $('#s-details').innerHTML=`<div class="kv"><span>Minimum received</span><span>${fmt(out*(1-slip/100))} ${b}</span></div>
     <div class="kv"><span>Slippage</span><span>${S.slip==='auto'?'Auto · 0.5%':slip+'%'}</span></div>
-    <div class="kv"><span>Network fee</span><span>Included</span></div>
+    <div class="kv"><span>Network fee</span><span>${network}</span></div>
     <div class="kv"><span>MEV protection</span><span>On</span></div>`;
   const c=$('#s-cta');
   if(!S.connected){c.textContent='Connect wallet';c.disabled=false;c.onclick=connect;return}
   if(!v){c.textContent='Enter an amount';c.disabled=true;return}
   if(v>T[a].b){c.textContent=`Insufficient ${a}`;c.disabled=true;return}
   c.disabled=false;c.textContent=S.priv?'Swap privately':'Swap';
-  c.onclick=()=>review({title:S.priv?'Private swap':'Swap',a,b,va:v,vb:out,rows:[['Rate',`1 ${a} = ${fmt(rate(a,b))} ${b}`],['Minimum received',`${fmt(out*(1-slip/100))} ${b}`],['Fee',usd(fee)]],
+  c.onclick=()=>review({title:S.priv?'Private swap':'Swap',a,b,va:v,vb:out,rows:[['Rate',`1 ${a} = ${fmt(rate(a,b))} ${b}`],['Minimum received',`${fmt(out*(1-slip/100))} ${b}`],['Fee',fee],['Network fee',network]],
     done:()=>{T[a].b-=v;T[b].b+=out;toast('Swap submitted · demo, nothing was signed');renderSwap()}});
 }
 $('#s-more').onclick=()=>{$('#s-details').classList.toggle('on');$('#s-meta').classList.toggle('open')};
@@ -660,10 +676,23 @@ function renderProfile(){
 }
 
 /* ---------------- explorer ---------------- */
-$('#x-form').onsubmit=e=>{e.preventDefault();const q=$('#x-q').value.trim(),r=$('#x-res');if(!q){r.innerHTML='';return}
-  if(/^0x[0-9a-f]{8,}$/i.test(q)||q.endsWith('.eth')){
-    r.innerHTML=`<div class="card"><div class="item"><span class="pair">${ti('WETH')}${ti('USDC')}</span><div class="grow"><div class="t">0.5 WETH → 728.12 USDC</div><div class="s">${q.length>20?q.slice(0,10)+'…'+q.slice(-6):q} · 2 min ago</div></div><span class="small pos" style="display:grid;place-items:center">Filled</span></div></div>`;
-  } else r.innerHTML=`<div class="empty">No result for “${q.replace(/</g,'&lt;')}”</div>`;
+$('#x-form').onsubmit = event => {
+  event.preventDefault();
+  const query = $('#x-q').value.trim();
+  const result = $('#x-res');
+  result.replaceChildren();
+  if (!query) return;
+
+  if (/^0x[0-9a-f]{8,}$/i.test(query) || query.endsWith('.eth')) {
+    result.innerHTML = `<div class="card"><div class="item"><span class="pair">${ti('WETH')}${ti('USDC')}</span><div class="grow"><div class="t">0.5 WETH → 728.12 USDC</div><div class="s"></div></div><span class="small pos" style="display:grid;place-items:center">Filled</span></div></div>`;
+    const label = query.length > 20 ? query.slice(0, 10) + '…' + query.slice(-6) : query;
+    result.querySelector('.s').textContent = label + ' · 2 min ago';
+  } else {
+    const message = document.createElement('div');
+    message.className = 'empty';
+    message.textContent = `No result for “${query}”`;
+    result.append(message);
+  }
 };
 
 /* ---------------- token picker ---------------- */
@@ -727,7 +756,7 @@ $('#chainBtn').onclick=e=>{e.stopPropagation();const p=$('#pop-chain');
   p.innerHTML=`<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="cq" placeholder="Search network" autocomplete="off" spellcheck="false"></div><div class="list">${CHAINS.map((c,i)=>`<button class="item" data-c="${i}" data-n="${c[0].toLowerCase()}" style="padding:8px 10px"><span class="dot" style="background:${c[1]};width:20px;height:20px">${img(c[2])}</span><span class="grow" style="text-align:left">${c[0]}</span>${NEWC.includes(c[0])?'<span class="new">New</span>':''}${i===S.chain?'<svg viewBox="0 0 24 24" style="width:16px;height:16px;flex:none"><path d="m5 12 5 5L20 7"/></svg>':''}</button>`).join('')}<div class="mini-empty" id="cnone" hidden>No network found</div></div>`;
   p.style.width='340px';p.classList.add('chainpop');togglePop('chain',$('#chainBtn'));
   const items=Array.from(p.querySelectorAll('[data-c]')),q=$('#cq');
-  items.forEach(b=>b.onclick=()=>{S.chain=+b.dataset.c;closePops();renderChrome();toast('Switched to '+CHAINS[S.chain][0])});
+  items.forEach(b=>b.onclick=()=>{S.chain=+b.dataset.c;closePops();renderSwap();renderChrome();toast('Switched to '+CHAINS[S.chain][0])});
   q.oninput=()=>{const v=q.value.trim().toLowerCase();let n=0;items.forEach(b=>{const m=b.dataset.n.includes(v);b.hidden=!m;n+=m});$('#cnone').hidden=n>0};
   q.onkeydown=ev=>{if(ev.key==='Enter'){const f=items.find(b=>!b.hidden);f&&f.click()}};
   if(p.classList.contains('on')&&matchMedia('(hover:hover)').matches)setTimeout(()=>q.focus(),40);
@@ -869,9 +898,9 @@ function pairHead(p,a,b,limit){const r=RANGE[p],s=series(a,b,r),d=series(a,b,'1D
 const rows=list=>list.map(r=>`<div class="r"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join('');
 const stats=(p,list)=>$('#'+p+'-stats').innerHTML=rows(list);
 
-function quotes(){const {a,b}=S.s,v=num(S.s.v),base=v*rate(a,b)*(1-0.0005),R=rng(hash(a+b+S.s.v+'|'+JIT));
+function quotes(){const {a,b}=S.s,{v,out:base,fee,network}=demoSwapQuote(),R=rng(hash(a+b+S.s.v+'|'+JIT));
   const offs=SOLV.map(()=>.0002+R()*.0018).sort((x,y)=>x-y);offs[0]=0;const order=SOLV.map((_,i)=>i).sort(()=>R()-.5);
-  return{base,v,qs:order.map((si,k)=>({n:SOLV[si][0],c:SOLV[si][1],f:SOLV[si][2],q:base*(1-offs[k]),off:offs[k],win:k===0}))}}
+  return{base,v,fee,network,qs:order.map((si,k)=>({n:SOLV[si][0],c:SOLV[si][1],f:SOLV[si][2],q:base*(1-offs[k]),off:offs[k],win:k===0}))}}
 
 function routeSVG(a,b,qs){const chain=CHAINS[S.chain][0],dx=DEXES[chain]||DEXES._,ys=[26,62,98],X=[20,104,190,276,340],Y=62;let g='';
   g+=`<defs><clipPath id="rc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath></defs>`;
@@ -889,14 +918,14 @@ function routeSVG(a,b,qs){const chain=CHAINS[S.chain][0],dx=DEXES[chain]||DEXES.
   g+=node(X[4],Y,13,T[b].c,b.slice(0,4),TLOGO[b]);
   return g}
 
-function proSwap(){if(MODE!=='pro')return;const {a,b}=S.s,{base,v,qs}=quotes(),{d,pr}=pairHead('sx',a,b);
+function proSwap(){if(MODE!=='pro')return;const {a,b}=S.s,{base,v,fee,network,qs}=quotes(),{d,pr}=pairHead('sx',a,b);
   const vol=(hash(a+b)%900+80)/10;
   stats('sx',[['24h high',pf(Math.max(...d,pr))],['24h low',pf(Math.min(...d,pr))],['Volume',`$${vol.toFixed(1)}M`],['Avg. batch','12 s']]);
   const amm=base*(1-.0032),sur=base-amm;$('#sx-surplus').textContent=v?`+${fmt(sur)} ${b}`:'—';
   $('#sx-solvers').innerHTML=qs.map(s=>`<div class="r${s.win?'':' dim'}"><span class="n">${solvAv(s)}${s.n}${s.win?' <em>best</em>':''}</span><span class="v">${v?fmt(s.q)+' '+b:'—'}</span></div>`).join('');
   $('#sx-route').innerHTML=routeSVG(a,b,qs.slice(0,3));
-  const usdv=v*T[a].p,fee=v?Math.max(.12,usdv*.0005):0,slip=S.slip==='auto'?.5:+S.slip,imp=usdv/2e6*100;
-  $('#sx-break').innerHTML=rows([['Min. received',v?`${fmt(base*(1-slip/100))}`:'—'],['Price impact',v?(imp<.01?'<0.01%':imp.toFixed(2)+'%'):'—'],['Protocol fee',v?usd(fee):'—'],['Network cost','Included'],['Slippage',S.slip==='auto'?'Auto 0.5%':slip+'%'],['MEV protection','On']]);
+  const usdv=v*T[a].p,slip=S.slip==='auto'?.5:+S.slip,imp=usdv/2e6*100;
+  $('#sx-break').innerHTML=rows([['Min. received',v?`${fmt(base*(1-slip/100))}`:'—'],['Price impact',v?(imp<.01?'<0.01%':imp.toFixed(2)+'%'):'—'],['Protocol fee',v?fee:'—'],['Network cost',network],['Slippage',S.slip==='auto'?'Auto 0.5%':slip+'%'],['MEV protection','On']]);
   $('#sx-batch').innerHTML=`Next batch <span class="sx-eta">${BATCH}s</span>`;
   const st=$('#sx-strip'),open=st.classList.contains('open');
   st.innerHTML=`<button class="strip-h"><span>${a} · <b>${SOLV.length} solvers</b> · ${b} · best <b>${qs[0].n}</b></span></button>
