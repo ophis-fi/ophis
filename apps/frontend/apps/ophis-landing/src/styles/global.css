@@ -1,7 +1,7 @@
 /* Imports tokens.css (generated). MUST be first. */
 @import './tokens.css';
 
-@font-face { font-family: Geist; src: url('/fonts/geist-sans-variable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Geist; src: url('/fonts/geist-sans-variable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: optional; }
 :root { --ophis-font-body: Geist, system-ui, sans-serif; }
 * { box-sizing: border-box; }
 button, input, select, textarea { font-family: inherit; }
