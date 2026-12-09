@@ -60,10 +60,10 @@ button,input{font:inherit;color:inherit;background:none;border:0;outline:0}
 .prose details[open] summary{margin-bottom:10px}
 
 /* MDX components */
-.steps>ol{list-style:none;padding:0;counter-reset:s}
-.steps>ol>li{counter-increment:s;position:relative;padding-left:44px;min-height:28px}
+.steps>ol{list-style:none;padding:0}
+.steps>ol>li{position:relative;padding-left:44px;min-height:28px}
 .steps>ol>li+li{margin-top:16px}
-.steps>ol>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;font:600 13px/28px var(--sans);text-align:center}
+.steps>ol>li::before{content:counter(list-item);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;font:600 13px/28px var(--sans);text-align:center}
 .lks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:28px;margin-top:22px!important}
 .prose .lk{display:flex;flex-direction:column;gap:2px;padding:14px 0;border-top:1px solid var(--g2);text-decoration:none;color:var(--ink2)}
 .prose .lk b{font-weight:600;color:var(--ink);transition:color .2s}
