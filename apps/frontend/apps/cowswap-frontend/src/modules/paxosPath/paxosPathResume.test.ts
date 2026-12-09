@@ -12,7 +12,7 @@ import {
   resetPaxosPathChain,
   savedTransfer,
 } from './paxosPath.test-utils'
-import { resetPaxosPathKept } from './paxosPathAttestation.service'
+import { keptPaxosPathBurn, resetPaxosPathKept } from './paxosPathAttestation.service'
 import { paxosPathSourceStatus } from './paxosPathSource.service'
 import { resumePaxosPathTransfer } from './paxosPathSubmission.service'
 
@@ -94,7 +94,8 @@ it('checks a pasted hash against the receipt it read, whatever a lagging endpoin
   await expect(resumePaxosPathTransfer(lost, older)).rejects.toThrow('does not match the saved bridge')
 })
 
-it('keeps a sponsored burn that confirms while a different source hash is being checked', async () => {
+it.each([99n, 100n])('protects a newly confirmed sponsor burn with finalized block %s', async (finalized) => {
+  chain.finalized = finalized
   const pasted = claimHash
   chain.transactions.set(burnHash, burnTransaction({ from: '0x0000000000000000000000000000000000000002' }))
   chain.receipts.set(pasted, minedReceipt())
@@ -106,7 +107,9 @@ it('keeps a sponsored burn that confirms while a different source hash is being 
     },
   })) as never)
   await expect(resumePaxosPathTransfer(savedTransfer, pasted)).rejects.toThrow('already confirmed')
-  expect(await paxosPathSourceStatus(savedTransfer)).toMatchObject({ receipt: live.receipt })
+  expect(keptPaxosPathBurn(savedTransfer)).toEqual(
+    finalized === 100n ? { receipt: live.receipt, nonce: live.nonce } : null,
+  )
 })
 
 it('lets a pasted hash replace a saved one that a reorg turned into a mismatch', async () => {

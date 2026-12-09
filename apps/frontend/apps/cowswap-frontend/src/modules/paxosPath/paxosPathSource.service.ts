@@ -73,16 +73,14 @@ function isBurnCall(transaction: Transaction, transfer: PaxosPathTransfer): bool
 // A reverted wrapper can leave its signed inner request usable. Only a direct owner call proves failure.
 function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, receipt: TransactionReceipt): boolean {
   const { sourceNonce: nonce, recovered } = transfer
-  const burned = receipt.status === 'success' && showsBurn(receipt, transfer)
+  const burned = matchingBurn(receipt, transfer)
   if (!recovered && burned) return true
   const mismatch = new PaxosPathMismatchError(
     `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
   )
   if (!areAddressesEqual(transaction.from, transfer.owner)) throw mismatch
   const saved = [
-    // The wallet allocates the nonce: the saved one is the mined count when the burn was
-    // requested, so only an older identical burn sits below it. The hash the wallet returned is
-    // this request's own, whatever its nonce, as when a reorg dropped an earlier transaction.
+    // The wallet allocates the nonce. Only pasted hashes must meet the pre-signing mined count.
     transaction.nonce >= nonce || !recovered,
     burned || isBurnCall(transaction, transfer),
     // Pasted, a reverted burn may be an older identical one: it stands only for its own nonce.
@@ -149,12 +147,11 @@ function readBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): Pax
   return { receipt: args.receipt, nonce: args.nonce }
 }
 
-function showsBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): boolean {
+function matchingBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): PaxosPathBurn | null {
   try {
-    readBurn(receipt, transfer)
-    return true
+    return receipt.status === 'success' ? readBurn(receipt, transfer) : null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -173,8 +170,7 @@ export async function paxosPathBurnStatus(
   return burn
 }
 
-// No usable hash. With nothing from the account at or after the saved nonce, mined or pending,
-// the chain shows no bridge, as after a wallet error before broadcast: abandonable.
+// With no usable hash, the owner's mined and pending counts decide whether to offer dismissal.
 async function unsentStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn> {
   return (await hasSent(transfer, transfer.sourceNonce))
     ? {
@@ -185,7 +181,6 @@ async function unsentStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBur
     : { ...waiting, text: 'Check your wallet activity and paste the burn transaction hash to resume.' }
 }
 
-// Pending, a transaction is known to the network. Dropped, it is not, and nothing will mine it.
 async function isKnown(chainId: number, hash: Hex): Promise<boolean> {
   try {
     await paxosPathClient(chainId).getTransaction({ hash })
@@ -196,6 +191,18 @@ async function isKnown(chainId: number, hash: Hex): Promise<boolean> {
   }
 }
 
+async function checkSponsoredReceipt(transfer: PaxosPathTransfer, burnHash: Hex): Promise<void> {
+  const receipt = await paxosPathTxReceipt(transfer.source, burnHash)
+  if (!receipt) throw new Error("Your wallet's transaction is still pending. Wait for it to confirm.")
+  const final = await isPaxosPathFinalized(transfer.source, receipt).catch(() => false)
+  const burn = matchingBurn(receipt, transfer)
+  if (burn) {
+    if (final) keepPaxosPathBurn(transfer, burn)
+    throw new Error('This bridge is already confirmed on the source network.')
+  }
+  if (!final) throw new Error("Wait for your wallet's transaction to be final.")
+}
+
 // A sponsor's nonce cannot identify an owner replacement. Recheck the sponsored receipt before releasing its hash.
 export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<number | null> {
   const { source, burnHash, recovered, owner } = transfer
@@ -203,11 +210,7 @@ export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<n
   try {
     const { from, nonce } = await paxosPathClient(source).getTransaction({ hash: burnHash })
     if (areAddressesEqual(from, owner)) return nonce
-    const receipt = await paxosPathTxReceipt(source, burnHash)
-    if (!receipt) throw new Error("Your wallet's transaction is still pending. Wait for it to confirm.")
-    if (showsBurn(receipt, transfer)) throw new Error('This bridge is already confirmed on the source network.')
-    if (!(await isPaxosPathFinalized(source, receipt)))
-      throw new Error("Wait for your wallet's transaction to be final.")
+    await checkSponsoredReceipt(transfer, burnHash)
     return null
   } catch (error) {
     if (!(error instanceof TransactionNotFoundError)) throw error
@@ -231,7 +234,6 @@ export async function matchesPaxosPathHeldNonce(
   return original?.status === 'reverted' && (await isPaxosPathFinalized(transfer.source, original))
 }
 
-// Re-read on every poll until the burn is final: the source chain, not a cached answer, says whether it stands.
 export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn | PaxosPathBurn> {
   if (!transfer.burnHash) return unsentStatus(transfer)
   const receipt = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
@@ -240,8 +242,7 @@ export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promis
     return isPaxosPathSendRecent(transfer) || (await isKnown(transfer.source, transfer.burnHash))
       ? waiting
       : unsentStatus(transfer)
-  // A saved hash that fails the rules, as after a reorg, is no burn of this transfer, and
-  // replacing it hides nothing: it reads as no hash at all, so a pasted one can replace it.
+  // A reorg can turn a saved hash into a mismatch. Allow the owner to supply the burn again.
   return paxosPathBurnStatus(transfer, transfer.burnHash, receipt).catch((error: unknown) => {
     if (error instanceof PaxosPathMismatchError) return unsentStatus(transfer)
     throw error
