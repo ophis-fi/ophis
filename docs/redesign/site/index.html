@@ -167,12 +167,13 @@ section{padding:128px 0}
 .wires .ringp{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;transform-box:fill-box;transform-origin:center;transform:rotate(-90deg);transition:stroke .3s}
 .wires .ringp.win{stroke:var(--rust)}
 .wires .pt{fill:var(--rust)}
-.nd{position:absolute;transform:translate(-50%,calc(var(--s) / -2));display:flex;flex-direction:column;align-items:center;gap:.9cqw;transition:opacity .4s,filter .4s}
+.nd{position:absolute;transform:translate(-50%,calc(var(--s) / -2));display:flex;flex-direction:column;align-items:center;gap:.9cqw}
+.nd .c>img,.nd .c>svg,.nd .badge,.nd b{transition:opacity .4s,filter .4s}
 .nd .c{width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--g3),0 .8cqw 2cqw -1cqw rgba(0,0,0,.18);display:grid;place-items:center;position:relative;transition:transform .5s var(--ease)}
 .nd .c img{width:78%;height:78%}
 .nd:hover .c{transform:scale(1.06)}
 .nd b{font-weight:600;font-size:max(11px,1.25cqw);color:var(--ink2);white-space:nowrap}
-.nd.dim{opacity:.38;filter:grayscale(1)}
+.nd.dim .c>img,.nd.dim .c>svg,.nd.dim .badge,.nd.dim b{opacity:.38;filter:grayscale(1)}
 .nd .badge{position:absolute;right:-3%;bottom:-3%;width:32%;height:32%;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff;display:grid;place-items:center;overflow:hidden}
 .nd .badge img{width:100%;height:100%}
 .nd .shadow{position:absolute;bottom:calc(-1 * var(--s) * .42);width:calc(var(--s) * 1.25);height:calc(var(--s) * .2);border-radius:50%;border:1px solid var(--g3);background:radial-gradient(closest-side,rgba(0,0,0,.04),transparent)}
@@ -184,9 +185,12 @@ section{padding:128px 0}
 .batch.pulse .c{animation:pulse .7s var(--ease)}
 @keyframes pulse{40%{transform:scale(1.08)}}
 .batch .title{position:absolute;top:calc(var(--s) * -.82);font-family:var(--sans);font-size:max(13px,1.6cqw);font-weight:600;white-space:nowrap;color:var(--ink)}
-.orbit{position:absolute;inset:calc(var(--s) * -.2);border-radius:50%;border:1px solid #ecd3c3;animation:spin 16s linear infinite}
-.orbit i{position:absolute;width:calc(var(--s) * .26);height:calc(var(--s) * .26);border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 4px 10px -4px rgba(0,0,0,.3);overflow:hidden;animation:spin 16s linear infinite reverse}
-.orbit i img{width:100%;height:100%}
+.wires path.oth{stroke:#ebe7e3}
+.wires path.tr.oth{stroke:var(--soft)}
+.wires .pt.oth{fill:var(--soft)}
+.nd.ot .c>img{filter:grayscale(1);opacity:.75}
+.batch .cnt{position:absolute;top:calc(100% + .8cqw);color:var(--mute);font-weight:500;opacity:0;transition:opacity .4s}
+.batch .cnt.on{opacity:1}
 .out.pop .c{animation:pop .6s var(--ease)}
 @keyframes pop{40%{transform:scale(1.12)}}
 .nd .st{font-size:max(11px,1.1cqw);color:var(--mute);font-weight:500;white-space:nowrap;margin-top:-.4cqw;transition:color .3s}
@@ -844,14 +848,18 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
   const b=$('#board');
   b.innerHTML=`<svg class="wires" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <path id="pin" d="M${XU} ${YC} L${XA} ${YC}"/>
+    <path class="oth" id="ox0" d="M75 150 C215 150 230 ${YC} ${XA} ${YC}"/>
+    <path class="oth" id="ox1" d="M75 525 C215 525 230 ${YC} ${XA} ${YC}"/>
     ${ys.map((y,i)=>`<path id="pf${i}" d="${curve(XA,YC,XS,y,130)}"/>`).join('')}
     ${ys.map((y,i)=>ys.map((z,j)=>`<path class="mesh" id="pm${i}${j}" d="${curve(XS,y,XD,z,110)}"/>`).join('')).join('')}
     ${ys.map((y,j)=>`<path id="po${j}" d="${curve(XD,y,XO,YC,130)}"/>`).join('')}
     ${ys.map((y,i)=>`<circle class="ring" cx="${XS}" cy="${y}" r="${R}"/><circle class="ringp" id="rg${i}" cx="${XS}" cy="${y}" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>`).join('')}
     <g id="pts"></g></svg>
-    <span class="colh" style="${P(XS,96)}">Solvers compete</span><span class="colh" style="${P(XD,96)}">DEX liquidity</span>
+    <span class="colh" style="${P(75,96)}">Other orders</span>
+    <div class="nd ot" style="${P(75,150)};--s:4.4cqw"><div class="c">${img('dai.svg','DAI')}</div></div>
+    <div class="nd ot" style="${P(75,525)};--s:4.4cqw"><div class="c">${img('bitcoin.svg','BTC')}</div></div><span class="colh" style="${P(XS,96)}">Solvers compete</span><span class="colh" style="${P(XD,96)}">DEX liquidity</span>
     <div class="nd in" style="${P(XU,YC)};--s:8.4cqw"><div class="c">${img('usdc.png','USDC')}<span class="badge">${img('chain-ethereum.png')}</span></div><b style="margin-top:1.2cqw">1,000 USDC to ETH</b><span class="st" id="fst"><span>Signing</span></span></div>
-    <div class="nd batch" id="batch" style="${P(XA,YC)};--s:10.5cqw"><span class="title">Batch auction</span><div class="orbit"><i style="left:-4%;top:62%">${img('usdc.png')}</i><i style="left:37%;top:96%">${img('eth.png')}</i><i style="left:84%;top:66%">${img('usdc.png')}</i></div><div class="c"><svg><use href="#m"/></svg></div></div>
+    <div class="nd batch" id="batch" style="${P(XA,YC)};--s:10.5cqw"><span class="title">Batch auction</span><div class="c"><svg><use href="#m"/></svg></div><b class="cnt" id="bcnt">Your order and 2 others</b></div>
     ${sol.map((d,i)=>`<div class="nd sv" id="sv${i}" style="${P(XS,ys[i])};--s:5.4cqw"><span class="tag">Best quote</span><div class="c">${img(d[1],d[0])}</div><b style="margin-top:1.1cqw">${d[0]}</b></div>`).join('')}
     ${dex.map((d,i)=>`<div class="nd dx" id="dx${i}" style="${P(XD,ys[i])};--s:6cqw"><div class="c">${img(d[1],d[0])}</div><b>${d[0]}</b></div>`).join('')}
     <div class="nd out" id="eth" style="${P(XO,YC)};--s:9cqw"><div class="c">${img('eth.png','ETH')}<span class="badge">${img('chain-ethereum.png')}</span></div><b style="margin-top:1.2cqw">ETH received</b><span class="st" id="fst2"><span>Settled onchain</span></span></div>`;
@@ -861,7 +869,9 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
   // each routed segment gets an ink trail that draws behind its dot
   const trail=p=>{const t=p.cloneNode();t.removeAttribute('id');t.setAttribute('class','tr');p.after(t);const len=p.getTotalLength();t.style.strokeDasharray=len;t.style.strokeDashoffset=len;return t};
   const seg=(id,start,dur,row)=>{const p=document.getElementById(id);return{p,start,dur,row,el:dot(),tr:trail(p),len:p.getTotalLength()}};
-  const segs=[seg('pin',600,900,-1),...[0,1,2].map(i=>seg('pf'+i,1950+i*110,1000,i)),...[0,1,2].map(j=>seg('po'+j,5750+j*110,900,-1))];
+  const oth=[seg('ox0',450,1100,-1),seg('ox1',750,1050,-1)];
+  oth.forEach(o=>{o.tr.classList.add('oth');o.el.classList.add('oth')});
+  const segs=[seg('pin',600,900,-1),...oth,...[0,1,2].map(i=>seg('pf'+i,1950+i*110,1000,i)),...[0,1,2].map(j=>seg('po'+j,5750+j*110,900,-1))];
   const rings=[0,1,2].map(i=>$('#rg'+i)),svs=[0,1,2].map(i=>$('#sv'+i)),dxs=[0,1,2].map(i=>$('#dx'+i));
   let winner=1,speeds=[1,1,1],winSeg=[];
   const T=8800; let t=0,last=performance.now(),paused=false,visible=false;
@@ -889,6 +899,7 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
     if(rk>=1&&!svs[winner].classList.contains('win')){svs[winner].classList.add('win');rings[winner].classList.add('win');svs.forEach((s,i)=>i!==winner&&s.classList.add('dim'));segs.forEach(s=>s.row>=0&&s.row!==winner&&s.tr.classList.add('lose'))}
     dxs.forEach(d=>d.classList.toggle('dim',t<4650));
     $('#batch').classList.toggle('pulse',t>1450&&t<2100);
+    $('#bcnt').classList.toggle('on',t>1800);
     if(t>6700&&!$('#eth').classList.contains('pop'))$('#eth').classList.add('pop');
     requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
