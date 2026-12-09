@@ -16,6 +16,24 @@ Use `@ophis/sdk` with `@cowprotocol/cow-sdk` to build, sign, and submit swaps fr
 <Card icon="app-window" title="Embed the swap UI" href="/widget">Add the Ophis swap interface with the widget.</Card>
 </Cards>
 
+## HTTP quote API
+
+The base URL is `https://compat.ophis.fi`. Check [enabled chains](https://compat.ophis.fi/healthz) before requesting a quote.
+
+| Request | Result |
+| --- | --- |
+| `POST /sor/quote/v3` | Exact-input ERC-20 quote. Include `userAddr` for the unsigned order and signing data. |
+| `POST /sor/submit` | Relay the wallet-signed order to the chain's orderbook. |
+| `GET /sor/order-status/{chainId}/{orderUid}` | Read the fill status, amounts and settlement transaction. |
+
+Public clients can send 60 requests per minute per IP at each Cloudflare location.
+Provisioned LI.FI servers send their credential in the `X-Ophis-API-Key` header.
+The LI.FI quota admits 120 requests per UTC clock second across all locations and all `/sor/` endpoints combined.
+An invalid credential returns HTTP 401. Exhausting the quota returns HTTP 429 with `Retry-After`.
+The quota controls admission. Successful quote throughput also depends on the orderbooks, solvers and RPC providers.
+
+See the [request and response examples](/migrating-from-odos/#submit-a-swap) for signing and settlement.
+
 ## Install the SDKs
 
 <Steps>

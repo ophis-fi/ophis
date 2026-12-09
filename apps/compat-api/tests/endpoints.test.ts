@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildOrder } from '@ophis/sdk';
+import { sha256, toBytes } from 'viem';
 
 import { clearStatusCache, handleRequest, type Deps } from '../src/index.js';
 import { mintPathId } from '../src/pathid.js';
@@ -1021,6 +1022,32 @@ describe('worker plumbing', () => {
     const res = await handleRequest(post('/sor/quote/v3', quoteBody()), env, deps(stubFetch()));
     expect(res.status).toBe(429);
     expect(((await res.json()) as Record<string, any>).error.code).toBe('RATE_LIMITED');
+  });
+
+  it('authenticates the LI.FI key, shares one bucket across IPs, and keeps public limits separate', async () => {
+    const key = 'ophis_lifi_' + '12'.repeat(32);
+    const reserve = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    const name = vi.fn().mockReturnValue('partner-id');
+    const publicLimit = vi.fn().mockResolvedValue({ success: false });
+    const env: Env = {
+      ...ENV, LIFI_KEY_SHA256: sha256(toBytes(key)),
+      LIFI_QUOTA: { idFromName: name, get: () => ({ fetch: reserve }) } as unknown as DurableObjectNamespace,
+      COMPAT_RATE_LIMIT: { limit: publicLimit },
+    };
+    const request = (ip: string, value?: string) => {
+      const req = post('/sor/quote/v3', quoteBody());
+      req.headers.set('cf-connecting-ip', ip);
+      if (value !== undefined) req.headers.set('x-ophis-api-key', value);
+      return handleRequest(req, env, deps(stubFetch()));
+    };
+    expect((await request('192.0.2.1')).status).toBe(429);
+    expect((await request('192.0.2.1', key.replace('12', '34'))).status).toBe(401);
+    expect((await request('192.0.2.1', key)).status).toBe(200);
+    reserve.mockResolvedValue(new Response(null, { status: 429 }));
+    expect((await request('192.0.2.2', key)).headers.get('retry-after')).toBe('1');
+    expect(name.mock.calls).toEqual([['lifi'], ['lifi']]);
+    expect(publicLimit).toHaveBeenCalledTimes(1);
+    expect(reserve).toHaveBeenCalledTimes(2);
   });
 
   it('caps the request body', async () => {

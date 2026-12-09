@@ -21,6 +21,8 @@ export interface RateLimit {
 }
 
 export interface Env {
+  LIFI_KEY_SHA256?: string;
+  LIFI_QUOTA?: DurableObjectNamespace;
   COMPAT_RATE_LIMIT?: RateLimit;
   /**
    * HMAC-SHA256 key for stateless pathId tokens (wrangler secret). Required to
@@ -132,6 +134,7 @@ export const COMPAT_ERRORS = {
   NO_ROUTE: { httpStatus: 404, numericCode: 2000 },
   NOT_FOUND: { httpStatus: 404, numericCode: 1001 },
   RATE_LIMITED: { httpStatus: 429, numericCode: 1029 },
+  INVALID_API_KEY: { httpStatus: 401, numericCode: 1401 },
   UPSTREAM_UNAVAILABLE: { httpStatus: 503, numericCode: 3000 },
   UPSTREAM_RATE_LIMITED: { httpStatus: 503, numericCode: 3100 },
   INTERNAL_ERROR: { httpStatus: 500, numericCode: 5900 },
