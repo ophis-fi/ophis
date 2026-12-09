@@ -359,9 +359,7 @@ jobs:
             test -n "$ACROSS_V5_API_KEY" && test -n "$ACROSS_APP_FEE_BPS"
             printf '%s' "$ACROSS_V5_API_KEY" | npm exec -- wrangler pages secret put ACROSS_API_KEY --project-name=greg
             printf '%s' "$ACROSS_APP_FEE_BPS" | npm exec -- wrangler pages secret put ACROSS_APP_FEE_BPS --project-name=greg
-            if [ -n "$GOLDSKY_FEEDS_API_KEY" ]; then
-              printf '%s' "$GOLDSKY_FEEDS_API_KEY" | npm exec -- wrangler pages secret put GOLDSKY_FEEDS_API_KEY --project-name=greg
-            fi
+            test -z "$GOLDSKY_FEEDS_API_KEY" || printf '%s' "$GOLDSKY_FEEDS_API_KEY" | npm exec -- wrangler pages secret put GOLDSKY_FEEDS_API_KEY --project-name=greg
           # commit-message + commit-hash are passed explicitly so
           # wrangler does not auto-read git HEAD (which would re-
           # introduce non-ASCII bytes). The msg value comes from the
