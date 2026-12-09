@@ -1,10 +1,15 @@
 import { test, expect } from '@playwright/test'
 
-test('code section default tab is curl', async ({ page }) => {
+test('playground parses edits locally and shows exact offsets and token labels', async ({page}) => {
   await page.goto('/')
-  await expect(page.locator('.sdk h2')).toContainText('Ship integrations')
-  await expect(page.locator('.code-section .tab.active')).toContainText('curl')
-  await expect(page.locator('.code-section .code-body')).toContainText('swap.ophis.fi/api/intent')
+  await expect(page.getByRole('tab',{name:'Playground'})).toHaveAttribute('aria-selected','true')
+  await page.getByRole('textbox',{name:'Example swap intent'}).fill('sell 2   ETH for USDC on Base')
+  await expect(page.locator('.ents span')).toHaveText(['amount2','sellTokenETH','buyTokenUSDC','chainbase'])
+  const text = await page.getByRole('tabpanel').innerText()
+  expect(JSON.parse(text.slice(text.indexOf('{'))).data.entities[1].start).toBe(9)
+  await page.getByRole('textbox',{name:'Example swap intent'}).fill('<svg onload=alert(1)>')
+  await expect(page.locator('.ents')).toHaveText('No entity found')
+  await expect(page.locator('.code-body svg')).toHaveCount(0)
 })
 
 // Table-driven: per-tab assertions on the API contract
@@ -17,7 +22,7 @@ const TABS = [
 for (const { label, requestField, responseWrap, responseData } of TABS) {
   test(`${label} tab uses the real API contract (text + ok+data wrapper)`, async ({ page }) => {
     await page.goto('/')
-    if (label !== 'curl') {
+    {
       const tabBtn = page.locator('.code-section .tab', { hasText: label })
       await tabBtn.waitFor({ state: 'visible' })
       // The tabs are a Preact island (client:load). A click before hydration is

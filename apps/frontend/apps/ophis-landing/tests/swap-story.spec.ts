@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('native animation rotates crosschain, same-chain and stock examples without controls', async ({ page }) => {
   await page.clock.install()
-  await page.goto('/')
+  await page.goto('/supported-chains')
   await page.getByText('Explore other swap examples', { exact: true }).click()
   const story = page.locator('#swap-story')
   await story.scrollIntoViewIfNeeded()
@@ -28,7 +28,7 @@ test('native animation rotates crosschain, same-chain and stock examples without
   await expect(story).toHaveAttribute('data-playing', 'false')
   await story.locator('.intent').click()
   await expect(story).toHaveAttribute('data-playing', 'true')
-  await page.locator('footer').scrollIntoViewIfNeeded()
+  await page.locator('main h1').scrollIntoViewIfNeeded()
   await expect(story).toHaveAttribute('data-playing', 'false')
   const example = await story.getAttribute('data-example')
   await page.clock.runFor(9600)
@@ -41,7 +41,7 @@ for (const width of [320, 390, 768, 850, 851, 1024, 1440, 1920]) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
-    await page.goto('/')
+    await page.goto('/supported-chains')
   await page.getByText('Explore other swap examples', { exact: true }).click()
     const story = page.locator('#swap-story')
     await story.scrollIntoViewIfNeeded()
@@ -103,7 +103,7 @@ test('the three execution models have visible cards and working guide links', as
 test('static SVG remains coherent without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
-  await page.goto('/')
+  await page.goto('/supported-chains')
   await page.getByText('Explore other swap examples', { exact: true }).click()
   const story = page.locator('#swap-story')
   await expect(story).toBeVisible()

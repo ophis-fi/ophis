@@ -25,14 +25,14 @@ const items = [
     </p>
     <div class="built-grid stagger">
       {items.map(item => (
-        <div class="built-item reveal-up" data-reveal>
+        <div class="built-item" title={item.note}>
           <div class="built-head">
             <span class="built-logo">
               <img src={item.logo} alt={`${item.name} logo`} width="26" height="26" loading="lazy" decoding="async" />
             </span>
             <span class="built-name">{item.name}</span>
           </div>
-          <span class="built-note">{item.note}</span>
+
         </div>
       ))}
     </div>
@@ -40,11 +40,11 @@ const items = [
 </section>
 
 <style>
-  .built-on{padding:64px 24px 24px;text-align:center}.built-inner{max-width:1124px;margin:auto}
+  .built-on{padding:20px 28px 100px;text-align:center}.built-inner{max-width:1124px;margin:auto}
   h2{margin:0;font:500 clamp(30px,3.6vw,44px)/1.1 var(--ophis-font-body);letter-spacing:-.035em}h2 em{font-style:normal;color:var(--rust)}
   .sub{max-width:720px;margin:12px auto 28px;color:var(--mute);font-size:14px;line-height:1.55}
-  .built-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-  .built-item{padding:10px 16px;border:1px solid var(--g3);border-radius:10px;text-align:left}.built-head{display:flex;gap:9px;align-items:center}
-  .built-logo{display:grid;place-items:center;width:30px;height:30px;border-radius:6px}.built-logo img{max-width:100%;max-height:100%;object-fit:contain}
-  .built-name{font-size:14px;font-weight:550}.built-note{display:block;color:var(--mute);font-size:12px;margin:3px 0}
+  .built-grid{display:grid;grid-template-columns:repeat(4,minmax(0,200px));justify-content:center;gap:10px;margin-top:36px}
+  .built-item{height:54px;padding:0 10px;display:flex;align-items:center;border:1px solid var(--g3);border-radius:10px;text-align:left}
+  .built-head{display:flex;gap:11px;align-items:center;font-size:14.5px;font-weight:500}.built-logo{width:34px;height:34px;border-radius:9px;overflow:hidden;display:grid;place-items:center}.built-logo img{height:100%;width:100%;object-fit:contain}
+  @media(max-width:820px){.built-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.built-on{padding-inline:18px}}
 </style>

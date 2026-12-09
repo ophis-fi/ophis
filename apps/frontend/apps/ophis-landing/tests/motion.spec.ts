@@ -89,7 +89,7 @@ test('built dist has no legacy cosmic layers', async ({}, testInfo) => {
 })
 
 test('built dist includes the native workflow and accessible static explanation', async ({}, testInfo) => {
-  const dist = join(__dirname, '..', 'dist', 'index.html')
+  const dist = join(__dirname, '..', 'dist','supported-chains','index.html')
   testInfo.skip(!existsSync(dist), 'dist/index.html not built yet')
   const html = readFileSync(dist, 'utf8')
   expect(html).toContain('id="playground"')
@@ -138,7 +138,7 @@ test('nav-blur toggles .scrolled past 40px scroll', async ({ page }) => {
   await expect(page.locator('#nav')).toHaveClass(/scrolled/)
 })
 
-test('recorded receipts enter at the reference cadence and can be paused', async ({ page }) => {
+test('preview orders enter at the reference cadence and can be paused', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
   const tape = page.locator('.settlements')
@@ -209,4 +209,22 @@ test('solver bars stop mid-race and resume from their paused position', async ({
   expect(await scale()).toBe(paused)
   await page.locator('.settlements [data-motion-control]').evaluate(button => (button as HTMLButtonElement).click())
   await expect.poll(scale).toBeGreaterThan(paused)
+})
+
+test('route weights, terminal confirmation and winning bid match the illustrations', async ({page}) => {
+  await page.goto('/')
+  const route = page.locator('#route')
+  await route.scrollIntoViewIfNeeded()
+  const weights = route.locator('.rbar b')
+  await expect(weights).toHaveText(['64%','18%','18%'])
+  await expect(weights.first()).toHaveText('42%',{timeout:5000})
+  const terminal = page.locator('.term')
+  await terminal.scrollIntoViewIfNeeded()
+  await expect(terminal.locator('.result')).toBeVisible({timeout:5000})
+  await expect(terminal.locator('.result')).toContainText('Added MCP server ophis')
+  const race = page.locator('.home-final .race')
+  await race.scrollIntoViewIfNeeded()
+  await expect(race.locator('.win')).toContainText('OKX',{timeout:5000})
+  await expect(race.locator('.win .q')).toHaveText('0.68726')
+  await expect(race.locator('.race-status')).toContainText('+0.43%')
 })

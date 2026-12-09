@@ -1,41 +1,37 @@
 ---
 import Base from '../layouts/Base.astro'
+import PageScroll from '../components/PageScroll.astro'
 import ArcBanner from '../components/ArcBanner.astro'
 import Nav from '../components/Nav.astro'
 import Hero from '../components/Hero.astro'
 import BatchFlow from '../components/BatchFlow.astro'
-import SwapStory from '../components/SwapStory.astro'
 import BuildOnOphis from '../components/BuildOnOphis.astro'
 import NetworksSection from '../components/NetworksSection.astro'
 import ChainsStrip from '../components/ChainsStrip.astro'
 import MarketsSection from '../components/MarketsSection.astro'
-import ProtocolsSection from '../components/ProtocolsSection.astro'
 import SDKSection from '../components/SDKSection.astro'
 import BuiltOnStrip from '../components/BuiltOnStrip.astro'
 import FAQSection from '../components/FAQSection.astro'
-import FinalCTA from '../components/FinalCTA.astro'
-import Footer from '../components/Footer.astro'
+import HomeFinal from '../components/HomeFinal.astro'
+import HomeFooter from '../components/HomeFooter.astro'
 ---
 <Base homeSchema>
   <ArcBanner />
   <Nav />
   <main id="main" class="landing" tabindex="-1">
+    <PageScroll />
     <Hero />
     <ChainsStrip />
-    <div id="how">
-      <BatchFlow />
-      <details class="more"><summary>Explore other swap examples</summary><SwapStory /></details>
-    </div>
+    <BatchFlow />
     <NetworksSection />
     <BuildOnOphis />
     <MarketsSection />
     <SDKSection />
     <BuiltOnStrip />
-    <details class="more"><summary>Explore supported liquidity venues</summary><ProtocolsSection /></details>
     <FAQSection />
-    <FinalCTA home />
+    <HomeFinal />
   </main>
-  <Footer />
+  <HomeFooter />
 </Base>
 <script>
   import { onPlayback } from '../lib/landing-motion'
@@ -66,9 +62,7 @@ import Footer from '../components/Footer.astro'
 </script>
 
 <style>
-  .landing { --ink:#17191c; --ink2:#3b3e44; --mute:#62656d; --soft:#6b6e74; --g1:#fafafb; --g2:#f2f2f3; --g3:#e8e8ea; --peach:#fbe1d1; --peach2:#f3bfa0; --rust:#925a41; --sans:var(--ophis-font-body); --serif:var(--sans); --mono:ui-monospace,monospace; --ease:cubic-bezier(.2,.8,.2,1); }
-  .more { width:min(100% - 40px,1124px); margin:0 auto 34px; color:var(--ink2); }
-  .more summary { width:fit-content; cursor:pointer; padding:10px 0; font-size:14px; text-decoration:underline; text-underline-offset:4px; }
+  .landing { --ink:#17191c; --ink2:#3b3e44; --mute:#62656d; --soft:#6b6e74; --g1:#fafafb; --g2:#f2f2f3; --g3:#e8e8ea; --peach:#fbe1d1; --peach2:#f3bfa0; --rust:#a0644a; --sans:var(--ophis-font-body); --serif:var(--sans); --mono:ui-monospace,monospace; --ease:cubic-bezier(.2,.8,.2,1); }
   :global(body:has(.arc-banner[hidden])) {--landing-top:68px;}
 
   .landing :global(.landing-wrap) {width:min(100%,1180px);margin-inline:auto;padding-inline:28px}
@@ -80,7 +74,7 @@ import Footer from '../components/Footer.astro'
   .landing :global(.landing-wrap h3) {margin:0}
   .landing :global(.landing-wrap .lead) {color:var(--mute);font-size:18px;max-width:400px}
   .landing :global(.landing-wrap .logo) {display:block;object-fit:contain;border-radius:50%}
-  @media(max-width:760px){.landing :global(.landing-wrap){padding-inline:20px}.landing :global(.landing-wrap .sec-head){display:grid;gap:14px;margin-bottom:26px}.landing :global(.landing-wrap .lead){font-size:16px}}
+  @media(max-width:760px){.landing :global(.landing-wrap){padding-inline:18px}.landing :global(.landing-wrap .sec-head){display:grid;gap:14px;margin-bottom:26px}.landing :global(.landing-wrap .lead){font-size:16px}}
   .landing{overflow-x:clip}
   :global(html[data-motion-paused]) .landing :global(*),:global(html[data-motion-paused]) .landing :global(*::after),:global(html[data-motion-paused]) .landing :global(*::before){animation-play-state:paused!important}
 </style>

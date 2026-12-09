@@ -75,21 +75,16 @@ test('guide CTA keeps its canonical page and strips campaign and fragment data',
   ])
 })
 
-const report = 'https://optimism-mainnet.ophis.fi/api/v2/solver_competition/latest'
-test('settlement links use only valid reported transaction hashes', async ({ page }) => {
-  const hash = '0x' + 'ab'.repeat(32)
-  await page.route(report, route => route.fulfill({ json: { auctionId: 123, transactionHashes: ['invalid', hash] } }))
+test('settlement preview shows example pairs, networks, surplus and time offline', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/')
-  await expect(page.locator('#settlement-auction')).toHaveText('123')
-  await expect(page.locator('#settlement-transactions a')).toHaveCount(1)
-  await expect(page.locator('#settlement-transactions a')).toHaveAttribute('href', `https://optimistic.etherscan.io/tx/${hash}`)
-})
-
-test('orderbook outage keeps the report and trading links usable', async ({ page }) => {
-  await page.route(report, route => route.abort())
-  await page.goto('/')
-  await expect(page.locator('#settlement-transactions a')).toHaveAttribute('href', report)
-  await expect(page.getByRole('link', { name: 'Swap now', exact: true }).first()).toBeVisible()
+  const tape = page.locator('.settlements')
+  await expect(tape.getByText('Preview')).toBeVisible()
+  await expect(tape.locator('thead th')).toHaveText(['Order','Network','Surplus','Time'])
+  const first = tape.locator('tbody tr').first()
+  await expect(first.locator('img')).toHaveCount(3)
+  await expect(first.locator('td')).toHaveText(['Ethereum','+$7.01','now'])
+  await expect(page.getByRole('link',{name:'Explorer',exact:true})).toHaveAttribute('href','https://explorer.ophis.fi/')
 })
 
 for (const viewport of [
@@ -107,7 +102,6 @@ for (const viewport of [
     expect(Math.abs(heading.y - viewport.headingTop)).toBeLessThan(12)
     expect(Math.abs(table.y - viewport.tapeTop)).toBeLessThan(12)
     expect(Math.abs(table.width - Math.min(960, viewport.width * .92))).toBeLessThan(8)
-    await expect(page.locator('.settlements tbody tr')).toHaveCount(3)
-    await expect(page.getByRole('link', { name: 'View Arc settlement transaction' })).toHaveAttribute('href', /^https:\/\/explorer\.arc\.io\/tx\/0x[0-9a-f]{64}$/)
+    await expect(page.locator('.settlements tbody tr')).toHaveCount(10)
   })
 }
