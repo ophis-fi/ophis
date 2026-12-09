@@ -138,3 +138,9 @@ export const PAXOS_PATH_ABI = parseAbi([
   'function usedNonces(bytes16 nonce) view returns (bool)',
   'event CrossChainSendInitiated(uint16 sourceChainId,uint64 burnNonce,address indexed sender,uint16 destinationChainId,bytes32 destinationAddress,uint32 assetDomainId,uint128 canonicalAmount,uint32 instructionIndex,uint64 features,bytes16 nonce,bytes32 indexed receipt)',
 ])
+
+/** The PATH tokens' own guards, read on the destination network before a burn. */
+export const PAXOS_PATH_TOKEN_ABI = parseAbi([
+  'function isFrozen(address account) view returns (bool)',
+  'function paused() view returns (bool)',
+])

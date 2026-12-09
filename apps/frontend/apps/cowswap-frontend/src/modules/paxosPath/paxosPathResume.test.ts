@@ -62,7 +62,8 @@ it('resumes only with this burn or with a replacement at its nonce, reading the 
     sourceNonce: savedTransfer.sourceNonce + 1,
     burnHash: later,
   })
-  // Another transaction above the saved nonce proves nothing yet.
+  // Another transaction above the saved nonce, which burned nothing, proves nothing yet.
+  chain.receipts.set(later, minedReceipt())
   chain.transactions.set(later, burnTransaction({ nonce: savedTransfer.sourceNonce + 2, to: owner, input: '0x' }))
   await expect(resumePaxosPathTransfer(recovered, later)).rejects.toThrow('does not match the saved bridge')
   // A saved transaction that cannot be read stops the paste: it may be the confirmed burn.
