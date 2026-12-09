@@ -9,7 +9,7 @@ const links = [
   { href: 'https://github.com/ophis-fi/ophis/blob/main/CHANGELOG.md', label: 'Changelog' },
 ]
 ---
-<nav class="nav">
+<nav class:list={['nav', { 'home-nav': Astro.url.pathname === '/' }]}>
   <div class="nav-inner">
     <a class="logo" href="/">
       <img class="logo-mark" src="/ophis-mono.svg" alt="" width="24" height="24" />
@@ -63,6 +63,12 @@ const links = [
 </script>
 
 <style>
+  .nav.home-nav { background: #17191c; border-bottom-color: #34363b; }
+  .home-nav .logo-word, .home-nav .nav-burger, .home-nav .nav-links a:hover { color: #fff; }
+  .home-nav .logo-mark { filter: brightness(0) invert(1); }
+  .home-nav .nav-links a { color: #d3d4d7; }
+  .home-nav .nav-cta { color: #17191c; background: #fff; }
+  .home-nav :focus-visible { outline-color: #fbe1d1; }
   .nav {
     position: sticky;
     top: 0;
@@ -109,7 +115,7 @@ const links = [
     background: var(--ophis-saffron-60);
     color: #fff;
     padding: 10px 18px;
-    border-radius: 9999px;
+    border-radius: 9px;
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
@@ -204,7 +210,7 @@ const links = [
     color: #fff !important;
     font-weight: 500;
     text-align: center;
-    border-radius: 9999px;
+    border-radius: 9px;
   }
   .nav-drawer-close {
     position: absolute;

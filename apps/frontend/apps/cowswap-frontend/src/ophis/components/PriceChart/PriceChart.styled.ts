@@ -1,21 +1,11 @@
 import styled from 'styled-components/macro'
 
-/**
- * Same glass treatment as the Trending panel so the side rail reads as one
- * surface. Keep the two in step if either is restyled.
- */
 export const Panel = styled.aside`
-  width: 300px;
-  flex: none;
-  align-self: flex-start;
-  padding: 14px 14px 10px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.028);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(16px);
-  box-shadow:
-    0 24px 70px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  background: ${({ theme }) => theme.paper};
+  border: 1px solid ${({ theme }) => theme.border};
   color: ${({ theme }) => theme.text1};
 `
 
@@ -50,7 +40,7 @@ export const Ranges = styled.div`
 `
 
 export const RangeButton = styled.button<{ active: boolean }>`
-  background: ${({ active }) => (active ? 'rgba(255, 255, 255, 0.08)' : 'transparent')};
+  background: ${({ active, theme }) => (active ? theme.bg2 : 'transparent')};
   border: none;
   border-radius: 6px;
   padding: 3px 6px;

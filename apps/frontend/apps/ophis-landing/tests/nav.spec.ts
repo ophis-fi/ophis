@@ -6,7 +6,7 @@ for (const width of [320, 390, 1280]) {
     await page.goto('/')
     const banner = page.getByRole('complementary', { name: 'Product announcement' })
     await expect(banner).toBeVisible()
-    await expect(banner).toHaveText('Arc is live on Ophis. Trade now →')
+    await expect(banner).toHaveText('Arc is live on Ophis. Trade now')
     const link = banner.getByRole('link')
     await expect(link).toHaveAttribute('href', 'https://swap.ophis.fi/#/5042/swap')
     const logo = banner.locator('img')

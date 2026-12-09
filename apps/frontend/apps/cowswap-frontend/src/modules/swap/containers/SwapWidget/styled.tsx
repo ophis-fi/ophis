@@ -6,11 +6,11 @@ export const Container = styled.div`
   position: relative;
 
   #input-currency-input {
-    --swap-token-color: #ff0420;
+    --swap-token-color: var(--ophis-trade-border, #ff0420);
   }
 
   #output-currency-input {
-    --swap-token-color: #4eb190;
+    --swap-token-color: var(--ophis-trade-border, #4eb190);
   }
 
   .open-currency-select-button {

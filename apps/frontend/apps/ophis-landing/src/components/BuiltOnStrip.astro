@@ -58,14 +58,12 @@ const items = [
     /* minmax(0, 1fr) (not bare 1fr) lets columns shrink below the cards'
        min-content so they never force a row wider than the viewport. */
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+    column-gap: 24px;
     text-align: left;
   }
   .built-item {
-    background: var(--ophis-surface);
-    border: 1px solid var(--ophis-border);
-    border-radius: var(--ophis-radius-sm);
-    padding: 18px 20px;
+    border-top: 1px solid var(--ophis-border);
+    padding: 20px 0;
     display: flex;
     flex-direction: column;
     gap: 8px;

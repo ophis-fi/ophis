@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('hero has editorial headline, serif emphasis, and two CTAs', async ({ page }) => {
+test('hero has redesign headline and two working CTAs', async ({ page }) => {
   await page.goto('/')
   const h1 = page.locator('.hero h1')
   await expect(h1).toContainText('MEV-protected swaps.')
@@ -51,8 +51,8 @@ test('trade CTA emits a privacy-safe acquisition event and informational links d
 
 test('hero is single-column centered (no image in the headline block)', async ({ page }) => {
   await page.goto('/')
-  // No img in hero (token logos live in the swap-story illustration below)
-  const heroImg = page.locator('.hero img')
+  // Keep the headline uncluttered; the separate settlement panel identifies its network.
+  const heroImg = page.locator('.hero-inner img')
   await expect(heroImg).toHaveCount(0)
   // Hero copy is centered
   const heroCopy = page.locator('.hero-inner')
@@ -73,4 +73,21 @@ test('guide CTA keeps its canonical page and strips campaign and fragment data',
   expect(await page.evaluate(() => (window as unknown as { analyticsCalls: unknown[][] }).analyticsCalls)).toEqual([
     ['event', 'trade_click', { destination: 'swap_app', page_location: 'https://ophis.fi/blog/dex-aggregator-robinhood/' }],
   ])
+})
+
+const report = 'https://optimism-mainnet.ophis.fi/api/v2/solver_competition/latest'
+test('settlement links use only valid reported transaction hashes', async ({ page }) => {
+  const hash = '0x' + 'ab'.repeat(32)
+  await page.route(report, route => route.fulfill({ json: { auctionId: 123, transactionHashes: ['invalid', hash] } }))
+  await page.goto('/')
+  await expect(page.locator('#settlement-auction')).toHaveText('123')
+  await expect(page.locator('#settlement-transactions a')).toHaveCount(1)
+  await expect(page.locator('#settlement-transactions a')).toHaveAttribute('href', `https://optimistic.etherscan.io/tx/${hash}`)
+})
+
+test('orderbook outage keeps the report and trading links usable', async ({ page }) => {
+  await page.route(report, route => route.abort())
+  await page.goto('/')
+  await expect(page.locator('#settlement-transactions a')).toHaveAttribute('href', report)
+  await expect(page.getByRole('link', { name: 'Swap now', exact: true }).first()).toBeVisible()
 })

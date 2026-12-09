@@ -11,9 +11,10 @@ test('Base layout renders Ophis meta + redirect script', async ({ page }) => {
   expect(html).toContain("'https://swap.ophis.fi/'")
 })
 
-test('body text prefers local Neue Haas Unica Pro and headings retain Georgia', async ({ page }) => {
+test('body and hero use the self-hosted Geist family', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('body')).toHaveCSS('font-family', /^["']?Neue Haas Unica Pro["']?, system-ui, sans-serif$/)
-  await expect(page.locator('#heroTitle')).toHaveCSS('font-family', /^Georgia,/)
-  await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(0)
+  await expect(page.locator('body')).toHaveCSS('font-family', /^Geist,/)
+  await expect(page.locator('#heroTitle')).toHaveCSS('font-family', /^Geist,/)
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => document.fonts.check('500 16px Geist'))).toBe(true)
 })
