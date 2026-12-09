@@ -13,6 +13,8 @@ import { receiptTxLink } from '../services/receipt.service'
 import { transferKey, type WalletTransfer } from '../services/walletTransfers.service'
 import { walletTransfersQueryAtom } from '../state/walletTransfers.atoms'
 
+const transferAmountProps = { noTitle: true }
+
 function TransferRow({ transfer }: { transfer: WalletTransfer }): ReactNode {
   const incoming = transfer.direction === 'in'
   const counterparty = incoming ? transfer.from_address : transfer.to_address
@@ -21,14 +23,18 @@ function TransferRow({ transfer }: { transfer: WalletTransfer }): ReactNode {
     transfer.transfer_type === 'native' ? 'SOL' : transfer.token_symbol || shortMint(transfer.token_address)
   const tx = receiptTxLink(transfer.transaction_hash)
   const amount = new Fraction(transfer.amount_raw, (10n ** BigInt(decimals ?? 0)).toString())
+  const exactAmount = FractionUtils.fractionLikeToExactString(amount, decimals ?? 0)
   return (
     <div role="listitem">
-      <styledEl.Row title={transfer.token_address}>
+      <styledEl.Row
+        title={decimals === null ? transfer.token_address : `${exactAmount} ${symbol} · ${transfer.token_address}`}
+      >
         <strong>{incoming ? <Trans>Incoming</Trans> : <Trans>Outgoing</Trans>}</strong>
         <TokenAmountDisplay
           currencyAmount={amount}
           symbol={symbol}
           displaySymbol={decimals !== null}
+          libTokenAmountProps={transferAmountProps}
           usdValue={transfer.amount_usd === null ? null : FractionUtils.fromNumber(transfer.amount_usd)}
         />
         {decimals === null && (
