@@ -4,14 +4,14 @@ import { Currency, CurrencyAmount, Fraction } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 import { FiatAmount, TokenAmount as LibTokenAmount, TokenAmountProps as LibTokenAmountProps } from '@cowprotocol/ui'
 
-import { StatusColor, AmountWithTokenIcon } from './styled'
+import * as styledEl from './TokenAmountDisplay.styled'
 
 export interface TokenAmountDisplayProps {
   currencyAmount: CurrencyAmount<Currency> | Fraction | null
   symbol?: string
   displaySymbol?: boolean
   usdValue?: Fraction | null
-  status?: StatusColor
+  status?: styledEl.StatusColor
   libTokenAmountProps?: Omit<LibTokenAmountProps, 'amount' | 'tokenSymbol' | 'hideTokenSymbol'>
   hideTokenIcon?: boolean
   children?: ReactNode
@@ -34,7 +34,7 @@ export function TokenAmountDisplay({
   const token = 'currency' in currencyAmount ? currencyAmount.currency : undefined
 
   return (
-    <AmountWithTokenIcon colorVariant={status}>
+    <styledEl.AmountWithTokenIcon colorVariant={status}>
       {children}
       {!hideTokenIcon && token && <TokenLogo token={token} size={18} />}
       <LibTokenAmount
@@ -44,6 +44,6 @@ export function TokenAmountDisplay({
         {...libTokenAmountProps}
       />
       {usdValue && <FiatAmount amount={usdValue} withParentheses />}
-    </AmountWithTokenIcon>
+    </styledEl.AmountWithTokenIcon>
   )
 }
