@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Guard the workflow side of protected deployment environments."""
 from pathlib import Path
+import subprocess
 import unittest
 import yaml
 
@@ -12,6 +13,15 @@ SECRETS = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_WORKERS_TOKEN', 'FORMSPREE_DEPLOY
 
 
 class DeploymentBoundaries(unittest.TestCase):
+    def test_wrangler_precommands_each_parse_in_a_separate_shell(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/cloudflare-deploy.yml').read_text())
+        for job in workflow['jobs'].values():
+            for step in job['steps']:
+                commands = step.get('with', {}).get('preCommands', '')
+                for line in commands.splitlines():
+                    with self.subTest(step=step['name'], command=line):
+                        subprocess.run(['sh', '-n', '-c', line], check=True)
+
     def test_every_deployment_credential_is_environment_scoped(self):
         seen = set()
         for path in (ROOT / '.github/workflows').glob('*.yml'):
