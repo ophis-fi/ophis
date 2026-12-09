@@ -32,7 +32,7 @@ The LI.FI quota admits 120 requests per UTC clock second across all locations an
 An invalid credential returns HTTP 401. Exhausting the quota returns HTTP 429 with `Retry-After`.
 The quota controls admission. Successful quote throughput also depends on the orderbooks, solvers and RPC providers.
 
-See the [request and response examples](/migrating-from-odos/#submit-a-swap) for signing and settlement.
+See the [request and response examples](/migrating-from-odos/#api-flow) for signing and settlement.
 
 ## Install the SDKs
 
