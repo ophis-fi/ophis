@@ -1,114 +1,114 @@
 ---
-/* The three kinds of swap, one panel each: an order on an EVM chain, a native
-   Solana swap, and a deposit swap to or from Bitcoin and the other networks.
-   Every panel is in the markup; the inline module only shows one at a time. */
 import { EVM_CHAIN_COUNT } from '../data/chains'
 
-const panels = [
-  {
-    id: 'ethereum',
-    chip: 'EVM chains',
-    icon: '/logos/chain-ethereum.png',
-    title: `Ethereum and ${EVM_CHAIN_COUNT - 1} more EVM chains`,
-    text: 'Pick two tokens on the same chain and sign one order. Solvers compete to fill it with MEV protection, and the tokens you buy arrive in your wallet.',
-    tokens: [
-      { label: 'ETH', icon: '/logos/eth.png' },
-      { label: 'USDC', icon: '/logos/usdc.png' },
-    ],
-    link: { href: '/supported-chains/', label: 'See all supported chains' },
-  },
-  {
-    id: 'solana',
-    chip: 'Solana',
-    icon: '/logos/solana.svg',
-    title: 'Solana, with your Solana wallet',
-    text: 'Swap SOL and Solana tokens without leaving the network. Your order settles on Solana through the Ophis program, routed across venues such as Raydium, Orca and Meteora.',
-    tokens: [
-      { label: 'SOL', icon: '/logos/solana.svg' },
-      { label: 'USDC', icon: '/logos/usdc.png' },
-    ],
-    link: { href: '/swap/solana/', label: 'How Solana swaps work' },
-  },
-  {
-    id: 'bitcoin',
-    chip: 'Bitcoin',
-    icon: '/logos/bitcoin.svg',
-    title: 'Bitcoin and other networks, by deposit',
-    text: 'Trade to or from native BTC. You get a quote and a one-time deposit address, send the funds from your own wallet, and receive the other asset. A refund address covers a swap that cannot complete. The same flow reaches networks such as Sui, Tron and Zcash.',
-    tokens: [{ label: 'BTC', icon: '/logos/bitcoin.svg' }],
-    link: { href: '/supported-chains/', label: 'See all supported chains' },
-  },
-]
+const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain-optimism.png','/logos/chain-polygon.png','/logos/chain-gnosis.png','/logos/chain-linea.jpg','/logos/chain-avalanche.png','/logos/chain-bnb.png']
 ---
-<section class="product" id="product" aria-labelledby="productTitle">
-  <hr class="rule" />
-  <div class="sec-head">
-    <p class="eyebrow reveal-up" data-reveal>Product</p>
-    <h2 class="serif reveal-up" id="productTitle" data-reveal>One place. <em>Your next swap.</em></h2>
-    <p class="lede reveal-up" data-reveal>Swap on EVM chains, on Solana, and to or from Bitcoin, all from the same swap box.</p>
-  </div>
-  <div class="chips reveal-up" role="group" aria-label="Kinds of swap" data-reveal>
-    {panels.map((panel, index) => (
-      <button type="button" data-chain={panel.id} aria-pressed={index === 0 ? 'true' : 'false'}><img src={panel.icon} alt="" width="20" height="20" />{panel.chip}</button>
-    ))}
-  </div>
-  <div class="panels reveal-up" data-reveal>
-    {panels.map((panel, index) => (
-      <div class="chain-panel" data-panel={panel.id} hidden={index !== 0}>
-        <h3>{panel.title}</h3>
-        <p>{panel.text}</p>
-        <div class="chain-tokens">
-          {panel.tokens.map((token) => (
-            <span><img src={token.icon} alt="" width="22" height="22" />{token.label}</span>
-          ))}
-        </div>
-        <a class="chain-all" href={panel.link.href}>{panel.link.label} <span aria-hidden="true">→</span></a>
+<section class="product" id="product">
+    <div class="landing-wrap">
+      <div class="sec-head">
+        <h2>Your next swap starts here,<br><em>across networks.</em></h2>
+        <p class="lead" style="--d:1;max-width:380px">EVM chains, Solana and Bitcoin, from the same swap box.</p>
       </div>
-    ))}
-  </div>
-</section>
-<script>
-  const chips = document.querySelectorAll<HTMLButtonElement>('[data-chain]')
-  const panels = document.querySelectorAll<HTMLElement>('[data-panel]')
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  chips.forEach((chip) => {
-    chip.addEventListener('click', () => {
-      chips.forEach((other) => other.setAttribute('aria-pressed', String(other === chip)))
-      panels.forEach((panel) => {
-        panel.hidden = panel.dataset.panel !== chip.dataset.chain
-        if (!panel.hidden && !reduced.matches && panel.animate) {
-          panel.animate(
-            [{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }],
-            { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' },
-          )
-        }
-      })
-    })
-  })
-</script>
-
+      <div class="prod">
+        <article class="pc" data-panel="ethereum">
+          <div class="vis" aria-hidden="true"><div class="evm" id="evm"><div class="ring1"></div><div class="rot" aria-hidden="true">{orbit.map((logo, i) => <img class="logo" src={logo} alt="" style={`left:${50 + 43 * Math.cos(i * 2 * Math.PI / orbit.length)}%;top:${50 + 43 * Math.sin(i * 2 * Math.PI / orbit.length)}%`} />)}</div><div class="core"><img class="logo" src="/logos/chain-ethereum.png" alt="Ethereum"></div></div></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/chain-ethereum.png" alt="">EVM</div><h3>Ethereum and <em>{EVM_CHAIN_COUNT - 1} more EVM chains</em></h3><p>Sign one order. Solvers compete to fill it, and tokens land in your wallet.</p><a href="/supported-chains/">View supported chains</a></div>
+        </article>
+        <article class="pc" data-panel="solana">
+          <div class="vis" aria-hidden="true"><div class="route" id="route">
+            <div class="top"><span><img class="logo" src="/logos/solana.svg" alt="">SOL</span><span style="color:var(--soft)">→</span><span>USDC<img class="logo" src="/logos/usdc.png" alt=""></span></div>
+            <div class="rbar"><img class="logo" src="/logos/protocols/raydium.png" alt="Raydium"><div class="t"><i></i></div><b>Raydium</b></div>
+            <div class="rbar"><img class="logo" src="/logos/protocols/orca.png" alt="Orca"><div class="t"><i></i></div><b>Orca</b></div>
+            <div class="rbar"><img class="logo" src="/logos/protocols/meteora.png" alt="Meteora"><div class="t"><i></i></div><b>Meteora</b></div>
+          </div></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/solana.svg" alt="">Solana</div><h3>With <em>your</em> Solana wallet</h3><p>Settles natively through the Ophis program, routed across Raydium, Orca and Meteora.</p><a href="/swap/solana/">How Solana swaps work</a></div>
+        </article>
+        <article class="pc" data-panel="bitcoin">
+          <div class="vis" aria-hidden="true"><div class="dep" id="dep">
+            <div class="a"><img class="logo" src="/logos/bitcoin.svg" alt=""><code>One-time BTC address</code></div>
+            <div class="steps3"><div>Quote</div><div>Deposit</div><div>Received</div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>Example deposit</span><b style="color:var(--ink)" id="depst">Quote</b></div>
+          </div></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/bitcoin.svg" alt="">Bitcoin</div><h3>Native BTC, <em>by deposit</em></h3><p>Get a quote and a one-time address, send from your own wallet, receive on the other side.</p><a href="/supported-chains/">View deposit networks</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
 <style>
-  .product { max-width: 1200px; margin: 0 auto; padding: 64px 24px 8px; }
-  .rule { height: 1px; background: var(--ophis-border); border: 0; margin: 0 0 40px; }
-  .sec-head { max-width: 640px; margin-bottom: 32px; }
-  .sec-head .eyebrow { margin: 0 0 12px; }
-  h2 { font-size: clamp(34px, 4vw, 44px); margin: 0; }
-  .sec-head .lede { margin: 12px 0 0; }
-  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 20px; }
-  .chips button { border: 1px solid var(--ophis-border); background: var(--ophis-bg); border-radius: 9999px; min-height: 48px; padding: 0 18px; font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: var(--ophis-fg); }
-  .chips button img { width: 20px; height: 20px; border-radius: 50%; object-fit: contain; display: block; }
-  .chips button[aria-pressed="true"] { background: var(--ophis-fg); border-color: var(--ophis-fg); color: #fff; }
-  .chain-panel { background: var(--ophis-bg); border: 1px solid var(--ophis-border); border-radius: 20px; padding: 24px; display: grid; gap: 8px; }
-  /* display: grid above would otherwise show a panel marked hidden. */
-  .chain-panel[hidden] { display: none; }
-  .chain-panel h3 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
-  .chain-panel p { margin: 0; font-size: 15px; color: var(--ophis-fg-muted); max-width: 62ch; }
-  .chain-tokens { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .chain-tokens span { display: inline-flex; align-items: center; gap: 8px; background: var(--ophis-surface); border-radius: 9999px; padding: 8px 14px 8px 8px; font-size: 14px; font-weight: 500; }
-  .chain-tokens img { width: 22px; height: 22px; border-radius: 50%; object-fit: contain; display: block; }
-  .chain-all { font-size: 14px; font-weight: 500; color: var(--ophis-fg); text-decoration: none; margin-top: 8px; width: fit-content; }
-  .chain-all:hover { text-decoration: underline; text-underline-offset: 3px; }
-  @media (max-width: 640px) {
-    .product { padding: 48px 16px 8px; }
-  }
+
+
+.prod{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pc{background:var(--g1);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.pc:hover{transform:translateY(-6px);box-shadow:0 30px 60px -36px rgba(23,25,28,.4)}
+.pc .vis{height:250px;position:relative;display:grid;place-items:center;overflow:hidden}
+.pc .txt{padding:6px 28px 30px}
+.pc .net{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:10px}
+.pc .net img{width:20px;height:20px}
+.pc h3{font-family:var(--serif);font-weight:500;font-size:28px;letter-spacing:-.025em;line-height:1.1;margin-bottom:10px}
+.pc p{color:var(--mute);font-size:14.5px}
+/* evm orbit */
+.evm{position:relative;width:210px;height:210px}
+.evm .core{position:absolute;inset:66px;border-radius:50%;background:#fff;box-shadow:0 10px 30px -12px rgba(0,0,0,.25);display:grid;place-items:center}
+.evm .core img{width:52px;height:52px}
+.evm .rot{position:absolute;inset:0;animation:spin 40s linear infinite}
+.pc:hover .evm .rot{animation-duration:12s}
+.evm .rot img{position:absolute;width:32px;height:32px;box-shadow:0 0 0 3px var(--g1),0 6px 14px -6px rgba(0,0,0,.35);animation:spin 40s linear infinite reverse}
+.pc:hover .evm .rot img{animation-duration:12s}
+.evm .ring1{position:absolute;inset:0;border-radius:50%;border:1px solid var(--g3)}
+/* sol route */
+.route{width:82%;display:grid;gap:12px}
+.route .top{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px}
+.route .top span{display:flex;align-items:center;gap:8px}
+.route .top img{width:26px;height:26px}
+.rbar{display:grid;grid-template-columns:24px 1fr 42px;gap:10px;align-items:center;font-size:12.5px;color:var(--ink2)}
+.rbar img{width:24px;height:24px}
+.rbar .t{height:10px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--g3);overflow:hidden}
+.rbar .t i{display:block;height:100%;width:100%;border-radius:99px;background:var(--g3);transition:width 1.1s var(--ease)}
+.rbar b{text-align:right;font-weight:600}
+/* btc deposit */
+.dep{width:84%;background:#fff;border-radius:12px;padding:18px;box-shadow:0 14px 40px -24px rgba(0,0,0,.3);display:grid;gap:14px}
+.dep .a{display:flex;align-items:center;gap:10px;font-size:13px}
+.dep .a img{width:30px;height:30px}
+.dep .a code{font-family:var(--mono);font-size:12.5px;background:var(--g2);padding:5px 8px;border-radius:8px;flex:1}
+.dep .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dep .steps3 div{font-size:11px;color:var(--soft);display:grid;gap:6px}
+.dep .steps3 div::before{content:"";height:4px;border-radius:9px;background:var(--g2);transition:background .4s}
+.dep .steps3 div.on{color:var(--ink)}
+.dep .steps3 div.on::before{background:var(--ink)}
+  .product { padding-block:40px; }
+  .pc { min-width:0; } .txt a { display:inline-block; margin-top:12px; font-size:14px; color:var(--ink2); text-underline-offset:3px; }
+  .evm .rot img { translate:-50% -50%; } .rbar {grid-template-columns:24px 1fr 56px}
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media(max-width:780px){.prod{grid-template-columns:1fr}.pc .vis{height:200px}.pc .txt{padding:10px 24px 24px}}
+  @media(prefers-reduced-motion:reduce){.evm .rot,.evm .rot img{animation:none}.pc:hover{transform:none}}
+  .rbar:nth-child(2) i{width:55%}.rbar:nth-child(3) i{width:30%}.rbar:nth-child(4) i{width:15%}
+  @media(prefers-reduced-motion:reduce){.rbar .t i{transition:none}}
 </style>
+<script>
+  import { animateEvery } from '../lib/landing-motion'
+
+  const route = document.querySelector<HTMLElement>('#route')
+  if (route) {
+    // Relative bar lengths illustrate routing; they are not live quote weights.
+    const splits = [[55,30,15],[42,23,35],[63,22,15]]
+    const bars = route.querySelectorAll<HTMLElement>('.rbar i')
+    let phase = 0
+    animateEvery(route,3200,() => {
+      phase = (phase+1) % splits.length
+      bars.forEach((bar,i) => { bar.style.width = splits[phase][i]+'%' })
+    })
+  }
+  const deposit = document.querySelector<HTMLElement>('#dep')
+  const status = deposit?.querySelector<HTMLElement>('#depst')
+  if (deposit && status) {
+    const steps = deposit.querySelectorAll('.steps3 div')
+    const labels = ['Quoted','Awaiting deposit','Received']
+    let phase = 0
+    steps[0]?.classList.add('on')
+    animateEvery(deposit,1800,() => {
+      phase = (phase+1) % labels.length
+      steps.forEach((step,i) => step.classList.toggle('on',i<=phase))
+      status.textContent = labels[phase]
+    })
+  }
+</script>

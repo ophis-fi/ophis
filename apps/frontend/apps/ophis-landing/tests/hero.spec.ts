@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test'
 test('hero has redesign headline and two working CTAs', async ({ page }) => {
   await page.goto('/')
   const h1 = page.locator('.hero h1')
-  await expect(h1).toContainText('MEV-protected swaps.')
-  await expect(page.locator('.hero h1 em')).toContainText('On your terms.')
+  await expect(h1).toContainText('Every swap,')
+  await expect(page.locator('.hero h1 em')).toContainText('settled on your terms.')
   await expect(page.locator('.hero .lede')).toContainText('intent-based DEX aggregator')
   const primary = page.locator('.hero .cta-primary')
   await expect(primary).toContainText(/Swap now/)
@@ -91,3 +91,23 @@ test('orderbook outage keeps the report and trading links usable', async ({ page
   await expect(page.locator('#settlement-transactions a')).toHaveAttribute('href', report)
   await expect(page.getByRole('link', { name: 'Swap now', exact: true }).first()).toBeVisible()
 })
+
+for (const viewport of [
+  { width: 1440, height: 900, headingTop: 234, tapeTop: 654 },
+  { width: 390, height: 844, headingTop: 205, tapeTop: 618 },
+]) {
+  test(`headline and settlement table match the reference framing at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    await page.goto('/')
+    await page.evaluate(() => document.fonts.ready)
+    await page.locator('.settlements').evaluate(panel => Promise.all(panel.getAnimations().map(animation => animation.finished)))
+    const heading = await page.locator('#heroTitle').boundingBox()
+    const table = await page.locator('.settlements').boundingBox()
+    if (!heading || !table) throw new Error('Expected a visible hero heading and settlement panel')
+    expect(Math.abs(heading.y - viewport.headingTop)).toBeLessThan(12)
+    expect(Math.abs(table.y - viewport.tapeTop)).toBeLessThan(12)
+    expect(Math.abs(table.width - Math.min(960, viewport.width * .92))).toBeLessThan(8)
+    await expect(page.locator('.settlements tbody tr')).toHaveCount(3)
+    await expect(page.getByRole('link', { name: 'View Arc settlement transaction' })).toHaveAttribute('href', /^https:\/\/explorer\.arc\.io\/tx\/0x[0-9a-f]{64}$/)
+  })
+}

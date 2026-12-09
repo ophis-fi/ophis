@@ -73,7 +73,7 @@ export default function CodeTabs() {
           </button>
         ))}
       </div>
-      <pre class="code-body"><code>{samples[active]}</code></pre>
+      <pre tabIndex={0} aria-label="Intent API example" class="code-body"><code>{samples[active]}</code></pre>
     </div>
   )
 }

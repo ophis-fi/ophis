@@ -6,7 +6,7 @@ for (const width of [320, 390, 1280]) {
     await page.goto('/')
     const banner = page.getByRole('complementary', { name: 'Product announcement' })
     await expect(banner).toBeVisible()
-    await expect(banner).toHaveText('Arc is live on Ophis. Trade now')
+    await expect(banner.getByRole('link')).toHaveText('Arc is live on Ophis. Trade now')
     const link = banner.getByRole('link')
     await expect(link).toHaveAttribute('href', 'https://swap.ophis.fi/#/5042/swap')
     const logo = banner.locator('img')
@@ -30,7 +30,7 @@ test('nav renders mono logo + nav links + Trade CTA', async ({ page }) => {
   await expect(mark).toBeVisible()
   await expect(mark).toHaveAttribute('src', '/ophis-mono.svg')
   const links = page.locator('.nav .nav-links a')
-  await expect(links).toHaveCount(7)
+  await expect(links).toHaveCount(6)
   await expect(page.locator('.nav .nav-cta')).toHaveText(/Trade/)
 })
 
@@ -63,8 +63,8 @@ test('mobile nav: hamburger opens the drawer; Escape closes it and restores scro
   // On mobile the burger replaces the (now-hidden) desktop links.
   await expect(burger).toBeVisible()
   await expect(page.locator('.nav .nav-links')).toBeHidden()
-  // Drawer mirrors the 7 links + the Trade CTA.
-  await expect(page.locator('#nav-drawer .nav-drawer-links a')).toHaveCount(8)
+  // Drawer mirrors the 6 links + the Trade CTA.
+  await expect(page.locator('#nav-drawer .nav-drawer-links a')).toHaveCount(7)
   // Open.
   await burger.click()
   await expect(burger).toHaveAttribute('aria-expanded', 'true')
@@ -77,4 +77,13 @@ test('mobile nav: hamburger opens the drawer; Escape closes it and restores scro
   await expect(drawer).toHaveAttribute('data-open', 'false')
   expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('visible')
   expect(await burger.evaluate((b) => document.activeElement === b)).toBe(true)
+})
+
+test('dismissing the announcement persists across reloads', async ({ page }) => {
+  await page.goto('/')
+  const banner = page.getByRole('complementary', { name: 'Product announcement' })
+  await banner.getByRole('button', { name: 'Dismiss announcement' }).click()
+  await expect(banner).toBeHidden()
+  await page.reload()
+  await expect(banner).toBeHidden()
 })

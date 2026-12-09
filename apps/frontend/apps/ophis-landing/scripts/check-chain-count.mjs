@@ -85,7 +85,7 @@ for (const file of walk(resolve(root, 'src'))) {
   const text = readFileSync(file, 'utf8')
   // Optional middle word + chains|networks so "12 EVM Production chains" (the
   // motivating incident) and "13 EVM networks" phrasings are caught too.
-  const hits = text.match(/\b\d+ EVM (?:\w+ )?(?:chains|networks)\b/gi)
+  const hits = text.match(/\b\d+ (?:more )?EVM (?:\w+ )?(?:chains|networks)\b/gi)
   if (hits) {
     failures.push(
       `${relative(root, file)} hardcodes "${hits[0]}" — interpolate EVM_CHAIN_COUNT from src/data/chains.ts instead`,

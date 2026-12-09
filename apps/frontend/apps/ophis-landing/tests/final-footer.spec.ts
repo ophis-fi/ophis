@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test'
 
 test('final CTA presents the swap and docs paths', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.final h2')).toContainText('Your next move.')
-  await expect(page.locator('.final h2')).toContainText('On your terms.')
-  await expect(page.locator('.final p')).toContainText('Choose your assets. Check your limits.')
+  await expect(page.locator('.final h2')).toContainText('Solvers race for your order.')
+  await expect(page.locator('.final h2')).toContainText('You set the limit.')
+  await expect(page.locator('.final p')).toContainText('Choose the assets and sign your limit.')
   await expect(page.locator('.final .cta-primary')).toHaveAttribute('href', 'https://swap.ophis.fi/#/swap')
   await expect(page.locator('.final .cta-secondary')).toHaveAttribute('href', 'https://docs.ophis.fi')
 })

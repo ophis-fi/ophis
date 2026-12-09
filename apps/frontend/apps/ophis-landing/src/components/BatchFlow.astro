@@ -1,0 +1,123 @@
+---
+const solvers = [
+  { name: 'Horadrim', logo: '/logos/swap-story/solver-horadrim.svg' },
+  { name: 'Tsolver', logo: '/logos/swap-story/solver-tsolver.svg' },
+  { name: 'OKX', logo: '/logos/swap-story/solver-okx.png' },
+]
+const venues = [
+  { name: 'Uniswap', logo: '/logos/protocols/uniswap-v2.svg' },
+  { name: 'Aerodrome', logo: '/logos/protocols/aerodrome.png' },
+  { name: 'SushiSwap', logo: '/logos/protocols/sushi-v2.svg' },
+]
+const levels = [128, 254, 380]
+const columns = [100, 337, 597, 842, 1082]
+const otherOrders = [{ y:108,logo:'/logos/dai.svg' },{ y:403,logo:'/logos/bitcoin.svg' }]
+function curve(x1: number, y1: number, x2: number, y2: number) {
+  const mid = (x1 + x2) / 2
+  return `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`
+}
+// Milliseconds within the reference's 8.8-second auction illustration.
+const segments = [
+  { path: curve(100,254,337,254), start:600, duration:900 },
+  { path: curve(75,108,337,254), start:450, duration:1100 },
+  { path: curve(75,403,337,254), start:750, duration:1050 },
+  ...levels.map((y,i) => ({ path:curve(337,254,597,y), start:1950+i*110, duration:1000 })),
+  ...levels.flatMap((y,i) => levels.map((z,j) => ({
+    path:curve(597,y,842,z), start:4650+j*110, duration:1000, solver:i,
+  }))),
+  ...levels.map((y,i) => ({ path:curve(842,y,1082,254), start:5750+i*110, duration:900 })),
+]
+const nodes = [
+  { x:columns[0], y:254, r:43, logo:'/logos/usdc.png', name:'USDC order' },
+  { x:columns[1], y:254, r:54, logo:'/ophis-mono.svg', name:'Batch auction' },
+  ...solvers.map((s,i) => ({...s,x:columns[2],y:levels[i],r:32})),
+  ...venues.map((s,i) => ({...s,x:columns[3],y:levels[i],r:32})),
+  { x:columns[4], y:254, r:43, logo:'/logos/eth.png', name:'ETH received' },
+]
+---
+<section class="flow" aria-labelledby="flow-title">
+  <header><h2 id="flow-title">From intent to <em>settlement.</em></h2>
+    <p>A signed order joins a batch auction. Solvers compete for the fill and the winning solution settles onchain.</p></header>
+  <div class="board" data-auction>
+    <svg viewBox="0 0 1180 490" role="img" aria-labelledby="batch-diagram-title batch-diagram-description">
+      <title id="batch-diagram-title">An example USDC to ETH batch auction</title>
+      <desc id="batch-diagram-description">The signed order joins the batch. Solvers compete using DEX liquidity, and ETH is delivered onchain.</desc>
+      <g class="wires">{segments.map(({path}) => <path d={path} />)}</g>
+      <g class="routes" aria-hidden="true">{segments.map(segment =>
+        <g data-start={segment.start} data-duration={segment.duration} data-solver={'solver' in segment ? segment.solver : undefined}>
+          <path d={segment.path} pathLength="1" /><circle r="5" />
+        </g>)}</g>
+      <g class="secondary-orders" aria-hidden="true">{otherOrders.map(({y,logo}) =>
+        <image x="60" y={y-16} width="32" height="32" href={logo} />)}</g>
+      <text x="597" y="58">Solvers compete</text><text x="842" y="58">DEX liquidity</text>
+      {nodes.map(node => <g transform={`translate(${node.x} ${node.y})`}><g class:list={[{ batch:node.x===337, output:node.x===1082 }]} >
+        <circle r={node.r} /><image href={node.logo} x={-node.r*.68} y={-node.r*.68} width={node.r*1.36} height={node.r*1.36} />
+        <text y={node.r+22}>{node.name}</text>
+        {node.x === columns[2] && <circle class="progress-ring" r={node.r+5} pathLength="1" />}
+      </g></g>)}
+      <text class="flow-status" x="100" y="338">Signed order</text>
+      <text class="outcome" x="1082" y="338">Settled onchain</text>
+    </svg>
+    <button class="flow-control" type="button" data-motion-control hidden aria-pressed="false">Pause motion</button>
+    <ol class="small-flow"><li><img src="/logos/usdc.png" alt="" />Signed USDC order</li><li><img src="/ophis-mono.svg" alt="" />Batch auction</li><li><img src="/logos/swap-story/solver-horadrim.svg" alt="" />Solvers compete</li><li><img src="/logos/protocols/uniswap-v2.svg" alt="" />DEX liquidity</li><li><img src="/logos/eth.png" alt="" />ETH received</li></ol>
+  </div>
+</section>
+<style>
+  .flow {max-width:1180px;padding:72px 28px 0;margin:auto}.flow header{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:38px}
+  h2{margin:0;font:500 clamp(36px,5vw,60px)/1.04 var(--ophis-font-body);letter-spacing:-.04em}em{font-style:normal;color:var(--rust)}
+  header p{max-width:400px;margin:0;color:var(--mute);font-size:17px;line-height:1.55}.board{border:1px solid var(--g3);border-radius:16px;background:var(--g1);overflow:hidden}
+  .board{position:relative}
+  svg{display:block;width:100%;height:auto}.wires path{stroke:#d9d9dc;stroke-width:1.5;fill:none}
+  .routes path,.progress-ring{fill:none;stroke:#515153;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1}
+  .routes circle{fill:#a0644a;stroke:none;opacity:0}
+  circle{fill:white;stroke:#dedee0;stroke-width:1.5}.progress-ring{fill:none;stroke-width:4;transform:rotate(-90deg)}
+  .win .progress-ring{stroke:#a0644a}.dim{opacity:.42}.secondary-orders{opacity:.6}
+  text{fill:#4c4e55;text-anchor:middle;font:500 15px var(--ophis-font-body)}.outcome{fill:#854d36}.board[data-playback] .outcome{opacity:0}.board[data-settled] .outcome{opacity:1}
+  .batch,.output{transform-box:fill-box;transform-origin:center}
+  .board[data-batching] .batch,.board[data-settled] .output{animation:node-pulse .65s ease-out}
+  @keyframes node-pulse{40%{transform:scale(1.09)}}
+  .small-flow{display:none}.flow-control{display:block;margin:0 12px 10px auto;background:transparent;color:var(--ink2);border:1px solid #ccc;border-radius:6px;padding:4px 8px;cursor:pointer}
+  .flow-control[hidden]{display:none}
+  @media(max-width:720px){.flow{padding:42px 20px 0}.flow header{display:grid;gap:12px;margin-bottom:22px}.small-flow{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;list-style:none;padding:0 12px 12px;margin:0;font-size:12px}.small-flow img{display:none}}
+  @media(prefers-reduced-motion:reduce){.flow-control,.flow-status,.routes,.progress-ring{display:none}.board .outcome,.board[data-playback] .outcome{opacity:1}.dim{opacity:1}}
+</style>
+<script>
+  import { animateTimeline } from '../lib/landing-motion'
+
+  const board = document.querySelector<HTMLElement>('[data-auction]')
+  if (board) {
+    const routes = Array.from(board.querySelectorAll<SVGGElement>('.routes g')).flatMap(group => {
+      const path = group.querySelector('path')
+      const dot = group.querySelector('circle')
+      if (!path || !dot) return []
+      return [{ path, dot, start:Number(group.dataset.start),
+        duration:Number(group.dataset.duration), solver:group.dataset.solver, length:path.getTotalLength() }]
+    })
+    const rings = Array.from(board.querySelectorAll<SVGCircleElement>('.progress-ring'))
+    const status = board.querySelector('.flow-status')
+    animateTimeline(board, elapsed => {
+      const t = elapsed % 8800
+      const winner = Math.floor(elapsed / 8800) % rings.length
+      for (const route of routes) {
+        const part = route.solver === undefined || Number(route.solver) === winner ? Math.max(0, Math.min(1,(t-route.start)/route.duration)) : 0
+        const progress = part < .5 ? 2*part*part : 1 - 2*(1-part)*(1-part)
+        route.path.style.strokeDashoffset = String(1-progress)
+        route.dot.style.opacity = String(Math.min(1,Math.min(part,1-part)*8))
+        if (part > 0 && part < 1) {
+          const point = route.path.getPointAtLength(progress * route.length)
+          route.dot.setAttribute('cx',String(point.x))
+          route.dot.setAttribute('cy',String(point.y))
+        }
+      }
+      rings.forEach((ring,i) => {
+        ring.style.strokeDashoffset = String(1-Math.max(0,Math.min(1,(t-3000)/1500))*(i===winner?1:.7))
+        ring.parentElement?.classList.toggle('win',t>=4500 && i===winner)
+        ring.parentElement?.classList.toggle('dim',t>=4500 && i!==winner)
+      })
+      board?.toggleAttribute('data-batching',t>=1450 && t<2100)
+      board?.toggleAttribute('data-settled',t>=6700)
+      const phase = t<450 ? 'Signing' : t<5650 ? 'Signed' : t<6700 ? 'Settling' : 'Settled'
+      if (status && status.textContent !== phase) status.textContent = phase
+    })
+  }
+</script>

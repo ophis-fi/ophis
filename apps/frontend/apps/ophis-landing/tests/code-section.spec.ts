@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('code section default tab is curl', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.code-section h2')).toContainText(/Trade.*tonight/)
+  await expect(page.locator('.sdk h2')).toContainText('Ship integrations')
   await expect(page.locator('.code-section .tab.active')).toContainText('curl')
   await expect(page.locator('.code-section .code-body')).toContainText('swap.ophis.fi/api/intent')
 })

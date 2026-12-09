@@ -1,87 +1,115 @@
 ---
-const markets = [
-  {
-    href: '/stablecoin-swaps/',
-    eyebrow: 'Stablecoins',
-    title: 'Route stablecoin swaps',
-    copy: 'Compare supported stablecoin routes on Base, Avalanche, Ink, Robinhood Chain, and the rest of the Ophis network.',
-  },
-  {
-    href: '/tokenized-stocks-rwa/',
-    eyebrow: 'Tokenized assets',
-    title: 'Trade new onchain markets',
-    copy: 'Explore Robinhood Chain Stock Tokens, Coinbase Tokenized Stocks on Base, and supported real-world assets.',
-  },
-  {
-    href: '/swap/robinhood-chain/',
-    eyebrow: 'Robinhood Chain',
-    title: 'Open the live market',
-    copy: 'Use canonical-asset checks, corporate-action context, and MEV-protected batch settlement before signing.',
-  },
-  {
-    href: '/ai-agent-crypto-swap-api/',
-    eyebrow: 'Agents and builders',
-    title: 'Integrate without an API key',
-    copy: 'Connect through the hosted MCP server, the public Intent API, or the Ophis SDK.',
-  },
-]
+const bars = [30,42,36,50,44,58,52,64,48,60,70,62,76,68,82]
 ---
-
-<section class="markets" id="markets">
-  <div class="markets-inner">
-    <div class="label reveal-up" data-reveal>Markets and integrations</div>
-    <h2 class="serif reveal-up" data-reveal>Built for assets that <em>move.</em></h2>
-    <div class="market-grid stagger">
-      {markets.map((market) => (
-        <a class="market-card reveal-up" data-reveal href={market.href}>
-          <span class="eyebrow">{market.eyebrow}</span>
-          <strong>{market.title}</strong>
-          <span class="copy">{market.copy}</span>
-          <span class="arrow" aria-hidden="true">Explore →</span>
+<section id="markets" class="markets">
+    <div class="landing-wrap">
+      <div class="sec-head"><h2>Built for assets <em>that move.</em></h2></div>
+      <div class="bento">
+        <a class="card s4" href="/stablecoin-swaps/">
+          <span class="tagl">Stablecoins</span>
+          <div aria-hidden="true" class="vis"><div class="lane"><div class="ln"></div>
+            <div class="stop" style="left:6%"><img class="logo" src="/logos/chain-base.png" alt=""><span>Base</span></div>
+            <div class="stop" style="left:34.6%"><img class="logo" src="/logos/chain-avalanche.png" alt=""><span>Avalanche</span></div>
+            <div class="stop" style="left:65.3%"><img class="logo" src="/logos/chain-ink.svg" alt=""><span>Ink</span></div>
+            <div class="stop" style="left:94%"><img class="logo" src="/logos/chain-robinhood-v2.svg" alt=""><span>Robinhood</span></div>
+            <img class="coin logo" src="/logos/usdc.png" alt="">
+          </div></div>
+          <h3>Route stablecoin swaps</h3><p>Base, Avalanche, Ink, Robinhood Chain and the rest of the network.</p>
         </a>
-      ))}
+        <a class="card s2" href="/tokenized-stocks-rwa/">
+          <span class="tagl">Tokenized assets</span>
+          <div aria-hidden="true" class="vis"><div class="tick">
+            <div><b>TSLA</b><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M0 18 L20 15 40 17 60 10 80 12 100 6 120 9 140 5 160 8 180 3 200 4"/></svg></div>
+            <div><b>AAPL</b><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M0 8 L20 10 40 7 60 12 80 11 100 14 120 9 140 11 160 7 180 9 200 6"/></svg></div>
+            <div><b>NVDA</b><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M0 20 L20 19 40 14 60 16 80 11 100 12 120 7 140 9 160 4 180 6 200 2"/></svg></div>
+          </div></div>
+          <h3>Onchain markets</h3><p>Stock tokens and supported real-world assets.</p>
+        </a>
+        <a class="card s2" href="/swap/robinhood-chain/">
+          <span class="tagl">Robinhood Chain</span>
+          <div aria-hidden="true" class="vis" style="place-items:start stretch"><div>
+            <div class="rh"><img class="logo" src="/logos/chain-robinhood-v2.svg" alt=""><span class="live">Live</span></div>
+            <div class="candles" aria-hidden="true">{bars.map((h, i) => <i class:list={[{d:i % 4 === 3}]} style={`height:${h}%;--delay:${i*40}ms`}></i>)}</div></div></div>
+          <h3>Open the live market</h3><p>Canonical-asset checks and batch settlement before you sign.</p>
+        </a>
+        <a class="card dark s4" href="/ai-agent-crypto-swap-api/">
+          <span class="tagl">Agents &amp; builders</span>
+          <div aria-hidden="true" class="vis"><div class="term"><span class="p">$ </span><span class="command">claude mcp add --transport http ophis https://mcp.ophis.fi/mcp</span><span class="cursor"></span></div></div>
+          <h3>Integrate without an API key</h3><p>Hosted MCP server, public Intent API, or the Ophis SDK.</p>
+        </a>
+      </div>
     </div>
-  </div>
-</section>
-
+  </section>
 <style>
-  .markets { padding: 80px 56px; }
-  .markets-inner { max-width: 1080px; margin: 0 auto; }
-  .label {
-    color: var(--ophis-fg-faded);
-    font: 500 12px/1.2 ui-monospace, SFMono-Regular, monospace;
-    letter-spacing: 0.18em;
-    text-align: center;
-    text-transform: uppercase;
-  }
-  h2 {
-    font-size: 42px;
-    margin: 14px 0 40px;
-    text-align: center;
-  }
-  .market-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .market-card {
-    background: var(--ophis-surface);
-    border: 1px solid var(--ophis-border);
-    border-radius: var(--ophis-radius);
-    color: var(--ophis-fg);
-    display: flex;
-    flex-direction: column;
-    min-height: 190px;
-    padding: 26px;
-    text-decoration: none;
-    transition: border-color 150ms ease, transform 150ms ease;
-  }
-  .market-card:hover { border-color: var(--ophis-fg-muted); }
-  .market-card:focus-visible { outline: 2px solid var(--ophis-saffron-60); outline-offset: 3px; }
-  .eyebrow { color: var(--ophis-saffron-60); font-size: 12px; margin-bottom: 14px; text-transform: uppercase; }
-  strong { font-size: 21px; font-weight: 600; margin-bottom: 8px; }
-  .copy { color: var(--ophis-fg-muted); font-size: 14px; line-height: 1.55; }
-  .arrow { color: var(--ophis-fg); font-size: 13px; margin-top: auto; padding-top: 20px; }
-  @media (max-width: 720px) {
-    .markets { padding: 60px 20px; }
-    h2 { font-size: 34px; }
-    .market-grid { grid-template-columns: 1fr; }
-  }
-  @media (prefers-reduced-motion: reduce) { .market-card { transition: none; } }
+
+
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.card{position:relative;background:var(--g1);border-radius:16px;padding:30px;min-height:300px;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.card:hover{transform:translateY(-4px);box-shadow:0 24px 60px -30px rgba(23,25,28,.35)}
+.card .vis{flex:1;display:grid;place-items:center;min-height:130px;margin:10px 0 18px}
+.card h3{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.card p{color:var(--mute);font-size:14.5px;max-width:420px}
+.s4{grid-column:span 4}.s2{grid-column:span 2}
+.card.dark{background:var(--ink);color:#fff}
+.card.dark p,.card.dark .tagl{color:rgba(255,255,255,.6)}
+/* stable lane */
+.lane{position:relative;width:100%;height:110px}
+.lane .ln{position:absolute;left:6%;right:6%;top:50%;height:2px;background:repeating-linear-gradient(90deg,var(--g3) 0 6px,transparent 6px 12px)}
+.lane .stop{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--ink2)}
+.lane .stop img{width:44px;height:44px;box-shadow:0 0 0 4px var(--g1),0 8px 20px -10px rgba(0,0,0,.35)}
+.lane .stop span{position:absolute;top:56px;white-space:nowrap}
+.lane .coin{position:absolute;top:50%;left:6%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 6px 14px -4px rgba(0,0,0,.35);animation:lane 6s var(--ease) infinite;z-index:2}
+@keyframes lane{0%{left:6%}22%,30%{left:34.6%}52%,60%{left:65.3%}82%,100%{left:94%}}
+/* stock tokens */
+.tick{width:100%;display:grid;gap:8px}
+.tick div{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:9px 12px;box-shadow:0 0 0 1px var(--g2)}
+.tick b{font-size:13px;font-weight:600;min-width:46px}
+.tick svg{width:100%;height:24px}
+.tick path{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:300;stroke-dashoffset:300}
+.card[data-playback] .tick path{animation:market-draw 1.6s var(--ease) both}
+.card[data-playback] .tick div:nth-child(2) path{animation-delay:.2s}.card[data-playback] .tick div:nth-child(3) path{animation-delay:.4s}
+/* robinhood */
+.rh{display:flex;align-items:center;gap:14px}
+.rh img{width:64px;height:64px;box-shadow:0 12px 30px -12px rgba(0,0,0,.4)}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:6px 11px;border-radius:10px;background:#fff;box-shadow:0 0 0 1px var(--g3)}
+@keyframes blip{0%{box-shadow:0 0 0 0 rgba(31,157,85,.5)}100%{box-shadow:0 0 0 9px rgba(31,157,85,0)}}
+.candles{display:flex;align-items:end;gap:5px;height:70px;margin-top:14px}
+.candles i{width:9px;border-radius:3px;background:var(--ink);transform:scaleY(0);transform-origin:bottom;transition:transform .6s var(--ease)}
+.candles i.d{background:var(--peach2)}
+.card.in .candles i{transform:scaleY(1)}
+/* terminal */
+.term{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 18px;font:13px/1.8 var(--mono);color:rgba(255,255,255,.85);min-height:112px}
+.term .p{color:var(--peach2)}
+@keyframes blink{50%{opacity:0}}
+  .markets{padding-block:64px}.card{color:var(--ink);text-decoration:none}.card.dark{color:white}.tagl{font-size:13px;font-weight:600}.card .tick path{stroke-dashoffset:0}.candles i{transform:none}.term{overflow-wrap:anywhere}
+  @media(max-width:820px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.s4,.s2{grid-column:span 1}}
+  @media(max-width:570px){.bento{grid-template-columns:1fr}.card{padding:22px;min-height:248px}.lane .stop img{width:32px;height:32px}.lane .stop span{font-size:10px;top:40px}.lane .stop{max-width:22%}}
+  @media(prefers-reduced-motion:reduce){.lane .coin,.card.in .tick path{animation:none}.card:hover{transform:none}}
+  @keyframes market-draw{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}
+  @keyframes candle-rise{from{transform:scaleY(0)}to{transform:none}}
+  .card[data-playback] .candles i{animation:candle-rise .6s var(--delay,0ms) var(--ease) both}
+  .card[data-playback="paused"] .candles i,.card[data-playback="paused"] .tick path{animation-play-state:paused}
+  .cursor{display:inline-block;width:7px;height:1em;vertical-align:middle;background:currentColor;animation:blink 1s steps(1) infinite}
+  @media(prefers-reduced-motion:reduce){.card[data-playback] .candles i,.card[data-playback] .tick path,.cursor{animation:none}.cursor{display:none}}
 </style>
+<script>
+  import { onPlayback } from '../lib/landing-motion'
+  for (const card of document.querySelectorAll<HTMLElement>('.markets .card:has(.tick, .candles)')) {
+    onPlayback(card)
+  }
+  const terminal = document.querySelector<HTMLElement>('.markets .term')
+  const command = terminal?.querySelector<HTMLElement>('.command')
+  if (terminal && command) {
+    const text = command.textContent ?? ''
+    let timer: number | undefined
+    let index = 0
+    function type() {
+      if (!command) return
+      command.textContent = text.slice(0,index)
+      const complete = index === text.length
+      index = complete ? 0 : index+1
+      timer = window.setTimeout(type,complete ? 4700 : 22)
+    }
+    onPlayback(terminal,type,() => { clearTimeout(timer); command.textContent=text; index=0 })
+  }
+</script>

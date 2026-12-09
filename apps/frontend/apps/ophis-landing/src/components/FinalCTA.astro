@@ -1,5 +1,6 @@
 ---
 export interface Props {
+  home?: boolean
   /** Heading: plain start, italic end. */
   lead?: string
   emphasis?: string
@@ -8,6 +9,7 @@ export interface Props {
   secondary?: { href: string; label: string }
 }
 const {
+  home = false,
   lead = 'Your next move.',
   emphasis = 'On your terms.',
   text = 'Choose your assets. Check your limits. Take it from there.',
@@ -15,14 +17,20 @@ const {
   secondary = { href: 'https://docs.ophis.fi', label: 'Read the docs' },
 } = Astro.props
 ---
-<section class="final" aria-labelledby="ctaTitle">
+<section class:list={['final', { 'home-final': home }]} aria-labelledby="ctaTitle">
   <div class="final-inner reveal-up" data-reveal>
-    <h2 class="serif" id="ctaTitle">{lead} <em>{emphasis}</em></h2>
-    <p>{text}</p>
+    <h2 class="serif" id="ctaTitle">{home ? 'Solvers race for your order.' : lead} <em>{home ? 'You set the limit.' : emphasis}</em></h2>
+    <p>{home ? 'Choose the assets and sign your limit. Solvers compete to fill your order.' : text}</p>
     <div class="ctas">
       <a class="cta-primary" href={primary.href}>{primary.label}</a>
       <a class="cta-secondary" href={secondary.href}>{secondary.label}</a>
     </div>
+    {home && <div class="race" aria-label="Illustrative solver auction">
+      <div class="pair"><img src="/logos/usdc.png" alt="" /> USDC <span>→</span> <img src="/logos/eth.png" alt="" /> ETH</div>
+      <div class="race-status">Illustrative auction · <span>solvers compete</span></div>
+      {[['Horadrim','swap-story/solver-horadrim.svg'],['Tsolver','swap-story/solver-tsolver.svg'],['OKX','swap-story/solver-okx.png'],['AMM baseline','protocols/uniswap-v2.svg']].map(([label,logo],i) =>
+        <div class="race-line" style={`--width:${[92,84,86,76][i]}%`}><span><img src={`/logos/${logo}`} alt="" />{label}</span><div class="track"><i></i></div></div>)}
+    </div>}
   </div>
 </section>
 
@@ -74,4 +82,34 @@ const {
     .final { padding: 0 16px 48px; }
     .final-inner { padding: 40px 20px; }
   }
+  .home-final .final-inner{background:#fbe1d1;color:#17191c;text-align:left;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:40px;padding:clamp(28px,5vw,68px);border-radius:16px}.home-final h2,.home-final p,.home-final .ctas{grid-column:1}
+  .home-final h2 em{display:block;color:#925a41;font-style:normal}.home-final p{color:#3b3e44;margin:16px 0 0}.home-final .ctas{justify-content:start}.home-final .ctas a{border-radius:10px}.home-final .cta-primary{background:#17191c;color:white}.home-final .cta-secondary{color:#17191c;border:1px solid #987a6a}
+  .race{grid-column:2;grid-row:1/4;align-self:center;background:white;border-radius:14px;padding:20px}.pair{display:flex;gap:9px;align-items:center;font-size:14px;font-weight:600}.pair img{width:24px;height:24px}.pair span{color:#60636b}.race-line{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;padding-top:14px;font-size:13px}.race-line i{height:5px;width:var(--width);background:#a0644a;border-radius:4px}
+  @media(max-width:720px){.home-final .final-inner{grid-template-columns:1fr}.race{grid-column:1;grid-row:auto;margin-top:20px}}
+  .home-final .race-status{margin:8px 0 0;font-size:12px;color:#575960}
+  .race-line span{display:flex;align-items:center;gap:7px}.race-line img{width:22px;height:22px;object-fit:contain}
+  .track{height:5px;border-radius:4px;background:#ededed}.track i{display:block;transform-origin:left}
+  .race-line.selected i{background:#17191c;width:100%}.race-line.selected span{font-weight:700}
+  @media(prefers-reduced-motion:reduce){.track i{transform:none!important}}
 </style>
+<script>
+  import { animateTimeline } from '../lib/landing-motion'
+  const race = document.querySelector<HTMLElement>('.home-final .race')
+  const status = race?.querySelector('.race-status span')
+  if (race && status) {
+    const rows = Array.from(race.querySelectorAll('.race-line'), row => ({ row, bar:row.querySelector('i') }))
+    const durations = [2200,1800,2400,1400]
+    animateTimeline(race, elapsed => {
+      const t = elapsed % 6200
+      const winner = Math.floor(elapsed / 6200) % (rows.length-1)
+      const phase = t < 2800 ? 'solvers compete' : 'winning route selected'
+      if (status.textContent !== phase) status.textContent = phase
+      rows.forEach(({row,bar},i) => {
+        if (!bar) return
+        const part = Math.min(1,t/durations[i])
+        bar.style.transform = `scaleX(${1-(1-part)**3})`
+        row.classList.toggle('selected',t>=2800 && i===winner)
+      })
+    })
+  }
+</script>

@@ -26,6 +26,7 @@ test('built-on strip has updated headline and subhead', async ({ page }) => {
 
 test('venue grid shows dapp names and logos without status comments or Arcus', async ({ page }) => {
   await page.goto('/')
+  await page.getByText('Explore supported liquidity venues', { exact: true }).click()
   const grid = page.locator('.protocol-grid')
   for (const name of ['RamsesX', 'Dexalot', 'Native', 'Pharaoh', 'UP33']) {
     await expect(grid.getByText(name, { exact: true })).toBeVisible()
