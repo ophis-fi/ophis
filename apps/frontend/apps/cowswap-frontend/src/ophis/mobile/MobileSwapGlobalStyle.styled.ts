@@ -6,6 +6,10 @@ export const MobileSwapGlobalStyle = createGlobalStyle`
     --cow-font-family-primary: var(--ophis-font-body);
     --ophis-radius-xl: 16px;
     --ophis-space-3: 20px;
+    --ophis-trade-face-height: 116px;
+    --ophis-trade-radius: 12px;
+    --ophis-trade-surface: ${({ theme }) => (theme.darkMode ? theme.paperDarkerCustom : theme.paper)};
+    --ophis-trade-border: ${({ theme }) => theme.border};
     color-scheme: ${({ theme }) => (theme.darkMode ? 'dark' : 'light')};
   }
   html, body { background: ${({ theme }) => theme.background}; color: ${({ theme }) => theme.text}; }
