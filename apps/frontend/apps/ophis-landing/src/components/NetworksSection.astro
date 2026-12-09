@@ -27,7 +27,7 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
           <div class="vis" aria-hidden="true"><div class="dep" id="dep">
             <div class="a"><img class="logo" src="/logos/bitcoin.svg" alt=""><code>One-time BTC address</code></div>
             <div class="steps3"><div>Quote</div><div>Deposit</div><div>Received</div></div>
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>Deposit flow</span><b style="color:var(--ink)" id="depst">Bitcoin</b></div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>Example deposit</span><b style="color:var(--ink)" id="depst">Quote</b></div>
           </div></div>
           <div class="txt"><div class="net"><img class="logo" src="/logos/bitcoin.svg" alt="">Bitcoin</div><h3>Native BTC, <em>by deposit</em></h3><p>Get a quote and a one-time address, send from your own wallet, receive on the other side.</p><a href="/supported-chains/">View deposit networks</a></div>
         </article>
@@ -81,4 +81,34 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
   @keyframes spin { to { transform:rotate(360deg); } }
   @media(max-width:780px){.prod{grid-template-columns:1fr}.pc .vis{height:200px}.pc .txt{padding:10px 24px 24px}}
   @media(prefers-reduced-motion:reduce){.evm .rot,.evm .rot img{animation:none}.pc:hover{transform:none}}
+  .rbar:nth-child(2) i{width:55%}.rbar:nth-child(3) i{width:30%}.rbar:nth-child(4) i{width:15%}
+  @media(prefers-reduced-motion:reduce){.rbar .t i{transition:none}}
 </style>
+<script>
+  import { animateEvery } from '../lib/landing-motion'
+
+  const route = document.querySelector<HTMLElement>('#route')
+  if (route) {
+    // Relative bar lengths illustrate routing; they are not live quote weights.
+    const splits = [[55,30,15],[42,23,35],[63,22,15]]
+    const bars = route.querySelectorAll<HTMLElement>('.rbar i')
+    let phase = 0
+    animateEvery(route,3200,() => {
+      phase = (phase+1) % splits.length
+      bars.forEach((bar,i) => { bar.style.width = splits[phase][i]+'%' })
+    })
+  }
+  const deposit = document.querySelector<HTMLElement>('#dep')
+  if (deposit) {
+    const steps = deposit.querySelectorAll('.steps3 div')
+    const status = deposit.querySelector<HTMLElement>('#depst')!
+    const labels = ['Quoted','Awaiting deposit','Received']
+    let phase = 0
+    steps[0]?.classList.add('on')
+    animateEvery(deposit,1800,() => {
+      phase = (phase+1) % labels.length
+      steps.forEach((step,i) => step.classList.toggle('on',i<=phase))
+      status.textContent = labels[phase]
+    })
+  }
+</script>

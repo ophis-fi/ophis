@@ -16,7 +16,7 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
     </div>
   </div>
   <section class="settlements" aria-labelledby="settlement-title">
-    <header><h2 id="settlement-title">Settlements</h2><a href="https://explorer.ophis.fi">Open explorer</a></header>
+    <header><div class="tape-heading"><h2 id="settlement-title">Settlement replay</h2><button type="button" data-motion-control hidden aria-pressed="false">Pause motion</button></div><a href="https://explorer.ophis.fi">Open explorer</a></header>
     <div class="tape-rows">
       <table>
         <thead><tr><th scope="col">Order</th><th scope="col">Network</th><th scope="col">Source</th><th scope="col">Receipt</th></tr></thead>
@@ -36,6 +36,20 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
   </section>
 </section>
 <script>
+  import { animateEvery } from '../lib/landing-motion'
+
+  const tape = document.querySelector<HTMLElement>('.settlements')
+  const rows = tape?.querySelector('tbody')
+  if (tape && rows) {
+    animateEvery(tape, 1600, () => {
+      if (tape.matches(':hover, :focus-within') || !rows.lastElementChild) return
+      const next = rows.lastElementChild
+      for (const row of rows.children) row.classList.remove('arriving')
+      rows.prepend(next)
+      next.classList.add('arriving')
+    })
+  }
+
   async function showLatestSettlement() {
     const auction = document.getElementById('settlement-auction')
     const transactions = document.getElementById('settlement-transactions')
@@ -87,4 +101,17 @@ const SWAP_URL = 'https://swap.ophis.fi/#/swap'
     th:nth-child(3),td:nth-child(3) { display:none; } th:first-child { width:46%; padding-left:12px; } table { font-size:12px; } th:last-child,td:last-child { padding-right:12px; }
   }
   @media(max-height:550px) and (min-width:701px) { .hero { min-height:660px; } }
+  .tape-heading{display:flex;align-items:center;gap:12px}
+  [data-motion-control]{font:inherit;font-size:12px;padding:2px 6px;border:1px solid #67696c;border-radius:4px;background:transparent;color:#c7c8ca;cursor:pointer}
+  @media(prefers-reduced-motion:no-preference){
+    h1,.hero .lede,.hero .ctas{animation:hero-enter .8s var(--ease) backwards}
+    .hero .lede{animation-delay:.1s}.hero .ctas{animation-delay:.2s}
+    .settlements{animation:tape-enter 1s .3s var(--ease) backwards}
+    .arriving{animation:receipt-enter .6s var(--ease),receipt-flash 1.4s ease-out}
+    @keyframes hero-enter{from{opacity:0;transform:translateY(16px)}}
+    @keyframes tape-enter{from{opacity:0;transform:translateY(16px)}}
+    @keyframes receipt-enter{from{opacity:0;transform:translateY(-12px)}}
+    @keyframes receipt-flash{from{background:#2c2829}to{background:transparent}}
+  }
+  @media(prefers-reduced-motion:reduce){[data-motion-control]{display:none}}
 </style>

@@ -38,7 +38,31 @@ import Footer from '../components/Footer.astro'
   <Footer />
 </Base>
 <script>
-  import '../lib/reveal'
+  import { onPlayback } from '../lib/landing-motion'
+  // Only these three sections in the reference have effective scroll transforms.
+  for (const element of document.querySelectorAll<HTMLElement>('.prod, .bento, .built-grid')) {
+    let frame = 0
+    function render() {
+      frame = 0
+      const box = element.getBoundingClientRect()
+      const offset = (box.top+box.height/2-innerHeight/2)/innerHeight
+      element.style.transform = element.matches('.built-grid')
+        ? `translateX(${-60*offset}px)`
+        : `perspective(1400px) rotateX(${Math.max(0,offset*14)}deg) translateY(${Math.max(0,offset*60)}px)`
+    }
+    const update = () => { if (!frame) frame = requestAnimationFrame(render) }
+    onPlayback(element, () => {
+      update()
+      window.addEventListener('scroll',update,{passive:true})
+      window.addEventListener('resize',update)
+    }, () => {
+      window.removeEventListener('scroll',update)
+      window.removeEventListener('resize',update)
+      cancelAnimationFrame(frame)
+      frame = 0
+      element.style.transform = ''
+    })
+  }
 </script>
 
 <style>
@@ -57,4 +81,6 @@ import Footer from '../components/Footer.astro'
   .landing :global(.landing-wrap .lead) {color:var(--mute);font-size:18px;max-width:400px}
   .landing :global(.landing-wrap .logo) {display:block;object-fit:contain;border-radius:50%}
   @media(max-width:760px){.landing :global(.landing-wrap){padding-inline:20px}.landing :global(.landing-wrap .sec-head){display:grid;gap:14px;margin-bottom:26px}.landing :global(.landing-wrap .lead){font-size:16px}}
+  .landing{overflow-x:clip}
+  :global(html[data-motion-paused]) .landing :global(*),:global(html[data-motion-paused]) .landing :global(*::after),:global(html[data-motion-paused]) .landing :global(*::before){animation-play-state:paused!important}
 </style>

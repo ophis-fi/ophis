@@ -25,7 +25,12 @@ const {
       <a class="cta-primary" href={primary.href}>{primary.label}</a>
       <a class="cta-secondary" href={secondary.href}>{secondary.label}</a>
     </div>
-    {home && <div class="race" aria-hidden="true"><div class="pair"><img src="/logos/usdc.png" alt="" /> USDC <span>→</span> <img src="/logos/eth.png" alt="" /> ETH</div>{['Signed order','Solver competition','Onchain settlement'].map((step,i) => <div class="race-line"><span>{step}</span><i style={`--width:${58+i*18}%`}></i></div>)}</div>}
+    {home && <div class="race" aria-label="Illustrative solver auction">
+      <div class="pair"><img src="/logos/usdc.png" alt="" /> USDC <span>→</span> <img src="/logos/eth.png" alt="" /> ETH</div>
+      <div class="race-status">Illustrative auction · <span>solvers compete</span></div>
+      {[['Horadrim','swap-story/solver-horadrim.svg'],['Tsolver','swap-story/solver-tsolver.svg'],['OKX','swap-story/solver-okx.png'],['AMM baseline','protocols/uniswap-v2.svg']].map(([label,logo],i) =>
+        <div class="race-line" style={`--width:${[92,84,86,76][i]}%`}><span><img src={`/logos/${logo}`} alt="" />{label}</span><div class="track"><i></i></div></div>)}
+    </div>}
   </div>
 </section>
 
@@ -81,4 +86,37 @@ const {
   .home-final h2 em{display:block;color:#925a41;font-style:normal}.home-final p{color:#3b3e44;margin:16px 0 0}.home-final .ctas{justify-content:start}.home-final .ctas a{border-radius:10px}.home-final .cta-primary{background:#17191c;color:white}.home-final .cta-secondary{color:#17191c;border:1px solid #987a6a}
   .race{grid-column:2;grid-row:1/4;align-self:center;background:white;border-radius:14px;padding:20px}.pair{display:flex;gap:9px;align-items:center;font-size:14px;font-weight:600}.pair img{width:24px;height:24px}.pair span{color:#60636b}.race-line{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;padding-top:14px;font-size:13px}.race-line i{height:5px;width:var(--width);background:#a0644a;border-radius:4px}
   @media(max-width:720px){.home-final .final-inner{grid-template-columns:1fr}.race{grid-column:1;grid-row:auto;margin-top:20px}}
+  .home-final .race-status{margin:8px 0 0;font-size:12px;color:#575960}
+  .race-line span{display:flex;align-items:center;gap:7px}.race-line img{width:22px;height:22px;object-fit:contain}
+  .track{height:5px;border-radius:4px;background:#ededed}.track i{display:block;transform-origin:left}
+  .race[data-playback] .track i{transition:transform 2.4s cubic-bezier(.3,.7,.2,1);transform:scaleX(1)}
+  .race[data-playback] .race-line:nth-child(4) i{transition-duration:1.6s}.race[data-playback] .race-line:nth-child(5) i{transition-duration:2s}
+  .race[data-restart] .track i{transform:scaleX(0);transition:none}.race-line.selected i{background:#17191c;width:100%}.race-line.selected span{font-weight:700}
+  .race[data-playback="paused"] .track i{animation-play-state:paused}
+  @media(prefers-reduced-motion:reduce){.race[data-playback] .track i{animation:none}}
 </style>
+<script>
+  import { onPlayback } from '../lib/landing-motion'
+  const race = document.querySelector<HTMLElement>('.home-final .race')
+  if (race) {
+    const rows = race.querySelectorAll('.race-line')
+    const status = race.querySelector('.race-status span')!
+    let timer: number | undefined
+    let frame = 0
+    let winner = 0
+    function open() {
+      if (!race) return
+      rows.forEach(row => row.classList.remove('selected'))
+      race.toggleAttribute('data-restart',true)
+      status.textContent = 'solvers compete'
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => race.removeAttribute('data-restart')) })
+      timer = window.setTimeout(() => {
+        rows[winner].classList.add('selected')
+        status.textContent = 'winning route selected'
+        winner = (winner+1) % (rows.length-1)
+        timer = window.setTimeout(open,3400)
+      },2800)
+    }
+    onPlayback(race,open,() => { clearTimeout(timer); cancelAnimationFrame(frame) })
+  }
+</script>

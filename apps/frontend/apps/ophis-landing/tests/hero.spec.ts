@@ -100,6 +100,7 @@ for (const viewport of [
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
     await page.goto('/')
     await page.evaluate(() => document.fonts.ready)
+    await page.locator('.settlements').evaluate(panel => Promise.all(panel.getAnimations().map(animation => animation.finished)))
     const heading = await page.locator('#heroTitle').boundingBox()
     const table = await page.locator('.settlements').boundingBox()
     expect(Math.abs(heading!.y - viewport.headingTop)).toBeLessThan(12)
