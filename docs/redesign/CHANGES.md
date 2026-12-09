@@ -82,6 +82,10 @@ What changed and why:
   - It holds install commands for the SDK, MCP and CLI, and a curl / JavaScript / Rust playground.
   - Four sections said overlapping things; one section with copyable commands is faster to act on.
 - **Final CTA.** Two lines and one action. The solver race, which was a standalone idea, sits inside it as the visual.
+  - The box keeps one size while the race runs. Its columns never grow with their content, and the status line ("Settled · +0.41% vs AMM") is reserved one line, or moves under the pair when the card is narrow.
+- **Announcement bar.** Dismissing it is remembered, and the hero is resized to fill the screen again. The nav keeps one height while scrolling, so the page no longer jumps near the top.
+- **Partners.** Every logo sits on the same rounded square tile, in its own colours, on two rows of four.
+- **Settlement animation details.** The order and its status ("Signed ✓") are the caption of the source token instead of a floating label, and token logos are never cropped. Four alternative treatments are in `flow-ideas.html`.
 
 ## Swap app (`app.html`)
 
