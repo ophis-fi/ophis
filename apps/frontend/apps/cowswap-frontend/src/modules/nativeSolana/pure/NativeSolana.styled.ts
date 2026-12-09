@@ -75,16 +75,3 @@ export const QuoteSymbol = styled.span`
   display: inline-block;
   max-width: 100%;
 `
-export const TransferList = styled.ul`
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  li {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--cow-color-border);
-    overflow-wrap: anywhere;
-  }
-  time {
-    color: var(--cow-color-text2);
-  }
-`

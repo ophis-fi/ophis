@@ -22,7 +22,7 @@ function TransferRow({ transfer }: { transfer: WalletTransfer }): ReactNode {
   const tx = receiptTxLink(transfer.transaction_hash)
   const amount = new Fraction(transfer.amount_raw, (10n ** BigInt(decimals ?? 0)).toString())
   return (
-    <li>
+    <div role="listitem">
       <styledEl.Row title={transfer.token_address}>
         <strong>{incoming ? <Trans>Incoming</Trans> : <Trans>Outgoing</Trans>}</strong>
         <TokenAmountDisplay
@@ -50,7 +50,7 @@ function TransferRow({ transfer }: { transfer: WalletTransfer }): ReactNode {
           </a>
         )}
       </styledEl.Row>
-    </li>
+    </div>
   )
 }
 
@@ -77,11 +77,11 @@ function TransferHistory({ address }: { address: string }): ReactNode {
       {query.data &&
         (query.data.data.length ? (
           <>
-            <styledEl.TransferList>
+            <styledEl.Stack role="list">
               {query.data.data.map((row, i) => (
                 <TransferRow key={transferKey(row, i)} transfer={row} />
               ))}
-            </styledEl.TransferList>
+            </styledEl.Stack>
             <small>
               <Trans>Amounts are before token transfer fees.</Trans>
             </small>

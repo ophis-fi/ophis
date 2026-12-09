@@ -27,6 +27,7 @@ const page = z.object({
 })
 
 export type WalletTransfer = z.infer<typeof transfer>
+export type WalletTransferPage = z.infer<typeof page>
 
 export function transferKey(row: WalletTransfer, index: number): string {
   const position = row.solana
@@ -41,7 +42,7 @@ export async function fetchWalletTransfers(
   address: string,
   cursor: string | null,
   signal: AbortSignal,
-): Promise<z.infer<typeof page>> {
+): Promise<WalletTransferPage> {
   const params = new URLSearchParams({ address })
   if (cursor) params.set('cursor', cursor)
   const response = await fetch('/api/solana-wallet-transfers?' + params, { signal, credentials: 'omit' })
