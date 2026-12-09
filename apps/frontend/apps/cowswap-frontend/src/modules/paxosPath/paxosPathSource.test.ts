@@ -82,6 +82,10 @@ it('follows a burn the wallet wrapped or relayed, as when it upgrades the accoun
   chain.transactions.set(burnHash, sponsored)
   expect(await paxosPathSourceStatus(transfer)).toEqual(unsent)
   expect(await paxosPathHeldNonce(transfer)).toBeNull()
+  // Pending, it still holds its place: no pasted transaction replaces it.
+  chain.transactions.set(burnHash, { ...sponsored, blockNumber: null })
+  await expect(paxosPathHeldNonce(transfer)).rejects.toThrow('still pending')
+  chain.transactions.set(burnHash, sponsored)
   // Sent by a sponsor, the transaction the wallet returned is followed when it shows the burn.
   chain.receipts.set(burnHash, minedReceipt({ logs: [live.burnLog] }))
   expect(await paxosPathSourceStatus(transfer)).toEqual(burn)

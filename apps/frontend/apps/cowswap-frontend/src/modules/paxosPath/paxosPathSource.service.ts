@@ -211,15 +211,17 @@ async function isKnown(chainId: number, hash: Hex): Promise<boolean> {
   }
 }
 
-// The transaction the wallet returned pins its nonce, pending or mined. Unknown to the network, pasted by the user,
-// or sent by a sponsor, whose nonce counts the sponsor's transactions, it pins nothing: the source rules decide.
-// Unseen in its first minutes, as a transaction sent privately is, it still holds its place.
+// The transaction the wallet returned pins its nonce, pending or mined. Unknown to the network, or pasted by the
+// user, it pins nothing: the source rules decide. Sent by a sponsor, its nonce counts the sponsor's transactions: it
+// pins none, but holds its place while pending, as one unseen in its first minutes (sent privately) does.
 export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<number | null> {
   const { source, burnHash, recovered, owner } = transfer
   if (!burnHash || recovered) return null
   try {
-    const { from, nonce } = await paxosPathClient(source).getTransaction({ hash: burnHash })
-    return areAddressesEqual(from, owner) ? nonce : null
+    const { from, nonce, blockNumber } = await paxosPathClient(source).getTransaction({ hash: burnHash })
+    if (areAddressesEqual(from, owner)) return nonce
+    if (blockNumber === null) throw new Error("Your wallet's transaction is still pending: wait for it to confirm.")
+    return null
   } catch (error) {
     if (!(error instanceof TransactionNotFoundError)) throw error
     if (isPaxosPathSendRecent(transfer))
