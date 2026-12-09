@@ -13,6 +13,7 @@ import {
 } from './paxosPath.service'
 import { forgetPaxosPathKept, keptPaxosPathBurn } from './paxosPathAttestation.service'
 import {
+  matchesPaxosPathHeldNonce,
   paxosPathBurnStatus,
   paxosPathHeldNonce,
   paxosPathSourceStatus,
@@ -124,11 +125,10 @@ export async function resumePaxosPathTransfer(transfer: PaxosPathTransfer, value
   if (!('text' in saved)) throw new Error('This bridge is already confirmed on the source network.')
   const receipt = await paxosPathTxReceipt(transfer.source, hash)
   if (!receipt) throw new Error('Transaction is not confirmed yet. Check again shortly.')
-  // Read after the status, so that a lagging read cannot hide a burn: only a transaction that
-  // took the pinned nonce, a speed-up or a cancellation, replaces the one the wallet returned.
+  // Read the owner's held nonce or the sponsor's receipt again before accepting a replacement.
   // Final, the revert of the wallet's own burn settles it: a resent burn can then be attached.
   const held = saved.outcome === 'notBurned' ? null : await paxosPathHeldNonce(transfer)
-  if (held !== null && (await paxosPathClient(transfer.source).getTransaction({ hash })).nonce !== held)
+  if (held !== null && !(await matchesPaxosPathHeldNonce(transfer, hash, held)))
     throw new Error(
       `This transfer follows the transaction your wallet returned, with nonce ${held}. Paste a transaction with that nonce, such as its speed-up or cancellation, once confirmed.`,
     )
@@ -227,14 +227,17 @@ export async function finishPaxosPathTransfer(
   persist: Persist,
   /** The connected wallet started the transfer. */
   byOwner: boolean,
+  acknowledgedStale = false,
 ): Promise<void> {
   await updatePaxosPathTransfer(
     transfer,
     async () => {
       const latest = await getPaxosPathStatus(transfer)
+      if (acknowledgedStale && latest.sourceConfirmed)
+        throw new Error('Burn confirmed. Review its receipt and current status before closing this transfer.')
       // Without an outcome, only the wallet that started the transfer shows that no request of it is left.
       if (!latest.outcome && latest.abandonable && !byOwner) throw new Error(PAXOS_PATH_OWNER_ONLY)
-      if (!latest.outcome && !latest.abandonable)
+      if (!latest.outcome && (!latest.abandonable || (latest.abandonable === 'stale' && !acknowledgedStale)))
         throw new Error(`This transfer cannot be dismissed yet. ${latest.text}`)
       forgetPaxosPathKept(transfer)
       return null

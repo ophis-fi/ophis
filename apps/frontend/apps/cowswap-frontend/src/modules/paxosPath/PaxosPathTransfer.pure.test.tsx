@@ -28,6 +28,24 @@ const button = (name: string): HTMLButtonElement => screen.getByRole('button', {
 
 beforeEach(() => jest.clearAllMocks())
 
+it('shows what to keep for support before the owner can close an unresolved day-old transfer', () => {
+  const stale: PaxosPathStatus = {
+    text: 'Waiting for the source transaction',
+    sourceConfirmed: false,
+    abandonable: 'stale',
+  }
+  const { rerender } = render(card(stale))
+  expect(screen.getByRole('link', { name: 'Source transaction' }).getAttribute('href')).toContain(burnHash)
+  expect(screen.getByRole('link', { name: 'Paxos Support' })).toBeTruthy()
+  fireEvent.click(button('I saved the recovery details. Dismiss this transfer'))
+  expect(actions.onFinish).toHaveBeenCalledTimes(1)
+  rerender(card(stale, { ...savedTransfer, burnHash: undefined }, false))
+  expect(screen.getByRole('link', { name: 'Source wallet activity' }).getAttribute('href')).toContain(
+    savedTransfer.owner,
+  )
+  expect(screen.queryByRole('button', { name: /Dismiss/ })).toBeNull()
+})
+
 it('takes the hash of a claim sent elsewhere while a delivery waits to be final', () => {
   render(
     card({ text: 'Tokens delivered. Waiting for final confirmation.', sourceConfirmed: true, mintUnconfirmed: true }),
