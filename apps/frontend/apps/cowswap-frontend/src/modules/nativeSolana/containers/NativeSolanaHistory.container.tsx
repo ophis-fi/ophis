@@ -9,6 +9,7 @@ import { useAssetVerificationResolver } from 'entities/verifiedAsset'
 
 import { NativeSolanaOrderCard } from './NativeSolanaOrders.container'
 import { SolanaSettlementTime } from './SolanaSettlementTime.container'
+import { WalletTransfers } from './WalletTransfers.container'
 
 import * as styledEl from '../pure/NativeSolana.styled'
 import { ReceiptStatusBadge, SolanaReceipt } from '../pure/SolanaReceipt.pure'
@@ -108,6 +109,7 @@ export function NativeSolanaHistory(): ReactNode {
       <small>
         {connection.wallet.name} · <code>{connection.account.address}</code>
       </small>
+      {isSolanaMainnet && <WalletTransfers key={connection.account.address} address={connection.account.address} />}
       {isError && (
         <p role="alert">
           <Trans>Could not load wallet trades.</Trans>

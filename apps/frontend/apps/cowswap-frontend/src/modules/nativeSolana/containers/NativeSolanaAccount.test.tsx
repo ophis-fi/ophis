@@ -94,6 +94,7 @@ jest.mock('modules/account/containers/AccountDetails/AccountIcon', () => ({ Acco
 jest.mock('modules/account/containers/AccountDetails/SurplusCard', () => ({ SurplusCard: () => null }))
 jest.mock('modules/account/containers/CowShedInfo', () => ({ CowShedInfo: () => null }))
 jest.mock('../services/assets.service', () => ({
+  isSolanaMainnet: true,
   shortMint: (mint: string) => mint,
   walletMint: (mint: string) => mint,
   unknownAsset: (mint: string) => ({ mint, symbol: mint }),
@@ -203,6 +204,7 @@ it.each([false, true])('opens recent trades from the connected header (EVM conne
   expect(mockStopWatching).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: evmConnected ? mockEvm : 'Account' }))
   const recent = within(await screen.findByRole('region', { name: 'Recent Activity' }))
+  expect((await recent.findByRole('button', { name: 'Wallet transfers' })).getAttribute('aria-expanded')).toBe('false')
   expect(await recent.findByText(owner)).toBeTruthy()
   expect(!!recent.queryByText('evm-order')).toBe(evmConnected)
   expect(!!screen.queryByText(/EVM wallet/)).toBe(evmConnected)
