@@ -2,9 +2,10 @@ import { useAtomValue } from 'jotai'
 import { ReactNode, useMemo, useState } from 'react'
 
 import { FractionUtils } from '@cowprotocol/common-utils'
-import { ButtonSecondary, FiatAmount } from '@cowprotocol/ui'
+import { Fraction } from '@cowprotocol/currency'
+import { ButtonSecondary } from '@cowprotocol/ui'
 import { Trans } from '@lingui/react/macro'
-import { formatUnits } from 'viem'
+import { TokenAmountDisplay } from 'common/pure/TokenAmountDisplay'
 
 import * as styledEl from '../pure/NativeSolana.styled'
 import { shortMint } from '../services/assets.service'
@@ -19,20 +20,23 @@ function TransferRow({ transfer }: { transfer: WalletTransfer }): ReactNode {
   const symbol =
     transfer.transfer_type === 'native' ? 'SOL' : transfer.token_symbol || shortMint(transfer.token_address)
   const tx = receiptTxLink(transfer.transaction_hash)
+  const amount = new Fraction(transfer.amount_raw, (10n ** BigInt(decimals ?? 0)).toString())
   return (
     <li>
-      <strong>
-        {incoming ? <Trans>Incoming</Trans> : <Trans>Outgoing</Trans>}{' '}
-        {decimals === null ? (
-          <Trans>{transfer.amount_raw} base units</Trans>
-        ) : (
-          formatUnits(BigInt(transfer.amount_raw), decimals)
-        )}{' '}
-        <span title={transfer.token_address}>{symbol}</span>{' '}
-        {transfer.amount_usd !== null && (
-          <FiatAmount amount={FractionUtils.fromNumber(transfer.amount_usd)} withParentheses />
+      <styledEl.Row title={transfer.token_address}>
+        <strong>{incoming ? <Trans>Incoming</Trans> : <Trans>Outgoing</Trans>}</strong>
+        <TokenAmountDisplay
+          currencyAmount={amount}
+          symbol={symbol}
+          displaySymbol={decimals !== null}
+          usdValue={transfer.amount_usd === null ? null : FractionUtils.fromNumber(transfer.amount_usd)}
+        />
+        {decimals === null && (
+          <small>
+            <Trans>base units</Trans> {symbol}
+          </small>
         )}
-      </strong>
+      </styledEl.Row>
       {counterparty && (
         <div title={counterparty}>
           {incoming ? <Trans>From</Trans> : <Trans>To</Trans>} {shortMint(counterparty)}
