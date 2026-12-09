@@ -27,7 +27,7 @@ export const onRequest: PagesFunction<FeedsEnv> = async ({ request, env, waitUnt
 
   const target = new URL(endpoint)
   target.search = new URLSearchParams({
-    address, chains: 'solana', include_unknown_price: 'true', page_size: '50',
+    address, chains: 'solana', include_unknown_price: 'true', include_chain_fields: 'true', page_size: '50',
   }).toString()
   if (cursor) target.searchParams.set('page_token', cursor)
   // Cache public chain data by wallet and page, independently of browser headers.

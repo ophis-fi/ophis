@@ -11,6 +11,14 @@ const transfer = z.object({
   token_symbol: z.string().nullable(),
   token_decimals: z.number().int().min(0).max(255).nullable(),
   amount_raw: z.string().regex(/^\d{1,20}$/),
+  amount_usd: z.number().nullable(),
+  solana: z
+    .object({
+      outer_instruction_index: z.number().int().nullish(),
+      inner_instruction_index: z.number().int().nullish(),
+      batch_index: z.number().int().nullish(),
+    })
+    .nullish(),
 })
 
 const page = z.object({
@@ -19,6 +27,15 @@ const page = z.object({
 })
 
 export type WalletTransfer = z.infer<typeof transfer>
+
+export function transferKey(row: WalletTransfer, index: number): string {
+  const position = row.solana
+  const instruction =
+    position?.outer_instruction_index == null
+      ? index
+      : [position.outer_instruction_index, position.inner_instruction_index, position.batch_index].join('.')
+  return [row.transaction_hash, row.direction, instruction].join(':')
+}
 
 export async function fetchWalletTransfers(
   address: string,

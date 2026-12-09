@@ -84,9 +84,6 @@ export const TransferList = styled.ul`
     border-bottom: 1px solid var(--cow-color-border);
     overflow-wrap: anywhere;
   }
-  strong {
-    display: block;
-  }
   time {
     color: var(--cow-color-text2);
   }

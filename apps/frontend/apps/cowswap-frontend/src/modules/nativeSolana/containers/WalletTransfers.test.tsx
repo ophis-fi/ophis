@@ -42,6 +42,7 @@ it('loads transfers on demand, follows even an empty page and clears history whe
               token_symbol: 'TEST',
               token_decimals: 4,
               amount_raw: '9007199254740993001',
+              amount_usd: 12.34,
             },
           ],
           null,
@@ -54,6 +55,7 @@ it('loads transfers on demand, follows even an empty page and clears history whe
     fireEvent.click(screen.getByRole('button', { name: 'Wallet transfers' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Older transfers' }))
     expect(await screen.findByText(/900719925474099\.3001/)).toBeTruthy()
+    expect(screen.getByText(/\$12\.34/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View transaction' }).getAttribute('href')).toBe(
       'https://explorer.solana.com/tx/' + tx,
     )

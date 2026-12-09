@@ -1,14 +1,15 @@
 import { useAtomValue } from 'jotai'
 import { ReactNode, useMemo, useState } from 'react'
 
-import { ButtonSecondary } from '@cowprotocol/ui'
+import { FractionUtils } from '@cowprotocol/common-utils'
+import { ButtonSecondary, FiatAmount } from '@cowprotocol/ui'
 import { Trans } from '@lingui/react/macro'
 import { formatUnits } from 'viem'
 
 import * as styledEl from '../pure/NativeSolana.styled'
 import { shortMint } from '../services/assets.service'
 import { receiptTxLink } from '../services/receipt.service'
-import type { WalletTransfer } from '../services/walletTransfers.service'
+import { transferKey, type WalletTransfer } from '../services/walletTransfers.service'
 import { walletTransfersQueryAtom } from '../state/walletTransfers.atoms'
 
 function TransferRow({ transfer }: { transfer: WalletTransfer }): ReactNode {
@@ -27,23 +28,24 @@ function TransferRow({ transfer }: { transfer: WalletTransfer }): ReactNode {
         ) : (
           formatUnits(BigInt(transfer.amount_raw), decimals)
         )}{' '}
-        <span title={transfer.token_address}>{symbol}</span>
+        <span title={transfer.token_address}>{symbol}</span>{' '}
+        {transfer.amount_usd !== null && (
+          <FiatAmount amount={FractionUtils.fromNumber(transfer.amount_usd)} withParentheses />
+        )}
       </strong>
       {counterparty && (
         <div title={counterparty}>
           {incoming ? <Trans>From</Trans> : <Trans>To</Trans>} {shortMint(counterparty)}
         </div>
       )}
-      <time dateTime={transfer.block_timestamp}>{new Date(transfer.block_timestamp).toLocaleString()}</time>
-      {tx && (
-        <>
-          {' '}
-          ·{' '}
+      <styledEl.Row>
+        <time dateTime={transfer.block_timestamp}>{new Date(transfer.block_timestamp).toLocaleString()}</time>
+        {tx && (
           <a href={tx} target="_blank" rel="noopener noreferrer">
             <Trans>View transaction</Trans>
           </a>
-        </>
-      )}
+        )}
+      </styledEl.Row>
     </li>
   )
 }
@@ -73,7 +75,7 @@ function TransferHistory({ address }: { address: string }): ReactNode {
           <>
             <styledEl.TransferList>
               {query.data.data.map((row, i) => (
-                <TransferRow key={row.transaction_hash + ':' + i} transfer={row} />
+                <TransferRow key={transferKey(row, i)} transfer={row} />
               ))}
             </styledEl.TransferList>
             <small>
