@@ -1,14 +1,14 @@
 ---
 id: partners
-title: Partner integration (SDK)
+title: Partner integration
 description: Build and submit Ophis swap orders with chain-specific signing, approval, fee and receiver-safety helpers.
 sidebar_label: Partner integration
 sidebar_position: 4
 ---
 
-# Partner integration (SDK)
+# Partner integration
 
-Use `@ophis/sdk` with `@cowprotocol/cow-sdk` to build, sign, and submit swaps from your app.
+Use the Ophis HTTP API or the partner SDK to quote, sign and track swaps from your app.
 
 <Cards>
 <Card icon="wallet" title="Sign with your wallet">Use an EOA, a Safe, or an MPC signer behind EIP-1271.</Card>
@@ -32,7 +32,18 @@ The LI.FI quota admits 120 requests per UTC clock second across all locations an
 An invalid credential returns HTTP 401. Exhausting the quota returns HTTP 429 with `Retry-After`.
 The quota controls admission. Successful quote throughput also depends on the orderbooks, solvers and RPC providers.
 
-See the [request and response examples](/migrating-from-odos/#api-flow) for signing and settlement.
+For example, send this JSON to `POST /sor/quote/v3` to price 100 USDC in WETH on Optimism. Amounts use the token's smallest unit.
+
+```json
+{
+  "chainId": 10,
+  "inputTokens": [{ "tokenAddress": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85", "amount": "100000000" }],
+  "outputTokens": [{ "tokenAddress": "0x4200000000000000000000000000000000000006", "proportion": 1 }],
+  "slippageLimitPercent": 0.3
+}
+```
+
+Read the expected amount from `outAmounts[0]`. For execution, include the owner's `userAddr` when requesting the quote. The owner approves the chain's vault relayer, then signs `ophis.order` using `ophis.signing`. Submit `chainId`, `from`, `order`, `signature`, `signingScheme`, `fullAppData` and `quoteId` to `POST /sor/submit`. Copy the order, app data and quote ID from the same quote. Use the returned order UID to track settlement. The solver pays settlement gas. The quote returns `transaction: null` and `gasEstimate: 0`.
 
 ## Install the SDKs
 

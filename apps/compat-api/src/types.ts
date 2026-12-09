@@ -143,7 +143,7 @@ export const COMPAT_ERRORS = {
 
 export type CompatErrorCode = keyof typeof COMPAT_ERRORS;
 
-export const COMPAT_DOCS_URL = 'https://docs.ophis.fi/migrating-from-odos';
+export const COMPAT_DOCS_URL = 'https://docs.ophis.fi/partners/#http-quote-api';
 
 /** Typed error carried through handlers and rendered as the wire envelope. */
 export class CompatError extends Error {

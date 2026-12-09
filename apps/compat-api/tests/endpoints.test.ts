@@ -242,7 +242,7 @@ describe('POST /sor/quote/v3', () => {
     expect(body.traceId).toBeTruthy();
     expect(body.error.code).toBe('MULTI_TOKEN_UNSUPPORTED');
     expect(body.error.numericCode).toBe(4901);
-    expect(body.error.docs).toContain('migrating-from-odos');
+    expect(body.error.docs).toBe('https://docs.ophis.fi/partners/#http-quote-api');
   });
 
   it('passes unroutable through as NO_ROUTE (an answer, 404)', async () => {
