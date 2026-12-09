@@ -1048,6 +1048,11 @@ describe('worker plumbing', () => {
     expect(name.mock.calls).toEqual([['lifi'], ['lifi']]);
     expect(publicLimit).toHaveBeenCalledTimes(1);
     expect(reserve).toHaveBeenCalledTimes(2);
+    reserve.mockRejectedValueOnce(new Error('quota unavailable'));
+    const unavailable = await request('192.0.2.2', key);
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.headers.get('retry-after')).toBe('1');
+    expect(reserve).toHaveBeenCalledTimes(3);
   });
 
   it('caps the request body', async () => {

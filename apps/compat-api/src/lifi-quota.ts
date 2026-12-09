@@ -34,11 +34,13 @@ export async function checkLifiQuota(key: string, env: Env): Promise<void> {
   }
   if (!env.LIFI_QUOTA) throw new CompatError('CONFIG_MISSING', 'Partner quota is unavailable.');
   const quota = env.LIFI_QUOTA.get(env.LIFI_QUOTA.idFromName('lifi'));
-  const response = await quota.fetch('https://quota.internal/check');
-  if (response.status === 429) {
+  const response = await quota.fetch('https://quota.internal/check').catch(() => undefined);
+  if (response?.status === 429) {
     throw new CompatError('RATE_LIMITED', 'LI.FI quota of 120 requests per second exceeded.', {
       retryAfterSeconds: 1,
     });
   }
-  if (response.status !== 204) throw new CompatError('UPSTREAM_UNAVAILABLE', 'Partner quota is unavailable.');
+  if (response?.status !== 204) {
+    throw new CompatError('UPSTREAM_UNAVAILABLE', 'Partner quota is unavailable.', { retryAfterSeconds: 1 });
+  }
 }
