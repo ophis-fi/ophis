@@ -62,11 +62,10 @@ function isBurnCall(transaction: Transaction, transfer: PaxosPathTransfer): bool
   )
 }
 
-// The hash the wallet returned is this request's own, however it was sent: a wallet can wrap or
-// relay the call, as when it upgrades the account in the same transaction (EIP-7702). The
-// messenger's event then shows the burn. A revert shows that nothing was burned only for the
-// owner's own transaction carrying the burn call: a sponsor's revert can leave the signed request
-// valid, to be sent again.
+// The hash the wallet returned is this request's own, however it was sent: a wallet can wrap or relay the call,
+// as when it upgrades the account in the same transaction (EIP-7702). The messenger's event then shows the burn.
+// A revert shows that nothing was burned only for the owner's own transaction carrying the burn call: a sponsor's
+// revert can leave the signed request valid, to be sent again.
 function isReturnedBurn(transaction: Transaction, transfer: PaxosPathTransfer, receipt: TransactionReceipt): boolean {
   if (receipt.status !== 'reverted') return showsBurn(receipt, transfer)
   return (
@@ -80,7 +79,6 @@ function isReturnedBurn(transaction: Transaction, transfer: PaxosPathTransfer, r
 // proves nothing, and accepting it could unlock a second burn after the first succeeded.
 function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, receipt: TransactionReceipt): boolean {
   const { sourceNonce: nonce, recovered } = transfer
-  const reverted = receipt.status === 'reverted'
   if (!recovered && isReturnedBurn(transaction, transfer, receipt)) return true
   const mismatch = new PaxosPathMismatchError(
     `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
@@ -93,7 +91,7 @@ function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, rece
     transaction.nonce >= nonce || !recovered,
     showsBurn(receipt, transfer) || isBurnCall(transaction, transfer),
     // Pasted, a reverted burn may be an older identical one: it stands only for its own nonce.
-    !(reverted && recovered),
+    !(receipt.status === 'reverted' && recovered),
   ].every(Boolean)
   if (!saved && transaction.nonce !== nonce) throw mismatch
   return saved
@@ -213,10 +211,9 @@ async function isKnown(chainId: number, hash: Hex): Promise<boolean> {
   }
 }
 
-// The transaction the wallet returned pins its nonce, pending or mined. Unknown to the network,
-// pasted by the user, or sent by a sponsor, whose nonce counts the sponsor's transactions, it pins
-// nothing: the source rules decide. Unseen in its first minutes, as a transaction sent privately
-// is, it still holds its place.
+// The transaction the wallet returned pins its nonce, pending or mined. Unknown to the network, pasted by the user,
+// or sent by a sponsor, whose nonce counts the sponsor's transactions, it pins nothing: the source rules decide.
+// Unseen in its first minutes, as a transaction sent privately is, it still holds its place.
 export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<number | null> {
   const { source, burnHash, recovered, owner } = transfer
   if (!burnHash || recovered) return null
