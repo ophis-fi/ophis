@@ -1,16 +1,17 @@
 import { ReactElement, ReactNode } from 'react'
 
-import { Currency, CurrencyAmount, Token } from '@cowprotocol/currency'
+import { Currency, CurrencyAmount, Fraction } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 import { FiatAmount, TokenAmount as LibTokenAmount, TokenAmountProps as LibTokenAmountProps } from '@cowprotocol/ui'
 
-import { StatusColor, AmountWithTokenIcon } from './styled'
+import * as styledEl from './TokenAmountDisplay.styled'
 
 export interface TokenAmountDisplayProps {
-  currencyAmount: CurrencyAmount<Currency> | null
+  currencyAmount: CurrencyAmount<Currency> | Fraction | null
+  symbol?: string
   displaySymbol?: boolean
-  usdValue?: CurrencyAmount<Token> | null
-  status?: StatusColor
+  usdValue?: Fraction | null
+  status?: styledEl.StatusColor
   libTokenAmountProps?: Omit<LibTokenAmountProps, 'amount' | 'tokenSymbol' | 'hideTokenSymbol'>
   hideTokenIcon?: boolean
   children?: ReactNode
@@ -18,6 +19,7 @@ export interface TokenAmountDisplayProps {
 
 export function TokenAmountDisplay({
   currencyAmount,
+  symbol,
   displaySymbol,
   usdValue,
   status,
@@ -29,19 +31,19 @@ export function TokenAmountDisplay({
     return null
   }
 
-  const token = currencyAmount.currency
+  const token = 'currency' in currencyAmount ? currencyAmount.currency : undefined
 
   return (
-    <AmountWithTokenIcon colorVariant={status}>
+    <styledEl.AmountWithTokenIcon colorVariant={status}>
       {children}
-      {!hideTokenIcon && <TokenLogo token={token} size={18} />}
+      {!hideTokenIcon && token && <TokenLogo token={token} size={18} />}
       <LibTokenAmount
         amount={currencyAmount}
-        tokenSymbol={displaySymbol ? token : undefined}
+        tokenSymbol={displaySymbol ? (token ?? { symbol }) : undefined}
         hideTokenSymbol={false}
         {...libTokenAmountProps}
       />
       {usdValue && <FiatAmount amount={usdValue} withParentheses />}
-    </AmountWithTokenIcon>
+    </styledEl.AmountWithTokenIcon>
   )
 }
