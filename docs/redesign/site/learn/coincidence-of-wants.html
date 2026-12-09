@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is a coincidence of wants? · Ophis</title>
+<meta name="description" content="When one order sells exactly what another is buying, the two can settle against each other directly: no pool, no LP fee, no price impact. How batch auctions find these matches.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">What is a coincidence of wants?</span></nav>
+    <h1>What is a coincidence of wants?</h1>
+    <p class="lede">Two orders that mirror each other can trade with each other. The mechanism that lets batches settle peer-to-peer before touching a pool, and the origin of CoW Protocol&#x27;s name.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> when one order in a batch sells what another order buys,
+    the matched portion can settle directly between the two at the batch's uniform price: no
+    pool, no liquidity-provider fee, no price impact. Whatever does not match routes to on-chain
+    liquidity as usual. It takes a solver built to combine orders: available on the CoW-hosted
+    chains, not in the current solver lineup on the Ophis-operated ones.
+</p> <section> <h2 id="what-is-a-coincidence-of-wants">What is a coincidence of wants?</h2> <p>A coincidence of wants (CoW) is when two parties each hold what the other wants: one order sells the token another order is buying, at compatible prices. In that situation the two can trade directly with each other, and no market, pool, or intermediary is needed for the exchange itself.</p> </section><section> <h2 id="how-do-batch-auctions-find-coincidences-of-wants">How do batch auctions find coincidences of wants?</h2> <p>By collecting orders into discrete batches instead of executing them one by one. A solver that considers multiple orders together can spot overlap: a sell of WETH for USDC and a buy of WETH with USDC can settle against each other at the batch's uniform clearing price, with only the unmatched remainder routing to on-chain liquidity. Whether that happens depends on the solver lineup, not on the contracts: it takes a solver built to combine orders.</p> </section><section> <h2 id="why-is-a-peer-match-better-than-routing-through-an-amm">Why is a peer match better than routing through an AMM?</h2> <p>Because the matched portion skips the costs that pools impose: no liquidity-provider fee, no price impact from walking a curve, and no exposure to the pool's state at execution time. Two traders cross at one price. That saving shows up as better execution, and better execution is how a solver wins the batch, so solvers have a direct incentive to find matches.</p> </section><section> <h2 id="do-coincidences-of-wants-happen-on-ophis-today">Do coincidences of wants happen on Ophis today?</h2> <p>On the CoW-hosted chains, orders settle through CoW Protocol's solver competition, which includes solvers that combine orders, so matches can happen there when opposite flow overlaps. On the Ophis-operated chains (Optimism, Robinhood Chain, and Arc), the current solver lineup builds each settlement against on-chain liquidity per order, so peer matches do not occur there today; the settlement layer supports them, but the current solver lineup does not combine orders. Where matching runs, how often it happens depends on opposite flow in the same window.</p> </section><section> <h2 id="is-this-where-the-name-cow-protocol-comes-from">Is this where the name CoW Protocol comes from?</h2> <p>Yes. CoW Protocol, the settlement layer Ophis is forked from, is named after the coincidence of wants. Ophis inherits the batch-auction mechanism and runs its own settlement deployments on its operated chains; whether peer matching is active on a given chain follows the solver lineup there.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+The full batch-auction mechanism around this:
+<a href="../learn/intent-based-dex-aggregator.html">what is an intent-based DEX aggregator</a>. Who
+    does the matching and why they bother:
+<a href="../learn/what-is-a-solver.html">what is a solver</a>. How the same batches mitigate
+    sandwich attacks: <a href="../learn/what-is-a-sandwich-attack.html">what is a sandwich attack</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/coincidence-of-wants/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-a-coincidence-of-wants">What is a coincidence of wants?</a><a href="#how-do-batch-auctions-find-coincidences-of-wants">How do batch auctions find coincidences of wants?</a><a href="#why-is-a-peer-match-better-than-routing-through-an-amm">Why is a peer match better than routing through an AMM?</a><a href="#do-coincidences-of-wants-happen-on-ophis-today">Do coincidences of wants happen on Ophis today?</a><a href="#is-this-where-the-name-cow-protocol-comes-from">Is this where the name CoW Protocol comes from?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

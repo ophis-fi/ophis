@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intent API · Ophis Docs</title>
+<meta name="description" content="Parse a natural-language swap request into structured tokens, amount and chain fields.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api" class=on aria-current=page>Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="intent-api">Intent API</h1>
+<p>Turn a natural-language swap request into structured fields for your app or agent.</p>
+<div class="lks">
+<div class="lk"><b>Public access</b><span>Call the endpoint without an API key.</span></div>
+<div class="lk"><b>Structured output</b><span>Read the tokens, amount and chain from a ParsedIntent.</span></div>
+<a class="lk" href="ai-agents.html"><b>Wallet signing</b><span>Use the parsed fields to build an order for your wallet to sign.</span></a>
+</div>
+
+<h2 id="parse-a-request">Parse a request</h2>
+<div class="steps">
+<ol>
+<li><strong>Send the request.</strong> Send POST /api/intent to https://ophis.fi with a JSON body containing text.</li>
+<li><strong>Read the response.</strong> Read intent and entities from data when ok is true.</li>
+<li><strong>Handle errors.</strong> Read error.code and error.message when ok is false, and honour Retry-After for rate limits.</li>
+</ol>
+</div>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>https://ophis.fi/api/intent<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">&#39;content-type: application/json&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">&#39;{&quot;text&quot;:&quot;swap 100 USDC for ETH on Base&quot;}&#39;</span>
+</code></pre></div>
+<h2 _ id="request">Request fields</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base URL</td>
+<td><code>https://ophis.fi</code></td>
+</tr>
+<tr>
+<td>Endpoint</td>
+<td><code>POST /api/intent</code></td>
+</tr>
+<tr>
+<td>Authentication</td>
+<td>No API key required</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>Required string, 1–280 characters, case-insensitive</td>
+</tr>
+<tr>
+<td>Specification</td>
+<td><a href="https://ophis.fi/openapi.json">openapi.json</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;swap 100 USDC for ETH on Base&quot;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<h2 _ id="response">Response fields</h2>
+<p>A successful request returns <code>200 OK</code> with a <code>ParsedIntent</code> in <code>data</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;ok&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;intent&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;swap&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;entities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;amount&quot;</span><span class="p">,</span><span class="w">    </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;100&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;100&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sellToken&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;USDC&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;USDC&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">13</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;buyToken&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ETH&quot;</span><span class="p">,</span><span class="w">   </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ETH&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">21</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;chain&quot;</span><span class="p">,</span><span class="w">     </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;base&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Base&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">29</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="parsedintent">ParsedIntent</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>intent</code></td>
+<td><code>"swap"</code> | <code>"unknown"</code></td>
+<td><code>unknown</code> with empty <code>entities</code> for text outside swap requests.</td>
+</tr>
+<tr>
+<td><code>entities</code></td>
+<td><code>Entity[]</code></td>
+<td>Recognised entities, in any order.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="entity">Entity</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>"sellToken"</code> | <code>"buyToken"</code> | <code>"amount"</code> | <code>"chain"</code></td>
+<td>The token you sell, token you buy, amount or chain.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>string</td>
+<td>Canonical form, such as <code>USDC</code>, <code>0.5</code> or <code>optimism</code>; token symbols use 2–12 letters/digits with at least one letter, excluding common non-token words.</td>
+</tr>
+<tr>
+<td><code>raw</code></td>
+<td>string</td>
+<td>A case-insensitive match in the input that the value derives from.</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>integer</td>
+<td>Model-proposed start offset, inclusive and within the input.</td>
+</tr>
+<tr>
+<td><code>end</code></td>
+<td>integer</td>
+<td>Model-proposed end offset, exclusive and within the input.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note tip">
+<p class="nt">[Validate before quoting]</p>
+<p>Find <code>raw</code> in the input again before using it for highlighting. Resolve each token to its chain and contract address, then request a quote before building an order.</p>
+</div>
+<h2 id="chain-values">Chain values</h2>
+<p>The parser returns these lowercase slugs:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Slug</th>
+<th>Slug</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ethereum</code></td>
+<td><code>arbitrum</code></td>
+</tr>
+<tr>
+<td><code>arc</code></td>
+<td><code>avalanche</code></td>
+</tr>
+<tr>
+<td><code>base</code></td>
+<td><code>bnb</code></td>
+</tr>
+<tr>
+<td><code>gnosis</code></td>
+<td><code>ink</code></td>
+</tr>
+<tr>
+<td><code>linea</code></td>
+<td><code>optimism</code></td>
+</tr>
+<tr>
+<td><code>plasma</code></td>
+<td><code>polygon</code></td>
+</tr>
+<tr>
+<td><code>robinhood</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="access-control">Access controls</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser origins</td>
+<td>A non-null <code>Origin</code> must be <code>https://ophis.fi</code> or <code>https://swap.ophis.fi</code>; other origins receive <code>403 FORBIDDEN</code>.</td>
+</tr>
+<tr>
+<td>Server calls</td>
+<td>curl and server-side scripts can omit <code>Origin</code>.</td>
+</tr>
+<tr>
+<td>Rate limit</td>
+<td>30 requests per IP per rolling 60-second window; excess requests receive <code>429</code> and <code>Retry-After</code>.</td>
+</tr>
+<tr>
+<td>Edge cache</td>
+<td>Identical lowercased, trimmed text within an origin bucket is cached for 5 minutes.</td>
+</tr>
+<tr>
+<td>Cache hits</td>
+<td><code>x-ophis-cache: hit</code>; counts toward the rate limit and saves an upstream model call.</td>
+</tr>
+<tr>
+<td>Parser</td>
+<td>LibertAI Qwen 3.6 27B on Aleph Cloud, through a Cloudflare Pages Function.</td>
+</tr>
+<tr>
+<td>Model access</td>
+<td>The LibertAI key stays on the server; <code>temperature: 0</code> reduces output variation.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="errors">Error codes</h2>
+<p>Errors return <code>{ "ok": false, "error": { "code", "message" } }</code>:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th><code>code</code></th>
+<th>Cause or action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td><code>BAD_INPUT</code></td>
+<td>Missing or empty <code>text</code>, text over 280 characters, invalid JSON, or text that names the retired Unichain (130).</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td><code>FORBIDDEN</code></td>
+<td>The supplied <code>Origin</code> is outside the allowlist.</td>
+</tr>
+<tr>
+<td><code>429</code></td>
+<td><code>RATE_LIMITED</code></td>
+<td>More than 30 requests in 60s from your IP; honour <code>Retry-After</code>.</td>
+</tr>
+<tr>
+<td><code>500</code></td>
+<td><code>UPSTREAM</code></td>
+<td>The server's model key is unset.</td>
+</tr>
+<tr>
+<td><code>502</code></td>
+<td><code>UPSTREAM</code> / <code>INVALID_JSON</code></td>
+<td>The parser was unreachable, returned a non-2xx response or failed schema validation.</td>
+</tr>
+<tr>
+<td><code>504</code></td>
+<td><code>TIMEOUT</code></td>
+<td>The parser exceeded the 5-second timeout.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">&quot;ok&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;error&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;code&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;RATE_LIMITED&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;too many requests&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<h2 id="response-headers">Response headers</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cache-control</code></td>
+<td><code>no-store</code></td>
+</tr>
+<tr>
+<td><code>x-content-type-options</code></td>
+<td><code>nosniff</code></td>
+</tr>
+<tr>
+<td><code>x-frame-options</code></td>
+<td><code>DENY</code></td>
+</tr>
+<tr>
+<td><code>referrer-policy</code></td>
+<td><code>no-referrer</code></td>
+</tr>
+<tr>
+<td><code>x-ophis-cache</code></td>
+<td><code>hit</code> on a cache hit</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="ai-agents.html"><b>Agent integration</b><span>Connect an agent and build a signed order.</span></a>
+<a class="lk" href="partners.html"><b>SDK integration</b><span>Build and submit orders with the Ophis SDK.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/intent-api.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="comparison.html"><small>Previous</small>Compare Ophis</a><a class="nx" href="ai-agents.html"><small>Next</small>AI agents</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#parse-a-request">Parse a request</a><a href="#request">Request fields</a><a href="#response">Response fields</a><a href="#chain-values">Chain values</a><a href="#access-control">Access controls</a><a href="#errors">Error codes</a><a href="#response-headers">Response headers</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

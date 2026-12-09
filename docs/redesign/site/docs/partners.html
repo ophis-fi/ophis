@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner integration (SDK) · Ophis Docs</title>
+<meta name="description" content="Build and submit Ophis swap orders with chain-specific signing, approval, fee and receiver-safety helpers.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration" class=on aria-current=page>Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="partner-integration-sdk">Partner integration (SDK)</h1>
+<p>Use <code>@ophis/sdk</code> with <code>@cowprotocol/cow-sdk</code> to build, sign, and submit swaps from your app.</p>
+<div class="lks">
+<div class="lk"><b>Sign with your wallet</b><span>Use an EOA, a Safe, or an MPC signer behind EIP-1271.</span></div>
+<div class="lk"><b>Control each order</b><span>Set the receiver, signing domain, and appData in your integration.</span></div>
+<a class="lk" href="widget.html"><b>Embed the swap UI</b><span>Add the Ophis swap interface with the widget.</span></a>
+</div>
+
+<h2 id="install-the-sdks">Install the SDKs</h2>
+<div class="steps">
+<ol>
+<li><strong>Install both SDKs.</strong> Add ethers v6 or viem for hashing and signing.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>@cowprotocol/cow-sdk<span class="w"> </span>@ophis/sdk
+<span class="c1"># plus an EVM util lib for keccak256 + EIP-712 (ethers v6 or viem)</span>
+</code></pre></div>
+</div>
+<h2 id="submit-an-order">Submit an order</h2>
+<p>The helpers select the orderbook, signing domain, relayer, and Ophis fee from <code>chainId</code>.</p>
+<div class="steps">
+<ol>
+<li><strong>Enroll the order owner.</strong> Call <code>enrollOphisTrader</code> before submission to track the owner's trades; <code>blocking: true</code> stops submission if enrollment fails.</li>
+<li><strong>Approve the sell token.</strong> Send the approval from the order owner to <code>getOphisVaultRelayer(chainId)</code>.</li>
+<li><strong>Build and sign the order.</strong> Hash deterministic appData, set the receiver to the owner, and sign with the chain's domain.</li>
+<li><strong>Submit the order.</strong> Pass the full appData and its hash to <code>buildOphisOrderCreation</code>, then call <code>sendOrder</code>.</li>
+</ol>
+</div>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">OrderBookApi</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">MetadataApi</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">SigningScheme</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">SupportedChainId</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">stringifyDeterministic</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@cowprotocol/cow-sdk&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">OrderCreation</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@cowprotocol/cow-sdk&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">,</span><span class="w"> </span><span class="nx">toUtf8Bytes</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;ethers&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">enrollOphisTrader</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">buildOphisOrderMetadata</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">buildOphisOrderCreation</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">getOphisOrderbookUrl</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">getOphisOrderDomain</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">getOphisVaultRelayer</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">signingScheme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">SigningScheme</span><span class="p">.</span><span class="nx">EIP1271</span><span class="p">;</span>
+
+<span class="k">await</span><span class="w"> </span><span class="nx">enrollOphisTrader</span><span class="p">(</span><span class="nx">owner</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">blocking</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+
+<span class="k">await</span><span class="w"> </span><span class="nx">sellTokenAsOwner</span><span class="p">.</span><span class="nx">approve</span><span class="p">(</span><span class="nx">getOphisVaultRelayer</span><span class="p">(</span><span class="nx">chainId</span><span class="p">),</span><span class="w"> </span><span class="nx">amount</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">doc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MetadataApi</span><span class="p">().</span><span class="nx">generateAppDataDoc</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">buildOphisOrderMetadata</span><span class="p">({</span><span class="w"> </span><span class="nx">chainId</span><span class="p">,</span><span class="w"> </span><span class="nx">referralCode</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;yourcode&#39;</span><span class="p">,</span><span class="w"> </span><span class="nx">isStablePair</span><span class="p">,</span><span class="w"> </span><span class="nx">signer</span><span class="o">:</span><span class="w"> </span><span class="kt">owner</span><span class="w"> </span><span class="p">}),</span>
+<span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">fullAppData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">stringifyDeterministic</span><span class="p">(</span><span class="nx">doc</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">appDataHash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">(</span><span class="nx">toUtf8Bytes</span><span class="p">(</span><span class="nx">fullAppData</span><span class="p">));</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">quote</span><span class="p">,</span><span class="w"> </span><span class="nx">receiver</span><span class="o">:</span><span class="w"> </span><span class="kt">owner</span><span class="p">,</span><span class="w"> </span><span class="nx">appData</span><span class="o">:</span><span class="w"> </span><span class="kt">appDataHash</span><span class="w"> </span><span class="p">};</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">signOrder</span><span class="p">(</span><span class="nx">order</span><span class="p">,</span><span class="w"> </span><span class="nx">getOphisOrderDomain</span><span class="p">(</span><span class="nx">chainId</span><span class="p">),</span><span class="w"> </span><span class="nx">signingScheme</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">orderBookApi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OrderBookApi</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">chainId</span><span class="o">:</span><span class="w"> </span><span class="kt">chainId</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">SupportedChainId</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">baseUrls</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="nx">chainId</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="p">(</span><span class="nx">chainId</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Record</span><span class="o">&lt;</span><span class="nx">SupportedChainId</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">orderBookApi</span><span class="p">.</span><span class="nx">sendOrder</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">buildOphisOrderCreation</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">chainId</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">order</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">owner</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">fullAppData</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">appDataHash</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">signature</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">signingScheme</span><span class="p">,</span>
+<span class="w">  </span><span class="p">})</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">unknown</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">OrderCreation</span><span class="p">,</span>
+<span class="p">);</span>
+</code></pre></div>
+<p>For an EOA, use <code>SigningScheme.EIP712</code> and send the token approval from that EOA. For a Safe, send the approval as a Safe transaction.</p>
+<div class="note tip">
+<p class="nt">[Approve from the order owner]</p>
+<p>Resolve the relayer with <code>getOphisVaultRelayer(chainId)</code>. An approval from the Safe's connected owner sets that EOA's allowance; the Safe must approve its own tokens. Renew the allowance after a fill if the remaining amount is too small.</p>
+</div>
+<h2 id="chain-settings">Chain settings</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>Orderbook host</th>
+<th>Settlement (<code>verifyingContract</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism</td>
+<td><code>optimism-mainnet.ophis.fi</code></td>
+<td><code>0x310784c7FCE12d578dA6f53460777bAc9718B859</code></td>
+</tr>
+<tr>
+<td>Robinhood Chain</td>
+<td><code>robinhood-mainnet.ophis.fi</code></td>
+<td><code>0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD</code></td>
+</tr>
+<tr>
+<td>Arc</td>
+<td><code>arc-mainnet.ophis.fi</code></td>
+<td><code>0x78799F98276efba1EdeeD32eae03a3fd8Cdfec3A</code></td>
+</tr>
+<tr>
+<td>Partner-hosted: Ethereum, Base, Arbitrum, Gnosis, Polygon, Avalanche, BNB, Linea, Plasma, Ink</td>
+<td>Resolve with <code>getOphisOrderbookUrl(chainId)</code>; URL slugs differ from chain names</td>
+<td><code>0x9008D19f58AAbD9eD0D60971565AA8510560ab41</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>Vault Relayer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism</td>
+<td><code>0x83847EaB41ad9ea43809ce71569eB2e9daF51830</code></td>
+</tr>
+<tr>
+<td>Robinhood Chain</td>
+<td><code>0xB52C38097c19cd38238c62DD36027a7918eFa890</code></td>
+</tr>
+<tr>
+<td>Arc</td>
+<td><code>0x895505F1FE6D762296685fF4a8201782FFdCB8E9</code></td>
+</tr>
+<tr>
+<td>partner-hosted chains</td>
+<td><code>0xC92E8bdf79f0507f65a392b0ab4667716BFE0110</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the Ophis host, settlement, and relayer on Ophis-operated chains. Resolve all three through the Ophis helpers, including on partner-hosted chains. Use SDK v0.4.6 for the current chain and safety helpers; Arc support was introduced in v0.4.3. Published versions still map the retired Unichain (130), so reject chain 130 in your integration.</p>
+<h2 id="ophis-fees">Ophis fees</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Fee</th>
+<th>Volatile pairs</th>
+<th>Stable pairs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>1 bp</td>
+<td>1 bp</td>
+</tr>
+<tr>
+<td>Share of reference-quote improvement</td>
+<td>80%</td>
+<td>50%</td>
+</tr>
+<tr>
+<td>Improvement cap</td>
+<td>99 bps</td>
+<td>20 bps</td>
+</tr>
+<tr>
+<td>Maximum Ophis charge</td>
+<td>100 bps</td>
+<td>21 bps</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ophis-operated backends apply improvement capture separately from the appData base fee. On partner-hosted chains, the SDK includes both entries in appData; upstream fees also apply. See <a href="fees.html">Fees</a>.</p>
+<h2 _ id="optimism-integration">Optimism setup</h2>
+<p>Use these lower-level calls to configure an existing orderbook integration.</p>
+<div class="steps">
+<ol>
+<li><strong>Select the Ophis orderbook.</strong> Cast the Optimism chain ID for the trading client types.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">OrderBookApi</span><span class="p">,</span><span class="w"> </span><span class="nx">SupportedChainId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@cowprotocol/cow-sdk&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">opChainId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">10</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">SupportedChainId</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">orderBookApi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OrderBookApi</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">chainId</span><span class="o">:</span><span class="w"> </span><span class="kt">opChainId</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">baseUrls</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="nx">opChainId</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="p">(</span><span class="mf">10</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Record</span><span class="o">&lt;</span><span class="nx">SupportedChainId</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div>
+<ol start="2">
+<li><strong>Build the fee metadata.</strong> Use the Ophis base fee in appData; the backend applies improvement capture separately.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MetadataApi</span><span class="p">,</span><span class="w"> </span><span class="nx">stringifyDeterministic</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@cowprotocol/cow-sdk&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">,</span><span class="w"> </span><span class="nx">toUtf8Bytes</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;ethers&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">ophisVolumeBpsForChainAndPair</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">OPHIS_PARTNER_FEE_RECIPIENT</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">partnerFee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">recipient</span><span class="o">:</span><span class="w"> </span><span class="kt">OPHIS_PARTNER_FEE_RECIPIENT</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">volumeBps</span><span class="o">:</span><span class="w"> </span><span class="kt">ophisVolumeBpsForChainAndPair</span><span class="p">(</span><span class="nx">chainId</span><span class="p">,</span><span class="w"> </span><span class="nx">isStablePair</span><span class="p">),</span>
+<span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">doc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MetadataApi</span><span class="p">().</span><span class="nx">generateAppDataDoc</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">appCode</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;ophis&#39;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">metadata</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">partnerFee</span><span class="p">,</span><span class="w"> </span><span class="nx">hooks</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">fullAppData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">stringifyDeterministic</span><span class="p">(</span><span class="nx">doc</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">appDataHash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">(</span><span class="nx">toUtf8Bytes</span><span class="p">(</span><span class="nx">fullAppData</span><span class="p">));</span>
+</code></pre></div>
+<ol start="3">
+<li><strong>Select the signing domain.</strong> Resolve the domain for the deployed Ophis settlement contract.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getOphisOrderDomain</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">domain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">getOphisOrderDomain</span><span class="p">(</span><span class="mf">10</span><span class="p">);</span>
+</code></pre></div>
+<ol start="4">
+<li><strong>Set the receiver.</strong> Send proceeds back to the vault Safe.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">assertReceiverIsOwner</span><span class="p">,</span><span class="w"> </span><span class="nx">ophisOrderReceiver</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="nx">order</span><span class="p">.</span><span class="nx">receiver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ophisOrderReceiver</span><span class="p">(</span><span class="nx">vaultSafe</span><span class="p">);</span>
+<span class="nx">assertReceiverIsOwner</span><span class="p">(</span><span class="nx">vaultSafe</span><span class="p">,</span><span class="w"> </span><span class="nx">order</span><span class="p">.</span><span class="nx">receiver</span><span class="p">);</span>
+</code></pre></div>
+<ol start="5">
+<li><strong>Sign and submit.</strong> Compute the EIP-712 digest from the domain and order fields below. Sign through the vault Safe using EIP-1271, then submit with <code>SigningScheme.EIP1271</code> and <code>from: vaultSafe</code>.</li>
+</ol>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Order fields</th>
+<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tokens and receiver</td>
+<td><code>sellToken</code>, <code>buyToken</code>, <code>receiver</code></td>
+</tr>
+<tr>
+<td>Amounts and expiry</td>
+<td><code>sellAmount</code>, <code>buyAmount</code>, <code>validTo</code>, <code>feeAmount</code></td>
+</tr>
+<tr>
+<td>Metadata and order type</td>
+<td><code>appData</code>, <code>kind</code>, <code>partiallyFillable</code></td>
+</tr>
+<tr>
+<td>Token balances</td>
+<td><code>sellTokenBalance</code>, <code>buyTokenBalance</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th><code>appData</code></th>
+<th><code>appDataHash</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sign</td>
+<td>bytes32 hash</td>
+<td>Passed separately at submission</td>
+</tr>
+<tr>
+<td>Submit</td>
+<td>Full JSON string</td>
+<td>bytes32 hash</td>
+</tr>
+</tbody>
+</table></div>
+<p>Submit with <code>orderBookApi.sendOrder({ ...order, from: vaultSafe, signingScheme: SigningScheme.EIP1271, signature, appData: fullAppData, appDataHash })</code>. Import <code>SigningScheme</code> from <code>@cowprotocol/cow-sdk</code>.</p>
+<h2 _ id="other-cow-hosted-chains">Partner-hosted orders</h2>
+<p>Resolve the host and settlement through the chain helpers above, and put the complete fee-helper result in <code>metadata.partnerFee</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">partnerFee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="p">(</span><span class="nx">chainId</span><span class="p">,</span><span class="w"> </span><span class="nx">isStablePair</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">partnerFee</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">&#39;Unsupported Ophis fee chain&#39;</span><span class="p">);</span>
+</code></pre></div>
+<p>The helper returns an array with the base fee and capped improvement policy. Keep both entries when building appData.</p>
+<h2 id="charge-your-own-fee">Charge your own fee</h2>
+<p>On partner-hosted chains, add your recipient to the <code>partnerFee</code> array in appData v1.4.0 or later. Keep the complete Ophis fee policy alongside your entry.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">ophisPartnerFee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="p">(</span><span class="nx">chainId</span><span class="p">,</span><span class="w"> </span><span class="nx">isStablePair</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">partnerFee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">...(</span><span class="nb">Array</span><span class="p">.</span><span class="nx">isArray</span><span class="p">(</span><span class="nx">ophisPartnerFee</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">ophisPartnerFee</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">ophisPartnerFee</span><span class="p">]),</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">recipient</span><span class="o">:</span><span class="w"> </span><span class="kt">YOUR_FEE_ADDRESS</span><span class="p">,</span><span class="w"> </span><span class="nx">volumeBps</span><span class="o">:</span><span class="w"> </span><span class="kt">80</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registered integrator fee limit</td>
+<td>90 bps</td>
+</tr>
+<tr>
+<td>Aggregate hosted fee limit</td>
+<td>190 bps</td>
+</tr>
+<tr>
+<td>Ophis share of your fee</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>CoW partner-fee service fee</td>
+<td>25% by default under CIP-75</td>
+</tr>
+<tr>
+<td>Your share after the default CoW service fee</td>
+<td>75%</td>
+</tr>
+<tr>
+<td>Example</td>
+<td>A 50 bps fee nets 37.5 bps</td>
+</tr>
+<tr>
+<td>Distribution</td>
+<td>Weekly in WETH to your <code>recipient</code> address</td>
+</tr>
+<tr>
+<td>Minimum weekly amount</td>
+<td>0.001 WETH</td>
+</tr>
+<tr>
+<td>Eligible orders</td>
+<td>Market-order trades</td>
+</tr>
+</tbody>
+</table></div>
+<p>CoW's distribution terms allow weekly amounts below the minimum to be voided instead of carried forward. The service fee is negotiable with CoW DAO. See <a href="https://docs.cow.fi/governance/fees/partner-fee">CoW partner-fee docs</a>.</p>
+<p>For supported native-ETH sells, pass the full appData array to <code>buildOphisEthFlowOrder</code>. Keep the helper's validation and the hosted volatile improvement policy.</p>
+<h2 id="track-order-owners">Track order owners</h2>
+<p>Enroll the order-owner wallet immediately before each submission, including delayed vault trades, so the Ophis indexer counts its trades for trade rewards and earnings reports. The owner is the vault Safe, rather than its curator. The public call is idempotent:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>--fail<span class="w"> </span>--max-time<span class="w"> </span><span class="m">10</span><span class="w"> </span>https://rebates.ophis.fi/tier/&lt;ownerAddress&gt;
+</code></pre></div>
+<p>Successful registration renews the inactivity clock and keeps the wallet's first-seen date.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Owner state</th>
+<th>Tracking</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Empty wallet after seven inactive days</td>
+<td>Pruned only after orderbooks confirm no order history and production RPCs confirm no contract code</td>
+</tr>
+<tr>
+<td>Contract wallet, existing orders, or failed verification</td>
+<td>Retained</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="verifying-your-earnings-get-earningsappcode">Check your earnings</h2>
+<p>A public, read-only endpoint reports what your integration routed under your registered code. Create the code in the <a href="https://swap.ophis.fi/#/affiliate">Ophis dashboard</a>, then tag every order with it: <code>referralCode</code> in the SDK (stored as <code>metadata.ophisReferrer.code</code>) or the widget's top-level <code>appCode</code>. Figures are lifetime totals.</p>
+<p>For manual appData, merge <code>buildOphisReferrerMetadata('your-code', chainId)</code> from <code>@ophis/sdk</code> into <code>metadata</code>, including on Arc. MCP clients pass <code>referrerCode</code> to <code>build_order</code>.</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>https://rebates.ophis.fi/earnings/your-code
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>routedVolumeUsd</code></td>
+<td>Volume routed under your appCode</td>
+</tr>
+<tr>
+<td><code>ophisFeeAccruedUsd</code></td>
+<td>The Ophis base fee charged on that volume</td>
+</tr>
+<tr>
+<td><code>ownFeeAccruedUsd.hostedAccrued</code></td>
+<td>Your own fee charged on partner-hosted chains, before CoW's service fee; CoW pays it in its weekly distribution</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="selling-native-eth-eth-flow">Sell native ETH</h2>
+<p><code>buildOphisEthFlowOrder</code> builds a payable <code>CoWSwapEthFlow.createOrder</code> call that wraps ETH to WETH and places the order.</p>
+<div class="steps">
+<ol>
+<li><strong>Check the chain.</strong> Use <code>isOphisEthFlowChain(chainId)</code> before building the order.</li>
+<li><strong>Build and hash appData.</strong> Include the Ophis fee and pass <code>hashAppData</code> to validate the committed hash.</li>
+<li><strong>Upload and submit.</strong> Upload <code>built.appDataToUpload</code>, then call <code>createOrder</code> with <code>built.orderTuple</code> and <code>built.value</code>.</li>
+</ol>
+</div>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MetadataApi</span><span class="p">,</span><span class="w"> </span><span class="nx">OrderBookApi</span><span class="p">,</span><span class="w"> </span><span class="nx">stringifyDeterministic</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@cowprotocol/cow-sdk&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">,</span><span class="w"> </span><span class="nx">toUtf8Bytes</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;ethers&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">buildOphisOrderMetadata</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">buildOphisEthFlowOrder</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">isOphisEthFlowChain</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">getOphisOrderbookUrl</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">isOphisEthFlowChain</span><span class="p">(</span><span class="nx">chainId</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">&#39;wrap ETH to WETH first&#39;</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">doc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MetadataApi</span><span class="p">().</span><span class="nx">generateAppDataDoc</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">buildOphisOrderMetadata</span><span class="p">({</span><span class="w"> </span><span class="nx">chainId</span><span class="p">,</span><span class="w"> </span><span class="nx">referralCode</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;yourcode&#39;</span><span class="p">,</span><span class="w"> </span><span class="nx">isStablePair</span><span class="w"> </span><span class="p">}),</span>
+<span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">fullAppData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">stringifyDeterministic</span><span class="p">(</span><span class="nx">doc</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">appDataHash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">(</span><span class="nx">toUtf8Bytes</span><span class="p">(</span><span class="nx">fullAppData</span><span class="p">));</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">built</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildOphisEthFlowOrder</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">chainId</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">owner</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">buyToken</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">sellAmount</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">buyAmount</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">fullAppData</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">appDataHash</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">validTo</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">quoteId</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">hashAppData</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">(</span><span class="nx">toUtf8Bytes</span><span class="p">(</span><span class="nx">s</span><span class="p">)),</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">orderBookApi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OrderBookApi</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">chainId</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">baseUrls</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="nx">chainId</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="p">(</span><span class="nx">chainId</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">orderBookApi</span><span class="p">.</span><span class="nx">uploadAppData</span><span class="p">(</span><span class="nx">appDataHash</span><span class="p">,</span><span class="w"> </span><span class="nx">built</span><span class="p">.</span><span class="nx">appDataToUpload</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ethFlow</span><span class="p">.</span><span class="nx">createOrder</span><span class="p">(</span><span class="nx">built</span><span class="p">.</span><span class="nx">orderTuple</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">built.value</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>Native-token path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism and partner-hosted chains such as Base</td>
+<td>Resolve EthFlow support through the SDK</td>
+</tr>
+<tr>
+<td>Robinhood Chain</td>
+<td><code>getOphisEthFlowAddress(4663)</code> resolves <code>0xC1Ee77e8a1B85D5EED702a9bB435f434408A4d29</code></td>
+</tr>
+<tr>
+<td>Arc</td>
+<td>Use the ERC-20 USDC interface for native USDC</td>
+</tr>
+</tbody>
+</table></div>
+<p>Solvers pay for standard signed ERC-20 settlement. Wrapping, native-token placement, hard cancellation, and refunds require gas for their on-chain transactions.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="vault-managers.html"><b>Vault rebalancing</b><span>Build a vault rebalancing integration.</span></a>
+<a class="lk" href="fees.html"><b>Fees</b><span>Check the swap fee schedule.</span></a>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Parse natural-language swap requests.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/partners.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="widget.html"><small>Previous</small>Swap widget</a><a class="nx" href="migrating-from-odos.html"><small>Next</small>Migrating from Odos</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#install-the-sdks">Install the SDKs</a><a href="#submit-an-order">Submit an order</a><a href="#chain-settings">Chain settings</a><a href="#ophis-fees">Ophis fees</a><a href="#optimism-integration">Optimism setup</a><a href="#other-cow-hosted-chains">Partner-hosted orders</a><a href="#charge-your-own-fee">Charge your own fee</a><a href="#track-order-owners">Track order owners</a><a href="#verifying-your-earnings-get-earningsappcode">Check your earnings</a><a href="#selling-native-eth-eth-flow">Sell native ETH</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

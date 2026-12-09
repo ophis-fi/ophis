@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ophis — hero ideas, round 2</title>
+<link rel="icon" href="ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17191c;--ink2:#3b3e44;--mute:#6f727a;--soft:#a9abb1;--g1:#fafafb;--g2:#f2f2f3;--g3:#e8e8ea;--peach:#fbe1d1;--peach2:#f3bfa0;--peach3:#fdf3ed;--rust:#a0644a;--pos:#1f9d5a;
+  --sans:Geist,Inter,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font:16px/1.5 var(--sans);color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block}.logo{border-radius:50%;object-fit:cover;background:#fff}
+em{font-style:normal;color:var(--mute)}
+h1 em{color:var(--rust)}
+.num{font-variant-numeric:tabular-nums}
+h1{font-weight:500;letter-spacing:-.045em;line-height:1}
+.lead{color:var(--mute);font-size:18px;max-width:460px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px;border-radius:10px;font-weight:500;font-size:15px;transition:transform .3s var(--ease),box-shadow .3s,background .3s}
+.btn:hover{transform:translateY(-2px)}
+.btn-ink{background:var(--ink);color:#fff}.btn-ink:hover{box-shadow:0 12px 30px -12px rgba(0,0,0,.5)}
+.btn-line{box-shadow:inset 0 0 0 1px var(--g3);background:#fff}
+.dark .btn-ink{background:#fff;color:var(--ink)}
+.dark .btn-line{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.nav{position:fixed;top:0;left:0;right:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;z-index:20;transition:color .4s}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.brand img{width:24px;height:24px}
+.links{display:flex;gap:28px;font-size:14px;color:var(--mute)}
+.nav .btn{height:40px;font-size:14px;padding:0 16px}
+body.nav-dark .nav{color:#fff}body.nav-dark .brand img{filter:invert(1)}body.nav-dark .links{color:rgba(255,255,255,.55)}
+body.nav-dark .nav .btn-ink{background:#fff;color:var(--ink)}
+.hero{position:fixed;inset:0;overflow:hidden}
+.hero:not(.on){display:none!important}
+.hero.on{animation:fi .6s var(--ease)}
+@keyframes fi{from{opacity:0}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+.picker{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:rgba(23,25,28,.92);backdrop-filter:blur(10px);border-radius:12px;z-index:30;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.picker button{height:38px;padding:0 14px;border-radius:8px;color:rgba(255,255,255,.6);font-size:13.5px;font-weight:500;white-space:nowrap;transition:.25s}
+.picker button.on{background:#fff;color:var(--ink)}
+.picker button:hover{color:#fff}.picker button.on:hover{color:var(--ink)}
+.picker b{font-weight:600;margin-right:6px;opacity:.5}
+
+/* 1 TAPE */
+#h1{background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:72px 24px 30vh}
+#h1 h1{font-size:clamp(46px,5.8vw,88px);margin-bottom:22px;animation:up .8s var(--ease) both}
+#h1 em{color:var(--peach);background:none}
+#h1 .lead{color:rgba(255,255,255,.6);margin:0 auto 32px;animation:up .8s .1s var(--ease) both}
+#h1 .cta{justify-content:center;animation:up .8s .2s var(--ease) both}
+.tape{position:absolute;left:50%;bottom:-40px;width:min(960px,92vw);height:38vh;min-height:250px;transform:translateX(-50%) perspective(1600px) rotateX(10deg);transform-origin:50% 100%;
+  background:#1d1f23;border-radius:14px 14px 0 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);overflow:hidden;text-align:left;
+  -webkit-mask:linear-gradient(#000 30%,transparent 92%);mask:linear-gradient(#000 30%,transparent 92%);animation:up 1s .3s var(--ease) both}
+.tape .bar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;color:rgba(255,255,255,.5)}
+.tape .bar b{color:#fff;font-weight:500;font-size:14px}
+.tape .hd{display:grid;grid-template-columns:1.7fr 1fr .8fr .5fr;gap:12px;padding:12px 20px 6px;font-size:12px;color:rgba(255,255,255,.35)}
+.row{display:grid;grid-template-columns:1.7fr 1fr .8fr .5fr;gap:12px;align-items:center;padding:12px 20px;border-top:1px solid rgba(255,255,255,.05);font-size:14px;transition:background 1.2s}
+.row.new{background:rgba(251,225,209,.07);animation:rowin .6s var(--ease)}
+@keyframes rowin{from{opacity:0;transform:translateY(-12px)}}
+.row .pr{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.row .pr .pair{display:flex}.row .pr .pair img{width:22px;height:22px;box-shadow:0 0 0 2px #1d1f23}.row .pr .pair img+img{margin-left:-7px}
+.row .ch{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.6)}
+.row .ch img{width:16px;height:16px}
+.row .sp{color:var(--peach);font-family:var(--mono);font-size:13px}
+.row .t{color:rgba(255,255,255,.35);font-family:var(--mono);font-size:12px;text-align:right}
+
+/* 2 COUNTER */
+#h2{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:72px 24px 110px;background:radial-gradient(900px 500px at 50% 46%,var(--peach3),#fff 70%)}
+.cap{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px;animation:up .8s var(--ease) both}
+.cap i{width:6px;height:6px;border-radius:50%;background:var(--pos);box-shadow:0 0 0 4px rgba(31,157,90,.15);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(31,157,90,0)}}
+.big{font-size:clamp(72px,13vw,200px);font-weight:500;letter-spacing:-.06em;line-height:1;margin:14px 0 26px;animation:up .9s .1s var(--ease) both}
+.big .c{color:var(--soft)}
+#h2 h1{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.035em;margin-bottom:28px;animation:up .9s .2s var(--ease) both}
+#h2 .cta{justify-content:center;animation:up .9s .3s var(--ease) both}
+.strip3{display:flex;margin-top:64px;border-top:1px solid var(--g3);animation:up .9s .4s var(--ease) both}
+.strip3 div{padding:18px 40px 0;text-align:left}
+.strip3 div+div{border-left:1px solid var(--g3)}
+.strip3 b{font-size:22px;font-weight:500;letter-spacing:-.03em;display:block}
+.strip3 span{font-size:13px;color:var(--mute)}
+
+/* 3 PRODUCT */
+#h3{display:flex;flex-direction:column;align-items:center;padding:132px 24px 0;text-align:center;background:linear-gradient(180deg,#fff 0%,#fff 45%,var(--peach) 100%)}
+#h3 h1{font-size:clamp(44px,5.4vw,80px);margin-bottom:18px;animation:up .8s var(--ease) both}
+#h3 .lead{margin:0 auto 30px;animation:up .8s .1s var(--ease) both}
+#h3 .cta{justify-content:center;animation:up .8s .2s var(--ease) both}
+.stage{position:relative;margin-top:56px;perspective:1400px;animation:up 1s .3s var(--ease) both}
+.card{width:420px;background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 40px 80px -30px rgba(160,100,74,.45);transform:rotateX(14deg);transform-origin:50% 100%;transition:transform .5s var(--ease);text-align:left}
+.card .bar{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 12px;font-weight:600;font-size:14px}
+.card .bar span{display:flex;gap:4px}.card .bar span i{height:28px;padding:0 10px;border-radius:7px;font-style:normal;font-size:12.5px;display:grid;place-items:center;color:var(--mute)}.card .bar span i.on{background:var(--g2);color:var(--ink)}
+.fld{background:var(--g1);border-radius:12px;padding:14px;box-shadow:0 0 0 1px var(--g2)}
+.fld+.fld{margin-top:6px}
+.fld small{font-size:12px;color:var(--mute)}
+.fld .l{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.fld .l b{font-size:32px;font-weight:500;letter-spacing:-.03em}
+.tk{display:flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 5px;border-radius:9px;background:#fff;box-shadow:0 0 0 1px var(--g3);font-weight:600;font-size:14px}
+.tk img{width:26px;height:26px}
+.card .go{margin-top:10px;height:50px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600}
+.chip{position:absolute;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink2);white-space:nowrap;animation:float 6s ease-in-out infinite}
+.chip svg{width:16px;height:16px;stroke:var(--rust);fill:none;stroke-width:2}
+.chip b{color:var(--pos);font-weight:600}
+@keyframes float{50%{translate:0 -10px}}
+
+/* 4 AURORA */
+#h4{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:72px 24px 110px;background:#fff8f3;isolation:isolate}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.9;z-index:-2;animation:drift 18s ease-in-out infinite alternate}
+.b1{width:46vw;height:46vw;background:var(--peach2);left:-8vw;top:-14vw}
+.b2{width:40vw;height:40vw;background:#e9a17d;right:-10vw;top:8vh;animation-duration:22s;animation-delay:-6s;opacity:.55}
+.b3{width:36vw;height:36vw;background:var(--peach);left:28vw;bottom:-20vw;animation-duration:26s}
+.b4{width:22vw;height:22vw;background:#c98466;left:12vw;bottom:4vh;opacity:.35;animation-duration:20s;animation-delay:-10s}
+@keyframes drift{to{transform:translate(8vw,6vh) scale(1.12)}}
+.grain{position:absolute;inset:0;z-index:-1;opacity:.22;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+.follow{position:absolute;width:420px;height:420px;margin:-210px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.75),transparent);z-index:-1;pointer-events:none;transition:transform .9s var(--ease)}
+.emb{width:84px;height:84px;border-radius:22px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 20px 40px -20px rgba(160,100,74,.6);display:grid;place-items:center;margin-bottom:34px;animation:up .8s var(--ease) both}
+.emb img{width:44px;height:44px;animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#h4 h1{font-size:clamp(52px,7.6vw,120px);max-width:1100px;margin-bottom:24px;animation:up .9s .1s var(--ease) both}
+#h4 h1 em{color:var(--rust);background:none}
+#h4 .lead{color:var(--ink2);margin:0 auto 34px;animation:up .9s .2s var(--ease) both}
+#h4 .cta{justify-content:center;animation:up .9s .3s var(--ease) both}
+#h4 .btn-line{background:rgba(255,255,255,.5);backdrop-filter:blur(8px)}
+
+/* 5 CHART */
+#h5{background:#fff}
+#h5 .txt{position:absolute;left:64px;top:132px;z-index:2;max-width:640px}
+#h5 h1{font-size:clamp(46px,5.4vw,82px);margin-bottom:22px;animation:up .8s var(--ease) both}
+#h5 .lead{margin-bottom:30px;animation:up .8s .1s var(--ease) both}
+#h5 .cta{animation:up .8s .2s var(--ease) both}
+#chart{position:absolute;left:0;right:0;bottom:0;height:58vh;width:100%}
+#chart .lim{stroke:var(--ink);stroke-dasharray:5 6;stroke-width:1.2;opacity:.6}
+#chart .ln{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+#chart .grid line{stroke:var(--g2)}
+.tag{position:absolute;font:500 12px var(--mono);padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translateY(-50%)}
+.tag.limit{right:40px;background:var(--ink);color:#fff}
+.fill{position:absolute;transform:translate(-50%,calc(-100% - 18px)) scale(.9);opacity:0;transition:.45s var(--ease);background:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 0 0 1px var(--g3),0 18px 40px -18px rgba(0,0,0,.35);font-size:13px;white-space:nowrap}
+.fill.on{opacity:1;transform:translate(-50%,calc(-100% - 18px))}
+.fill b{display:block;font-size:15px;font-weight:600}
+.fill span{color:var(--pos);font-weight:600}
+.dotm{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--rust);box-shadow:0 0 0 6px rgba(160,100,74,.18);opacity:0;transition:opacity .3s}
+.dotm.on{opacity:1}
+.head{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--ink)}
+
+@media (max-width:900px){
+  .links{display:none}.nav{padding:0 20px}
+  #h1{padding:80px 22px 34vh}.tape .hd span:nth-child(3),.row .sp{display:none}.tape .hd,.row{grid-template-columns:1.8fr 1fr .5fr}
+  .strip3 div{padding:14px 16px 0}
+  .card{width:min(360px,88vw)}.chip{display:none}
+  #h5 .txt{left:22px;right:22px;top:100px}
+  .picker{left:12px;right:12px;transform:none;overflow-x:auto}
+}
+
+body.embed .nav,body.embed .picker,body.embed .note{display:none!important}
+body.embed .hero{top:-56px}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="index.html"><img src="ophis-mark.svg" alt="">Ophis</a>
+  <nav class="links"><a href="index.html#markets">Markets</a><a href="docs/">Docs</a><a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">SDK</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a></nav>
+  <a class="btn btn-ink" href="app.html">Trade</a>
+</header>
+
+<!-- 1 TAPE -->
+<section class="hero dark on" id="h1">
+  <h1>Every swap,<br><em>settled at the best price.</em></h1>
+  <p class="lead">An intent-based DEX aggregator. Solvers compete for your order, and MEV never touches it.</p>
+  <div class="cta"><a class="btn btn-ink" href="app.html">Swap now</a><a class="btn btn-line" href="index.html#how">How it works</a></div>
+  <div class="tape" aria-hidden="true">
+    <div class="bar"><b>Settlements</b><span>Preview</span></div>
+    <div class="hd"><span>Order</span><span>Network</span><span>Surplus</span><span style="text-align:right">Time</span></div>
+    <div id="rows"></div>
+  </div>
+</section>
+
+<!-- 2 COUNTER -->
+<section class="hero" id="h2">
+  <div class="cap"><i></i>Surplus returned to traders, live</div>
+  <div class="big num" id="big">$0</div>
+  <h1>MEV-protected swaps. <em>On your terms.</em></h1>
+  <div class="cta"><a class="btn btn-ink" href="app.html">Swap now</a><a class="btn btn-line" href="index.html#how">How it works</a></div>
+  <div class="strip3"><div><b>0</b><span>Sandwich attacks</span></div><div><b>20+</b><span>Networks</span></div><div><b>1</b><span>Signature per order</span></div></div>
+</section>
+
+<!-- 3 PRODUCT -->
+<section class="hero" id="h3">
+  <h1>Swap without <em>the sandwich.</em></h1>
+  <p class="lead">Sign one order. Solvers race to fill it at the best price, gas included.</p>
+  <div class="cta"><a class="btn btn-ink" href="app.html">Launch app</a><a class="btn btn-line" href="docs/">Read the docs</a></div>
+  <div class="stage" id="stage">
+    <div class="card" id="card">
+      <div class="bar"><span><i class="on">Swap</i><i>Limit</i><i>TWAP</i></span></div>
+      <div class="fld"><small>Sell</small><div class="l"><b class="num" id="pa">1,000</b><span class="tk"><img class="logo" src="logos/usdc.png" alt="">USDC</span></div></div>
+      <div class="fld"><small>Buy</small><div class="l"><b class="num" id="pb">0.68652</b><span class="tk"><img class="logo" src="logos/eth.png" alt="">ETH</span></div></div>
+      <div class="go">Review swap</div>
+    </div>
+    <div class="chip" style="left:-190px;top:40px"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>MEV protected</div>
+    <div class="chip" style="right:-200px;top:96px;animation-delay:-2s"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>Solvers compete for it</div>
+    <div class="chip" style="left:-170px;top:190px;animation-delay:-4s"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>Surplus after fees</div>
+    <div class="chip" style="right:-150px;top:210px;animation-delay:-1s"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Gas included</div>
+  </div>
+</section>
+
+<!-- 4 AURORA -->
+<section class="hero" id="h4">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div><div class="grain"></div><div class="follow" id="follow"></div>
+  <div class="emb"><img src="ophis-mark.svg" alt=""></div>
+  <h1>Trade on your terms. <em>Not theirs.</em></h1>
+  <p class="lead">MEV-protected swaps across twenty networks, from your wallet, your agent or your app.</p>
+  <div class="cta"><a class="btn btn-ink" href="app.html">Swap now</a><a class="btn btn-line" href="index.html#build">Build on Ophis</a></div>
+</section>
+
+<!-- 5 CHART -->
+<section class="hero" id="h5">
+  <div class="txt">
+    <h1>Name your price.<br><em>Get a better one.</em></h1>
+    <p class="lead">Set a limit, sign once. Solvers fill it when the market gets there, and you receive the surplus after fees.</p>
+    <div class="cta"><a class="btn btn-ink" href="app.html#/limit">Place a limit order</a><a class="btn btn-line" href="index.html#how">How it works</a></div>
+  </div>
+  <svg id="chart" preserveAspectRatio="none"></svg>
+  <div class="tag limit" id="limt">Your limit · 1,460.00</div>
+  <div class="dotm" id="dotm"></div><div class="head" id="head"></div>
+  <div class="fill" id="fill"><b>Filled at 1,463.12</b>ETH/USDC · <span>+0.21% surplus</span></div>
+</section>
+
+<div class="picker" id="picker">
+  <button class="on" data-h="1">Live tape</button><button data-h="3">Product</button><button data-h="5">Price line</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cur=1;
+function show(n){cur=n;$$('.hero').forEach(h=>h.classList.toggle('on',h.id==='h'+n));$$('#picker button').forEach(b=>b.classList.toggle('on',+b.dataset.h===n));
+  document.body.classList.toggle('nav-dark',n===1);history.replaceState(null,'','#'+n);if(n===2)countStart();if(n===5)chartStart()}
+$('#picker').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.h)};
+const ORD=[1,3,5];addEventListener('keydown',e=>{const k=ORD.indexOf(cur);if(e.key==='ArrowRight')show(ORD[(k+1)%3]);if(e.key==='ArrowLeft')show(ORD[(k+2)%3])});
+
+/* 1 tape */
+const T=[['usdc.png','eth.png','USDC','ETH'],['eth.png','usdc.png','ETH','USDC']],CH=[['Base','chain-base.png'],['Arbitrum','chain-arbitrum.jpg'],['Ethereum','chain-ethereum.png'],['Optimism','chain-optimism.png'],['Solana','solana.svg'],['Polygon','chain-polygon.png'],['BNB','chain-bnb.png'],['Arc','chain-arc-network.svg'],['Robinhood','chain-robinhood-v2.svg']];
+const f=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function row(isNew){const t=T[Math.random()*2|0],c=CH[Math.random()*CH.length|0],usd=Math.round(50+Math.random()*24000),a=t[2]==='USDC'?f(usd,0)+' USDC':f(usd/1456.7,3)+' ETH',b=t[2]==='USDC'?f(usd/1456.7,4)+' ETH':f(usd,0)+' USDC';
+  const d=document.createElement('div');d.className='row'+(isNew?' new':'');
+  d.innerHTML=`<div class="pr"><span class="pair"><img class="logo" src="logos/${t[0]}" alt=""><img class="logo" src="logos/${t[1]}" alt=""></span>${a} → ${b}</div><div class="ch"><img class="logo" src="logos/${c[1]}" alt="">${c[0]}</div><div class="sp">+$${f(usd*(.0004+Math.random()*.002))}</div><div class="t">${isNew?'now':(2+Math.random()*50|0)+'s'}</div>`;
+  if(isNew)setTimeout(()=>d.classList.remove('new'),1400);return d}
+const R=$('#rows');for(let i=0;i<12;i++)R.append(row(false));
+let vol=48.21,sur=214380;
+setInterval(()=>{if(cur!==1||reduce)return;R.prepend(row(true));if(R.children.length>10)R.lastChild.remove()},1600);
+
+/* 2 counter */
+let cv=0,ct=12483920,raf2;
+function countStart(){cancelAnimationFrame(raf2);cv=0;const t0=performance.now(),D=reduce?0:1800;
+  (function tick(now){const p=Math.min(1,D?(now-t0)/D:1),e=1-Math.pow(1-p,4);cv=ct*e;render2();if(p<1)raf2=requestAnimationFrame(tick)})(t0)}
+function render2(){const s=f(cv,2),[i,d]=s.split('.');$('#big').innerHTML=`$${i}<span class="c">.${d}</span>`}
+setInterval(()=>{if(cur===2&&cv>=ct-1){ct+=Math.random()*9;cv=ct;render2()}},700);
+
+/* 3 product */
+const stage=$('#stage'),card=$('#card');
+$('#h3').addEventListener('pointermove',e=>{if(reduce)return;const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;card.style.transform=`rotateX(${14-y*10}deg) rotateY(${x*14}deg)`});
+const AM=[[1000,'USDC'],[2500,'USDC'],[500,'USDC']];let ai=0;
+setInterval(()=>{if(cur!==3)return;ai=(ai+1)%AM.length;const v=AM[ai][0];$('#pa').textContent=f(v,0);$('#pb').textContent=f(v/1456.68*(1+Math.random()*.002),5)},2600);
+
+/* 4 aurora */
+$('#h4').addEventListener('pointermove',e=>{$('#follow').style.transform=`translate(${e.clientX}px,${e.clientY}px)`});
+$('#follow').style.transform=`translate(${innerWidth/2}px,${innerHeight/2}px)`;
+
+/* 5 chart */
+let raf5;
+function chartStart(){cancelAnimationFrame(raf5);clearTimeout(raf5);const svg=$('#chart'),W=svg.clientWidth,H=svg.clientHeight,N=140,pts=[];
+  let v=.38;for(let i=0;i<N;i++){const tr=i<N*.55?-.0012:.0042;v+=tr+(Math.random()-.5)*.03;v=Math.max(.12,Math.min(.92,v));pts.push(v)}
+  const lim=Math.min(.78,pts[Math.floor(N*.7)]-.01),ci=pts.findIndex((p,i)=>i>N*.5&&p>=lim),X=i=>i/(N-1)*W,Y=p=>H-p*H*.9-H*.05;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3bfa0" stop-opacity=".55"/><stop offset="1" stop-color="#fbe1d1" stop-opacity="0"/></linearGradient></defs>
+    <g class="grid">${[.25,.5,.75].map(g=>`<line x1="0" x2="${W}" y1="${H*g}" y2="${H*g}"/>`).join('')}</g>
+    <line class="lim" x1="0" x2="${W}" y1="${Y(lim)}" y2="${Y(lim)}"/><path id="ar5" fill="url(#ar)"/><path id="ln5" class="ln"/>`;
+  const top=svg.getBoundingClientRect().top-$('#h5').getBoundingClientRect().top;$('#limt').style.top=(top+Y(lim))+'px';
+  const fill=$('#fill'),dot=$('#dotm'),head=$('#head');fill.classList.remove('on');dot.classList.remove('on');
+  const D=reduce?1:7000,t0=performance.now();
+  (function tick(now){const p=Math.min(1,(now-t0)/D),k=Math.max(1,Math.floor(p*(N-1)));let d='';for(let i=0;i<=k;i++)d+=(i?'L':'M')+X(i).toFixed(1)+','+Y(pts[i]).toFixed(1);
+    $('#ln5').setAttribute('d',d);$('#ar5').setAttribute('d',d+`L${X(k)},${H}L0,${H}Z`);head.style.left=X(k)+'px';head.style.top=(top+Y(pts[k]))+'px';
+    if(ci>0&&k>=ci&&!dot.classList.contains('on')){dot.style.left=fill.style.left=X(ci)+'px';dot.style.top=fill.style.top=(top+Y(pts[ci]))+'px';dot.classList.add('on');fill.classList.add('on')}
+    if(p<1)raf5=requestAnimationFrame(tick);else if(!reduce)raf5=setTimeout(()=>cur===5&&chartStart(),2600)})(t0)}
+addEventListener('resize',()=>{if(cur===5)chartStart()});
+
+const start=+(location.hash.slice(1))||1;show(start>=1&&start<=5?start:1);
+
+/* embed mode (used by the landing hero switcher) */
+if(new URLSearchParams(location.search).has('embed')){document.body.classList.add('embed');
+  document.querySelectorAll('a[href]').forEach(a=>a.target='_top');
+  const n=+location.hash.slice(1)||1;show(n);
+  const h=document.querySelector('.hero.on'),c=(getComputedStyle(h).backgroundColor.match(/[\d.]+/g)||[0,0,0,0]).map(Number);
+  const dark=(c.length<4||c[3]>0)&&(c[0]*.3+c[1]*.59+c[2]*.11)<90;parent.postMessage({ophisHero:{dark}},'*');}
+</script>
+</body>
+</html>

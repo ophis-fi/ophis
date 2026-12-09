@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEV blockers vs batch auctions · Ophis</title>
+<meta name="description" content="Compare private transaction submission and batch-auction execution, their trust assumptions, and the limits of MEV protection.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">MEV blockers vs batch auctions</span></nav>
+    <h1>MEV blockers vs batch auctions</h1>
+    <p class="lede">Different protections for submission and execution. What each protects, what each trusts, and why they can be combined.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> a private RPC changes who receives your transaction
+    before inclusion. Batch auctions change order submission and clearing, with a uniform
+    price per token pair and solver competition. Settlement may still be public; neither
+    approach removes every MEV risk. Both rely on contract-enforced execution bounds.
+</p> <section> <h2 id="what-does-a-private-rpc-or-mev-blocker-do">What does a private RPC or MEV blocker do?</h2> <p>It changes the submission path: your wallet sends a transaction to a private endpoint rather than the public mempool. Protection depends on the endpoint, builder set and fallback behavior. Some services also return part of backrun proceeds; private submission is not a guarantee that no other party sees or exploits the transaction.</p> </section><section> <h2 id="what-does-a-private-rpc-not-change">What does a private RPC not change?</h2> <p>The trade itself. It is still a single router transaction with a slippage tolerance, executing against whatever pool state it finds, so ordinary bad fills inside your tolerance remain yours. The protection also depends on the conduct and reach of the builder set the endpoint forwards to: you are trusting infrastructure operators rather than removing the exposure. It protects the submission path, not the execution model.</p> </section><section> <h2 id="how-do-batch-auctions-approach-the-same-problem">How do batch auctions approach the same problem?</h2> <p>Standard ERC-20 orders are submitted offchain and each token pair clears at a uniform batch price. These reduce ordering advantages while signed limits constrain execution. Native-token placement and the solver's settlement are onchain transactions; external liquidity remains exposed to its own execution risks. This mitigates common MEV, not every attack.</p> </section><section> <h2 id="can-i-use-both">Can I use both?</h2> <p>Yes. ERC-20 swaps on Ophis are off-chain signed orders sent to the orderbook, not broadcast to the public mempool, so they need no special RPC. The on-chain transactions you still send yourself, token approvals, wrapping, and native-ETH order placement through EthFlow (which is broadcast and visible like any transaction), can go through a private RPC for the same hiding benefit. The two defenses cover different layers and do not conflict.</p> </section><section> <h2 id="which-should-a-trader-choose">Which should a trader choose?</h2> <p>Check the network and transaction type. A private RPC can protect router submission; a batch auction changes order submission and solver competition. Router minimum-output bounds and signed limits are both contract-enforced. Compare the net quote, fee policy, private-endpoint assumptions and recovery behavior; the protections can be combined.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+The attack both defenses answer:
+<a href="../learn/what-is-a-sandwich-attack.html">what is a sandwich attack</a>. The full
+    protection boundary: <a href="../learn/mev-protected-swaps.html">MEV-protected swaps,
+    explained</a>. How execution bounds work:
+<a href="../learn/slippage-vs-signed-limit.html">slippage vs a signed limit price</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/mev-blockers-vs-batch-auctions/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-does-a-private-rpc-or-mev-blocker-do">What does a private RPC or MEV blocker do?</a><a href="#what-does-a-private-rpc-not-change">What does a private RPC not change?</a><a href="#how-do-batch-auctions-approach-the-same-problem">How do batch auctions approach the same problem?</a><a href="#can-i-use-both">Can I use both?</a><a href="#which-should-a-trader-choose">Which should a trader choose?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

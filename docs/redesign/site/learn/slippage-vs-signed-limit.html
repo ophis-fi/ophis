@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slippage vs a signed limit price · Ophis</title>
+<meta name="description" content="Router minimum-output bounds and signed-order limits are both contract-enforced. Compare their submission, execution and failure models.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">Slippage vs a signed limit price</span></nav>
+    <h1>Slippage vs a signed limit price</h1>
+    <p class="lede">Both models enforce a minimum output. The differences are how orders are submitted, who chooses the route, and how execution and failure costs are handled.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> router minimum-output bounds and signed limits both
+    enforce the minimum you authorize. Ophis adds offchain order submission, solver routing
+    and uniform batch prices per token pair. The solver's settlement can still be public;
+    the slippage band is not a guarantee of execution at the reference quote.
+</p> <section> <h2 id="what-is-slippage-in-crypto-trading">What is slippage in crypto trading?</h2> <p>Slippage is the difference between the price you were quoted and the price you get. It exists because time passes between quoting and execution: other trades land first, pools move, and your transaction executes against whatever state it finds. A slippage tolerance is the worst version of that outcome you agree to accept in advance.</p> </section><section> <h2 id="why-do-router-dexes-need-a-slippage-tolerance">Why do router DEXes need a slippage tolerance?</h2> <p>Because a router swap fixes its route at signing time and executes later on-chain. If the pool has moved by more than the tolerance when the transaction lands, the swap reverts and you pay gas for nothing, so the tolerance exists to keep trades from failing on small moves. The cost of that convenience is a pre-authorized worse fill on each trade.</p> </section><section> <h2 id="what-does-a-slippage-tolerance-cost">What does a slippage tolerance cost?</h2> <p>It is a standing offer to accept up to that much less, and in adversarial conditions the offer gets taken: a sandwich attacker can harvest up to the full tolerance, and ordinary price movement inside the tolerance is yours to absorb. Set it tight and more trades revert; set it loose and more of the trade is exposed to an attacker. That dilemma is built into the tolerance model itself.</p> </section><section> <h2 id="how-is-a-signed-limit-price-different">How is a signed limit price different?</h2> <p>Both a router minimum-output bound and an Ophis signed limit are contract-enforced. Ophis converts your quote and slippage setting into a signed order limit, then lets solvers find a route within it. Standard ERC-20 orders are submitted offchain and clear in batches; router swaps authorize a transaction path. Execution inside either permitted price band can still be worse than the original quote.</p> </section><section> <h2 id="what-happens-when-the-price-moves-in-my-favor">What happens when the price moves in my favor?</h2> <p>Execution beyond your signed limit is surplus. Under the standard policy, Ophis retains 80% of reference-quote improvement on volatile pairs (99 bps cap) or 50% on stable pairs (20 bps cap), and the trader receives the remainder. CoW-hosted chains additionally apply CoW Protocol's upstream fees. In tolerance systems, movement in your favor within the band may never reach you.</p> </section><section> <h2 id="do-hard-limit-orders-fail-more-often">Do hard-limit orders fail more often?</h2> <p>They fail differently, and at lower cost. A router swap that violates its tolerance reverts on-chain and burns gas. An ERC-20 order that cannot be filled at its limit just stays open until it expires and lapses with nothing spent; you signed a message, not a transaction. You either trade at your floor or better, or you do not trade.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+How the tolerance gets harvested in practice:
+<a href="../learn/what-is-a-sandwich-attack.html">what is a sandwich attack</a>. What happens to
+    execution above your floor: <a href="../learn/what-is-surplus.html">what is surplus</a>. The
+    mechanism that enforces the floor:
+<a href="../learn/intent-based-dex-aggregator.html">what is an intent-based DEX aggregator</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/slippage-vs-signed-limit/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-slippage-in-crypto-trading">What is slippage in crypto trading?</a><a href="#why-do-router-dexes-need-a-slippage-tolerance">Why do router DEXes need a slippage tolerance?</a><a href="#what-does-a-slippage-tolerance-cost">What does a slippage tolerance cost?</a><a href="#how-is-a-signed-limit-price-different">How is a signed limit price different?</a><a href="#what-happens-when-the-price-moves-in-my-favor">What happens when the price moves in my favor?</a><a href="#do-hard-limit-orders-fail-more-often">Do hard-limit orders fail more often?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

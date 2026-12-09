@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security &amp; audits · Ophis Docs</title>
+<meta name="description" content="Review Ophis wallet authorization, settlement contracts, governance and security reports.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits" class=on aria-current=page>Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="security-audits">Security &amp; audits</h1>
+<p>Ophis public batch-auction orders use wallet authorization with onchain limits on the tokens, amounts, receiver and expiry. Direct transactions, private swaps and bridges use the separate authorization and custody paths below.</p>
+<h2 _ id="custody">Wallet authorization</h2>
+<p>Standard ERC-20 swaps use EIP-712 signatures, ERC-1271 validation or onchain presigning. The settlement contract enforces your sell amount, applicable signed fee, receiver and minimum buy amount.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Swap path</th>
+<th>Funds and authorization</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard ERC-20</td>
+<td>Funds stay in your wallet until an authorized solver settles the order.</td>
+</tr>
+<tr>
+<td>Native-token batch order</td>
+<td>You deposit into EthFlow through an onchain order; direct routes may instead wrap or spend native currency in a wallet transaction.</td>
+</tr>
+<tr>
+<td>Bridge</td>
+<td>Assets are deposited or burned before delivery; recovery follows the provider's rules.</td>
+</tr>
+<tr>
+<td>NEAR Intents</td>
+<td>You send a source-chain deposit and track delivery or refund through the saved transfer.</td>
+</tr>
+<tr>
+<td>OTC</td>
+<td>Trading uses immutable Ethereum escrow; funds remain escrowed until filled or cancelled.</td>
+</tr>
+<tr>
+<td>Private mode</td>
+<td>A RAILGUN shielded wallet holds deposited assets and authorizes supported private transactions.</td>
+</tr>
+<tr>
+<td>Private gas credit</td>
+<td>Native-currency prepayments fund operator-held broadcaster credit, separate from shielded assets. Refunds depend on the operator's signing service and the refund policy below.</td>
+</tr>
+<tr>
+<td>Vault</td>
+<td>A policy module authorizes presigned orders for the Safe.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="steps">
+<ol>
+<li><strong>Review the wallet request.</strong> Check the contract, approval, receiver and minimum amount before signing.</li>
+<li><strong>Check NEAR deposit details.</strong> Verify the asset, amount, destination, refund address, deadline and any memo before sending.</li>
+<li><strong>Save your NEAR transfer.</strong> Keep it for delivery or refund tracking.</li>
+</ol>
+</div>
+<h2 _ id="mev-protection-by-construction">MEV protection</h2>
+<p>Batch auctions reduce common forms of MEV through these controls.</p>
+<div class="lks">
+<div class="lk"><b>Offchain submission</b><span>You submit an order offchain before settlement.</span></div>
+<div class="lk"><b>Uniform prices</b><span>Orders in a batch use one clearing price per token pair.</span></div>
+<div class="lk"><b>Signed limits</b><span>The settlement enforces your authorized amounts and receiver.</span></div>
+</div>
+
+<p>The winning settlement transaction's calldata can be visible in the public mempool. The contract enforces your signed limits when it executes.</p>
+<h2 id="smart-contracts">Smart contracts</h2>
+<p>Ophis operates the GPv2 settlement stack on Optimism, Robinhood Chain and Arc. The Unichain contracts below remain onchain; Unichain was retired on 19 November 2026. The listed settlement, relayer and EthFlow contracts are immutable. The solver allowlist controls which addresses can settle orders.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Address (Optimism, chain 10)</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GPv2Settlement</code></td>
+<td><code>0x310784c7FCE12d578dA6f53460777bAc9718B859</code></td>
+<td>Settles orders.</td>
+</tr>
+<tr>
+<td><code>GPv2VaultRelayer</code></td>
+<td><code>0x83847EaB41ad9ea43809ce71569eB2e9daF51830</code></td>
+<td>Honors calls from the settlement above.</td>
+</tr>
+<tr>
+<td><code>CoWSwapEthFlow</code></td>
+<td><code>0x764fE4aa1FF493cf39931c7923C8ff5837596504</code></td>
+<td>Accepts native-ETH sell orders.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Address (Unichain, chain 130, retired)</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GPv2Settlement</code></td>
+<td><code>0x108A678716e5E1776036eF044CAB7064226F714E</code></td>
+<td>Settles orders.</td>
+</tr>
+<tr>
+<td><code>GPv2VaultRelayer</code></td>
+<td><code>0xaB29E2a859704C914E55566Ae9b3A7EDE25959cb</code></td>
+<td>Honors calls from the settlement above.</td>
+</tr>
+<tr>
+<td><code>CoWSwapEthFlow</code></td>
+<td><code>0x38C03729153BCCF6a281DaF41D7C6a14C543F1D7</code></td>
+<td>Accepts native-ETH sell orders.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Address (Robinhood Chain, chain 4663)</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GPv2Settlement</code></td>
+<td><a href="https://robinhoodchain.blockscout.com/address/0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD"><code>0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD</code></a></td>
+<td>Settles orders.</td>
+</tr>
+<tr>
+<td><code>GPv2VaultRelayer</code></td>
+<td><code>0xB52C38097c19cd38238c62DD36027a7918eFa890</code></td>
+<td>Honors calls from the settlement above.</td>
+</tr>
+<tr>
+<td><code>CoWSwapEthFlow</code></td>
+<td><code>0xC1Ee77e8a1B85D5EED702a9bB435f434408A4d29</code></td>
+<td>Accepts native-ETH sell orders.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Address (Arc, chain 5042)</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GPv2Settlement</code></td>
+<td><code>0x78799F98276efba1EdeeD32eae03a3fd8Cdfec3A</code></td>
+<td>Settles orders.</td>
+</tr>
+<tr>
+<td><code>GPv2VaultRelayer</code></td>
+<td><code>0x895505F1FE6D762296685fF4a8201782FFdCB8E9</code></td>
+<td>Honors calls from the settlement above.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use each address on its listed chain. The <a href="https://github.com/ophis-fi/ophis/blob/main/packages/sdk/src/domain.ts">SDK deployment map</a> and <a href="https://github.com/ophis-fi/ophis/tree/main/infra/arc-mainnet/release">Arc release sources</a> contain deployment configuration. SDK v0.4.6 includes Arc signing and approval helpers; use ERC-20 token interfaces for Arc batch orders.</p>
+<h2 _ id="audit-methodology-and-tools">Security reviews</h2>
+<p>CoW Protocol publishes <a href="https://github.com/cowprotocol/contracts">contract audits</a> and <a href="https://docs.cow.fi/cow-protocol">protocol documentation</a> for the upstream settlement code.</p>
+<p>Ophis internal security reviews cover the <code>GPv2AllowListAuthentication</code> two-step manager transfer and partner-fee settlement-buffer handling. Reports in <a href="https://github.com/ophis-fi/ophis/tree/main/docs/audits"><code>docs/audits/</code></a> record each review's scope and results; <a href="https://github.com/ophis-fi/ophis/tree/main/audit"><code>audit/</code></a> holds the Slither and dependency-scan baselines.</p>
+<p>Ophis uses these tools and guides in its reviews:</p>
+<div class="lks">
+<a class="lk" href="https://www.pashov.com/"><b>Pashov skills</b><span>Ophis uses x-ray threat models, invariant reports and fizz fuzz suites.</span></a>
+<a class="lk" href="https://ethskills.com"><b>ETHSKILLS</b><span>Ophis uses guidance for chain behavior, contract calls and signing.</span></a>
+<a class="lk" href="https://www.trailofbits.com"><b>Trail of Bits tools</b><span>Ophis uses Slither analysis, Echidna fuzzing and differential-review methods.</span></a>
+<a class="lk" href="https://veritylang.com"><b>Verity Lang</b><span>Ophis uses Lean 4 proofs of contract models: solver-allowlist access control, reward claims and liquidity arithmetic.</span></a>
+</div>
+
+<h3 id="dependency-status-22-november-2026">Dependency status, 22 November 2026</h3>
+<p><a href="https://github.com/ophis-fi/ophis/security/dependabot">Dependabot</a> has 12 open alerts. Three are high severity in the broadcaster: <code>zod</code> (#1144) and <code>@graphql-tools/utils</code> (#1143 and #1141). Tested local security backports are installed, but their upstream version numbers remain flagged. Migrating to compatible upstream fixed versions remains outstanding. Nine are medium severity for <code>next</code> 15.5.28 in the frontend: three advisories, each reported in three manifest files.</p>
+<p>Five picomatch alerts disappeared after <a href="https://github.com/advisories/GHSA-fc5q-39xc-vjpf">GHSA-fc5q-39xc-vjpf</a> was withdrawn on 18 November; they were not closed by another release. Existing patches and regression checks remain. The <a href="https://github.com/ophis-fi/ophis/blob/main/docs/audits/dependency-review-2026-11-03.md">dependency review</a> records the dated inventory, backports and scan limitations.</p>
+<h2 id="private-wallet-security">Private wallet security</h2>
+<p>Private mode uses a separate RAILGUN wallet on Ethereum, Arbitrum and BNB Chain. Keep its recovery material secure. Public deposits, withdrawals and the pool swap remain visible onchain. Only synchronized balances marked <strong>Spendable</strong> can fund a private transaction.</p>
+<p>Review the minimum output, broadcaster identity, fee and any native-gas prepayment before authorizing. A pending transaction must be reconciled with the recovery controls before another spend. The public batch-auction solver allowlist and fee schedule do not govern this path.</p>
+<p>Unused native-prepaid gas credit is <strong>custodial</strong>. Refunds require the operator's enabled signing service and sufficient backing; balances below the maximum processing allowance cannot produce a positive refund. There is no independent onchain withdrawal of this operator-held balance. These limits concern fee credit, not all shielded wallet assets. Follow <a href="privacy-pools.html">Privacy pools and private swaps</a> for wallet setup, deposits, fees, refunds and recovery. Read the <a href="https://github.com/ophis-fi/ophis/blob/main/apps/broadcaster/PREPAID-REFUNDS.md">refund policy</a> and <a href="https://github.com/ophis-fi/ophis/blob/main/apps/railgun/README.md#interrupted-transactions">private recovery instructions</a>.</p>
+<p>The production RPC allowlist enables Ethereum, BNB Chain and Arbitrum. The current Ophis wallet and broadcaster disable PPOI checks; other RAILGUN wallets and services can enforce their own policies. Transaction proofs and synchronized spendable balances remain required. Private spending also depends on RPC access and transaction delivery. Public deposits, withdrawals and the pool swap remain visible. Ophis's gateway and Cloudflare can see the client's IP; the gateway's simulation upstream receives the signed batch without the original client-IP header.</p>
+<p>The upstream settlement audits linked above cover the GPv2 contracts.</p>
+<h2 _ id="native-eth-sells-ethflow">Native ETH orders</h2>
+<p>For the EthFlow batch-auction path, you place native ETH sell orders through an onchain transaction to <code>CoWSwapEthFlow</code>, which is wired to the settlement contract and WETH. The transaction authorizes your limit price and receiver. After an unfilled order expires, you can reclaim its deposit directly from the contract onchain.</p>
+<h2 id="solver-governance">Solver governance</h2>
+<p>Only authorized solvers can call the Ophis-operated settlement contracts. Immutable settlement code does not make this allowlist permissionless: its authenticator is upgradeable and its administrators can change solver access.</p>
+<p>The following ownership, manager, timelock-delay and Safe-threshold reads were checked on <strong>22 November 2026</strong>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>Authenticator</th>
+<th>Owner and manager controls</th>
+<th>Checked block</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism (10)</td>
+<td><code>0xAAA13bC6C1A505ccE6B4BF262fdDf4c703B9BD70</code></td>
+<td>Owner: 24-hour timelock <code>0x8fEe42897a0113BbeC86e4caCCaC5787D7AEC373</code>. Manager: guardian <code>0x327F8894caEd538525c3956Fcd694b374B26B6fC</code>, controlled by the 2-of-3 Safe below.</td>
+<td>159883453</td>
+</tr>
+<tr>
+<td>Unichain (130, retired)</td>
+<td><code>0x1002E12f2e7f848b20fe572F92133E467a5D010C</code></td>
+<td>Owner: 24-hour timelock <code>0xFC2A6a54122E6D0a598CAe7453DD61263c1065Ed</code>. Manager: guardian <code>0x4821A534FB11ea4bb2f88d48B13A498A80462e64</code>, controlled by the same 2-of-3 Safe.</td>
+<td>64617327</td>
+</tr>
+<tr>
+<td>Robinhood Chain (4663)</td>
+<td><code>0x5c802B14d9E132717aE78D42B19a4c517876F2E7</code></td>
+<td>Owner and manager: 2-of-3 Safe <code>0xe049a64546fb8564CC4c7D64A0A1BAe00Aa801cF</code>, with no intervening timelock.</td>
+<td>120760710</td>
+</tr>
+<tr>
+<td>Arc (5042)</td>
+<td><code>0xBA352C486B526886fDe4D15f3d3c9aC67Eca9d59</code></td>
+<td>Owner and manager: 2-of-3 Safe <code>0x858f0F5eE954846D47155F5203c04aF1819eCeF8</code>, with no intervening timelock.</td>
+<td>32593799</td>
+</tr>
+</tbody>
+</table></div>
+<p>On Optimism and Unichain, Safe <code>0xe049a64546fb8564CC4c7D64A0A1BAe00Aa801cF</code> controls the timelock and guardian. Solver additions and manager or implementation changes go through the timelock; the guardian permits immediate solver removal. Robinhood Chain and Arc permit direct multisig administration.</p>
+<h2 id="key-custody">Key custody</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Key or account</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Protocol multisig</td>
+<td>A 2-of-3 Gnosis Safe with hardware-wallet signers controls governance.</td>
+</tr>
+<tr>
+<td>Partner-fee multisig</td>
+<td>A 2-of-3 Gnosis Safe with hardware-wallet signers holds collected protocol fees separately from trader balances.</td>
+</tr>
+<tr>
+<td>Partner-fee Safe address</td>
+<td><code>0x858f0F5eE954846D47155F5203c04aF1819eCeF8</code></td>
+</tr>
+<tr>
+<td>Operational solver keys</td>
+<td>Sign settlement transactions within the order's limits.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="infrastructure">Backend security</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network access</td>
+<td>The backend sits behind Cloudflare; the public orderbook API is internet-facing and the settlement driver binds to loopback.</td>
+</tr>
+<tr>
+<td>Signing key</td>
+<td>A dedicated no-shell account isolates the key with restrictive permissions and renders it to RAM at runtime.</td>
+</tr>
+<tr>
+<td>RPC consensus</td>
+<td>The driver stops if its RPC sources disagree or are unavailable.</td>
+</tr>
+<tr>
+<td>Frontend policies</td>
+<td>Each app uses Content-Security-Policy headers; the swap app permits <code>unsafe-eval</code>, HTTPS connections and embedding for integrations.</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>A branch-protected, SHA-pinned CI pipeline produces signed build provenance; the edge enforces HTTPS.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The current backend source screens addresses against an OFAC SDN snapshot and manual bans. Its configured stale-snapshot policy stops order admission and auction delivery after 24 hours, rather than silently accepting unchecked addresses. The <a href="https://github.com/ophis-fi/ophis/blob/main/docs/operations/ofac-address-screening.md">screening runbook</a> describes the implementation and rollout. Private services and external routes have separate policies.</p>
+<h2 id="business-console">Business console</h2>
+<p>The <a href="https://github.com/ophis-fi/ophis/tree/main/apps/business-console">Business console</a> at pro.ophis.fi is a separate permissioned service with invitations, company review, KYB records, sanctions screening and role-based approvals. Applications record the submitted company domain; operators review the company before enabling it. New applications allow synced passkeys, and an organisation can require hardware keys. These onboarding rules apply to the Business console.</p>
+<h2 _ id="ophis-specific-code">Ophis source code</h2>
+<p>The <a href="https://github.com/ophis-fi/ophis">Ophis repository</a> includes the swap frontend and developer Intent API.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend</td>
+<td>Token selection, public and private swap modes, quote review and transaction tracking.</td>
+</tr>
+<tr>
+<td>Intent-parser proxy</td>
+<td>A Cloudflare Pages Function using LibertAI Qwen 3.6 27B with a server-side model key; see the <a href="intent-api.html">Intent API</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Licensing varies by component: the root <a href="https://github.com/ophis-fi/ophis/blob/main/LICENSE">LICENSE</a> is GPL-3.0, the SDK declares GPL-3.0-or-later, the contracts declare LGPL-3.0-or-later, and the frontend workspace declares ISC. Retain applicable component and upstream license notices; the root badge is not a complete dependency-license inventory.</p>
+<h2 _ id="reporting-a-vulnerability">Report a vulnerability</h2>
+<div class="steps">
+<ol>
+<li><strong>Email the security contact.</strong> Send the details to <code>clement@aleph.cloud</code> with the subject prefix <code>[OPHIS SECURITY]</code>.</li>
+<li><strong>Follow the disclosure policy.</strong> Read <a href="https://github.com/ophis-fi/ophis/blob/main/SECURITY.md"><code>SECURITY.md</code></a> for response targets and the full process.</li>
+</ol>
+</div>
+<p>For operator enquiries, use the <a href="https://swap.ophis.fi/#/contact">contact form</a>.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="vault-managers.html"><b>Vault managers</b><span>Set rules for rebalancing your Safe.</span></a>
+<a class="lk" href="fees.html"><b>Fees</b><span>Read the swap fee schedule.</span></a>
+<a class="lk" href="status.html"><b>Status</b><span>Check live services and orderbooks.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/audits.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="migrating-from-odos.html"><small>Previous</small>Migrating from Odos</a><a class="nx" href="status.html"><small>Next</small>Status</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#custody">Wallet authorization</a><a href="#mev-protection-by-construction">MEV protection</a><a href="#smart-contracts">Smart contracts</a><a href="#audit-methodology-and-tools">Security reviews</a><a href="#private-wallet-security">Private wallet security</a><a href="#native-eth-sells-ethflow">Native ETH orders</a><a href="#solver-governance">Solver governance</a><a href="#key-custody">Key custody</a><a href="#infrastructure">Backend security</a><a href="#business-console">Business console</a><a href="#ophis-specific-code">Ophis source code</a><a href="#reporting-a-vulnerability">Report a vulnerability</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

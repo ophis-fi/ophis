@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is a sandwich attack? · Ophis</title>
+<meta name="description" content="A sandwich attack brackets your visible pending swap with a buy and a sell, harvesting up to your slippage tolerance. What makes it possible, what it costs, and the mitigations and their limits.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">What is a sandwich attack?</span></nav>
+    <h1>What is a sandwich attack?</h1>
+    <p class="lede">A common MEV attack on traders: a buy before your swap, a sell after it, and your slippage tolerance as the budget. Here is how it works and what mitigates it.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> a sandwich attack needs two things: a visible pending
+    swap, and a slippage tolerance that pre-authorizes a worse price. The attacker buys before
+    you, lets your trade move the price, and sells after you, pocketing up to your tolerance.
+    Offchain orders and uniform clearing prices per token pair reduce this exposure. Signed
+    limits constrain execution, but external-pool settlement can still be public and adversarial.
+</p> <section> <h2 id="what-is-a-sandwich-attack">What is a sandwich attack?</h2> <p>A sandwich attack brackets your swap between two attacker trades: a buy placed just before yours pushes the price up, your swap executes at that worse price, and a sell placed just after captures the difference. You still receive tokens, just fewer of them, which makes the loss easy to miss. The attacker's profit comes out of your execution price.</p> </section><section> <h2 id="how-does-the-attacker-see-my-trade-before-it-executes">How does the attacker see my trade before it executes?</h2> <p>Usually through the public mempool. A normal swap is a transaction that sits visible and pending before it is mined, carrying the pool it will trade against and the worst price it will accept. Bots scan pending transactions for exactly this and can pay for the ordering they need around yours.</p> </section><section> <h2 id="how-much-can-a-sandwich-cost-me">How much can a sandwich cost me?</h2> <p>Up to your slippage tolerance. The tolerance is the worst price you pre-authorized, so it sets the budget an attacker can harvest: a 1% tolerance on a large swap hands over up to 1% of it. Tightening the tolerance shrinks the budget but can fail more of your trades in volatile markets, the trade-off tolerance-based execution forces.</p> </section><section> <h2 id="how-do-batch-auctions-mitigate-sandwich-attacks">How do batch auctions mitigate sandwich attacks?</h2> <p>Orders are submitted offchain and each token pair clears at a uniform batch price, reducing common ordering advantages. The settlement transaction can still be visible and use external pools. Signed limits remain enforced, but batch auctions do not guarantee immunity from every sandwich scenario.</p> </section><section> <h2 id="does-a-tight-slippage-setting-protect-me-on-a-regular-dex">Does a tight slippage setting protect me on a regular DEX?</h2> <p>Only partially. A tighter tolerance limits adverse execution but can increase failed transactions. Router minimum-output bounds and signed-order limits are both contract-enforced. Private submission and batch auctions add different protections; neither makes all execution inside the permitted price band risk-free.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+The full protection picture, including exactly what is and is not guaranteed, is in
+<a href="../learn/mev-protected-swaps.html">MEV-protected swaps, explained</a>. How orders work
+    with signed limits: <a href="../learn/intent-based-dex-aggregator.html">what is an
+    intent-based DEX aggregator</a>. The role of the parties who settle your trade:
+<a href="../learn/what-is-a-solver.html">what is a solver</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/what-is-a-sandwich-attack/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-a-sandwich-attack">What is a sandwich attack?</a><a href="#how-does-the-attacker-see-my-trade-before-it-executes">How does the attacker see my trade before it executes?</a><a href="#how-much-can-a-sandwich-cost-me">How much can a sandwich cost me?</a><a href="#how-do-batch-auctions-mitigate-sandwich-attacks">How do batch auctions mitigate sandwich attacks?</a><a href="#does-a-tight-slippage-setting-protect-me-on-a-regular-dex">Does a tight slippage setting protect me on a regular DEX?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

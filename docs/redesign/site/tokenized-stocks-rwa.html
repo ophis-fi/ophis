@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokenized markets need precise execution · Ophis</title>
+<meta name="description" content="Explore Robinhood Chain Stock Tokens, Coinbase Tokenized Stocks on Base, and supported tokenized real-world assets with Ophis.">
+<link rel="icon" href="ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="content.css">
+
+</head>
+<body class="pg-page">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html"><img src="ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="index.html#markets">Markets</a><a href="docs/">Docs</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
+    <a class="btn" href="app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="index.html">Home</a><span>/</span><span aria-current="page">Tokenized markets need precise execution</span></nav>
+    <h1>Tokenized markets need precise execution</h1>
+    <p class="lede">Explore supported Stock Tokens, tokenized stocks, and real-world assets without treating unlike products as interchangeable. Ophis verifies what it can, then lets the live quote decide whether a route exists.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p>
+“Tokenized stocks” and “RWA” cover products with very different claims, issuers, restrictions,
+    and corporate-action mechanics. The contract address and issuer documentation matter as much as
+    the ticker. Ophis is built to make those checks visible before an order is signed.
+</p> <h2 id="robinhood-chain-stock-tokens">Robinhood Chain Stock Tokens</h2> <p>
+Robinhood officially calls these assets <strong>Stock Tokens</strong>. They are tokenized debt
+    securities linked to stocks and ETFs, not ownership of the underlying shares. Ophis supports
+    Robinhood Chain and adds canonical-asset, multiplier, corporate-action, and trading-restriction
+    context before signing. Review <a href="https://robinhood.com/rhj/stocktokens/">Robinhood's
+    official Stock Token disclosures</a> for current product terms and eligibility restrictions.
+</p> <p>
+If you are looking for equity-linked assets on Robinhood Chain, use the product's approved
+<strong> Stock Token</strong> terminology, confirm eligibility, and match the contract against
+    Robinhood's live registry. Then
+<a href="https://swap.ophis.fi/#/4663/swap">open the Robinhood Chain swap</a> to check liquidity.
+</p> <p>
+Ophis is an independent protocol and is not affiliated with, endorsed by, or officially
+    connected with Robinhood Markets, Inc.
+</p> <h2 id="coinbase-tokenized-stocks-on-base">Coinbase Tokenized Stocks on Base</h2> <p>
+Coinbase Tokenized Stocks are issued as B20 tokens on Base and are described by Base as claims on
+    shares held in regulated custody for eligible users outside the United States. See
+<a href="https://blog.base.org/tokenized-stocks">Base's first-party product overview</a> for the
+    issuer and eligibility disclosures. Ophis supports
+    Base; whether a B20 asset has an executable Ophis route depends on token policy and current
+    liquidity. Match the issuer contract and request a live quote in the
+<a href="https://swap.ophis.fi/#/8453/swap">Base market</a>.
+</p> <h2 id="rwas-on-avalanche-and-other-networks">RWAs on Avalanche and other networks</h2> <p>
+The token list also shows provider labels for supported Ondo, xStocks, Coinbase,
+<strong> bStocks on BNB Smart Chain</strong> and <strong>Reality on Arbitrum</strong>
+assets. bStocks and Reality labels use configured CoinGecko metadata attribution,
+    not symbol matching. A badge does not authenticate the issuer, confer ownership rights,
+    check customer eligibility or indicate executable liquidity. Verify the contract
+    and current issuer terms before requesting a quote.
+</p> <p>
+Avalanche's official integration directory includes tokenized funds, credit products, and
+    stablecoins from institutional and regional issuers. Ophis supports Avalanche for same-chain
+    swaps, subject to its token policy and live route availability. The same rule applies across the
+    network: verify the asset, review its legal structure, and treat a failed quote as unavailable.
+</p> <h2 id="for-agents-trading-tokenized-assets">For agents trading tokenized assets</h2> <p>
+An agent should resolve the canonical token, fetch a quote, pin the receiver to the owner, and
+    sign against the correct per-chain settlement domain. The
+<a href="learn/mcp-server-for-trading.html">Ophis agent integration</a> exposes that flow through MCP and
+    the SDK without giving Ophis custody of the key.
+</p> <section> <h2 id="can-i-trade-tokenized-stocks-and-real-world-assets-on-ophis">Can I trade tokenized stocks and real-world assets on Ophis?</h2> <p>Ophis can request quotes for supported tokenized assets on its supported EVM chains. Live availability depends on token policy and executable liquidity. Robinhood Chain Stock Tokens and Coinbase Tokenized Stocks on Base are different products with different legal rights, eligibility rules, registries, and canonical contracts.</p> </section><section> <h2 id="are-robinhood-stock-tokens-shares-in-the-underlying-companie">Are Robinhood Stock Tokens shares in the underlying companies?</h2> <p>No. Robinhood describes its Stock Tokens as tokenized debt securities that provide economic exposure to an underlying stock or ETF without granting legal or beneficial rights in that underlying security. They are restricted by jurisdiction and eligibility.</p> </section><section> <h2 id="how-does-ophis-check-a-robinhood-chain-stock-token">How does Ophis check a Robinhood Chain Stock Token?</h2> <p>Before signing, Ophis checks the asset against Robinhood Chain canonical metadata, shows the corporate-action multiplier, reports pending multiplier changes, and surfaces trading-session restrictions when that metadata is available. If verification data cannot be fetched, Ophis says so instead of presenting the asset as verified.</p> </section> 
+    <p class="edit"><a href="https://ophis.fi/tokenized-stocks-rwa/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#robinhood-chain-stock-tokens">Robinhood Chain Stock Tokens</a><a href="#coinbase-tokenized-stocks-on-base">Coinbase Tokenized Stocks on Base</a><a href="#rwas-on-avalanche-and-other-networks">RWAs on Avalanche and other networks</a><a href="#for-agents-trading-tokenized-assets">For agents trading tokenized assets</a><a href="#can-i-trade-tokenized-stocks-and-real-world-assets-on-ophis">Can I trade tokenized stocks and real-world assets on Ophis?</a><a href="#are-robinhood-stock-tokens-shares-in-the-underlying-companie">Are Robinhood Stock Tokens shares in the underlying companies?</a><a href="#how-does-ophis-check-a-robinhood-chain-stock-token">How does Ophis check a Robinhood Chain Stock Token?</a></aside>
+</div>
+<script src="content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="docs/">Docs</a><a href="learn/">Learn</a><a href="blog/">Blog</a><a href="pricing.html">Pricing</a><a href="security.html">Security</a><a href="supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

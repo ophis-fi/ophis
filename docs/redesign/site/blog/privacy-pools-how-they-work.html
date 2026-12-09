@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Are Privacy Pools and How Do They Work? · Ophis Blog</title>
+<meta name="description" content="Learn how crypto privacy pools make deposits and withdrawals harder to link, what stays public, and how 0xbow’s Privacy Pools differs from RAILGUN.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>What Are Privacy Pools and How Do They Work?</h1>
+    <p class="meta">Nov 23, 2026 · 4 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/privacy-pools-how-they-work.cover.jpg" alt="Gold padlock above the Ophis emblem on a dark purple background." loading="lazy">
+  <article class="prose"><p>A <strong>privacy pool</strong> is a shared smart contract that makes it harder to link a public deposit to a later withdrawal or spend. Your wallet can prove that it has the right to use funds in the pool without publishing which deposit funded the transaction. The deposit and any withdrawal to a public wallet are still visible onchain.</p>
+<h2 id="how-does-a-privacy-pool-work">How does a privacy pool work?</h2>
+<ol>
+<li><strong>Deposit.</strong> You send tokens from a public wallet into the pool. Your wallet keeps a private record, often called a note, that lets it prove it can use the funds.</li>
+<li><strong>Prove you can spend.</strong> Your wallet creates a <strong>zero-knowledge proof</strong>, which lets the pool check that the spend is valid without identifying the original deposit. The pool also checks that the same funds have not already been spent.</li>
+<li><strong>Spend or withdraw.</strong> Some pools let you keep a private balance and transfer or swap supported assets. A withdrawal sends funds back to a public address, where the amount and destination are visible.</li>
+</ol>
+<p>For example, if several wallets deposit USDC into the same pool, the proof can authorize a withdrawal without pointing to one of those deposits. If few deposits could plausibly match the withdrawal, the privacy benefit is smaller.</p>
+<h2 id="what-is-privacy-pools-by-0xbow">What is Privacy Pools by 0xbow?</h2>
+<p><strong>Privacy Pools</strong> is also the name of a protocol built by 0xbow. Its approach comes from a 2023 research paper that proposed letting users prove their funds came from a screened group of deposits without identifying their own deposit. In the app, 0xbow operates the <strong>Association Set Provider</strong>, which reviews deposits for eligibility to spend privately. <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4563364">Original Privacy Pools research paper</a> · <a href="https://0xbow.io/blog/privacy-pools-v2-is-live">0xbow’s Privacy Pools v2 overview</a></p>
+<p>Privacy Pools v2 adds private transfers, swaps and yield options for supported assets. If a deposit is awaiting approval or cannot be spent privately, the protocol offers a public exit called <strong>ragequit</strong>. That exit can recover the funds without the provider’s approval and exposes the note being recovered. <a href="https://docs.privacypools.com/operations/deposit">Privacy Pools v2 deposit guide</a> · <a href="https://docs.privacypools.com/operations/ragequit">Public exit documentation</a></p>
+<h2 id="how-do-privacy-pools-and-railgun-compare">How do Privacy Pools and RAILGUN compare?</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>What you can do</th>
+<th>How deposit screening works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0xbow Privacy Pools v2</td>
+<td>Hold a private balance, transfer, swap or withdraw supported assets.</td>
+<td>Private spending depends on approval from the Association Set Provider.</td>
+</tr>
+<tr>
+<td>RAILGUN</td>
+<td>Hold a shielded balance, transfer or swap through supported integrations, and withdraw to a public wallet.</td>
+<td>Private Proofs of Innocence is an optional layer that wallets and services can apply.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ophis private mode uses <strong>RAILGUN</strong> on Ethereum, Arbitrum One and BNB Chain. RAILGUN holds the shielded assets, while supported Uniswap v3 pools provide liquidity for swaps. Depositing to the Ophis private wallet is a way to fund private activity. Liquidity provision and yield are separate services. <a href="https://docs.railgun.org/wiki/assurance/private-proofs-of-innocence">RAILGUN documentation</a> · <a href="../docs/privacy-pools.html">Ophis private swap guide</a></p>
+<h2 id="what-can-people-still-see">What can people still see?</h2>
+<ul>
+<li><strong>Public deposits and withdrawals.</strong> The public addresses, assets, amounts and timing are visible. Those details can sometimes be matched even when the proof hides the direct link.</li>
+<li><strong>Public parts of a swap.</strong> If an app uses a public exchange pool, the pool trade can be visible even when the trader’s shielded balance stays private.</li>
+<li><strong>Ophis fee-credit activity.</strong> Top-ups and refunds are public transfers. The operator can link requests that use the same fee-credit account. <a href="../docs/privacy-pools.html#what-remains-visible">Ophis private swap privacy limits</a></li>
+<li><strong>App and network activity.</strong> Services involved in sending the transaction may see network information such as your IP address. What each service sees depends on the app and route.</li>
+</ul>
+<h2 id="faq">FAQ</h2>
+<h3 id="is-a-privacy-pool-the-same-as-a-mixer">Is a privacy pool the same as a mixer?</h3>
+<p>Both use shared deposits to make funds harder to trace between public addresses. A classic mixer generally focuses on deposits and withdrawals in fixed amounts. A shielded pool can support a private balance and actions such as transfers or swaps.</p>
+<h3 id="does-ophis-use-the-0xbow-privacy-pools-protocol">Does Ophis use the 0xbow Privacy Pools protocol?</h3>
+<p>Ophis private mode uses RAILGUN shielded pools. See the <a href="../docs/privacy-pools.html">Ophis setup, funding and recovery guide</a> for supported networks and assets.</p>
+<h3 id="do-privacy-pools-make-transactions-anonymous">Do privacy pools make transactions anonymous?</h3>
+<p>Privacy pools can hide the direct link to a deposit. Public amounts, timing and network information can still help someone infer a connection. The strength of that privacy depends on the pool and the app you use.</p>
+    <p class="tags">Filed under privacy pools, privacy, zero knowledge, railgun</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="railgun-private-swaps.html"><span class="d">Nov 24, 2026</span><span class="t"><b>RAILGUN Private Swaps on Ophis: How They Work</b><span>Learn how RAILGUN private swaps work on Ophis, how to fund and use a shielded wallet, and what remains visible on Ethereum, Arbitrum and BNB Chain.</span></span><img class="th" src="img/railgun-private-swaps.cover.jpg" alt="Ophis emblem with a privacy icon and the Ethereum, Arbitrum and BNB Chain logos." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

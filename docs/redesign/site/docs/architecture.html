@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · Ophis Docs</title>
+<meta name="description" content="Follow Ophis batch-auction orders, direct swaps, private swaps and cross-chain transfers from authorization to settlement.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works" class=on aria-current=page>How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="how-it-works">How it works</h1>
+<p>Ophis compares available routes for your trade. Public swaps can use a signed batch-auction order or a direct transaction; cross-chain transfers and private swaps use separate execution flows.</p>
+<h2 _ id="the-intent-lifecycle">Batch-auction order lifecycle</h2>
+<div class="steps">
+<ol>
+<li><strong>Choose the trade.</strong> Select tokens, networks and an amount in the swap app, or build an order with the SDK.</li>
+<li><strong>Sign the order.</strong> Your wallet authorizes the sell amount and minimum output using EIP-712 for EOAs or ERC-1271 for smart-contract wallets.</li>
+<li><strong>Enter the auction.</strong> Solvers compare onchain liquidity and peer-to-peer matches, then bid to settle the batch.</li>
+<li><strong>Settle the trade.</strong> The winning solver submits the batch onchain with uniform clearing prices per token pair and enforced order limits.</li>
+</ol>
+</div>
+<p>Offchain order submission, uniform clearing prices and peer matching reduce front-running and sandwich opportunities. See <a href="audits.html#mev-protection-by-construction">Security &amp; audits</a>.</p>
+<h2 id="settlement-operators">Settlement operators</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Networks</th>
+<th>Orderbook and solvers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism, Robinhood Chain, Arc</td>
+<td>Ophis operates the orderbook and solver</td>
+</tr>
+<tr>
+<td>Ethereum, Arbitrum, Avalanche, Base, BNB Chain, Gnosis, Ink, Linea, Plasma, Polygon</td>
+<td>Partner-operated orderbooks and solver network</td>
+</tr>
+</tbody>
+</table></div>
+<p>The onchain <code>GPv2AllowListAuthentication</code> contract controls which solvers can settle orders. Each settlement enforces your signed limit price.</p>
+<h2 id="other-swap-paths">Other swap paths</h2>
+<p>A direct swap executes a quoted transaction from your wallet and requires network gas. It does not enter a batch auction. The form shows the selected route and its minimum output before approval.</p>
+<p>Private mode uses a RAILGUN shielded wallet on Ethereum, Arbitrum and BNB Chain. Swaps use supported Uniswap v3 routes and separate broadcaster fee credit. See <a href="privacy-pools.html">Privacy pools and private swaps</a> for deposits, withdrawals, refunds and recovery.</p>
+<h2 id="developer-intent-parsing">Developer intent parsing</h2>
+<p>The <a href="intent-api.html">Intent API</a> converts natural language into a structured <code>ParsedIntent</code> for your app or agent to use when building an order.</p>
+<div class="highlight"><pre><span></span><code> plain English          structured order           batch auction          settlement
+┌──────────────┐  parse ┌──────────────────┐ sign ┌──────────────────┐    ┌──────────────┐
+│ &quot;swap 100    │ ─────▶ │ sell: USDC       │ ───▶ │ solvers compete  │ ─▶ │ uniform-price│
+│  USDC for    │  LLM   │ buy:  ETH        │wallet│ for the batch    │    │ on-chain     │
+│  ETH on Base&quot;│        │ amount: 100      │      │ (DEX/peer match) │    │ settlement   │
+└──────────────┘        │ chain: base      │      └──────────────────┘    └──────────────┘
+                        └──────────────────┘
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Parser setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>LibertAI Qwen 3.6 27B, hosted on Aleph Cloud</td>
+</tr>
+<tr>
+<td>Temperature</td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td>Chain validation</td>
+<td>13 supported slugs, including Arc</td>
+</tr>
+<tr>
+<td>Output checks</td>
+<td>Symbol syntax and source-text spans</td>
+</tr>
+</tbody>
+</table></div>
+<p>A Cloudflare Pages Function holds the LibertAI API key server-side and validates the response. Your integration resolves token contracts, requests a quote and asks the wallet to sign.</p>
+<h2 _ id="what-ophis-runs">Ophis components</h2>
+<div class="lks">
+<div class="lk"><b>Swap app</b><span>Select tokens, review quotes and follow bridge transfers.</span></div>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Turn natural-language requests into trade fields.</span></a>
+<a class="lk" href="status.html"><b>Orderbooks</b><span>Submit signed orders to the service for your chain.</span></a>
+<a class="lk" href="audits.html"><b>Settlement contracts</b><span>Enforce signed orders through GPv2Settlement.</span></a>
+</div>
+
+<h2 _ id="cross-chain-via-near-intents">Cross-chain transfers</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Flow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NEAR Intents</td>
+<td>Source order or external deposit followed by destination delivery</td>
+</tr>
+<tr>
+<td>Circle</td>
+<td>Direct asset bridging with transfer tracking and recovery</td>
+</tr>
+<tr>
+<td>Across</td>
+<td>Bridging through supported source and destination networks</td>
+</tr>
+</tbody>
+</table></div>
+<p>For an external NEAR source, select the route in the standalone app, provide the destination and source refund addresses, then fund the quoted deposit. Keep the transfer record until delivery or refund completes.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="getting-started.html"><b>Getting started</b><span>Make a wallet-signed swap.</span></a>
+<a class="lk" href="networks-assets.html"><b>Networks and assets</b><span>Check bridge coverage and wallet requirements.</span></a>
+<a class="lk" href="fees.html"><b>Fees</b><span>See how each settlement path charges fees.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/architecture.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="networks-assets.html"><small>Previous</small>Networks &amp; assets</a><a class="nx" href="fees.html"><small>Next</small>Fees</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#the-intent-lifecycle">Batch-auction order lifecycle</a><a href="#settlement-operators">Settlement operators</a><a href="#other-swap-paths">Other swap paths</a><a href="#developer-intent-parsing">Developer intent parsing</a><a href="#what-ophis-runs">Ophis components</a><a href="#cross-chain-via-near-intents">Cross-chain transfers</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

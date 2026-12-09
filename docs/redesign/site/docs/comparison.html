@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Ophis compares · Ophis Docs</title>
+<meta name="description" content="Compare Ophis quotes, settlement, fees and developer tools for the trade you want to make.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis" class=on aria-current=page>Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="how-ophis-compares">How Ophis compares</h1>
+<p>Compare the amount you receive, wallet requirements and available routes for the same trade.</p>
+<h2 id="compare-a-quote">Compare a quote</h2>
+<div class="steps">
+<ol>
+<li><strong>Match the trade.</strong> Use the same assets, amount, source network and destination on each service.</li>
+<li><strong>Check the output.</strong> Compare the final amount received after fees, including wallet gas and bridge costs.</li>
+<li><strong>Review the flow.</strong> Check order expiry, cancellation, destination-wallet requirements and bridge recovery before signing.</li>
+</ol>
+</div>
+<p>See <a href="https://help.matcha.xyz/">Matcha help</a> and <a href="https://docs.velora.xyz/docs">Velora documentation</a> for their current terms.</p>
+<h2 _ id="what-intent-based-means">Intent-based settlement</h2>
+<p>In an Ophis batch-auction swap, you sign the sell amount, receiver, minimum buy amount and expiry. Solvers find a route within those limits.</p>
+<div class="lks">
+<div class="lk"><b>Signed limits</b><span>The settlement contract enforces the minimum output you accept.</span></div>
+<div class="lk"><b>Batch auctions</b><span>Orders settle at a uniform clearing price per token pair.</span></div>
+<div class="lk"><b>Wallet custody</b><span>Standard ERC-20 orders keep funds in your wallet until settlement.</span></div>
+</div>
+
+<p>Offchain orders and batch auctions reduce front-running and sandwich opportunities. Native-token and bridge deposits use the route's funding and recovery flow.</p>
+<h2 _ id="ophis-is-built-on-cow-protocol">Settlement operators</h2>
+<p>The orderbook and solver operator depend on the network. Use the chain-specific SDK helpers to select the matching host and signing domain.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Stack</th>
+<th>Networks</th>
+<th>Operator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis-operated</td>
+<td>Optimism, Robinhood Chain, Arc</td>
+<td>Ophis runs the orderbook and solver</td>
+</tr>
+<tr>
+<td>Partner-hosted</td>
+<td>Ten other mainnets; see <a href="networks-assets.html">network coverage</a></td>
+<td>Partner-operated orderbooks and solver network</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="core-differences">Available interfaces</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Swap app</td>
+<td>Select tokens, review quotes and authorize trades</td>
+</tr>
+<tr>
+<td>SDK source / hosted MCP</td>
+<td>Build batch-auction orders on 13 EVM mainnets, including Arc</td>
+</tr>
+<tr>
+<td>Intent API</td>
+<td>Parse natural-language requests into structured fields for your app or agent</td>
+</tr>
+<tr>
+<td>Standalone NEAR Intents flow</td>
+<td>Fund external deposits and track destination delivery</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Additional NEAR sources and destinations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bitcoin, Solana, Monad, X Layer, Sui, Tron, Hyperliquid (Hypercore), Starknet, Zcash</td>
+</tr>
+</tbody>
+</table></div>
+<p>Direct wallet routes and <a href="networks-assets.html#private-swaps">private mode</a> have different execution and fee rules. Circle and Across connect their supported networks through separate bridge flows. See <a href="networks-assets.html">Networks &amp; assets</a> for source, asset and wallet requirements.</p>
+<h2 id="fee-comparison">Fee comparison</h2>
+<p>Ophis charges a 1 bp (0.01%) base fee plus a capped share of price improvement: 80% up to 99 bps on volatile pairs, 50% up to 20 bps on stable pairs. Partner-hosted batch auctions add upstream fees, and bridge routes add provider costs and gas. See <a href="fees.html">Fees</a> for the full table.</p>
+<p>To compare venues, compare the final amount received for the same token pair and trade size.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="fees.html"><b>Fees</b><span>Read the fee schedule and collection rules.</span></a>
+<a class="lk" href="architecture.html"><b>How it works</b><span>Follow the order lifecycle.</span></a>
+<a class="lk" href="status.html"><b>Status</b><span>Find the services used by each network.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/comparison.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="trade-rewards.html"><small>Previous</small>Trade rewards</a><a class="nx" href="intent-api.html"><small>Next</small>Intent API</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#compare-a-quote">Compare a quote</a><a href="#what-intent-based-means">Intent-based settlement</a><a href="#ophis-is-built-on-cow-protocol">Settlement operators</a><a href="#core-differences">Available interfaces</a><a href="#fee-comparison">Fee comparison</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

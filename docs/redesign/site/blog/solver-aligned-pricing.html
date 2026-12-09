@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ophis moves to solver-aligned pricing · Ophis Blog</title>
+<meta name="description" content="A 1 bp base and capped price-improvement capture on Ophis-operated chains aligns protocol revenue with execution quality.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Ophis moves to solver-aligned pricing</h1>
+    <p class="meta">Aug 5, 2026 · Updated Nov 22, 2026 · 3 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/solver-aligned-pricing.cover.png" alt="A gold serpent dividing an upward stream of price improvement across dark market contours" loading="lazy">
+  <article class="prose"><p>Ophis charges a <strong>1 bp base fee</strong> plus capped reference-quote improvement.
+On Ophis-operated chains, improvement capture applies to in-market orders;
+CoW-hosted chains encode the Ophis policy in appData and add upstream fees.</p>
+<p>On volatile pairs, Ophis retains <strong>80% of price improvement, capped at 99 bps
+of trade volume</strong>. On same-chain stablecoin pairs, Ophis retains <strong>50%, capped
+at 20 bps</strong>. The base remains 1 bp in both cases.</p>
+<p>The standard policy applies to Optimism, Robinhood Chain, Arc and the ten
+CoW-hosted networks. Those three operated backends enforce it directly; CoW-hosted orders encode the same policy in
+CIP-75 appData, with CoW Protocol's upstream fees applied separately.</p>
+<p><strong>September 30 update:</strong> Arc now uses the same backend market-order improvement
+policy. Its original release omitted that policy; historical base-only trades
+retain their original fees. See the <a href="../docs/fees.html#arc-price-improvement-policy">Arc fee details</a>.</p>
+<h2 id="why-change-the-model">Why change the model?</h2>
+<p>A flat fee rewards volume whether execution is ordinary or exceptional. The
+new model connects most Ophis revenue to the outcome its solver network
+produces: when execution does not improve on the reference quote, Ophis earns
+only 1 bp; when solvers create measurable improvement, Ophis shares in it.</p>
+<p>This produces a clearer operating incentive:</p>
+<ul>
+<li>improve routing and solver competition;</li>
+<li>increase the value produced per trade;</li>
+<li>grow sovereign-chain volume;</li>
+<li>earn more when users receive better execution.</li>
+</ul>
+<p>It also sets the predictable Ophis fixed charge to 1 bp on every supported
+chain. The operated-chain variable component is bounded, so an unusually stale market or
+large price move cannot create an unlimited fee.</p>
+<h2 id="the-exact-schedule">The exact schedule</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Pair</th>
+<th style="text-align: right;">Base</th>
+<th style="text-align: right;">Ophis share of improvement</th>
+<th style="text-align: right;">Capture cap</th>
+<th style="text-align: right;">Maximum Ophis charge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Volatile</td>
+<td style="text-align: right;">1 bp</td>
+<td style="text-align: right;">80%</td>
+<td style="text-align: right;">99 bps of volume</td>
+<td style="text-align: right;">100 bps</td>
+</tr>
+<tr>
+<td>Stablecoin</td>
+<td style="text-align: right;">1 bp</td>
+<td style="text-align: right;">50%</td>
+<td style="text-align: right;">20 bps of volume</td>
+<td style="text-align: right;">21 bps</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a $100,000 volatile trade with 20 bps of reference-quote improvement, the
+base is $10 and the improvement capture is $160, for $170 total. The trader
+still receives the remaining $40 of improvement.</p>
+<p>For a $100,000 stablecoin trade with the same 20 bps improvement, Ophis receives
+$10 base plus $100 captured improvement. The 20 bps cap starts binding when
+reference-quote improvement reaches 40 bps; improvement above it goes to the trader.</p>
+<h2 id="reference-quote-not-slippage-tolerance">Reference quote, not slippage tolerance</h2>
+<p>The calculation uses the backend reference quote. It does <strong>not</strong> measure from
+the user's signed limit or treat loose slippage tolerance as protocol revenue.
+That distinction matters: the fee should reflect execution Ophis created, not
+room the trader allowed for safe settlement.</p>
+<p>On Optimism, Robinhood Chain and Arc, the backend applies the reference quote, capture
+factor and cap; omitting metadata does not remove that backend policy. On
+CoW-hosted chains the Ophis policy is encoded in signed appData, alongside
+CoW's upstream fees. Use the complete SDK fee helper output.</p>
+<h2 id="what-remains-unchanged">What remains unchanged</h2>
+<p>Orders remain self-custodial, gasless for ERC-20 swaps, MEV-protected through
+batch settlement, and bounded by the signed limit price. On CoW-hosted chains,
+integrators can still add a fee of their own, and Ophis continues to take 0% of
+that integrator markup.</p>
+<p>On CoW-hosted chains, the same Ophis improvement policy is encoded in appData.
+CoW Protocol's upstream fees apply separately and are not Ophis fees.</p>
+<h2 id="current-terms">Current terms</h2>
+<p>Review the final quote before signing. The <a href="https://ophis.fi/pricing/">pricing page</a> and
+<a href="../docs/fees.html">fee documentation</a> describe the current base,
+improvement caps, hosted upstream fees and separate bridge costs.</p>
+    <p class="tags">Filed under fees, solver auctions, price improvement, optimism</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="how-to-swap-on-optimism.html"><span class="d">Jul 13, 2026</span><span class="t"><b>Swap on Optimism: MEV-protected DEX aggregator</b><span>How to swap on Optimism with Ophis: intent orders, MEV-protected batch settlement, and solver-aligned pricing.</span></span><img class="th" src="img/how-to-swap-on-optimism.cover.jpg" alt="Ophis emblem with Optimism and supported chain logos" loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

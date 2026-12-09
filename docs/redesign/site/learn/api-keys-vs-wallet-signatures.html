@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent trading: API keys vs wallet signatures · Ophis</title>
+<meta name="description" content="Exchange API keys are standing authority over custodied funds; wallet signatures are per-trade bounded capabilities over self-custodied funds. How the two models fail, revoke, and audit.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">Agent trading: API keys vs wallet signatures</span></nav>
+    <h1>Agent trading: API keys vs wallet signatures</h1>
+    <p class="lede">Standing authority over someone else&#x27;s custody, or a per-trade signature over your own. The failure modes, revocation paths, and audit trails of the two models for autonomous agents.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> an exchange API key is standing authority over an account
+    the exchange custodies; it fails at account scale and works until it is revoked through the
+    exchange. A wallet signature is a per-trade, bounded capability over self-custodied funds that
+    expires by construction, but the wallet's own exposure is whatever its key can sign: the hard
+    ceiling is the funding made available to the key, constraints and turnover caps pace how
+    fast a compromise reaches it, and stopping it means revoking a session key or, for a raw
+    EOA, racing to evacuate. For on-chain assets, signatures keep funds in the agent's own
+    wallet; either model needs signer-enforced policy on top.
+</p> <section> <h2 id="how-does-an-exchange-api-key-work-for-a-trading-bot">How does an exchange API key work for a trading bot?</h2> <p>A CEX API key is standing authority over an account the exchange custodies. The bot authenticates with the key and the exchange executes on its behalf, within the key's scopes (read, trade, sometimes withdraw). The funds sit with the exchange, and the key works until someone notices and revokes it.</p> </section><section> <h2 id="how-do-wallet-signatures-work-for-an-agent">How do wallet signatures work for an agent?</h2> <p>The agent holds its own key and signs each order individually as an EIP-712 message: sell token, buy token, amount, a hard limit price, an expiry, and the receiver. Funds stay in the agent's wallet until settlement executes on-chain. There is no standing session: every trade is its own explicitly signed decision.</p> </section><section> <h2 id="which-fails-worse-when-the-agent-is-compromised">Which fails worse when the agent is compromised?</h2> <p>They fail differently. A stolen trade-scoped API key exposes whatever the scope allows against the whole account balance until revoked, and a withdraw-scoped key can move that balance off the exchange. On the wallet side the scale depends on what the key can sign: a raw EOA key exposes everything the wallet holds, transfers and approvals included, not just orders. Constraining the key helps only as far as the constraints compose: a smart account that can only produce bounded orders still allows many individually valid orders in a row, and a daily turnover or rate cap only paces the damage per window, since a key that stays compromised gets a fresh window when the cap resets. The hard ceiling is the cumulative funding made available to the key before the compromise is stopped; the pacing layers only govern how fast it is reached. How you stop it depends on the wallet: a smart-account session key can be revoked outright, while a raw EOA key cannot, leaving a race to evacuate funds, cancel open orders, and revoke approvals. That layering matters in both models.</p> </section><section> <h2 id="how-does-revocation-compare">How does revocation compare?</h2> <p>An API key is revoked through the exchange. Signed orders have an expiry, but orderbook cancellation can race an in-flight fill; finalized onchain invalidation provides a stronger boundary. Standing token approvals and any wallet-module/session permissions must be reviewed separately.</p> </section><section> <h2 id="which-should-an-autonomous-agent-use">Which should an autonomous agent use?</h2> <p>Choose based on the assets and permissions needed. Wallet signatures give direct authorization over onchain actions, but token issuers can still impose freezing or transfer restrictions and contracts retain their own risks. Exchange APIs may suit fiat rails or exchange-only markets. On Ophis, standard signed ERC-20 orders provide bounded execution with solver-paid settlement gas; approvals and other wallet transactions still cost gas.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+What the signature contains:
+<a href="../learn/what-is-eip-712.html">what is EIP-712</a>. How to structure the wallet side:
+<a href="../learn/ai-agent-custody.html">how an AI agent should hold custody</a>. The end-to-end
+    agent flow, including the keyless
+<a href="../learn/mcp-server-for-trading.html">MCP server</a>, is at
+<a href="../docs/ai-agents.html">docs.ophis.fi/ai-agents</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/api-keys-vs-wallet-signatures/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#how-does-an-exchange-api-key-work-for-a-trading-bot">How does an exchange API key work for a trading bot?</a><a href="#how-do-wallet-signatures-work-for-an-agent">How do wallet signatures work for an agent?</a><a href="#which-fails-worse-when-the-agent-is-compromised">Which fails worse when the agent is compromised?</a><a href="#how-does-revocation-compare">How does revocation compare?</a><a href="#which-should-an-autonomous-agent-use">Which should an autonomous agent use?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

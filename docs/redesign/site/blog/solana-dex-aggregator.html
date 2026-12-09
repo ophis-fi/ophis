@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana DEX Aggregators: How to Compare Swap Quotes · Ophis Blog</title>
+<meta name="description" content="Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Solana DEX Aggregators: How to Compare Swap Quotes</h1>
+    <p class="meta">Nov 26, 2026 · 4 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy">
+  <article class="prose"><p>A <strong>Solana DEX aggregator</strong> compares quotes from decentralized exchanges and market makers to find a route for a swap on Solana. Ophis is one: it swaps SOL and SPL tokens natively on Solana, pricing Raydium, Orca, Meteora, PumpSwap and Manifest directly, and it can also route through Jupiter. If you want to sell SOL on Solana and receive USDC on another network such as Base, use a cross-chain swap, which Ophis handles through NEAR Intents. <a href="https://ophis.fi/swap/solana/">Swap on Solana with Ophis</a> · <a href="../docs/networks-assets.html#externally-funded-swaps-through-near-intents">Ophis networks and bridge routes</a></p>
+<h2 id="how-does-a-solana-dex-aggregator-find-a-route">How does a Solana DEX aggregator find a route?</h2>
+<p>Different exchanges can quote different prices for the same trade. An aggregator can compare a direct trade with a route that goes through another token, or split the order between venues. For a larger trade, splitting can reduce <strong>price impact</strong>, the effect your own order has on the price.</p>
+<p>Some aggregators compare exchange routes with prices offered by market makers. For example, Jupiter’s Swap API compares its own router with market-maker quotes and routes from DFlow and OKX. When two apps use overlapping quote sources, compare the result for your own trade size. <a href="https://developers.jup.ag/docs/swap">Jupiter’s quote sources and routing</a></p>
+<h2 id="how-to-compare-solana-swap-quotes">How to compare Solana swap quotes</h2>
+<p>Request quotes for the same tokens, trade size and network. Then check what each quote would deliver:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Token address</strong></td>
+<td>Tickers can be reused. On Solana, the token’s unique identifier is called a mint address. Check it against the issuer’s listing.</td>
+</tr>
+<tr>
+<td><strong>Estimated output</strong></td>
+<td>This is the amount the route expects to deliver at the quoted price.</td>
+</tr>
+<tr>
+<td><strong>Minimum received</strong></td>
+<td>For an exact-input swap, this is the smallest output the quote allows. A lower minimum gives the price more room to move before the trade fails.</td>
+</tr>
+<tr>
+<td><strong>Wallet costs</strong></td>
+<td>Network fees may be charged separately. Your wallet usually needs SOL to pay them unless the route covers them for you.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Compare the minimum received and any separately charged wallet fees before signing. <a href="https://developers.circle.com/stablecoins/usdc-contract-addresses">Circle’s official USDC addresses</a> · <a href="https://solana.com/docs/core/fees">Solana network fees</a></p>
+<h2 id="why-do-solana-swaps-fail">Why do Solana swaps fail?</h2>
+<p>The price can move beyond the quote’s limit, the wallet can run short of SOL for fees, or the transaction can expire before the network confirms it. Check the original transaction status before trying again. If the wallet confirms it failed, refresh the quote and review the new minimum before signing. A failed transaction that was processed can still cost a network fee. <a href="https://solana.com/docs/core/fees">Solana transaction fees</a></p>
+<h2 id="when-should-you-use-ophis-for-solana-swaps">When should you use Ophis for Solana swaps?</h2>
+<p><strong>When both tokens stay on Solana</strong>, use the native swap, which Ophis added in November 2026. Connect a Solana wallet in the <a href="https://swap.ophis.fi/#/solana">Ophis swap app</a>, choose the tokens and the amount you sell, and review the quoted output and the minimum received. One transaction places your order. The Ophis solver fills it at that minimum or better across Raydium, Orca, Meteora, PumpSwap and Manifest, or through Jupiter. The quote shows the Ophis fee: 0.01% on stablecoin pairs and on SOL against a stablecoin, 0.05% on other pairs, plus a capped share of any improvement over the quoted output. The <a href="https://ophis.fi/swap/solana/">Solana swap page</a> covers the steps, wallets and fees.</p>
+<p><strong>When the token you want is on another network</strong>, choose a <a href="crosschain-swap.html">cross-chain swap</a>. You pick the source token and the asset you want on the destination, and NEAR Intents quotes the cross-chain route. From Solana, you fund the quoted deposit with your Solana wallet and provide a Solana refund address. From an Ethereum-compatible network, you follow your source wallet’s prompts and enter the Solana address where you want to receive funds. In both cases, check the minimum received and follow the transfer through delivery. The <a href="solana-bridge.html">Solana bridge guide</a> walks through both directions. <a href="../docs/networks-assets.html#externally-funded-swaps-through-near-intents">Ophis cross-chain funding and tracking</a></p>
+<h2 id="faq">FAQ</h2>
+<h3 id="what-is-the-best-dex-aggregator-on-solana">What is the best DEX aggregator on Solana?</h3>
+<p>Compare the minimum amount you would receive and any additional wallet costs for your exact pair and trade size. The best result can change as prices, liquidity and route availability change.</p>
+<h3 id="is-jupiter-a-dex-or-a-dex-aggregator">Is Jupiter a DEX or a DEX aggregator?</h3>
+<p>Jupiter aggregates swaps across multiple exchanges and quote sources. You use one interface to get quotes from several venues.</p>
+<h3 id="is-ophis-a-solana-dex-aggregator">Is Ophis a Solana DEX aggregator?</h3>
+<p>Yes. Ophis swaps SOL and SPL tokens natively on Solana. Its solver prices Raydium, Orca, Meteora, PumpSwap and Manifest directly, can also route through Jupiter, and fills your order at your minimum received or better.</p>
+<h3 id="can-i-swap-sol-for-eth-with-ophis">Can I swap SOL for ETH with Ophis?</h3>
+<p>For an available cross-chain quote, choose SOL on Solana as the source and ETH on your preferred destination network. Check the destination chain on the quote so you receive ETH where you intend to use it.</p>
+    <p class="tags">Filed under dex aggregator, solana, swaps, cross chain</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-bridge.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana Bridge: Move Tokens Between Solana and Ethereum</b><span>Learn how to bridge SOL or USDC between Solana and Ethereum, Base or Arbitrum with Ophis, and what to check before sending a cross-chain transfer.</span></span><img class="th" src="img/solana-bridge.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana and Ethereum logos on opposite nodes joined by a highlighted route." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="defi-on-robinhood-chain.html"><span class="d">Sep 15, 2026</span><span class="t"><b>DeFi on Robinhood Chain: a simpler way to swap with Ophis</b><span>Explore DeFi on Robinhood Chain and learn how to check an available Ophis quote, review its costs and sign a token swap with your own wallet.</span></span><img class="th" src="img/dex-aggregator-robinhood.cover.webp" alt="Token trading routes converge through Ophis toward Robinhood Chain." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

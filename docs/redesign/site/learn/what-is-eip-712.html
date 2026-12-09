@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is EIP-712, and why do agents sign typed data? · Ophis</title>
+<meta name="description" content="EIP-712 is Ethereum&#x27;s typed structured-data signing standard: named fields instead of opaque hex, a domain separator against replay, and for agents, an inspectable bounded capability.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">What is EIP-712, and why do agents sign typed data?</span></nav>
+    <h1>What is EIP-712, and why do agents sign typed data?</h1>
+    <p class="lede">Typed fields a program can inspect before signing, a domain that pins the signature to one contract on one chain, and offchain signing without a transaction. The standard underneath signed Ophis ERC-20 orders.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> EIP-712 turns a signature from an opaque blob into a
+    typed, inspectable statement: this token, this amount, this floor price, this expiry, this
+    receiver, on this contract, on this chain. For an autonomous agent this means the
+    policy can check every field before the signature exists, and the typed payload kept with its
+    signature is the audit record.
+</p> <section> <h2 id="what-is-eip-712">What is EIP-712?</h2> <p>EIP-712 is Ethereum's standard for signing typed, structured data. Instead of an opaque hex blob, the signer sees named, typed fields: for a trade, the sell token, buy token, amounts, limit, expiry, and receiver. Wallets can render those fields to a human, and programs can validate them before signing.</p> </section><section> <h2 id="what-is-the-domain-separator">What is the domain separator?</h2> <p>The domain separator binds a signature to the domain fields it includes; for an Ophis order those are a name, a version, the chain ID, and the verifying contract. A signature produced for one domain does not verify under any other, which is what prevents a signed order from being replayed against a different contract or a different chain. It is also why getting the domain right is not optional: sign against the wrong one and the settlement contract rejects the result.</p> </section><section> <h2 id="why-does-eip-712-matter-for-trading-agents">Why does EIP-712 matter for trading agents?</h2> <p>Because the signed order is the agent's capability. Typed fields mean the agent's policy layer can inspect exactly what is about to be authorized (which tokens, what amount, what floor price, until when, and to whom the proceeds go) before the signature exists. For the audit trail, retain the full typed payload with its signature: together they prove exactly what the agent authorized, though not when it was signed, so record a timestamp as ordinary log metadata alongside. The signature bytes alone cannot be decoded back into the order, so log the payload, not just the signature.</p> </section><section> <h2 id="why-must-agents-resolve-the-signing-domain-per-chain-on-ophi">Why must agents resolve the signing domain per chain on Ophis?</h2> <p>On Optimism, Robinhood Chain, and Arc, settlement uses Ophis's own GPv2Settlement at a non-canonical address. An EIP-712 signature binds to its verifying contract. Resolve supported domains and hosts via @ophis/sdk or MCP list_chains before signing. SDK v0.4.3 or later and hosted MCP include Arc (5042); do not substitute another chain's domain.</p> </section><section> <h2 id="is-an-eip-712-signature-the-same-as-a-transaction">Is an EIP-712 signature the same as a transaction?</h2> <p>No. For ERC-20 orders it is an off-chain message: signing it costs no gas and moves nothing. The signed order goes to an orderbook, solvers compete to settle it in a batch, the winning solver pays the gas, and an order nobody can fill within its limit lapses with nothing spent. Selling native ETH is the exception: EthFlow places an on-chain transaction that escrows the ETH and pays normal network gas, and expiry alone does not release the escrow: a separate on-chain refund transaction, submitted by a refunder service or by the user, returns the ETH.</p> </section><h2 id="go-deeper">Go deeper</h2> <p>
+How the signed order travels from message to settlement:
+<a href="../learn/intent-based-dex-aggregator.html">what is an intent-based DEX aggregator</a>. How
+    this compares with standing exchange authority for agents:
+<a href="../learn/api-keys-vs-wallet-signatures.html">API keys vs wallet signatures</a>. The
+    per-chain domains and addresses are in the machine-readable policy shipped with the
+<a href="https://ophis.fi/.well-known/agent-skills/ophis/SKILL.md">Ophis agent skill</a>, and
+    the chain list is on <a href="../supported-chains.html">supported chains</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/what-is-eip-712/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-is-eip-712">What is EIP-712?</a><a href="#what-is-the-domain-separator">What is the domain separator?</a><a href="#why-does-eip-712-matter-for-trading-agents">Why does EIP-712 matter for trading agents?</a><a href="#why-must-agents-resolve-the-signing-domain-per-chain-on-ophi">Why must agents resolve the signing domain per chain on Ophis?</a><a href="#is-an-eip-712-signature-the-same-as-a-transaction">Is an EIP-712 signature the same as a transaction?</a><a href="#go-deeper">Go deeper</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

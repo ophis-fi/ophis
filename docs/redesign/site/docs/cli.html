@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ophis CLI · Ophis Docs</title>
+<meta name="description" content="Quote, swap and bridge from your terminal with approvals in your wallet.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli" class=on aria-current=page>Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="ophis-cli">Ophis CLI</h1>
+<p>Use the Ophis CLI to check prices, swap tokens and bridge between networks by typing commands in your terminal.</p>
+<h2 id="before-you-start">Before you start</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Computer</td>
+<td>Node.js 20 or later; npm comes with Node.js</td>
+</tr>
+<tr>
+<td>Phone wallet</td>
+<td>MetaMask, Rabby, Trust Wallet, Rainbow or Ledger Wallet</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="install">Install the CLI</h2>
+<div class="steps">
+<ol>
+<li><strong>Install the package.</strong> Run this command in your terminal:</li>
+</ol>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>@ophis/cli
+</code></pre></div>
+<ol start="2">
+<li><strong>Check the version.</strong> A version number confirms the installation:</li>
+</ol>
+<div class="highlight"><pre><span></span><code>ophis<span class="w"> </span>--version
+</code></pre></div>
+</div>
+<p>Run the install command again to update. To run the CLI once without installing:</p>
+<div class="highlight"><pre><span></span><code>npx<span class="w"> </span>@ophis/cli<span class="w"> </span><span class="nb">help</span>
+</code></pre></div>
+<h2 id="connect-your-wallet">Connect your wallet</h2>
+<div class="steps">
+<ol>
+<li><strong>Start the connection.</strong> Run:</li>
+</ol>
+<div class="highlight"><pre><span></span><code>ophis<span class="w"> </span>connect
+</code></pre></div>
+<ol start="2">
+<li><strong>Scan with your wallet.</strong> Open its WalletConnect scanner and scan the QR code, or paste the pairing link into the wallet.</li>
+<li><strong>Approve the connection.</strong> Your wallet handles signing requests and keeps your keys.</li>
+</ol>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Wallet</th>
+<th>Where to scan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MetaMask</td>
+<td><strong>Scan</strong>, in the account menu or at the top right</td>
+</tr>
+<tr>
+<td>Rabby</td>
+<td><strong>Settings &gt; WalletConnect</strong></td>
+</tr>
+<tr>
+<td>Trust Wallet</td>
+<td><strong>Scan QR code</strong>, at the top right</td>
+</tr>
+<tr>
+<td>Rainbow</td>
+<td>Scan icon on the home screen</td>
+</tr>
+<tr>
+<td>Ledger Wallet</td>
+<td>Open an account, then its <strong>WalletConnect</strong> icon</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note tip">
+<p class="nt">[Use the wallet scanner]</p>
+<p>Scan the code inside your wallet app. Keep the wallet open while the CLI waits for a response; in Ledger Wallet, stay on the WalletConnect screen.</p>
+</div>
+<h2 _ id="quote-swap-bridge">Quote and swap</h2>
+<div class="steps">
+<ol>
+<li><strong>Check the price.</strong> Request a quote:</li>
+</ol>
+<div class="highlight"><pre><span></span><code>ophis<span class="w"> </span>quote<span class="w"> </span><span class="m">5</span><span class="w"> </span>USDC<span class="w"> </span>ETH
+</code></pre></div>
+<ol start="2">
+<li><strong>Start the swap.</strong> Sell USDC for ETH:</li>
+</ol>
+<div class="highlight"><pre><span></span><code>ophis<span class="w"> </span>swap<span class="w"> </span><span class="m">5</span><span class="w"> </span>USDC<span class="w"> </span>ETH
+</code></pre></div>
+<ol start="3">
+<li><strong>Review and approve.</strong> Confirm the amounts in the terminal, then approve in your wallet. Approve token spending if requested, then sign the order. Each approval covers the amount needed. Selling ETH uses WETH, its token form, and requires wrapping if needed.</li>
+</ol>
+</div>
+<h2 id="bridge-tokens">Bridge tokens</h2>
+<p>Move USDC from Base to Arbitrum through Across:</p>
+<div class="highlight"><pre><span></span><code>ophis<span class="w"> </span>bridge<span class="w"> </span><span class="m">25</span><span class="w"> </span>USDC<span class="w"> </span>to<span class="w"> </span>arbitrum
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>CLI bridge setting</th>
+<th>Networks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Supported sources</td>
+<td>Ethereum, Arbitrum, Base</td>
+</tr>
+<tr>
+<td>Default source</td>
+<td>Base</td>
+</tr>
+</tbody>
+</table></div>
+<p>Confirm the route in the terminal and approve in your wallet. Use <code>ophis status &lt;order id&gt;</code> to follow the transfer.</p>
+<h2 id="choose-the-chain">Choose the chain</h2>
+<p>The default network is <strong>Base</strong>. Add a chain name to change the source or destination.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Words</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on arbitrum</code></td>
+<td>Trade on Arbitrum</td>
+<td><code>ophis swap 5 USDC ETH on arbitrum</code></td>
+</tr>
+<tr>
+<td><code>to arbitrum</code></td>
+<td>Trade on Base and receive on Arbitrum</td>
+<td><code>ophis swap 5 USDC ETH to arbitrum</code></td>
+</tr>
+<tr>
+<td><code>from arbitrum to base</code></td>
+<td>Bridge from Arbitrum to Base</td>
+<td><code>ophis bridge 25 USDC from arbitrum to base</code></td>
+</tr>
+<tr>
+<td><code>-c &lt;chain&gt;</code></td>
+<td>Same as <code>on</code></td>
+<td>Select the source chain</td>
+</tr>
+<tr>
+<td><code>--to-chain &lt;chain&gt;</code></td>
+<td>Same as <code>to</code></td>
+<td>Select the destination chain</td>
+</tr>
+</tbody>
+</table></div>
+<p>For an Arbitrum order, use <code>ophis status &lt;order id&gt; on arbitrum</code>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Network list</th>
+<th>Chains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mainnets</td>
+<td>Arbitrum One, Arc, Avalanche, Base, BNB Chain, Ethereum, Gnosis, Ink, Linea, Optimism, Plasma, Polygon, Robinhood Chain</td>
+</tr>
+<tr>
+<td>Testnet</td>
+<td>Sepolia</td>
+</tr>
+<tr>
+<td>Total</td>
+<td>14</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run <code>ophis chains</code> to see the names to type.</p>
+<h2 _ id="fees">Swap fees</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Charge</th>
+<th>Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ophis base</td>
+<td>0.01%; 0.01 USDC on a 100 USDC swap</td>
+</tr>
+<tr>
+<td>Price improvement</td>
+<td>Share and cap shown on every quote and confirmation</td>
+</tr>
+<tr>
+<td>Upstream volume fee on partner-hosted networks</td>
+<td>0.02%, or none on correlated pairs such as stablecoins</td>
+</tr>
+<tr>
+<td>Combined volume fee on partner-hosted networks</td>
+<td>0.03% standard / 0.01% correlated; improvement and execution costs are additional</td>
+</tr>
+<tr>
+<td>Partner-hosted networks</td>
+<td>10, including Base</td>
+</tr>
+<tr>
+<td>Ophis-operated networks</td>
+<td>Optimism, Robinhood Chain, Arc; no upstream fee</td>
+</tr>
+<tr>
+<td>Across bridge fee</td>
+<td>Included in the displayed amounts</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the order fills, settlement enforces the amount shown as <strong>At least</strong>. A quote or signed order can expire without a fill. See <a href="fees.html">Fees</a> for improvement capture and upstream fee details.</p>
+<p>Signing an order is free. Token approvals, wrapping ETH and <code>ophis recover</code> require network fees. Each approval covers the amount needed for that swap.</p>
+<h2 _ id="safety">Wallet checks</h2>
+<div class="lks">
+<div class="lk"><b>Wallet signing</b><span>Your wallet holds your keys and approves each order.</span></div>
+<div class="lk"><b>Order validation</b><span>The CLI checks amounts, recipient, chain and bridge steps before requesting approval.</span></div>
+<div class="lk"><b>Token addresses</b><span>The CLI displays each token's contract address for you to check.</span></div>
+</div>
+
+<p>The CLI checks the Ophis token list first, then the public token lists that swap.ophis.fi offers. It flags tokens outside the Ophis list and rejects ambiguous names. Before approving, match the wallet's amounts and token addresses to the terminal.</p>
+<h2 _ id="troubleshooting">Connection and tokens</h2>
+<details>
+<summary>The wallet did not answer</summary>
+<p>Keep the wallet open, then run <code>ophis connect</code> again if needed. Some wallets, including Rabby, drop the connection on restart. Use <code>ophis wallet</code> to check the session.</p>
+</details>
+<details>
+<summary>Connect another network</summary>
+<p>Add the network in your wallet's settings. Run <code>ophis connect</code> and approve the connection again, then check the chain with <code>ophis wallet</code>.</p>
+</details>
+<details>
+<summary>Use ETH on another chain</summary>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Network</th>
+<th>Token to request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arc, Polygon, Gnosis</td>
+<td>ETH resolves to WETH automatically</td>
+</tr>
+<tr>
+<td>Avalanche, Plasma</td>
+<td>WETH</td>
+</tr>
+</tbody>
+</table></div>
+<div class="highlight"><pre><span></span><code>ophis<span class="w"> </span>quote<span class="w"> </span><span class="m">5</span><span class="w"> </span>USDC<span class="w"> </span>WETH<span class="w"> </span>on<span class="w"> </span>avalanche
+ophis<span class="w"> </span>quote<span class="w"> </span><span class="m">5</span><span class="w"> </span>USDC<span class="w"> </span>WETH<span class="w"> </span>on<span class="w"> </span>plasma
+</code></pre></div>
+</details>
+<details>
+<summary>Use the dollar token on Robinhood Chain</summary>
+<p>Use <strong>USDG</strong> on Robinhood Chain.</p>
+<div class="highlight"><pre><span></span><code>ophis<span class="w"> </span>quote<span class="w"> </span><span class="m">5</span><span class="w"> </span>USDG<span class="w"> </span>ETH<span class="w"> </span>on<span class="w"> </span>robinhood
+</code></pre></div>
+</details>
+<h2 _ id="all-commands">Command reference</h2>
+<p>Replace the angle-bracket placeholders with your values. In a quote or swap, the first token is sold and the second is received.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ophis connect</code></td>
+<td>Link your wallet with a QR code or pairing link</td>
+</tr>
+<tr>
+<td><code>ophis quote &lt;amount&gt; &lt;token&gt; &lt;token&gt;</code></td>
+<td>Check the price</td>
+</tr>
+<tr>
+<td><code>ophis swap &lt;amount&gt; &lt;token&gt; &lt;token&gt;</code></td>
+<td>Confirm a swap and approve in your wallet</td>
+</tr>
+<tr>
+<td><code>ophis bridge &lt;amount&gt; &lt;token&gt; to &lt;chain&gt;</code></td>
+<td>Move tokens through Across</td>
+</tr>
+<tr>
+<td><code>ophis status &lt;order id&gt;</code></td>
+<td>Track an order or bridge</td>
+</tr>
+<tr>
+<td><code>ophis wallet</code></td>
+<td>Show your wallet and connected chains</td>
+</tr>
+<tr>
+<td><code>ophis recover [token]</code></td>
+<td>Recover tokens left by a bridge; use <code>ophis recover USDC on base</code> to look for an older transfer</td>
+</tr>
+<tr>
+<td><code>ophis disconnect</code></td>
+<td>Unlink your wallet</td>
+</tr>
+<tr>
+<td><code>ophis chains</code></td>
+<td>List networks and their command names</td>
+</tr>
+<tr>
+<td><code>ophis help</code></td>
+<td>Show commands and options</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="fees.html"><b>Fees</b><span>Review the full swap fee schedule.</span></a>
+<a class="lk" href="networks-assets.html"><b>Networks and assets</b><span>Check app routes and bridge requirements.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/cli.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="privacy-pools.html"><small>Previous</small>Privacy pools</a><a class="nx" href="networks-assets.html"><small>Next</small>Networks &amp; assets</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#before-you-start">Before you start</a><a href="#install">Install the CLI</a><a href="#connect-your-wallet">Connect your wallet</a><a href="#quote-swap-bridge">Quote and swap</a><a href="#bridge-tokens">Bridge tokens</a><a href="#choose-the-chain">Choose the chain</a><a href="#fees">Swap fees</a><a href="#safety">Wallet checks</a><a href="#troubleshooting">Connection and tokens</a><a href="#all-commands">Command reference</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

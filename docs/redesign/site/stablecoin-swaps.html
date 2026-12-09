@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stablecoin swaps across onchain markets · Ophis</title>
+<meta name="description" content="Compare MEV-protected stablecoin swap routes on Base, Avalanche, Ink, Robinhood Chain, and the other EVM networks supported by Ophis.">
+<link rel="icon" href="ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="content.css">
+
+</head>
+<body class="pg-page">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html"><img src="ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="index.html#markets">Markets</a><a href="docs/">Docs</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
+    <a class="btn" href="app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="index.html">Home</a><span>/</span><span aria-current="page">Stablecoin swaps across onchain markets</span></nav>
+    <h1>Stablecoin swaps across onchain markets</h1>
+    <p class="lede">Route supported stablecoin pairs through intent-based, MEV-protected batch auctions on Base, Avalanche, Ink, Robinhood Chain, and the rest of the Ophis network.</p>
+    <p class="upd">Last updated: September 30, 2026</p>
+     <p>
+Stablecoin trading is not one market. Liquidity, canonical contracts, and execution quality vary
+    by network. Ophis lets you choose the chain and pair, review a live quote with a hard signed
+    limit, and settle without broadcasting the order into a public mempool.
+</p> <h2 id="open-a-stablecoin-market">Open a stablecoin market</h2> <ul> <li><a href="https://swap.ophis.fi/#/5042/swap">Swap stablecoins on Arc</a></li> <li><a href="https://swap.ophis.fi/#/8453/swap">Swap stablecoins on Base</a></li> <li><a href="https://swap.ophis.fi/#/43114/swap">Swap stablecoins on Avalanche</a></li> <li><a href="https://swap.ophis.fi/#/57073/swap">Swap stablecoins on Ink</a></li> <li><a href="https://swap.ophis.fi/#/4663/swap">Swap stablecoins on Robinhood Chain</a></li> </ul> <p>
+A network being supported does not mean every token or pair has a route. Select the canonical
+    asset in the app and use the live quote as the availability check.
+</p> <h2 id="why-use-intents-for-stablecoin-swaps">Why use intents for stablecoin swaps?</h2> <p>
+Arc also has direct Circle bridge routes for configured assets, separate from batch-auction
+    swaps. Availability depends on the source, destination, asset and wallet type; gas,
+    bridge fees and recovery rules differ. See
+<a href="docs/networks-assets.html">current bridge support and restrictions</a>.
+</p> <p>
+You sign the minimum amount you will accept. Solvers compete to fill the order through a batch
+    auction, and the order cannot settle below that signed limit. This design mitigates front-running
+    and sandwich attacks while allowing a better execution price to flow through to the result.
+</p> <p>
+Stable pairs use Ophis's stable-specific improvement policy: a 1 bp base plus 50% of
+    reference-quote improvement, capped at 20 bps of volume. See the
+<a href="pricing.html">pricing page</a> for the complete hosted-chain and operated-chain policy.
+</p> <h2 id="what-each-network-brings">What each network brings</h2> <p> <strong>Base</strong> combines active stablecoin markets with a growing tokenized-asset economy.
+<strong> Avalanche</strong> hosts stablecoins in multiple currencies alongside institutional
+    real-world assets. <strong>Ink</strong>, Kraken's DeFi-focused L2, lists assets including USDC.e,
+    USDT0, crvUSD, and frxUSD in its official token directory. <strong>Robinhood Chain</strong> uses
+    USDG as a core dollar asset alongside its Stock Token markets.
+</p> <section> <h2 id="which-networks-can-i-use-for-stablecoin-swaps-on-ophis">Which networks can I use for stablecoin swaps on Ophis?</h2> <p>Ophis supports same-chain swaps on Base, Avalanche, Ink, Robinhood Chain, and its other supported EVM networks. The token selector and live quote are the source of truth for a specific stablecoin pair because token policy, liquidity, and route availability can change.</p> </section><section> <h2 id="does-ophis-guarantee-a-stablecoin-quote">Does Ophis guarantee a stablecoin quote?</h2> <p>No. Ophis requests competitive routes and shows a quote only when the selected assets pass token policy and executable liquidity exists. Always verify the token contract, quoted amount, signed limit, and destination before signing.</p> </section><section> <h2 id="what-does-ophis-charge-on-stablecoin-pairs">What does Ophis charge on stablecoin pairs?</h2> <p>Under the standard policy, swaps pay a 1 bp Ophis base fee. On stablecoin pairs, Ophis retains 50% of reference-quote improvement, capped at 20 bps of volume. CoW-hosted chains can also apply upstream protocol fees.</p> </section> 
+    <p class="edit"><a href="https://ophis.fi/stablecoin-swaps/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#open-a-stablecoin-market">Open a stablecoin market</a><a href="#why-use-intents-for-stablecoin-swaps">Why use intents for stablecoin swaps?</a><a href="#what-each-network-brings">What each network brings</a><a href="#which-networks-can-i-use-for-stablecoin-swaps-on-ophis">Which networks can I use for stablecoin swaps on Ophis?</a><a href="#does-ophis-guarantee-a-stablecoin-quote">Does Ophis guarantee a stablecoin quote?</a><a href="#what-does-ophis-charge-on-stablecoin-pairs">What does Ophis charge on stablecoin pairs?</a></aside>
+</div>
+<script src="content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="docs/">Docs</a><a href="learn/">Learn</a><a href="blog/">Blog</a><a href="pricing.html">Pricing</a><a href="security.html">Security</a><a href="supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

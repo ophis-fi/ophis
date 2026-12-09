@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn · Ophis</title>
+<meta name="description" content="How intent-based trading works on Ophis.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="blog">
+  <div class="bhead"><h1>Learn</h1><p>How intent-based trading works, from signed limits to solver auctions, explained without the jargon.</p></div>
+  <div class="rows learn"><a class="row" href="intent-based-dex-aggregator.html"><span class="t"><b>What is an intent-based DEX aggregator?</b><span>You sign the outcome you want, a solver competition executes it. Here is how intents differ from routers and RFQs, and why batch auctions change the trader&#x27;s position.</span></span></a><a class="row" href="mev-protected-swaps.html"><span class="t"><b>MEV-protected swaps, explained</b><span>What sandwich attacks exploit, which of those levers batch auctions reduce, and the precise boundary of the protection.</span></span></a><a class="row" href="what-is-a-sandwich-attack.html"><span class="t"><b>What is a sandwich attack?</b><span>A common MEV attack on traders: a buy before your swap, a sell after it, and your slippage tolerance as the budget. Here is how it works and what mitigates it.</span></span></a><a class="row" href="mev-blockers-vs-batch-auctions.html"><span class="t"><b>MEV blockers vs batch auctions</b><span>Different protections for submission and execution. What each protects, what each trusts, and why they can be combined.</span></span></a><a class="row" href="what-is-a-solver.html"><span class="t"><b>What is a solver?</b><span>The party that executes your trade, chosen by auction rather than by you. What solvers do, why they compete, and what happens when one fails.</span></span></a><a class="row" href="what-is-surplus.html"><span class="t"><b>What is surplus, and who keeps it?</b><span>Your signed limit defines where your terms end. Everything better than that is surplus, and the rules for who keeps it are published per chain.</span></span></a><a class="row" href="coincidence-of-wants.html"><span class="t"><b>What is a coincidence of wants?</b><span>Two orders that mirror each other can trade with each other. The mechanism that lets batches settle peer-to-peer before touching a pool, and the origin of CoW Protocol&#x27;s name.</span></span></a><a class="row" href="slippage-vs-signed-limit.html"><span class="t"><b>Slippage vs a signed limit price</b><span>Both models enforce a minimum output. The differences are how orders are submitted, who chooses the route, and how execution and failure costs are handled.</span></span></a><a class="row" href="what-is-eip-712.html"><span class="t"><b>What is EIP-712, and why do agents sign typed data?</b><span>Typed fields a program can inspect before signing, a domain that pins the signature to one contract on one chain, and offchain signing without a transaction. The standard underneath signed Ophis ERC-20 orders.</span></span></a><a class="row" href="api-keys-vs-wallet-signatures.html"><span class="t"><b>Agent trading: API keys vs wallet signatures</b><span>Standing authority over someone else&#x27;s custody, or a per-trade signature over your own. The failure modes, revocation paths, and audit trails of the two models for autonomous agents.</span></span></a><a class="row" href="ai-agent-token-swaps.html"><span class="t"><b>AI agent token swaps: the safe pattern</b><span>An agent should sign bounded orders, not arbitrary transactions. The pattern: hard limit price, receiver pinned to the owner, resolved per-chain domain, expiry, and keys that stay with the agent.</span></span></a><a class="row" href="ai-agent-custody.html"><span class="t"><b>How should an AI agent hold custody?</b><span>Give the agent its own key, fund it per mandate, and bound every signature. The layers that limit what a compromised autonomous trader can lose.</span></span></a><a class="row" href="mcp-server-for-trading.html"><span class="t"><b>What is an MCP server for trading?</b><span>MCP is how an AI assistant goes from talking about a trade to executing one. Here is what a trading MCP server exposes, what it never touches, and how the keyless model keeps custody with the agent.</span></span></a></div>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

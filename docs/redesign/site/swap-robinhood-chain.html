@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swap on Robinhood Chain · Ophis</title>
+<meta name="description" content="Trade supported assets and Stock Tokens on Robinhood Chain through Ophis with canonical-asset checks, signed limits, and batch-auction settlement.">
+<link rel="icon" href="ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="content.css">
+
+</head>
+<body class="pg-page">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html"><img src="ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="index.html#markets">Markets</a><a href="docs/">Docs</a><a href="integrate.html">Integrate</a><a href="learn/">Learn</a><a href="blog/">Blog</a></nav>
+    <a class="btn" href="app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="index.html">Home</a><span>/</span><span aria-current="page">Swap on Robinhood Chain</span></nav>
+    <h1>Swap on Robinhood Chain</h1>
+    <p class="lede">Open the live Robinhood Chain market with canonical-asset checks, a hard signed limit, and MEV-protected batch settlement.</p>
+    <p class="upd">Last updated: September 27, 2026</p>
+     <p> <a href="https://swap.ophis.fi/#/4663/swap"><strong>Open the Robinhood Chain swap</strong></a> </p> <p>
+Ophis is an independent protocol and is not affiliated with, endorsed by, or officially
+    connected with Robinhood Markets, Inc. Eligibility and jurisdictional restrictions can apply
+    to Stock Tokens; review <a href="https://robinhood.com/rhj/stocktokens/">Robinhood's current
+    disclosures</a> before interacting with them.
+</p> <h2 id="what-ophis-checks-before-you-sign">What Ophis checks before you sign</h2> <ul> <li>The selected Stock Token matches Robinhood Chain canonical metadata.</li> <li>The current corporate-action multiplier and any pending multiplier change are visible.</li> <li>Market, extended-hours, or overnight trading restrictions are surfaced when available.</li> <li>The settlement domain resolves to the Ophis deployment for chain <code>4663</code>.</li> <li>Your order carries a hard minimum output rather than an unbounded market instruction.</li> </ul> <p>
+If canonical metadata cannot be fetched, Ophis reports that the asset is not verified. A familiar
+    ticker is not enough: always match the contract address against Robinhood Chain's live registry.
+</p> <h2 id="for-stablecoins-and-stock-tokens">For stablecoins and Stock Tokens</h2> <p>
+Robinhood Chain pairs USDG with its onchain Stock Token economy. Ophis can request same-chain
+    routes for supported pairs; the app's live quote is the source of truth for current liquidity.
+    Read the broader <a href="stablecoin-swaps.html">stablecoin swap guide</a> or the
+<a href="tokenized-stocks-rwa.html">tokenized-asset market page</a> for product distinctions and
+    network comparisons.
+</p> <p>
+Comparing swap options? Read the
+<a href="blog/dex-aggregator-robinhood.html">DEX aggregator guide for Robinhood Chain</a>
+for routing sources, fees, a recorded quote, and the steps to check before signing.
+</p> <h2 id="integrate-robinhood-chain">Integrate Robinhood Chain</h2> <p>
+Agents and applications should resolve the chain-specific orderbook, settlement contract, vault
+    relayer, and EIP-712 domain through the <a href="learn/mcp-server-for-trading.html">Ophis MCP server or
+    SDK</a>. Do not assume a canonical CoW settlement address on an Ophis-operated network.
+</p> <p>
+For deployment architecture, solver lanes, contract addresses, and the full launch history, read
+<a href="blog/swap-on-robinhood-chain.html">the Robinhood Chain engineering guide</a>.
+</p> <section> <h2 id="is-ophis-live-on-robinhood-chain">Is Ophis live on Robinhood Chain?</h2> <p>Yes. Ophis operates a Robinhood Chain orderbook and settlement deployment. Open the chain-specific swap, connect a compatible wallet, select canonical assets, review the live quote, and sign the bounded order.</p> </section><section> <h2 id="can-i-trade-robinhood-chain-stock-tokens-on-ophis">Can I trade Robinhood Chain Stock Tokens on Ophis?</h2> <p>Ophis can quote supported Robinhood Chain Stock Tokens when the asset passes policy checks and executable liquidity exists. Before signing, verify eligibility and review the canonical-asset, multiplier, corporate-action, and trading-restriction context shown by Ophis.</p> </section><section> <h2 id="how-are-robinhood-chain-swaps-settled">How are Robinhood Chain swaps settled?</h2> <p>Orders are signed offchain with a hard limit and settled through an Ophis-operated GPv2Settlement batch auction. The design mitigates front-running and sandwich attacks, but no mechanism is an absolute guarantee against every adversarial condition.</p> </section> 
+    <p class="edit"><a href="https://ophis.fi/swap/robinhood-chain/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#what-ophis-checks-before-you-sign">What Ophis checks before you sign</a><a href="#for-stablecoins-and-stock-tokens">For stablecoins and Stock Tokens</a><a href="#integrate-robinhood-chain">Integrate Robinhood Chain</a><a href="#is-ophis-live-on-robinhood-chain">Is Ophis live on Robinhood Chain?</a><a href="#can-i-trade-robinhood-chain-stock-tokens-on-ophis">Can I trade Robinhood Chain Stock Tokens on Ophis?</a><a href="#how-are-robinhood-chain-swaps-settled">How are Robinhood Chain swaps settled?</a></aside>
+</div>
+<script src="content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="docs/">Docs</a><a href="learn/">Learn</a><a href="blog/">Blog</a><a href="pricing.html">Pricing</a><a href="security.html">Security</a><a href="supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

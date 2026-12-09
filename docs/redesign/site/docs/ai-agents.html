@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI agent integration · Ophis Docs</title>
+<meta name="description" content="Connect an agent to Ophis through MCP, framework adapters or the SDK.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents" class=on aria-current=page>AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="ai-agent-integration">AI agent integration</h1>
+<p>Connect your agent to Ophis to parse requests, get quotes and build orders for wallet signing.</p>
+<div class="lks">
+<a class="lk" href="ai-agents.html#connect-your-mcp-client"><b>MCP server</b><span>Connect your client to the hosted swap tools.</span></a>
+<a class="lk" href="ai-agents.html#drop-in-framework-adapters"><b>Framework adapters</b><span>Use a published package to quote, sign and submit.</span></a>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Turn natural language into fields for a swap link.</span></a>
+</div>
+
+<h2 _ id="connect-your-mcp-client">Connect a client</h2>
+<p>The current server release is <strong>v0.2.3</strong>. It uses streamable HTTP and requires no API key:</p>
+<div class="highlight"><pre><span></span><code>https://mcp.ophis.fi/mcp
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST request headers</td>
+<td><code>Content-Type: application/json</code> and <code>Accept: application/json, text/event-stream</code></td>
+</tr>
+<tr>
+<td>Unsupported response types</td>
+<td>HTTP 406</td>
+</tr>
+<tr>
+<td>GET <code>/mcp</code></td>
+<td>HTTP 405; idle SSE streams are not offered</td>
+</tr>
+</tbody>
+</table></div>
+<div class="steps">
+<ol>
+<li><strong>Add the server.</strong> Use the configuration for your client below.</li>
+<li><strong>Request a quote.</strong> Ask the agent to "quote 100 USDC to ETH on Optimism".</li>
+<li><strong>Review and sign.</strong> The agent calls <code>resolve_token</code>, <code>get_quote</code> and <code>build_order</code>; sign the returned order with your wallet.</li>
+</ol>
+</div>
+<h3 id="claude-code">Claude Code</h3>
+<div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>ophis<span class="w"> </span>https://mcp.ophis.fi/mcp
+</code></pre></div>
+<h3 id="claude-desktop">Claude Desktop</h3>
+<p>Add this to <code>claude_desktop_config.json</code> to use the <code>mcp-remote</code> bridge:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mcpServers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;ophis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;npx&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;-y&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;mcp-remote&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;https://mcp.ophis.fi/mcp&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="cursor">Cursor</h3>
+<p>Add this to <code>~/.cursor/mcp.json</code> or the project's <code>.cursor/mcp.json</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mcpServers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;ophis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://mcp.ophis.fi/mcp&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="vs-code">VS Code</h3>
+<p>Add this to <code>.vscode/mcp.json</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;servers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;ophis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://mcp.ophis.fi/mcp&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>OpenAI Agents SDK, LangChain and custom clients can connect with a streamable-HTTP MCP transport.</p>
+<h2 _ id="mcp-server-recommended">Main MCP tools</h2>
+<p>The server offers these 13 tools.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse_intent</code></td>
+<td>Parse natural language into structured fields.</td>
+</tr>
+<tr>
+<td><code>resolve_token</code></td>
+<td>Resolve a symbol against trusted token lists; check the chain, address and ambiguity.</td>
+</tr>
+<tr>
+<td><code>get_quote</code></td>
+<td>Fetch a current quote; availability and expiry must still be checked before signing.</td>
+</tr>
+<tr>
+<td><code>build_order</code></td>
+<td>Build a bounded order with the receiver unconditionally pinned to the owner.</td>
+</tr>
+<tr>
+<td><code>submit_order</code></td>
+<td>Submit a signed order to its chain's orderbook.</td>
+</tr>
+<tr>
+<td><code>validate_order</code></td>
+<td>Check appCode, host, domain, appData hash and receiver for a manually built order.</td>
+</tr>
+<tr>
+<td><code>list_chains</code></td>
+<td>List supported chains, settlement contracts and orderbook hosts.</td>
+</tr>
+<tr>
+<td><code>get_balances</code></td>
+<td>Read native and ERC-20 balances on one chain.</td>
+</tr>
+<tr>
+<td><code>get_portfolio</code></td>
+<td>Read token balances across chains.</td>
+</tr>
+<tr>
+<td><code>get_integrator_earnings</code></td>
+<td>Look up the volume and fees routed under an appCode.</td>
+</tr>
+<tr>
+<td><code>get_gas</code></td>
+<td>Read the current gas price.</td>
+</tr>
+<tr>
+<td><code>get_token_chart</code></td>
+<td>Fetch an OHLCV price chart.</td>
+</tr>
+<tr>
+<td><code>expected_surplus</code></td>
+<td>Compare an Ophis sell quote with the open market using <code>beatBps</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>MCP clients pass <code>referrerCode</code> to <code>build_order</code> for referral attribution, including on Arc.</p>
+<h2 _ id="the-integration-flow">Build a swap link</h2>
+<div class="steps">
+<ol>
+<li><strong>Parse the request.</strong> Send the user's text to <code>https://ophis.fi/api/intent</code>.</li>
+<li><strong>Read the fields.</strong> Extract <code>sellToken</code>, <code>buyToken</code>, <code>amount</code> and <code>chain</code> from the <code>ParsedIntent</code>.</li>
+<li><strong>Build the link.</strong> Map the chain slug to its ID and construct <code>https://swap.ophis.fi/#/&lt;chainId&gt;/swap/&lt;sellToken&gt;/&lt;buyToken&gt;</code>.</li>
+<li><strong>Open the swap form.</strong> Let the user confirm the amount, review the order and sign in their wallet.</li>
+</ol>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>API limit</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rate</td>
+<td>30 req/min/IP</td>
+</tr>
+<tr>
+<td>Server calls</td>
+<td>Omit the browser <code>Origin</code> header</td>
+</tr>
+<tr>
+<td>Rate-limit response</td>
+<td>Honour <code>429</code> and <code>Retry-After</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 _ id="minimal-example-curl">Curl example</h3>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>https://ophis.fi/api/intent<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">&#39;content-type: application/json&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">&#39;{&quot;text&quot;:&quot;swap 100 USDC for ETH on Base&quot;}&#39;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;ok&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;intent&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;swap&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;entities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;amount&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;100&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;100&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sellToken&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;USDC&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;USDC&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">13</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;buyToken&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ETH&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ETH&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">21</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;chain&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;base&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Base&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">29</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="python-helper">Python helper</h2>
+<p>Use this helper to parse text and build a link. Requests without a chain default to Ethereum; unknown chain slugs raise an error.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+
+<span class="n">INTENT_API</span> <span class="o">=</span> <span class="s2">&quot;https://ophis.fi/api/intent&quot;</span>
+<span class="n">SWAP_APP</span> <span class="o">=</span> <span class="s2">&quot;https://swap.ophis.fi&quot;</span>
+
+<span class="c1"># The 13 chain slugs returned by the Intent API.</span>
+<span class="n">CHAIN_SLUG_TO_ID</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;ethereum&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="s2">&quot;optimism&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="s2">&quot;bnb&quot;</span><span class="p">:</span> <span class="mi">56</span><span class="p">,</span>
+    <span class="s2">&quot;gnosis&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+    <span class="s2">&quot;polygon&quot;</span><span class="p">:</span> <span class="mi">137</span><span class="p">,</span>
+    <span class="s2">&quot;base&quot;</span><span class="p">:</span> <span class="mi">8453</span><span class="p">,</span>
+    <span class="s2">&quot;ink&quot;</span><span class="p">:</span> <span class="mi">57073</span><span class="p">,</span>
+    <span class="s2">&quot;linea&quot;</span><span class="p">:</span> <span class="mi">59144</span><span class="p">,</span>
+    <span class="s2">&quot;arbitrum&quot;</span><span class="p">:</span> <span class="mi">42161</span><span class="p">,</span>
+    <span class="s2">&quot;avalanche&quot;</span><span class="p">:</span> <span class="mi">43114</span><span class="p">,</span>
+    <span class="s2">&quot;plasma&quot;</span><span class="p">:</span> <span class="mi">9745</span><span class="p">,</span>
+    <span class="s2">&quot;robinhood&quot;</span><span class="p">:</span> <span class="mi">4663</span><span class="p">,</span>
+    <span class="s2">&quot;arc&quot;</span><span class="p">:</span> <span class="mi">5042</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_intent</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Call the Ophis Intent API and return the ParsedIntent payload.&quot;&quot;&quot;</span>
+    <span class="n">resp</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">INTENT_API</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">text</span><span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">body</span><span class="p">[</span><span class="s2">&quot;ok&quot;</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">body</span><span class="p">[</span><span class="s2">&quot;error&quot;</span><span class="p">][</span><span class="s2">&quot;code&quot;</span><span class="p">]</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">body</span><span class="p">[</span><span class="s2">&quot;error&quot;</span><span class="p">][</span><span class="s2">&quot;message&quot;</span><span class="p">]</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">body</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_deeplink</span><span class="p">(</span><span class="n">parsed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Turn a ParsedIntent into a swap deep link for the user to sign.&quot;&quot;&quot;</span>
+    <span class="n">by_type</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]:</span> <span class="n">e</span><span class="p">[</span><span class="s2">&quot;value&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">parsed</span><span class="p">[</span><span class="s2">&quot;entities&quot;</span><span class="p">]}</span>
+    <span class="n">sell</span> <span class="o">=</span> <span class="n">by_type</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;sellToken&quot;</span><span class="p">,</span> <span class="s2">&quot;_&quot;</span><span class="p">)</span>
+    <span class="n">buy</span> <span class="o">=</span> <span class="n">by_type</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;buyToken&quot;</span><span class="p">,</span> <span class="s2">&quot;_&quot;</span><span class="p">)</span>
+    <span class="n">chain_slug</span> <span class="o">=</span> <span class="n">by_type</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;chain&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">chain_slug</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">chain_id</span> <span class="o">=</span> <span class="mi">1</span>  <span class="c1"># no chain in the request -&gt; default to Ethereum</span>
+    <span class="k">elif</span> <span class="n">chain_slug</span> <span class="ow">in</span> <span class="n">CHAIN_SLUG_TO_ID</span><span class="p">:</span>
+        <span class="n">chain_id</span> <span class="o">=</span> <span class="n">CHAIN_SLUG_TO_ID</span><span class="p">[</span><span class="n">chain_slug</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Reject unmapped chains to prevent wrong-chain links.</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;unmapped chain slug </span><span class="si">{</span><span class="n">chain_slug</span><span class="si">!r}</span><span class="s2">; update CHAIN_SLUG_TO_ID&quot;</span><span class="p">)</span>
+    <span class="c1"># The user sets/confirms the amount and signs in the app.</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">SWAP_APP</span><span class="si">}</span><span class="s2">/#/</span><span class="si">{</span><span class="n">chain_id</span><span class="si">}</span><span class="s2">/swap/</span><span class="si">{</span><span class="n">sell</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">buy</span><span class="si">}</span><span class="s2">&quot;</span>
+
+
+<span class="n">intent</span> <span class="o">=</span> <span class="n">parse_intent</span><span class="p">(</span><span class="s2">&quot;swap 100 USDC for ETH on Base&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">build_deeplink</span><span class="p">(</span><span class="n">intent</span><span class="p">))</span>  <span class="c1"># https://swap.ophis.fi/#/8453/swap/USDC/ETH</span>
+</code></pre></div>
+<h2 id="langchain-tool">LangChain tool</h2>
+<p>Wrap the helper as a <a href="https://python.langchain.com">LangChain</a> tool:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ophis_swap_intent</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Parse a natural-language swap request into a structured Ophis intent</span>
+<span class="sd">    and a deep link the user can open to review and sign. Use this</span>
+<span class="sd">    whenever a user wants to swap, buy, or sell a crypto token.</span>
+<span class="sd">    Show the link to the user for wallet signing.&quot;&quot;&quot;</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">parse_intent</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;intent&quot;</span><span class="p">:</span> <span class="n">parsed</span><span class="p">,</span> <span class="s2">&quot;deeplink&quot;</span><span class="p">:</span> <span class="n">build_deeplink</span><span class="p">(</span><span class="n">parsed</span><span class="p">)}</span>
+</code></pre></div>
+<h2 _ id="autogpt--function-calling-agents">Function calling</h2>
+<p>Register this schema with AutoGPT, OpenAI Assistants or a custom function-calling loop:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;function&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;function&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ophis_parse_intent&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Parse a natural-language crypto swap request into a structured intent (sellToken, buyToken, amount, chain). Returns a deep link the user opens to review and sign.&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;parameters&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;object&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;properties&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;The swap request in natural language, e.g. &#39;swap 100 USDC for ETH on Base&#39;. Max 280 characters.&quot;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;required&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;text&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The handler posts <code>{ "text": &lt;text&gt; }</code> to <code>https://ophis.fi/api/intent</code>, then returns the parsed fields and swap link using the Python helper.</p>
+<h2 _ id="drop-in-framework-adapters">Framework adapters</h2>
+<p>The v0.3.8 adapter family is built and published against <code>@ophis/sdk</code> v0.4.6. These packages quote, sign EIP-712 orders, approve the relayer and submit using the agent's wallet:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+<th>Framework</th>
+<th>Entry point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.npmjs.com/package/@ophis/agentkit-ophis"><code>@ophis/agentkit-ophis</code></a></td>
+<td>v0.3.8</td>
+<td><a href="https://github.com/coinbase/agentkit">Coinbase AgentKit</a></td>
+<td><code>OphisActionProvider_swap</code></td>
+</tr>
+<tr>
+<td><a href="https://www.npmjs.com/package/@ophis/plugin-goat"><code>@ophis/plugin-goat</code></a></td>
+<td>v0.3.8</td>
+<td><a href="https://github.com/goat-sdk/goat">GOAT SDK</a></td>
+<td><code>ophis_swap</code></td>
+</tr>
+<tr>
+<td><a href="https://www.npmjs.com/package/@ophis/plugin-elizaos"><code>@ophis/plugin-elizaos</code></a></td>
+<td>v0.3.8</td>
+<td><a href="https://github.com/elizaOS/eliza">elizaOS</a></td>
+<td><code>OPHIS_SWAP</code></td>
+</tr>
+<tr>
+<td><a href="https://www.npmjs.com/package/@ophis/agent-swap"><code>@ophis/agent-swap</code></a></td>
+<td>v0.3.8</td>
+<td>Custom EOA frameworks</td>
+<td><code>executeOphisSwap()</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assets</td>
+<td>ERC-20 to ERC-20; wrap native ETH to WETH before using an adapter</td>
+</tr>
+<tr>
+<td>Owner and receiver</td>
+<td>The agent's wallet</td>
+</tr>
+<tr>
+<td>AgentKit and GOAT inputs</td>
+<td><code>sellToken</code>, <code>buyToken</code>, <code>sellAmount</code> in whole units, such as <code>"1.5"</code></td>
+</tr>
+<tr>
+<td>Optional slippage</td>
+<td><code>slippageBps</code>, default <code>50</code> = 0.5%</td>
+</tr>
+<tr>
+<td>elizaOS input</td>
+<td>Tokens and amount from the user's message; default 0.5% slippage</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>Order UID and explorer URL</td>
+</tr>
+<tr>
+<td>Arc support</td>
+<td>Core and AgentKit accept an Arc wallet with ERC-20 addresses; use GOAT and elizaOS on their listed chains</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="coinbase-agentkit">Coinbase AgentKit</h3>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">AgentKit</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@coinbase/agentkit&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ophisActionProvider</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/agentkit-ophis&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">agentKit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">AgentKit</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">walletProvider</span><span class="p">,</span><span class="w"> </span><span class="c1">// your EvmWalletProvider</span>
+<span class="w">  </span><span class="nx">actionProviders</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">ophisActionProvider</span><span class="p">()],</span>
+<span class="p">});</span>
+</code></pre></div>
+<h3 id="goat-sdk">GOAT SDK</h3>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ophis</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/plugin-goat&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">tools</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getOnChainTools</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">wallet</span><span class="o">:</span><span class="w"> </span><span class="kt">viem</span><span class="p">(</span><span class="nx">walletClient</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">ophis</span><span class="p">({})],</span>
+<span class="p">});</span>
+</code></pre></div>
+<h3 id="elizaos">elizaOS</h3>
+<p>The agent signs with its <code>EVM_PRIVATE_KEY</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ophisPlugin</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/plugin-elizaos&#39;</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">character</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;Trader&#39;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">ophisPlugin</span><span class="p">],</span><span class="w"> </span><span class="c1">// registers the natural-language OPHIS_SWAP action</span>
+<span class="p">};</span>
+</code></pre></div>
+<h2 id="adapter-fees">Adapter fees</h2>
+<p>Adapters select the stable-pair policy from a verified stablecoin list.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Fee</th>
+<th>Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>1 bp on every supported pair</td>
+</tr>
+<tr>
+<td>Reference-quote improvement</td>
+<td>50% capped at 20 bps for stable pairs, versus 80% capped at 99 bps for volatile pairs</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="fees.html">Fees</a> for the chain-specific policy and <a href="audits.html">Security and audits</a> for review coverage.</p>
+<h2 _ id="markdown-skill-family-shell-capable-agents">Shell agent skills</h2>
+<p>Use <a href="https://www.npmjs.com/package/@ophis/agent-skills"><code>@ophis/agent-skills</code></a>
+v0.1.3 for runtimes with a shell, <code>curl</code>, <code>jq</code> and Foundry's <code>cast</code>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://ophis.fi/.well-known/agent-skills/index.json">Skill index</a></td>
+<td>Download files and verify their sha256 digests.</td>
+</tr>
+<tr>
+<td><a href="https://ophis.fi/.well-known/agent-skills/ophis/SKILL.md">Umbrella skill</a></td>
+<td>Read contract addresses, signing domains, orderbook hosts and slippage limits.</td>
+</tr>
+<tr>
+<td>Sub-skills</td>
+<td><code>ophis-quote</code>, <code>ophis-swap</code>, <code>ophis-order-status</code>, <code>ophis-cancel</code>, <code>ophis-surplus-report</code></td>
+</tr>
+<tr>
+<td>Active skill chains</td>
+<td>Optimism and Robinhood Chain</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use MCP <code>list_chains</code> for supported networks beyond the shell skills.</p>
+<h2 _ id="submitting-orders-programmatically">Build SDK orders</h2>
+<p><strong><code>@ophis/sdk</code></strong>, published on npm (v0.4.6, public), provides chain-specific orderbook, signing-domain, fee and receiver-safety helpers. Use it with the trading client shown below to quote and submit orders. Install it with <code>npm install @ophis/sdk</code>.</p>
+<div class="steps">
+<ol>
+<li><strong>Resolve the host.</strong> Use the chain ID to select the orderbook.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">orderbookUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="p">(</span><span class="mf">10</span><span class="p">);</span><span class="w"> </span><span class="c1">// -&gt; https://optimism-mainnet.ophis.fi</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">arcOrderbookUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="p">(</span><span class="mf">5042</span><span class="p">);</span><span class="w"> </span><span class="c1">// -&gt; https://arc-mainnet.ophis.fi</span>
+<span class="c1">// Throws on an invalid or unsupported chainId rather than guessing a host.</span>
+</code></pre></div>
+<ol start="2">
+<li><strong>Build the appData.</strong> Use the fee helper and cow-sdk's deterministic serializer before hashing; keep hooks empty.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MetadataApi</span><span class="p">,</span><span class="w"> </span><span class="nx">stringifyDeterministic</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@cowprotocol/cow-sdk&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">,</span><span class="w"> </span><span class="nx">toUtf8Bytes</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;ethers&#39;</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="c1">// The chain ID selects the fee policy.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">partnerFee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="p">(</span><span class="mf">10</span><span class="p">);</span>
+<span class="c1">// -&gt; { volumeBps: 1, recipient }</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">metadataApi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MetadataApi</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">doc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">metadataApi</span><span class="p">.</span><span class="nx">generateAppDataDoc</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">appCode</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;ophis&#39;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">metadata</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">partnerFee</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">hooks</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="c1">// pin empty, appData hooks are arbitrary on-chain calls</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">fullAppData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">stringifyDeterministic</span><span class="p">(</span><span class="nx">doc</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">appDataHash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">keccak256</span><span class="p">(</span><span class="nx">toUtf8Bytes</span><span class="p">(</span><span class="nx">fullAppData</span><span class="p">));</span><span class="w"> </span><span class="c1">// bytes32 -&gt; order.appData</span>
+</code></pre></div>
+<ol start="3">
+<li><strong>Pin the receiver.</strong> Check that bought tokens go to the order owner before signing.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">assertReceiverIsOwner</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="nx">assertReceiverIsOwner</span><span class="p">(</span><span class="nx">owner</span><span class="p">,</span><span class="w"> </span><span class="nx">order</span><span class="p">.</span><span class="nx">receiver</span><span class="p">);</span><span class="w"> </span><span class="c1">// throws if receiver !== owner</span>
+</code></pre></div>
+<ol start="4">
+<li><strong>Sign the typed data.</strong> Use <code>signTypedData</code> with the chain-specific domain and <code>Order</code> type.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getOphisOrderDomain</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span><span class="p">;</span>
+
+<span class="c1">// The EIP-712 primary type is Order.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">ORDER_TYPES</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">Order</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;sellToken&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;address&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;buyToken&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;address&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;receiver&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;address&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;sellAmount&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;uint256&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;buyAmount&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;uint256&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;validTo&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;uint32&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;appData&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;bytes32&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;feeAmount&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;uint256&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;kind&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;string&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;partiallyFillable&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;bool&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;sellTokenBalance&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;string&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;buyTokenBalance&#39;</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;string&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="p">};</span>
+
+<span class="c1">// ethers v6: resolve the domain for Optimism.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">wallet</span><span class="p">.</span><span class="nx">signTypedData</span><span class="p">(</span><span class="nx">getOphisOrderDomain</span><span class="p">(</span><span class="mf">10</span><span class="p">),</span><span class="w"> </span><span class="nx">ORDER_TYPES</span><span class="p">,</span><span class="w"> </span><span class="nx">order</span><span class="p">);</span>
+</code></pre></div>
+<ol start="5">
+<li><strong>Submit the order.</strong> Send the signed order to the resolved orderbook.</li>
+</ol>
+</div>
+<div class="note warning">
+<p class="nt">[Check the receiver before signing]</p>
+<p>A different <code>receiver</code> sends the bought tokens to another account. Run <code>assertReceiverIsOwner</code> before authorizing the order.</p>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>Orderbook host</th>
+<th>Settlement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism</td>
+<td><code>optimism-mainnet.ophis.fi</code></td>
+<td><code>0x310784c7…B859</code></td>
+</tr>
+<tr>
+<td>Robinhood Chain</td>
+<td><code>robinhood-mainnet.ophis.fi</code></td>
+<td><code>0x886d9fd312F442C4E1f3cdeAE7b4AB73493e57cD</code></td>
+</tr>
+<tr>
+<td>Arc (5042)</td>
+<td><code>arc-mainnet.ophis.fi</code></td>
+<td><code>0x78799F98276efba1EdeeD32eae03a3fd8Cdfec3A</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>getOphisOrderDomain</code> selects the settlement for signing. <code>getOphisOrderbookUrl</code> selects the matching submission host.</p>
+<p>For manual fee construction, use <code>ophisVolumeBpsForChainAndPair(chainId, isStablePair)</code> and the CIP-75 volume shape. The price-improvement shape uses a different denominator. Use <code>stringifyDeterministic</code> to produce the appData hash expected by solvers.</p>
+<h2 _ id="autonomous-agent-trading-advanced">Wallet controls</h2>
+<p>Use <a href="agent-wallet-policies.html">Turnkey wallet policies</a> to pin the signer to the settlement domain, your token allowlist and your receiver address. Approve bounded sell-token amounts and keep a guardian key that can revoke signing.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="agent-wallet-policies.html"><b>Wallet policies</b><span>Configure Turnkey signing restrictions.</span></a>
+<a class="lk" href="agent-swap-comparison.html"><b>Order controls</b><span>Review signed limits and settlement fees.</span></a>
+<a class="lk" href="partners.html"><b>SDK integration</b><span>Use the SDK's order-building helpers.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/ai-agents.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="intent-api.html"><small>Previous</small>Intent API</a><a class="nx" href="agent-swap-comparison.html"><small>Next</small>Agent swap controls</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#connect-your-mcp-client">Connect a client</a><a href="#mcp-server-recommended">Main MCP tools</a><a href="#the-integration-flow">Build a swap link</a><a href="#python-helper">Python helper</a><a href="#langchain-tool">LangChain tool</a><a href="#autogpt--function-calling-agents">Function calling</a><a href="#drop-in-framework-adapters">Framework adapters</a><a href="#adapter-fees">Adapter fees</a><a href="#markdown-skill-family-shell-capable-agents">Shell agent skills</a><a href="#submitting-orders-programmatically">Build SDK orders</a><a href="#autonomous-agent-trading-advanced">Wallet controls</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

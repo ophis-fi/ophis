@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to let an AI agent swap tokens: safely, and MEV-protected · Ophis Blog</title>
+<meta name="description" content="Give an AI agent bounded token-swap capabilities through Ophis: MCP execution, an Intent API for parsing, SDK safety helpers, and the signing policies required for unattended operation.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>How to let an AI agent swap tokens: safely, and MEV-protected</h1>
+    <p class="meta">Jun 25, 2026 · Updated Oct 19, 2026 · 11 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/let-an-ai-agent-swap-tokens.cover.png" alt="Ophis: intent-based DEX aggregator for the agent era" loading="lazy">
+  <article class="prose"><p>2026 is the year AI agents got wallets. Giving an agent the ability to <em>pay</em> is
+largely a solved problem now: stablecoin rails, x402, and a handful of provider
+SDKs cover it. Giving an agent the ability to <strong>swap</strong>, to turn one token into
+another at a fair price without getting picked off, is the harder half. It is
+also where naive integrations quietly lose money.</p>
+<p>This is a walkthrough of wiring swaps into an agent through Ophis, and, more
+importantly, the safety model that keeps an autonomous signer from turning into
+an autonomous victim.</p>
+<h2 id="paying-is-easy-swapping-is-where-it-goes-wrong">Paying is easy. Swapping is where it goes wrong.</h2>
+<p>A payment is a one-sided transfer. A swap is an <em>adversarial</em> action on a public
+mempool. The instant an agent broadcasts a market swap, searchers can sandwich
+it: buy in front, sell behind, and pocket the spread. A human does this
+occasionally; an agent that rebalances or DCAs on a schedule is a predictable,
+high-frequency, fully-automated target. The MEV tax compounds across trades.</p>
+<p>And an autonomous signer has no wallet pop-up to catch a bad order. The three
+things a human would notice in a confirmation dialog all fail <strong>silently</strong> for a
+machine:</p>
+<ul>
+<li>a <strong>receiver</strong> set to an address that is not the owner: the bought tokens land
+  somewhere else, and the signature makes it irreversible;</li>
+<li>an <strong>unbounded price</strong>: the order fills far below the quote the agent reasoned
+  about;</li>
+<li>a <strong>wrong settlement contract or orderbook host</strong>: the order is rejected or
+  targets an unintended deployment.</li>
+</ul>
+<p>Ophis is built for exactly this. It is <strong>intent-based</strong>: you do not broadcast a
+swap, you sign a <em>bounded order</em> and a competitive solver network races to fill
+it. Batch auctions use a uniform clearing price per token pair to <strong>mitigate common MEV</strong>.
+Settlement can still be public. And
+the agent signs a <strong>bounded capability</strong>, not an arbitrary transaction.</p>
+<h2 id="point-your-agent-at-the-mcp-server">Point your agent at the MCP server</h2>
+<p>If your agent speaks the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>,
+you do not have to write any swap code. Ophis runs a hosted, streamable-HTTP MCP
+server:</p>
+<div class="highlight"><pre><span></span><code>https://mcp.ophis.fi/mcp
+</code></pre></div>
+<p>It exposes thirteen tools:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse_intent</code></td>
+<td>Parse a natural-language request into a structured intent.</td>
+</tr>
+<tr>
+<td><code>resolve_token</code></td>
+<td>Resolve a token symbol to its canonical address from the trusted token list; fails closed (anti-spoof).</td>
+</tr>
+<tr>
+<td><code>get_quote</code></td>
+<td>Fetch an executable quote for a parsed intent.</td>
+</tr>
+<tr>
+<td><code>build_order</code></td>
+<td>Build a bounded, ready-to-sign order (receiver pinned to the owner by default).</td>
+</tr>
+<tr>
+<td><code>submit_order</code></td>
+<td>Submit a signed order to the correct per-chain orderbook.</td>
+</tr>
+<tr>
+<td><code>get_integrator_earnings</code></td>
+<td>Routed volume, the Ophis base fee, and the integrator's own fee on CoW-hosted chains, by appCode.</td>
+</tr>
+<tr>
+<td><code>list_chains</code></td>
+<td>Resolve supported chains and their settlement / orderbook hosts.</td>
+</tr>
+<tr>
+<td><code>get_balances</code></td>
+<td>Read a wallet's native and ERC-20 balances on one chain.</td>
+</tr>
+<tr>
+<td><code>get_portfolio</code></td>
+<td>Read a wallet's token balances across multiple chains.</td>
+</tr>
+<tr>
+<td><code>get_gas</code></td>
+<td>Fetch the current gas price for a chain.</td>
+</tr>
+<tr>
+<td><code>get_token_chart</code></td>
+<td>Fetch a token's OHLCV price chart.</td>
+</tr>
+<tr>
+<td><code>expected_surplus</code></td>
+<td>Estimate how much better an Ophis sell-quote beats the open market.</td>
+</tr>
+<tr>
+<td><code>validate_order</code></td>
+<td>Validate a proposed order against Ophis safety and routing invariants before signing.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Point any MCP client (Claude, Cursor, or your own agent loop) at the URL:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mcpServers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;ophis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://mcp.ophis.fi/mcp&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The important property: <strong>Ophis never holds keys.</strong> <code>build_order</code> hands back a
+bounded order with the receiver pinned to the owner; the agent signs it locally;
+<code>submit_order</code> relays the signature. The signature is the trust boundary: the
+agent commits to a specific, bounded order, nothing more.</p>
+<h2 id="not-on-mcp-wrap-the-intent-api-as-a-tool">Not on MCP? Wrap the Intent API as a tool</h2>
+<p>Any function-calling agent (LangChain, an OpenAI Assistant, AutoGPT, a custom
+tool loop) can call the Intent API directly. It takes free-form text and returns
+structured entities you map to a swap link the user signs.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+
+<span class="c1"># The chains the Intent API can return, mapped to their chain IDs (see the docs).</span>
+<span class="n">CHAIN_IDS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;ethereum&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;optimism&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span> <span class="s2">&quot;bnb&quot;</span><span class="p">:</span> <span class="mi">56</span><span class="p">,</span> <span class="s2">&quot;gnosis&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">&quot;arc&quot;</span><span class="p">:</span> <span class="mi">5042</span><span class="p">,</span>
+    <span class="s2">&quot;polygon&quot;</span><span class="p">:</span> <span class="mi">137</span><span class="p">,</span> <span class="s2">&quot;base&quot;</span><span class="p">:</span> <span class="mi">8453</span><span class="p">,</span> <span class="s2">&quot;ink&quot;</span><span class="p">:</span> <span class="mi">57073</span><span class="p">,</span> <span class="s2">&quot;linea&quot;</span><span class="p">:</span> <span class="mi">59144</span><span class="p">,</span>
+    <span class="s2">&quot;arbitrum&quot;</span><span class="p">:</span> <span class="mi">42161</span><span class="p">,</span> <span class="s2">&quot;avalanche&quot;</span><span class="p">:</span> <span class="mi">43114</span><span class="p">,</span> <span class="s2">&quot;plasma&quot;</span><span class="p">:</span> <span class="mi">9745</span><span class="p">,</span> <span class="s2">&quot;robinhood&quot;</span><span class="p">:</span> <span class="mi">4663</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ophis_swap_intent</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Parse a natural-language swap request into a structured Ophis intent and a</span>
+<span class="sd">    deep link the user can open to review and sign. Use whenever a user wants to</span>
+<span class="sd">    swap, buy, or sell a token. Always show the link to the user, never</span>
+<span class="sd">    auto-execute a trade.&quot;&quot;&quot;</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">&quot;https://ophis.fi/api/intent&quot;</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">text</span><span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;ok&quot;</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;error&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;message&quot;</span><span class="p">,</span> <span class="s2">&quot;intent parsing failed&quot;</span><span class="p">))</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">]</span>
+    <span class="n">by_type</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]:</span> <span class="n">e</span><span class="p">[</span><span class="s2">&quot;value&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">parsed</span><span class="p">[</span><span class="s2">&quot;entities&quot;</span><span class="p">]}</span>
+    <span class="n">chain</span> <span class="o">=</span> <span class="n">by_type</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;chain&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">chain</span> <span class="ow">and</span> <span class="n">chain</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">CHAIN_IDS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;unmapped chain </span><span class="si">{</span><span class="n">chain</span><span class="si">!r}</span><span class="s2">; never silently misroute&quot;</span><span class="p">)</span>
+    <span class="n">chain_id</span> <span class="o">=</span> <span class="n">CHAIN_IDS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">chain</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># no chain named: default to Ethereum</span>
+    <span class="n">sell</span><span class="p">,</span> <span class="n">buy</span> <span class="o">=</span> <span class="n">by_type</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;sellToken&quot;</span><span class="p">,</span> <span class="s2">&quot;_&quot;</span><span class="p">),</span> <span class="n">by_type</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;buyToken&quot;</span><span class="p">,</span> <span class="s2">&quot;_&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;intent&quot;</span><span class="p">:</span> <span class="n">parsed</span><span class="p">,</span> <span class="s2">&quot;deeplink&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;https://swap.ophis.fi/#/</span><span class="si">{</span><span class="n">chain_id</span><span class="si">}</span><span class="s2">/swap/</span><span class="si">{</span><span class="n">sell</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">buy</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>The tool returns both the structured intent (so the agent can reason about the
+trade) and a link (so the human can sign it). The full chain map and an
+AutoGPT / OpenAI function schema are in the
+<a href="../docs/ai-agents.html">AI agent docs</a>.</p>
+<h2 id="building-and-signing-an-order-yourself">Building and signing an order yourself</h2>
+<p>If you want to place orders programmatically, you build and sign a CoW Protocol
+order. Four things must each be exactly right, and every one of them fails
+<em>silently</em> (a rejected order, a wrong-chain trade, or zero fee collected) if you
+guess. The <a href="https://www.npmjs.com/package/@ophis/sdk"><code>@ophis/sdk</code></a> exists so you
+do not have to. Use these safety helpers with <code>@cowprotocol/cow-sdk</code> for quotes and submission, or use the hosted MCP workflow.
+Install both packages with <code>npm i @ophis/sdk @cowprotocol/cow-sdk</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">getOphisOrderbookUrl</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">getOphisOrderDomain</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">assertReceiverIsOwner</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/sdk&#39;</span>
+
+<span class="c1">// 1. Resolve the orderbook host from the chain ID. Optimism is self-hosted at</span>
+<span class="c1">//    optimism-mainnet.ophis.fi, NOT api.cow.fi, and the SDK gets this right.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">orderbookUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">getOphisOrderbookUrl</span><span class="p">(</span><span class="nx">chainId</span><span class="p">)</span>
+
+<span class="c1">// 2. Build the complete partner fee for this chain/pair, including hosted</span>
+<span class="c1">//    improvement capture. Determine isStablePair from trusted token metadata.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">partnerFee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildOphisAppDataPartnerFee</span><span class="p">(</span><span class="nx">chainId</span><span class="p">,</span><span class="w"> </span><span class="nx">isStablePair</span><span class="p">)</span>
+
+<span class="c1">// 3. Pin the receiver to the owner BEFORE signing. In the UI a wallet prompt</span>
+<span class="c1">//    gates this; an autonomous signer has no such gate, so guard it in code.</span>
+<span class="nx">assertReceiverIsOwner</span><span class="p">(</span><span class="nx">owner</span><span class="p">,</span><span class="w"> </span><span class="nx">order</span><span class="p">.</span><span class="nx">receiver</span><span class="p">)</span><span class="w"> </span><span class="c1">// throws if receiver !== owner</span>
+
+<span class="c1">// 4. Sign EIP-712 typed data against the per-chain domain. The Ophis-operated</span>
+<span class="c1">//    chains do not use CoW&#39;s canonical settlement, so build the domain from the</span>
+<span class="c1">//    chain ID, never the SDK default.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">wallet</span><span class="p">.</span><span class="nx">signTypedData</span><span class="p">(</span><span class="nx">getOphisOrderDomain</span><span class="p">(</span><span class="nx">chainId</span><span class="p">),</span><span class="w"> </span><span class="nx">ORDER_TYPES</span><span class="p">,</span><span class="w"> </span><span class="nx">order</span><span class="p">)</span>
+</code></pre></div>
+<p>The <a href="../docs/ai-agents.html#submitting-orders-programmatically">full four-step guide</a>
+covers the appData hashing and the EIP-712 order struct in detail. The
+one-line summary: let the SDK resolve anything that is chain-specific.</p>
+<h2 id="track-the-volume-your-agent-routes">Track the volume your agent routes</h2>
+<p>Referral attribution records settled trades under your integration's code,
+including on Arc. MCP clients pass <code>referrerCode</code> to <code>build_order</code>; direct SDK
+integrations use v0.4.4 or later for Arc referral tags. After an order is
+accepted, <code>submit_order</code> enrolls its owner for indexing and the live
+trade-rewards campaign via <code>rebates.ophis.fi/tier/&lt;owner&gt;</code>.</p>
+<p>Use <code>get_integrator_earnings</code> to read routed volume, the Ophis base fee, and
+your own fee on CoW-hosted chains by appCode. The same report is available at
+<code>rebates.ophis.fi/earnings/&lt;appCode&gt;</code>. See the
+<a href="../docs/partners.html">partner documentation</a> for attribution details.</p>
+<h2 id="going-fully-autonomous-read-this-first">Going fully autonomous (read this first)</h2>
+<p>Everything above keeps a <strong>human in the signing loop</strong>. The moment you remove
+that human and let the agent sign on its own, off-chain helpers stop being
+enough: a compromised or prompt-injected agent will sign whatever it is told.
+"The human always signs" is a documented social contract, not an enforced
+boundary. Before you go unattended, move the boundary into code:</p>
+<ol>
+<li><strong>Funds in a smart account (Safe).</strong> The agent never holds the fund-owning
+   key; it only <em>proposes</em> orders. An EIP-1271 validator or Safe module approves
+   only order hashes that satisfy policy.</li>
+<li><strong>A deterministic policy gate</strong> between the (untrusted) LLM and any signature:
+   tokens from a chain-scoped allowlist only (never an LLM-emitted address);
+   receiver pinned to the account; <code>appData</code> pinned to the Ophis canonical with
+   hooks forced empty; a limit price within X% of an independent, staleness-checked
+   oracle; per-trade and rolling-daily notional caps; a short <code>validTo</code>.</li>
+<li><strong>Containment:</strong> a bounded vault-relayer allowance (the blast radius if policy
+   fails once), a guardian key that can pause or revoke signing, keys in an
+   HSM/TEE, and a tamper-evident audit trail.</li>
+<li><strong>Defense in depth:</strong> enforce the policy in <em>two</em> places: the EIP-1271
+   validator/signer <strong>and</strong> server-side at orderbook ingestion.</li>
+</ol>
+<p>The <a href="../docs/ai-agents.html#autonomous-agent-trading-advanced">autonomous-trading section of the docs</a>
+spells out the full kit. The rule of thumb: an autonomous integrator is one
+unpinned <code>receiver</code> away from draining itself, so do not ship one until the
+policy is in code, not prose.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="can-an-ai-agent-swap-tokens-on-its-own">Can an AI agent swap tokens on its own?</h3>
+<p>Yes, with a local signer and enforced policy. The hosted MCP server at
+<code>https://mcp.ophis.fi/mcp</code> handles quotes, order building and submission; signing
+stays local. The Intent API only parses text. For a programmatic client, combine
+<code>@ophis/sdk</code> safety helpers with <code>@cowprotocol/cow-sdk</code>. The agent signs a
+bounded order with a hard limit price rather than an arbitrary
+transaction, so the worst execution it can receive is the one it committed to.
+Removing the human is the point at which the policy rails in this article stop
+being optional, because a prompt-injected agent will sign whatever it is told.</p>
+<h3 id="does-ophis-hold-an-agents-private-key">Does Ophis hold an agent's private key?</h3>
+<p>No. The MCP server is keyless and unauthenticated: it never holds keys and never
+signs anything. <code>build_order</code> returns a ready-to-sign order, the agent signs it
+locally with its own key, and <code>submit_order</code> relays that signature. The
+signature is the trust boundary, which is why the order it covers has to be
+bounded before it is produced.</p>
+<h3 id="how-do-i-stop-an-agent-from-signing-a-bad-swap">How do I stop an agent from signing a bad swap?</h3>
+<p>Four checks catch the failures that a human would otherwise catch in a wallet
+prompt. Pin the receiver to the owner before signing (<code>build_order</code> does this by
+default, and <code>assertReceiverIsOwner</code> enforces it in the SDK). Resolve token
+addresses through <code>resolve_token</code>, which fails closed rather than accepting an
+address the model produced. Keep a hard limit price so the order cannot fill
+below what the agent reasoned about. Then run <code>validate_order</code> as a preflight.
+For unattended signing, move those checks into code behind a Safe and an
+EIP-1271 policy gate rather than trusting the agent to honour them.</p>
+<h3 id="what-does-it-cost-an-agent-to-swap">What does it cost an agent to swap?</h3>
+<p>Two things set the number, so it is worth being exact. On Optimism
+and Robinhood Chain, the MCP and high-level SDK builders embed a 1 bp base; the
+backend then retains 80% of reference-quote improvement on volatile pairs (99 bps
+cap), or 50% on stable pairs (20 bps cap). CoW-hosted orders encode the same
+Ophis base and capped improvement capture in appData; CoW Protocol's own fees
+apply upstream. Use <code>buildOphisAppDataPartnerFee(chainId, isStablePair)</code> for the
+complete partner fee, not a volume-only entry. Pool costs, price impact and gas
+are additional. SDK v0.4.3 and hosted MCP include Arc, which applies the same
+<a href="../docs/fees.html">capped backend improvement policy</a>. Settled Arc trades are indexed for routed volume
+and referral attribution. For Arc referrals, MCP clients pass <code>referrerCode</code> to
+<code>build_order</code>; direct SDK integrations use v0.4.4 or later.</p>
+<p>Swap fees are deducted from the trade. Standard ERC-20 order signing and
+submission are gasless, but approvals and other wallet transactions need gas.
+Allowances may need renewal; bridge, native-deposit and vault flows differ.</p>
+<h3 id="which-chains-can-an-agent-trade-on">Which chains can an agent trade on?</h3>
+<p>The current SDK source and hosted MCP server cover 13 EVM chains, including Arc.
+Published SDK versions from before retirement still map Unichain (130): reject it
+explicitly regardless of SDK version. The
+standalone swap app separately offers NEAR sources and destinations, including externally funded Bitcoin and Solana balances; bridge
+coverage is route-specific. Do not hardcode endpoints: three of the EVM chains
+(Optimism, Robinhood Chain and Arc) are Ophis-operated and settle through
+Ophis's own GPv2Settlement at a non-canonical address, so an order signed
+against CoW's canonical domain will be rejected there. Resolve the settlement
+domain and orderbook host per chain through <code>list_chains</code> or the SDK helpers and
+that class of bug disappears.</p>
+<h2 id="start-here">Start here</h2>
+<p>Ophis gives agents a swap workflow with MEV protection, local signing, and
+referral attribution.</p>
+<ul>
+<li><strong>MCP server:</strong> <a href="../docs/ai-agents.html#mcp-server-recommended">MCP connection guide</a></li>
+<li><strong>AI agent docs:</strong> <a href="../docs/ai-agents.html">docs.ophis.fi/ai-agents</a></li>
+<li><strong>SDK:</strong> <a href="https://www.npmjs.com/package/@ophis/sdk"><code>npm install @ophis/sdk</code></a></li>
+<li><strong>Try a swap:</strong> <a href="https://swap.ophis.fi/">swap.ophis.fi</a></li>
+</ul>
+    <p class="tags">Filed under ai agents, mcp, mev, defi, swaps</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="defi-on-robinhood-chain.html"><span class="d">Sep 15, 2026</span><span class="t"><b>DeFi on Robinhood Chain: a simpler way to swap with Ophis</b><span>Explore DeFi on Robinhood Chain and learn how to check an available Ophis quote, review its costs and sign a token swap with your own wallet.</span></span><img class="th" src="img/dex-aggregator-robinhood.cover.webp" alt="Token trading routes converge through Ophis toward Robinhood Chain." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

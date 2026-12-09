@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrating from Odos · Ophis Docs</title>
+<meta name="description" content="Use Odos v3 request fields to quote, sign, and submit ERC-20 swaps through Ophis.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget">Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos" class=on aria-current=page>Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="migrating-from-odos">Migrating from Odos</h1>
+<p>Use your Odos v3 quote requests to trade one ERC-20 input for one ERC-20 output through Ophis.</p>
+<div class="lks">
+<div class="lk"><b>Keep your request fields</b><span>Send Odos v3 fields and read signing data from the ophis response block.</span></div>
+<div class="lk"><b>Sign with an EOA</b><span>Authorize orders with an EIP-712 or ethsign signature.</span></div>
+<div class="lk"><b>Track settlement</b><span>Submit your signed order and wait for batch-auction settlement.</span></div>
+</div>
+
+<h2 id="api-requirements">API requirements</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base URL</td>
+<td><code>https://compat.ophis.fi</code></td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td>One ERC-20 input and one ERC-20 output, exact-in</td>
+</tr>
+<tr>
+<td>Signing schemes</td>
+<td><code>eip712</code> or <code>ethsign</code></td>
+</tr>
+<tr>
+<td>API access</td>
+<td>Keyless</td>
+</tr>
+<tr>
+<td>Rate limit</td>
+<td>60 requests per 60 seconds per IP and Cloudflare colo</td>
+</tr>
+<tr>
+<td>Slippage cap</td>
+<td>50%</td>
+</tr>
+<tr>
+<td>Order lifetime</td>
+<td>20 minutes (<code>order.validTo = now + 1200s</code>)</td>
+</tr>
+<tr>
+<td><code>pathId</code> lifetime</td>
+<td>Up to 60 seconds, bounded by quote expiration</td>
+</tr>
+</tbody>
+</table></div>
+<p>Threshold-ECDSA MPC signers controlling an EOA use the same signing flow. For Safe or other contract-wallet orders, use <a href="partners.html">Partner integration</a>.</p>
+<p>Use wrapped tokens such as WETH. A native-token input using <code>0xEeee…EEeE</code> returns <code>UPSTREAM_VALIDATION</code> (400, numeric 4913), and the zero address returns <code>UPSTREAM_UNAVAILABLE</code> (503, numeric 3000); replace the token instead of retrying.</p>
+<h2 _ id="chains">Supported chains</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>chainId</code></th>
+<th>Network</th>
+<th>Orderbook</th>
+<th>Runtime check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>Optimism</td>
+<td><code>https://optimism-mainnet.ophis.fi</code></td>
+<td><a href="https://optimism-mainnet.ophis.fi/api/v1/version">Version endpoint</a></td>
+</tr>
+<tr>
+<td>4663</td>
+<td>Robinhood Chain</td>
+<td><code>https://robinhood-mainnet.ophis.fi</code></td>
+<td><a href="https://robinhood-mainnet.ophis.fi/api/v1/version">Version endpoint</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Other chains return <code>UNSUPPORTED_CHAIN</code> (4903). Use the <a href="partners.html">SDK</a> for Arc and the other supported mainnets.</p>
+<h2 id="swap-fees">Swap fees</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Fee</th>
+<th>Volatile pairs</th>
+<th>Stable pairs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>1 bp (<code>partnerFeePercent: 0.01</code>)</td>
+<td>1 bp (<code>partnerFeePercent: 0.01</code>)</td>
+</tr>
+<tr>
+<td>Share of reference-quote improvement</td>
+<td>80%</td>
+<td>50%</td>
+</tr>
+<tr>
+<td>Improvement cap</td>
+<td>99 bps of volume</td>
+<td>20 bps of volume</td>
+</tr>
+</tbody>
+</table></div>
+<p>The backend applies improvement capture separately from the appData base fee. Solvers pay settlement gas, with the cost included in quoted amounts and reported in <code>ophis.executionCost</code>.</p>
+<h2 id="api-endpoints">API endpoints</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /sor/quote/v3</code></td>
+<td>Quote; include <code>userAddr</code> for an unsigned order and signing data</td>
+</tr>
+<tr>
+<td><code>POST /sor/assemble</code></td>
+<td>Rebuild the unsigned order from <code>userAddr</code> and <code>pathId</code>; accepts an optional <code>receiver</code> override</td>
+</tr>
+<tr>
+<td><code>POST /sor/swap/v3</code></td>
+<td>Quote and assembly in one call</td>
+</tr>
+<tr>
+<td><code>POST /sor/submit</code></td>
+<td>Validate and submit your signed order</td>
+</tr>
+<tr>
+<td><code>GET /sor/order-status/{chainId}/{orderUid}</code></td>
+<td>Order status and executed amounts</td>
+</tr>
+<tr>
+<td><code>GET /sor/settlement/{chainId}/{orderUid}?waitSeconds=20</code></td>
+<td>Wait for settlement or the bounded timeout</td>
+</tr>
+<tr>
+<td><code>GET /healthz</code></td>
+<td>Configured chains</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="quote-only-use">Get a quote</h2>
+<div class="steps">
+<ol>
+<li><strong>Set the base URL.</strong> Use <code>https://compat.ophis.fi</code>.</li>
+<li><strong>Request a quote.</strong> Send <code>POST /sor/quote/v3</code> without <code>userAddr</code> for price discovery.</li>
+<li><strong>Read the quote.</strong> Use the token amounts and the execution cost in the response.</li>
+</ol>
+</div>
+<p>Quote-only responses set <code>ophis.assemblable</code> to <code>false</code>. The <code>pathId</code>, <code>ophis.order</code>, <code>ophis.signing</code>, and <code>ophis.fullAppData</code> fields contain <code>null</code>.</p>
+<h2 _ id="api-flow">Submit a swap</h2>
+<div class="steps">
+<ol>
+<li><strong>Request a signable quote.</strong> Replace the example <code>userAddr</code> with your signing account to receive <code>pathId</code>, the unsigned order, and its signing envelope.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>https://compat.ophis.fi/sor/quote/v3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">&#39;content-type: application/json&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">&#39;{</span>
+<span class="s1">    &quot;chainId&quot;: 10,</span>
+<span class="s1">    &quot;userAddr&quot;: &quot;0x1234567890123456789012345678901234567890&quot;,</span>
+<span class="s1">    &quot;inputTokens&quot;:  [{ &quot;tokenAddress&quot;: &quot;0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85&quot;, &quot;amount&quot;: &quot;1000000000&quot; }],</span>
+<span class="s1">    &quot;outputTokens&quot;: [{ &quot;tokenAddress&quot;: &quot;0x4200000000000000000000000000000000000006&quot;, &quot;proportion&quot;: 1 }],</span>
+<span class="s1">    &quot;slippageLimitPercent&quot;: 0.3</span>
+<span class="s1">  }&#39;</span>
+</code></pre></div>
+<ol start="2">
+<li><strong>Approve and sign.</strong> Approve the chain's Ophis vault relayer for the sell amount, then sign the returned order with its EIP-712 domain.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createWalletClient</span><span class="p">,</span><span class="w"> </span><span class="nx">http</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;viem&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">order</span><span class="p">,</span><span class="w"> </span><span class="nx">signing</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">quote</span><span class="p">.</span><span class="nx">ophis</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">wallet</span><span class="p">.</span><span class="nx">signTypedData</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">domain</span><span class="o">:</span><span class="w"> </span><span class="kt">signing.domain</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">types</span><span class="o">:</span><span class="w"> </span><span class="kt">signing.types</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">primaryType</span><span class="o">:</span><span class="w"> </span><span class="kt">signing.primaryType</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="kt">order</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div>
+<ol start="3">
+<li><strong>Submit the signed order.</strong> Build <code>signed-order.json</code> with the fields below, replacing the placeholders with values from the same quote and your signature.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>https://compat.ophis.fi/sor/submit<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">&#39;content-type: application/json&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-binary<span class="w"> </span>@signed-order.json
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;chainId&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;sellToken&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0x...&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;buyToken&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0x...&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;receiver&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0x...&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;sellAmount&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;buyAmount&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;validTo&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;appData&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0x...&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;feeAmount&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sell&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;partiallyFillable&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;sellTokenBalance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;erc20&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;buyTokenBalance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;erc20&quot;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;signature&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0x...&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;signingScheme&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;eip712&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;from&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0x...&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;fullAppData&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;quoteId&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+<span class="p">}</span>
+</code></pre></div>
+<ol start="4">
+<li><strong>Track the order.</strong> Poll until <code>status</code> is <code>fulfilled</code>, <code>expired</code>, or <code>cancelled</code>; a fulfilled order includes <code>txHash</code> and executed amounts. Use the settlement endpoint below for long-polling.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>GET /sor/order-status/10/{orderUid}
+</code></pre></div>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Submission field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chainId</code></td>
+<td>Positive chain ID used for the quote</td>
+</tr>
+<tr>
+<td><code>order</code>, <code>fullAppData</code>, <code>quoteId</code></td>
+<td>Copy from the same <code>quote.ophis</code> response</td>
+</tr>
+<tr>
+<td><code>signature</code></td>
+<td>Your signature over that order</td>
+</tr>
+<tr>
+<td><code>signingScheme</code></td>
+<td><code>eip712</code> for the example above; also the default if omitted</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td>Signing account address</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Optimism contract</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EIP-712 settlement</td>
+<td><code>0x310784c7FCE12d578dA6f53460777bAc9718B859</code></td>
+</tr>
+<tr>
+<td>Vault relayer</td>
+<td><code>0x83847EaB41ad9ea43809ce71569eB2e9daF51830</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The receiver defaults to your signing account. To send proceeds elsewhere, set <code>receiver</code> during assembly and include <code>acceptNonOwnerReceiver: true</code> at submission. The relay validates the appData hash, receiver, and amount bounds before forwarding the order.</p>
+<div class="note tip">
+<p class="nt">[Choose the signed limit]</p>
+<p><code>slippageLimitPercent</code> sets the order's limit price for its full lifetime. An order fills at that price or better, or expires. An orderbook cancellation can race an in-flight settlement. Use an onchain invalidation when you need an enforceable cancellation, and check its confirmation and the order status.</p>
+</div>
+<h2 id="settlement-timing">Settlement timing</h2>
+<p>Use the bounded long-poll to wait for a terminal state or a timeout:</p>
+<div class="highlight"><pre><span></span><code>GET /sor/settlement/{chainId}/{orderUid}?waitSeconds=20
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Parameter or field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ophis.expectedSettlementSeconds</code></td>
+<td>Configured planning baseline: <code>24</code></td>
+</tr>
+<tr>
+<td><code>waitSeconds</code></td>
+<td>Default 20, maximum 55</td>
+</tr>
+<tr>
+<td><code>pending: true</code></td>
+<td>Reconnect after <code>ophis.pollAgainAfterSeconds</code></td>
+</tr>
+<tr>
+<td>Response fields</td>
+<td><code>settled</code>, <code>terminal</code>, <code>pending</code>, <code>status</code>, <code>txHash</code>, <code>executedSellAmount</code>, <code>executedBuyAmount</code>, <code>order</code>, <code>trades</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the returned status and settlement amounts to update your app after execution.</p>
+<h2 id="request-field-mapping">Request field mapping</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>v3 request field</th>
+<th>Ophis behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chainId</code></td>
+<td>10 or 4663</td>
+</tr>
+<tr>
+<td><code>inputTokens</code></td>
+<td>One sell token and exact-in amount; extra entries return <code>MULTI_TOKEN_UNSUPPORTED</code></td>
+</tr>
+<tr>
+<td><code>outputTokens</code></td>
+<td>One output with <code>proportion</code> 1; extra outputs return <code>MULTI_TOKEN_UNSUPPORTED</code></td>
+</tr>
+<tr>
+<td><code>userAddr</code></td>
+<td>Include the order owner for a signed <code>pathId</code>, order draft, and signing envelope; omit for quote-only use</td>
+</tr>
+<tr>
+<td><code>slippageLimitPercent</code></td>
+<td>Converted to bips (x100); values above 50% return <code>INVALID_SLIPPAGE</code></td>
+</tr>
+<tr>
+<td><code>simple</code></td>
+<td><code>true</code> selects fast price quality; <code>false</code> selects optimal</td>
+</tr>
+<tr>
+<td><code>referralCode</code></td>
+<td>Integer maps to <code>odos&lt;code&gt;</code> in appData for attribution; use a registered referral identity</td>
+</tr>
+<tr>
+<td><code>referralFee</code>, <code>referralFeeRecipient</code></td>
+<td>Omit the fee or set it to zero; a non-zero fee returns <code>PARTNER_FEE_UNAVAILABLE</code></td>
+</tr>
+<tr>
+<td><code>gasPrice</code></td>
+<td>Ignored with a warning; solvers pay settlement gas</td>
+</tr>
+<tr>
+<td><code>sourceWhitelist</code>, <code>sourceBlacklist</code>, <code>poolBlacklist</code></td>
+<td>Ignored with a warning; solvers choose routing</td>
+</tr>
+<tr>
+<td><code>disableRFQs</code>, <code>compact</code></td>
+<td>Ignored</td>
+</tr>
+<tr>
+<td><code>likeAsset</code></td>
+<td>Ignored with a warning</td>
+</tr>
+<tr>
+<td><code>pathViz</code>, <code>pathVizImage</code>, <code>pathVizImageConfig</code></td>
+<td>Route graph and rendered SVG on Optimism; Robinhood Chain returns <code>null</code> with a warning</td>
+</tr>
+<tr>
+<td><code>permit2</code></td>
+<td><code>null</code> with <code>PERMIT2_UNAVAILABLE</code>; approve the vault relayer</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="response-field-mapping">Response field mapping</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>v3 response field</th>
+<th>Ophis value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inTokens</code>, <code>outTokens</code>, <code>inAmounts</code>, <code>outAmounts</code></td>
+<td>Quoted values; amounts use atoms as decimal strings</td>
+</tr>
+<tr>
+<td><code>gasEstimate</code>, <code>dataGasEstimate</code>, <code>gweiPerGas</code>, <code>gasEstimateValue</code></td>
+<td>0; embedded settlement cost is in <code>ophis.executionCost</code></td>
+</tr>
+<tr>
+<td><code>inValues</code>, <code>outValues</code>, <code>netOutValue</code></td>
+<td>Native-token-denominated floats, marked by <code>ophis.valueCurrency: "native"</code>; failed price lookups return 0 with <code>VALUES_UNAVAILABLE</code>, while atom amounts remain exact</td>
+</tr>
+<tr>
+<td><code>priceImpact</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><code>percentDiff</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>permit2Message</code>, <code>permit2Hash</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><code>partnerFeePercent</code></td>
+<td>AppData base as a percent: <code>0.01</code> = 1 bp; improvement capture is applied separately</td>
+</tr>
+<tr>
+<td><code>pathId</code></td>
+<td>Signed token for <code>/sor/assemble</code> when <code>userAddr</code> is supplied; <code>null</code> for quote-only requests</td>
+</tr>
+<tr>
+<td><code>pathViz</code>, <code>pathVizImage</code></td>
+<td>Requested Optimism route graph and base64 SVG; otherwise <code>null</code></td>
+</tr>
+<tr>
+<td><code>blockNumber</code></td>
+<td>0 with a warning; use <code>ophis.expiration</code> for quote validity</td>
+</tr>
+<tr>
+<td><code>transaction</code></td>
+<td><code>null</code>; sign <code>ophis.order</code></td>
+</tr>
+<tr>
+<td><code>simulation</code></td>
+<td><code>null</code>; the orderbook validates at submission</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="errors">Handle API errors</h2>
+<p>Errors use <code>{ traceId, error: { code, numericCode, httpStatus, message, docs } }</code>. Match on the string <code>code</code> and include <code>traceId</code> when reporting a problem.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Response</th>
+<th>Client action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NO_ROUTE</code> (404)</td>
+<td>Choose another pair or amount</td>
+</tr>
+<tr>
+<td>503 with <code>Retry-After</code></td>
+<td>Retry after the delay, except for a zero-address token</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Reduce the request rate globally</td>
+</tr>
+<tr>
+<td><code>PATH_ID_EXPIRED</code> (410)</td>
+<td>Request a new quote</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="numeric-code-translation">Numeric code translation</h3>
+<p>Translate Odos error handling before switching the base URL. Ophis uses these numeric bands:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Band</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2xxx</td>
+<td>Quoting</td>
+</tr>
+<tr>
+<td>3xxx</td>
+<td>Retryable upstream errors</td>
+</tr>
+<tr>
+<td>4xxx</td>
+<td>Validation</td>
+</tr>
+<tr>
+<td>5xxx</td>
+<td>Server or configuration errors</td>
+</tr>
+<tr>
+<td>49xx and 59xx</td>
+<td>Compatibility API codes</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Odos code</th>
+<th>Ophis code or response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000 <code>API_ERROR</code></td>
+<td>Map by the returned string <code>code</code></td>
+</tr>
+<tr>
+<td>2000 <code>NO_VIABLE_PATH</code>, 4016 <code>TOKEN_ROUTING_UNAVAILABLE</code>, 5001 <code>SWAP_UNAVAILABLE</code></td>
+<td>2000 <code>NO_ROUTE</code> (404)</td>
+</tr>
+<tr>
+<td>2997/2998/2999 <code>ALGO_*</code>, 3000 <code>INTERNAL_SERVICE_ERROR</code></td>
+<td>3000 <code>UPSTREAM_UNAVAILABLE</code>; follow <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>3100 <code>CONFIG_INTERNAL</code></td>
+<td>3100 means <code>UPSTREAM_RATE_LIMITED</code> in Ophis</td>
+</tr>
+<tr>
+<td>3110-3112 <code>TXN_ASSEMBLY_*</code>, 3140-3143 <code>GAS_*</code></td>
+<td>Replace transaction assembly and gas estimation with order signing</td>
+</tr>
+<tr>
+<td>4000 <code>INVALID_REQUEST</code>, 4007 <code>SAME_INPUT_OUTPUT</code></td>
+<td>4900 <code>INVALID_REQUEST</code></td>
+</tr>
+<tr>
+<td>4001 <code>INVALID_CHAIN_ID</code></td>
+<td>4903 <code>UNSUPPORTED_CHAIN</code></td>
+</tr>
+<tr>
+<td>4004 / 4010 <code>INVALID_*_ADDR</code></td>
+<td>4905 <code>INVALID_ADDRESS</code></td>
+</tr>
+<tr>
+<td>4006 <code>TOO_SLIPPERY</code></td>
+<td>4904 <code>INVALID_SLIPPAGE</code> above <code>MAX_SLIPPAGE_BIPS</code></td>
+</tr>
+<tr>
+<td>4011/4012/4018/4019 <code>*_TOKEN_AMOUNT</code></td>
+<td>4906 <code>INVALID_AMOUNT</code></td>
+</tr>
+<tr>
+<td>4015 <code>INVALID_TOKEN_PROPORTIONS</code>, <code>0 &lt; p &lt; 1</code></td>
+<td>4901 <code>MULTI_TOKEN_UNSUPPORTED</code></td>
+</tr>
+<tr>
+<td>4015 <code>INVALID_TOKEN_PROPORTIONS</code>, <code>p &lt;= 0</code>, <code>p &gt; 1</code>, or non-numeric</td>
+<td>4900 <code>INVALID_REQUEST</code></td>
+</tr>
+<tr>
+<td>4201 <code>USER_ADDR_REQ</code> on <code>/sor/quote/v3</code></td>
+<td>200 OK, quote-only response</td>
+</tr>
+<tr>
+<td>4201 <code>USER_ADDR_REQ</code> on <code>/sor/swap/v3</code></td>
+<td>4911 <code>NOT_ASSEMBLABLE</code></td>
+</tr>
+<tr>
+<td>4201 <code>USER_ADDR_REQ</code> on <code>/sor/assemble</code></td>
+<td>4905 <code>INVALID_ADDRESS</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Additional Ophis code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4901 <code>MULTI_TOKEN_UNSUPPORTED</code></td>
+<td>Use one input and one whole-share output</td>
+</tr>
+<tr>
+<td>4902 <code>PARTNER_FEE_UNAVAILABLE</code></td>
+<td>Omit <code>referralFee</code> or set it to zero</td>
+</tr>
+<tr>
+<td>4908 <code>PATH_ID_EXPIRED</code> (410)</td>
+<td>Request a new quote</td>
+</tr>
+<tr>
+<td>5901 <code>CONFIG_MISSING</code></td>
+<td>Report the server configuration error with <code>traceId</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Report issues at <a href="https://github.com/ophis-fi/ophis/issues">github.com/ophis-fi/ophis</a>.</p>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="partners.html"><b>Partner integration</b><span>Use the SDK for contract wallets and additional networks.</span></a>
+<a class="lk" href="intent-api.html"><b>Intent API</b><span>Parse natural-language swap requests.</span></a>
+<a class="lk" href="ai-agents.html"><b>AI agents</b><span>Connect an agent through the Ophis MCP server.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/migrating-from-odos.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="partners.html"><small>Previous</small>Partner integration</a><a class="nx" href="audits.html"><small>Next</small>Security &amp; audits</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#api-requirements">API requirements</a><a href="#chains">Supported chains</a><a href="#swap-fees">Swap fees</a><a href="#api-endpoints">API endpoints</a><a href="#quote-only-use">Get a quote</a><a href="#api-flow">Submit a swap</a><a href="#settlement-timing">Settlement timing</a><a href="#request-field-mapping">Request field mapping</a><a href="#response-field-mapping">Response field mapping</a><a href="#errors">Handle API errors</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

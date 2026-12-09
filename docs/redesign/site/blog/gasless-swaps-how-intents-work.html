@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gasless token swaps: who pays settlement gas · Ophis Blog</title>
+<meta name="description" content="For approved ERC-20 tokens, sign an off-chain order and a solver pays settlement gas. Approvals, native-token orders and other transactions can still need gas.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Gasless token swaps: who pays settlement gas</h1>
+    <p class="meta">Jul 10, 2026 · Updated Oct 4, 2026 · 6 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/gasless-swaps-how-intents-work.cover.jpg" alt="Ophis multi-chain DEX aggregator emblem for gasless intent swaps" loading="lazy">
+  <article class="prose"><p>For a standard ERC-20 swap with sufficient allowance, you sign an off-chain
+order and a solver submits the settlement transaction. On Ophis
+(the intent-based DEX aggregator at ophis.fi), that order is
+<a href="https://eips.ethereum.org/EIPS/eip-712">EIP-712</a> typed data signed by your
+wallet; a competing solver network executes it on-chain and pays the gas, and
+the fee comes out of the trade. Approval transactions can still require native
+gas. An unfilled signed ERC-20 order has no settlement fee; any approval gas
+already spent is not refunded.</p>
+<p>The rest of this article is the mechanism: where the gas cost goes,
+the places it can still appear, and why this matters most for new wallets,
+AI agents, and anyone trading across many chains.</p>
+<h2 id="signing-is-not-sending">Signing is not sending</h2>
+<p>A normal swap is a transaction. You build it, you broadcast it, you pay gas for
+it in the chain's native token, and you pay whether it succeeds or reverts.
+Gasless trading replaces the transaction with a message.</p>
+<p>An Ophis order pins down the trade: the token you sell, the token you buy, the
+minimum amount you will accept (a hard limit price), and an expiry. You sign
+that as EIP-712 typed data. Signing costs nothing, and nothing touches the
+chain yet: the order sits in an off-chain orderbook.</p>
+<p>Execution is someone else's job. Competing solvers pick up open orders, race
+each other on price, and the winner settles a whole batch of orders in one
+on-chain transaction. Ophis is a fork of <a href="https://docs.cow.fi">CoW Protocol's</a>
+frontend with a natural-language intent layer and an agent stack, and
+settlement uses CoW Protocol's GPv2 design, with Ophis-operated deployments on
+Optimism, Robinhood Chain and Arc. The
+solver builds the settlement transaction, broadcasts it, and pays its gas.</p>
+<p>Note that this is different from gas sponsorship. Sponsorship models (relayers,
+paymasters) still construct a transaction for you and have a third party pay
+for it, usually charging the cost back somewhere else. In an intent there is no
+user transaction to sponsor: the only on-chain transaction is the solver's
+batch settlement, which would exist anyway.</p>
+<p>The same structure is what makes the flow <a href="mev-protection-batch-auctions.html">MEV-protected</a>. Orders travel offchain and clear at a uniform price per token pair. This mitigates common
+MEV, but the solver's settlement can still be public and use external pools.</p>
+<h2 id="the-fee-comes-out-of-the-trade-not-your-gas-balance">The fee comes out of the trade, not your gas balance</h2>
+<p>Ophis uses chain-aware pricing. The standard schedule charges a 1 bp base plus
+capped reference-quote-improvement capture; hosted chains additionally apply
+CoW Protocol fees upstream. Fees are taken from the
+trade rather than billed in native gas (the
+full <a href="../docs/fees.html">fee schedule</a> is public; on the chains that
+settle through CoW Protocol, CoW Protocol's protocol fee applies on top of the
+Ophis fee). On a standard sell order that is the token you receive: sell USDC for ETH and the fee is a slice of the ETH. On a buy order, where you name the amount you want to receive, it comes off the token you spend instead. For standard ERC-20 orders, you do not broadcast or directly pay gas for the
+solver's settlement. Arc exposes <a href="https://www.arc.io/blog/arc-compatibility-guide-for-existing-evm-apps">one USDC balance</a> through 18-decimal native and six-decimal ERC-20 interfaces; selling USDC reduces what remains for gas.</p>
+<p>The limit you signed still bounds the outcome. Solvers compete to beat the
+reference quote. Under that standard schedule, Ophis retains 80% of that
+improvement on volatile pairs (99 bps cap) or 50% on stable pairs (20 bps
+cap); the trader receives the remainder and everything above the cap. Hosted
+chains additionally apply CoW Protocol's upstream fees.</p>
+<h2 id="unfilled-signed-orders-have-no-settlement-fee">Unfilled signed orders have no settlement fee</h2>
+<p>A failed on-chain swap still burns gas: you paid the network to execute your
+revert. A signed order has no equivalent failure cost. If no solver can meet
+your limit price before the order's expiry, the signed ERC-20 order expires
+without a settlement fee. The unsold tokens remain in your wallet, where their
+market value can still change. Approval or cancellation transactions have
+separate gas costs.</p>
+<h2 id="where-gas-can-still-appear">Where gas can still appear</h2>
+<p>An ERC-20 sell needs sufficient allowance to the chain's <strong>vault relayer</strong>, not
+an approval to the settlement contract. Resolve that spender through the SDK
+or app configuration. Approval transactions cost gas; an exact allowance may
+need renewing after it is consumed. Some tokens and wallets support permits.</p>
+<p>Native-token placement through EthFlow, wrapping, hard cancellation, refunds
+and direct bridge or conversion transactions can also require gas. Native-token
+orders deposit funds before settlement and need a separate refund if unfilled.
+This article's gasless flow is the standard signed ERC-20 order.</p>
+<h2 id="who-hits-the-gas-wall">Who hits the gas wall</h2>
+<p><strong>New wallets.</strong> On most chains, ERC-20 tokens alone do not cover approval gas. A wallet needs
+an existing allowance or a supported permit flow before gasless signing can help. Once that requirement is met, the solver pays settlement gas.</p>
+<p><strong>AI agents.</strong> Signed orders remove the need to fund settlement transactions,
+not all wallet operations. Keep gas available for approvals and other required transactions; the integration pattern is in
+<a href="let-an-ai-agent-swap-tokens.html">how to let an AI agent swap tokens</a>.</p>
+<p><strong>Multichain traders.</strong> The Ophis app supports 13 chains: Ethereum, Optimism, BNB,
+Gnosis, Robinhood Chain, Polygon, Base, Plasma, Arbitrum, Avalanche,
+Ink, Linea, and Arc. SDK v0.4.3 and the hosted MCP server also include Arc.
+They do not all share one gas token. Pre-funding a native balance on every
+chain you might trade on is dead capital and friction; signed orders
+remove settlement-gas payment by the trader, not approval or other transaction gas.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="do-i-need-eth-to-swap">Do I need ETH to swap?</h3>
+<p>For a standard signed ERC-20 order, the solver pays settlement gas and the fee
+comes out of the trade. Approvals, native-token placement, wrapping, hard
+cancellation, refunds and direct bridge transactions can still require gas.</p>
+<h3 id="what-if-the-price-moves-while-my-order-is-open">What if the price moves while my order is open?</h3>
+<p>Your order carries a hard limit price that you signed, and it cannot settle
+below that price. If the market never reaches your limit before expiry, the
+signed ERC-20 order expires without a settlement fee. If the market moves in your favor, solvers
+still compete for the fill, and improvement beyond the reference quote is
+shared under the operated-chain capped policy or the hosted CoW policy.</p>
+<h3 id="who-pays-the-solver">Who pays the solver?</h3>
+<p>The winning solver pays the gas for the settlement transaction. The trading
+fee follows the current chain-aware schedule and is taken from the trade; the
+limit price you signed bounds the outcome either way.
+Solver compensation is never billed to you in the native token.</p>
+<h3 id="is-it-custodial">Is it custodial?</h3>
+<p>For standard signed ERC-20 orders, tokens stay in your wallet until the batch that
+includes your order settles, and they can move only under the allowance you
+granted and against an order you signed (EIP-712 from a regular wallet,
+ERC-1271 from a smart-contract wallet). Native-token orders and bridges can
+require deposits with separate recovery rules. See the
+<a href="../docs/faq.html">FAQ docs</a>.</p>
+<h2 id="try-a-signed-erc-20-swap">Try a signed ERC-20 swap</h2>
+<p>Open <a href="https://swap.ophis.fi/">swap.ophis.fi</a>, connect a wallet that holds any
+ERC-20 on a supported chain, and sign an order. You need sufficient allowance to the vault relayer; approval transactions
+can cost gas and an exact allowance may need renewing. The
+<a href="../docs/getting-started.html">getting started guide</a> covers the rest.</p>
+    <p class="tags">Filed under gasless, swaps, intents, defi</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="defi-on-robinhood-chain.html"><span class="d">Sep 15, 2026</span><span class="t"><b>DeFi on Robinhood Chain: a simpler way to swap with Ophis</b><span>Explore DeFi on Robinhood Chain and learn how to check an available Ophis quote, review its costs and sign a token swap with your own wallet.</span></span><img class="th" src="img/dex-aggregator-robinhood.cover.webp" alt="Token trading routes converge through Ophis toward Robinhood Chain." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

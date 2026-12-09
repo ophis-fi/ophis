@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embeddable swap widget · Ophis Docs</title>
+<meta name="description" content="Embed the Ophis swap app in a React or JavaScript site.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-docs">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/" class=on>Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="docs">
+  <aside class="side" id="side">
+    <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search docs" autocomplete="off"></label>
+    <div class="grp"><a href="index.html" data-t="introduction">Introduction</a></div><div class="grp"><p>Overview</p><a href="getting-started.html" data-t="getting started">Getting started</a><a href="privacy-pools.html" data-t="privacy pools">Privacy pools</a><a href="cli.html" data-t="ophis cli">Ophis CLI</a><a href="networks-assets.html" data-t="networks &amp; assets">Networks &amp; assets</a><a href="architecture.html" data-t="how it works">How it works</a><a href="fees.html" data-t="fees">Fees</a><a href="trade-rewards.html" data-t="trade rewards">Trade rewards</a><a href="comparison.html" data-t="compare ophis">Compare Ophis</a></div><div class="grp"><p>Build with Ophis</p><a href="intent-api.html" data-t="intent api">Intent API</a><a href="ai-agents.html" data-t="ai agents">AI agents</a><a href="agent-swap-comparison.html" data-t="agent swap controls">Agent swap controls</a><a href="agent-wallet-policies.html" data-t="wallet policies">Wallet policies</a><a href="vault-managers.html" data-t="vault managers">Vault managers</a><a href="widget.html" data-t="swap widget" class=on aria-current=page>Swap widget</a><a href="partners.html" data-t="partner integration">Partner integration</a><a href="migrating-from-odos.html" data-t="migrating from odos">Migrating from Odos</a></div><div class="grp"><p>Trust</p><a href="audits.html" data-t="security &amp; audits">Security &amp; audits</a><a href="status.html" data-t="status">Status</a><a href="faq.html" data-t="faq">FAQ</a></div>
+  </aside>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="side">Docs menu</button>
+  <article class="prose">
+    <h1 id="embeddable-swap-widget">Embeddable swap widget</h1>
+<p>Embed the Ophis swap app so users can trade from your site.</p>
+<div class="lks">
+<div class="lk"><b>Embedded swaps</b><span>Load swap.ophis.fi in an iframe on your page.</span></div>
+<div class="lk"><b>Wallet connection</b><span>Pass an EIP-1193 provider to connect a wallet inside the widget.</span></div>
+<div class="lk"><b>Fee configuration</b><span>The widget applies the Ophis fee policy for the selected chain.</span></div>
+</div>
+
+<h2 _ id="react-recommended">Install for React</h2>
+<div class="steps">
+<ol>
+<li><strong>Install the package.</strong> Add the widget and its React dependencies.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>@ophis/widget-react<span class="w"> </span>react<span class="w"> </span>react-dom
+</code></pre></div>
+<ol start="2">
+<li><strong>Render the widget.</strong> Add <code>OphisWidget</code> to your page.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">OphisWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@ophis/widget-react&#39;</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Swap</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">OphisWidget</span>
+<span class="w">      </span><span class="na">params</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">tradeType</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;swap&#39;</span><span class="p">,</span><span class="w"> </span><span class="nx">width</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;450px&#39;</span><span class="p">,</span><span class="w"> </span><span class="nx">height</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;640px&#39;</span><span class="w"> </span><span class="p">}}</span>
+<span class="w">      </span><span class="na">onReady</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">&#39;Ophis widget ready&#39;</span><span class="p">)}</span>
+<span class="w">    </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<ol start="3">
+<li><strong>Connect a wallet.</strong> Pass an EIP-1193 injected wallet as <code>provider</code>.</li>
+</ol>
+</div>
+<p>The wrapper supplies <code>baseUrl</code> and <code>appCode</code> automatically.</p>
+<h2 _ id="vanilla-js">Install for JavaScript</h2>
+<div class="steps">
+<ol>
+<li><strong>Install the library.</strong> Use the widget library shown below, configured to load the Ophis host.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>@cowprotocol/widget-lib
+</code></pre></div>
+<ol start="2">
+<li><strong>Create the widget.</strong> Add a container with the ID <code>ophis-widget</code>, then point the widget at Ophis.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createCowSwapWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;@cowprotocol/widget-lib&#39;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">container</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">&#39;ophis-widget&#39;</span><span class="p">)</span><span class="o">!</span><span class="p">;</span>
+<span class="nx">createCowSwapWidget</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">params</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">baseUrl</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;https://swap.ophis.fi&#39;</span><span class="p">,</span><span class="w"> </span><span class="c1">// the Ophis host</span>
+<span class="w">    </span><span class="nx">appCode</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;ophis&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">tradeType</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;swap&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">width</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;450px&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">height</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;640px&#39;</span><span class="p">,</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+</div>
+<div class="note tip">
+<p class="nt">[Use the default fee policy]</p>
+<p>Leave <code>partnerFee</code> unset to use Ophis's base and price-improvement fees. An explicit <code>partnerFee</code> uses that volume-fee <code>bps</code> value in place of the default policy.</p>
+</div>
+<h2 _ id="configuration">Widget configuration</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default via <code>@ophis/widget-react</code></th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>baseUrl</code></td>
+<td><code>https://swap.ophis.fi</code></td>
+<td>Iframe host; override for a self-hosted or staging Ophis.</td>
+</tr>
+<tr>
+<td><code>appCode</code></td>
+<td><code>ophis</code></td>
+<td>Tags orders in appData. Set it to your registered code to see your volume in the <a href="partners.html#verifying-your-earnings-get-earningsappcode">earnings report</a>.</td>
+</tr>
+<tr>
+<td><code>partnerFee</code></td>
+<td>Unset</td>
+<td>The iframe applies the Ophis base and price-improvement fees.</td>
+</tr>
+<tr>
+<td><code>partnerFee.recipient</code></td>
+<td>Ophis Safe when overridden</td>
+<td>Pinned by the React wrapper.</td>
+</tr>
+<tr>
+<td><code>chainId</code>, <code>sell</code>, <code>buy</code>, <code>theme</code>, <code>tokenLists</code></td>
+<td>Upstream defaults</td>
+<td><a href="https://www.npmjs.com/package/@cowprotocol/widget-lib">Widget parameters</a> pass through.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 _ id="theming">Choose a theme</h2>
+<p>Set <code>theme</code> to <code>'light'</code>, <code>'dark'</code> or a full palette object. The default uses Ophis app styling.</p>
+<h2 _ id="live-demo--copy-paste-snippets">Run the demo</h2>
+<div class="steps">
+<ol>
+<li><strong>Open the examples.</strong> Use <a href="https://github.com/ophis-fi/ophis/tree/main/examples/widget-embed">examples/widget-embed/</a> for React, Next.js, vanilla JS and raw iframe snippets.</li>
+<li><strong>Start the demo.</strong> Run <code>npx serve .</code> in that folder and open <code>index.html</code>.</li>
+</ol>
+</div>
+<h2 _ id="notes">Hosting and settlement</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chains</th>
+<th>Orderbook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimism, Robinhood Chain, Arc</td>
+<td>Ophis self-hosted orderbooks</td>
+</tr>
+<tr>
+<td>Ethereum, Base, Arbitrum, Polygon, BNB, Gnosis, Avalanche, Linea, Plasma, Ink</td>
+<td><code>api.cow.fi</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The widget selects the orderbook for the chosen chain. Use the standalone app for direct Circle bridging.</p>
+<p>A self-hosted iframe host must allow third-party framing: set CSP <code>frame-ancestors</code> to the embedding origins you intend to support and omit a conflicting <code>X-Frame-Options: SAMEORIGIN</code> header. The hosted app already allows framing. Users sign fund-moving actions in a wallet popup outside the iframe.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>License</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Widget</td>
+<td>GPL-3.0-or-later</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="next">Next</h2>
+<div class="lks">
+<a class="lk" href="fees.html"><b>Fees</b><span>Read the fee policy for each settlement path.</span></a>
+<a class="lk" href="networks-assets.html"><b>Networks and routes</b><span>Check network and bridge support.</span></a>
+<a class="lk" href="ai-agents.html"><b>Agent integration</b><span>Build a programmatic integration with MCP or the SDK.</span></a>
+</div>
+    <p class="edit"><a href="https://github.com/ophis-fi/ophis/blob/main/apps/docs-ophis/docs/widget.md">Edit this page on GitHub</a></p>
+    <nav class="pager"><a class="pv" href="vault-managers.html"><small>Previous</small>Vault managers</a><a class="nx" href="partners.html"><small>Next</small>Partner integration</a></nav>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#react-recommended">Install for React</a><a href="#vanilla-js">Install for JavaScript</a><a href="#configuration">Widget configuration</a><a href="#theming">Choose a theme</a><a href="#live-demo--copy-paste-snippets">Run the demo</a><a href="#notes">Hosting and settlement</a><a href="#next">Next</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

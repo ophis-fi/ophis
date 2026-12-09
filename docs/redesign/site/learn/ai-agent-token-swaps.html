@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI agent token swaps: the safe pattern · Ophis</title>
+<meta name="description" content="How to let an AI agent swap tokens without handing it open-ended signing power: bounded EIP-712 orders, receiver pinning, per-chain domain resolution, expiry, and the keyless MCP server.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-learn">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/" class=on>Learn</a><a href="../blog/">Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<div class="cpage">
+  <article class="prose">
+    <nav class="crumbs"><a href="../index.html">Home</a><span>/</span><a href="index.html">Learn</a><span>/</span><span aria-current="page">AI agent token swaps: the safe pattern</span></nav>
+    <h1>AI agent token swaps: the safe pattern</h1>
+    <p class="lede">An agent should sign bounded orders, not arbitrary transactions. The pattern: hard limit price, receiver pinned to the owner, resolved per-chain domain, expiry, and keys that stay with the agent.</p>
+    <p class="upd">Last updated: November 22, 2026</p>
+     <p> <strong>The short version:</strong> never give an agent open-ended signing power. On Ophis an
+    agent signs a bounded EIP-712 order (sell token, buy token, amount, hard limit price, expiry)
+    with the receiver pinned to its owner, resolved against the correct per-chain settlement
+    domain. The MCP server does the quoting and order building but never touches keys. A bounded
+    order caps what one signature can lose, but it does not choose the trade: a manipulated agent
+    can still sign a bad order within its bounds, so pair the pattern with a signer-enforced token
+    allowlist, notional caps, and an independent price check.
+</p> <section> <h2 id="why-should-an-agent-sign-orders-instead-of-transactions">Why should an agent sign orders instead of transactions?</h2> <p>A transaction is an open-ended capability: whatever calldata the agent signs, executes. An Ophis order is a bounded capability: an EIP-712 message naming the sell token, buy token, amount, a hard limit price, and an expiry. The worst case of an arbitrary signed transaction is everything the key can reach; a signed order narrows that to the single trade it describes. The bound applies per order, though: it does not police which trade the agent chose, so the signer's own policy still has to control what an agent may trade at all.</p> </section><section> <h2 id="what-is-receiver-pinning-and-why-is-it-the-first-rule">What is receiver pinning, and why is it the first rule?</h2> <p>The receiver field says where the bought tokens go. An unpinned receiver is a direct drain vector for an automated signer: a manipulated agent that signs an otherwise-correct order with an attacker receiver has lost the funds even though the price was fair. Pin the receiver to the owner and assert it in code before signing; the @ophis/sdk ships assertReceiverIsOwner for exactly this.</p> </section><section> <h2 id="why-must-an-agent-resolve-the-settlement-domain-per-chain">Why must an agent resolve the settlement domain per chain?</h2> <p>On Optimism, Robinhood Chain, and Arc, settlement uses Ophis's own GPv2Settlement at a non-canonical address. An EIP-712 signature binds to its verifying contract. Resolve supported domains and hosts via @ophis/sdk or MCP list_chains before signing. SDK v0.4.3 or later and hosted MCP include Arc (5042); do not substitute another chain's domain.</p> </section><section> <h2 id="what-does-the-ophis-mcp-server-do-and-what-does-it-never-do">What does the Ophis MCP server do, and what does it never do?</h2> <p>The MCP server at mcp.ophis.fi lets an agent parse an intent, resolve tokens, quote, build a bounded order, and submit a pre-signed order. It is public, unauthenticated, and keyless: it never holds keys and never signs. The agent signs locally with its own key, so the key stays with the agent and standard ERC-20 orders keep funds in its wallet until settlement.</p> </section><section> <h2 id="what-else-should-a-production-agent-enforce">What else should a production agent enforce?</h2> <p>Restrict the tokens the agent may trade to a signer-enforced allowlist, and check every quote against an independent price source before signing, so a manipulated quote cannot set an absurd limit on a worthless pair. Set an expiry on every order so a stale quote cannot execute later. Keep the signing key separate from custody of meaningful balances and fund it per mandate. Bound the notional per order and per period in the agent's own policy. Validate before submitting, the MCP validate_order tool exists for preflight, and log every signed payload so a bad decision is auditable afterward.</p> </section><section> <h2 id="what-does-an-agent-pay">What does an agent pay?</h2> <p>Calling the MCP server and the Intent API is free. On every supported chain, the keyless MCP and SDK paths apply the 1 bp base plus capped price-improvement capture: 80%/99 bps for volatile pairs or 50%/20 bps for stable pairs. CoW-hosted chains additionally apply CoW Protocol fees upstream. Signing an ERC-20 order costs no gas and the solver submits the settlement, with its estimated network cost included in the quote; approvals and other wallet transactions still require gas.</p> </section><h2 id="build-it">Build it</h2> <p>
+The step-by-step integration lives at <a href="../docs/ai-agents.html">docs.ophis.fi/ai-agents</a>,
+    with the SDK at <a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">@ophis/sdk</a>
+and the machine-readable per-chain contract-pinning policy in the
+<a href="https://ophis.fi/.well-known/agent-skills/ophis/SKILL.md">Ophis agent skill</a>. Rates
+    are on the <a href="../pricing.html">pricing page</a>; the custody model and disclosure policy are on
+    the <a href="../security.html">security page</a>. For a walkthrough of an agent making its first
+    swap, see <a href="../blog/let-an-ai-agent-swap-tokens.html">the blog post</a>.
+</p> 
+    <p class="edit"><a href="https://ophis.fi/learn/ai-agent-token-swaps/">View the current page on ophis.fi</a></p>
+  </article>
+  <aside class="toc"><p>On this page</p><a href="#why-should-an-agent-sign-orders-instead-of-transactions">Why should an agent sign orders instead of transactions?</a><a href="#what-is-receiver-pinning-and-why-is-it-the-first-rule">What is receiver pinning, and why is it the first rule?</a><a href="#why-must-an-agent-resolve-the-settlement-domain-per-chain">Why must an agent resolve the settlement domain per chain?</a><a href="#what-does-the-ophis-mcp-server-do-and-what-does-it-never-do">What does the Ophis MCP server do, and what does it never do?</a><a href="#what-else-should-a-production-agent-enforce">What else should a production agent enforce?</a><a href="#what-does-an-agent-pay">What does an agent pay?</a><a href="#build-it">Build it</a></aside>
+</div>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>

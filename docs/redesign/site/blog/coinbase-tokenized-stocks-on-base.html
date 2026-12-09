@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coinbase tokenized stocks on Base: swap AAPLc, NVDAc on Ophis · Ophis Blog</title>
+<meta name="description" content="Coinbase tokenized stocks are live on Base and listed on Ophis. Swap AAPLc, NVDAc, METAc and GOOGLc gasless and MEV-protected, multiplier read on chain.">
+<link rel="icon" href="../ophis-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../content.css">
+
+</head>
+<body class="pg-blog">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="../index.html"><img src="../ophis-mark.svg" alt="" width="24" height="24">Ophis</a>
+    <nav class="links"><a href="../index.html#markets">Markets</a><a href="../docs/">Docs</a><a href="../integrate.html">Integrate</a><a href="../learn/">Learn</a><a href="../blog/" class=on>Blog</a></nav>
+    <a class="btn" href="../app.html">Trade</a>
+  </div>
+</header>
+<main class="post">
+  <div class="phead">
+    <a class="back" href="./">All posts</a>
+    <h1>Coinbase tokenized stocks on Base: swap AAPLc, NVDAc on Ophis</h1>
+    <p class="meta">Aug 24, 2026 · Updated Nov 22, 2026 · 13 min read · Ophis</p>
+  </div>
+  <img class="cover" src="img/coinbase-tokenized-stocks-on-base.cover.jpg" alt="Ophis emblem at the centre of an orbit ring of nodes, with the Base logo as the featured node" loading="lazy">
+  <article class="prose"><p>Coinbase launched tokenized stocks on Base on 2026-08-24, and they are listed on Ophis from day one. Open <a href="https://swap.ophis.fi/#/8453/swap/USDC/AAPLc">swap.ophis.fi/#/8453/swap/USDC/AAPLc</a>, connect a wallet, and sign an EIP-712 order: no settlement transaction to broadcast, no settlement gas to pay, and a signed limit price that is the worst execution you can receive. The tokens are Base-native B20 assets issued by Coinbase; per <a href="https://www.base.org/stocks">Coinbase's own description</a>, each token is a beneficial claim on a real share, backed 1:1 and held in regulated, bankruptcy-remote custody separate from Coinbase. Ophis ships its own token list for them, shows a stock panel next to the quote with the corporate-action multiplier and pause state read from the Base contracts, and routes the order through CoW Protocol's batch auction on Base.</p>
+<p>Two sentences of context. Base is chain id 8453, an OP-Stack L2 operated by Coinbase, and one of the 13 EVM chains <a href="https://ophis.fi/">Ophis</a> supports. Ophis is an intent-based DEX aggregator, a fork of <a href="https://docs.cow.fi">CoW Protocol</a>'s frontend with a natural-language intent layer and an agent stack on top; on Base it settles through CoW Protocol's hosted orderbook and solver network, so stock-token orders use the same signed-limit and batch-auction protections. Those protections do not guarantee liquidity, a fill or immunity from every MEV strategy.</p>
+<h2 id="swap-a-tokenized-stock-on-base-step-by-step">Swap a tokenized stock on Base, step by step</h2>
+<ol>
+<li>
+<p><strong>Open the app pinned to Base and the pair.</strong> <code>https://swap.ophis.fi/#/8453/swap/USDC/AAPLc</code> loads the swap form with USDC on the sell side and AAPLc on the buy side. Replace the symbol with any other listed stock, for example <code>NVDAc</code>, <code>METAc</code> or <code>GOOGLc</code>.</p>
+</li>
+<li>
+<p><strong>Connect your wallet.</strong> Ophis is self-custodial. It never holds your funds, and nothing moves without a signature from your wallet (EIP-712 for regular accounts, ERC-1271 for smart-contract accounts).</p>
+</li>
+<li>
+<p><strong>Pick the stock from the list, or type it.</strong> The Base token selector lists the Coinbase stocks with its on-chain symbol, the issuer's logo where Coinbase has published one, and a "Coinbase stock" badge. Search by ticker or company name. Ophis never asks you to paste a contract address for these tokens, which is the point: a token that merely calls itself AAPL is not on that list.</p>
+</li>
+<li>
+<p><strong>Read the stock panel.</strong> As soon as a Coinbase stock is on either side of the pair, the swap form shows a panel specific to it: the corporate-action multiplier, whether transfers are paused on chain, whether Coinbase has minted supply yet, and the issuer's eligibility statement. The panel is advisory: it sits next to the quote and says so when its data is unavailable, and it never blocks or alters an order. More on what each of those means below.</p>
+</li>
+<li>
+<p><strong>Review the quote and sign.</strong> The quote carries a hard limit price, and that limit is what you sign: the worst execution you can receive. Your wallet shows typed data, not a transaction. Signing and solver-paid settlement require no wallet gas for a standard ERC-20 order; a first approval can require gas. The fee comes out of the traded amount rather than being billed separately.</p>
+</li>
+<li>
+<p><strong>Wait for settlement.</strong> Solvers race to fill the order against Base liquidity and the winner settles it on-chain in a batch. Order status updates on the page until the trade lands.</p>
+</li>
+</ol>
+<p>Prices, pool liquidity and executable routes change. Check the live quote rather than using a historical share price or pool snapshot. Confirm the token contract and eligibility against <a href="https://www.base.org/stocks">Base's current issuer list and disclosures</a>, then review the <a href="https://ophis.fi/pricing/">Ophis fee policy</a>; CoW-hosted Base orders also carry upstream fees.</p>
+<h2 id="what-a-coinbase-tokenized-stock-is">What a Coinbase tokenized stock is</h2>
+<p>Coinbase issues these tokens under <a href="https://docs.base.org/base-chain/specs/upgrades/beryl/b20">B20</a>, a Base-native token standard that extends ERC-20. The full integration reference is on <a href="https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks">docs.base.org</a>, and the product page is <a href="https://coinbase.com/tokenize">coinbase.com/tokenize</a>. The properties that matter when you trade them:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chain</td>
+<td>Base (chain id 8453)</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td>B20, an ERC-20 extension implemented as a Base-native precompile</td>
+</tr>
+<tr>
+<td>Issuer</td>
+<td>Coinbase</td>
+</tr>
+<tr>
+<td>Backing</td>
+<td>Per Coinbase: a 1:1 claim on a real share, held in regulated, bankruptcy-remote custody separate from Coinbase (<a href="https://www.base.org/stocks">source</a>)</td>
+</tr>
+<tr>
+<td>Decimals</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Symbols</td>
+<td>The ticker plus a lowercase <code>c</code>: <code>AAPLc</code>, <code>NVDAc</code>, <code>METAc</code>, <code>GOOGLc</code></td>
+</tr>
+<tr>
+<td>Secondary trading</td>
+<td>Permissionless, 24/7 on Base DEXs</td>
+</tr>
+<tr>
+<td>Mint and redeem</td>
+<td>Restricted to Coinbase's authorized participants, who complete KYC</td>
+</tr>
+<tr>
+<td>Onchain price feeds</td>
+<td>Chainlink, 24/5, total-return values that include corporate actions</td>
+</tr>
+<tr>
+<td>Eligibility</td>
+<td>Available only to persons in eligible jurisdictions outside the U.S.</td>
+</tr>
+</tbody>
+</table></div>
+<p>One detail is invisible in the app but worth knowing: these tokens have no contract bytecode of their own: <code>eth_getCode</code> returns a single <code>0xef</code> byte. B20 tokens are native precompiles, so every Coinbase stock shares the same implementation that Base shipped in its Beryl upgrade, audited by Base and Spearbit, rather than a per-asset contract you would verify on Basescan. The ERC-20 surface, <code>permit</code>, the multiplier and pause views all answer normally, which is why the tokens work through Ophis without any special handling at settlement.</p>
+<h3 id="the-thirteen-tokens">The thirteen tokens</h3>
+<p>The launch list contained thirteen stocks, four with minted supply and nine without. This is a launch snapshot. Ophis lists these addresses; quoting still requires minted supply, usable liquidity and an available solver route. Check the live issuer list and quote.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Company</th>
+<th>Address on Base</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AAPLc</td>
+<td>Apple Inc.</td>
+<td><code>0xb200000000000000000000C2e324d24d7eEcd1fb</code></td>
+</tr>
+<tr>
+<td>GOOGLc</td>
+<td>Alphabet Inc.</td>
+<td><code>0xb2000000000000000000002D0BA3164cc74f58B7</code></td>
+</tr>
+<tr>
+<td>METAc</td>
+<td>Meta Platforms Inc.</td>
+<td><code>0xb2000000000000000000008bC8786B856E61707C</code></td>
+</tr>
+<tr>
+<td>NVDAc</td>
+<td>NVIDIA Corporation</td>
+<td><code>0xb20000000000000000000078ee7ce2fE4908108C</code></td>
+</tr>
+<tr>
+<td>AMZNc</td>
+<td>Amazon.com Inc.</td>
+<td><code>0xb200000000000000000000d9192b6B456483C2E8</code></td>
+</tr>
+<tr>
+<td>COINc</td>
+<td>Coinbase Global Inc.</td>
+<td><code>0xb200000000000000000000c85a31389D71F3ecfb</code></td>
+</tr>
+<tr>
+<td>CRCLc</td>
+<td>Circle Internet Group Inc.</td>
+<td><code>0xB20000000000000000000019f6E7C675b73C2e4D</code></td>
+</tr>
+<tr>
+<td>INTCc</td>
+<td>Intel Corporation</td>
+<td><code>0xB2000000000000000000004AFF16039bA04bdFBc</code></td>
+</tr>
+<tr>
+<td>MSFTc</td>
+<td>Microsoft Corporation</td>
+<td><code>0xB200000000000000000000Ab99cFa739E253872B</code></td>
+</tr>
+<tr>
+<td>MSTRc</td>
+<td>Strategy Inc.</td>
+<td><code>0xb2000000000000000000004884b426556b92883d</code></td>
+</tr>
+<tr>
+<td>SNDKc</td>
+<td>Sandisk Corporation</td>
+<td><code>0xb200000000000000000000397293Cb8cda9a10c5</code></td>
+</tr>
+<tr>
+<td>SPCXc</td>
+<td>Space Exploration Technologies Corp.</td>
+<td><code>0xb2000000000000000000007b9fcbd005511aCBd5</code></td>
+</tr>
+<tr>
+<td>TSLAc</td>
+<td>Tesla Inc.</td>
+<td><code>0xb2000000000000000000001e800a7f5189430cD0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The first four are the ones with supply on launch day. Every address above carries the <code>0xb2000000…</code> prefix because it comes from the B20 factory, and so do unrelated tokens created through the same factory, so the prefix proves nothing on its own. Ophis identifies these tokens by their exact address, never by prefix or symbol, and the current list is served at <a href="https://swap.ophis.fi/token-lists/coinbase-tokenized-stocks.json">swap.ophis.fi/token-lists/coinbase-tokenized-stocks.json</a>.</p>
+<h2 id="one-token-is-not-always-one-share">One token is not always one share</h2>
+<p>A B20 stock token carries a multiplier. When the underlying pays a dividend or splits, the redemption ratio changes and the multiplier moves with it: after a dividend the multiplier might read 1.02, meaning one token is redeemable for 1.02 shares. Balances never rebase. Cash dividends on these tokens are converted into shares and reflected the same way, so your token count stays put while what each token represents grows. The Chainlink feed for each stock is total-return for the same reason: a 10:1 split drops the underlying price ten times and lifts the multiplier ten times, and the token's price does not jump.</p>
+<p>The launch snapshot used a multiplier of 1. Read the current value on the panel rather than assuming it remains 1, especially before comparing a token's DEX price to the equity's quote. If metadata is unavailable, do not treat that as confirmation of the multiplier.</p>
+<h2 id="what-ophis-shows-next-to-the-quote">What Ophis shows next to the quote</h2>
+<p>Ophis added a Base-specific stock panel beside the quote, the same way it did for stock tokens on Robinhood Chain. It informs the trade; it does not gate it.</p>
+<p><strong>It confirms the token is one Coinbase issued.</strong> The token list Ophis ships for Base was built from the addresses in Base's own documentation, and each entry's name, symbol, decimals and logo were read from the token's on-chain <code>name()</code>, <code>symbol()</code>, <code>decimals()</code> and <code>contractURI()</code> rather than typed by hand. That list wins over every other list Ophis loads on Base, so a search for "AAPL" surfaces <code>AAPLc</code> with Apple's logo, and the "Coinbase stock" badge is only ever attached through that list. A user-added list cannot spoof it.</p>
+<p><strong>It reads the multiplier from the chain.</strong> The panel calls each token's <code>multiplier()</code> view on Base and shows the factor next to the symbol. If you are selling, it also converts your balance: at a multiplier of 1.02, a balance of 10 AAPLc is shown as representing about 10.2 underlying shares.</p>
+<p><strong>It surfaces pauses and unissued supply.</strong> B20 lets the issuer pause transfers per feature. The panel calls <code>pausedFeatures()</code> and switches to an attention state if transfers are paused for a token in your pair. It also reads <code>totalSupply()</code>: a token that Coinbase has listed but not yet minted shows as "not issued yet", with a note that quotes will return no liquidity until supply exists. Nine tickers were unminted in the launch snapshot; current supply must be checked again.</p>
+<p><strong>It fails visibly, not silently.</strong> The panel's data comes from a same-origin endpoint, <a href="https://swap.ophis.fi/api/base/tokenized-stocks">swap.ophis.fi/api/base/tokenized-stocks</a>, that batches the three views for all thirteen tokens against Base and caches the result at the edge for five minutes. Every value is re-validated before it is served, a failed read is a 502 rather than a partial payload, and there is no stale-while-revalidate window, so an old snapshot is never served as a fresh one. If the endpoint cannot be reached, or a background refresh fails, the panel says the metadata is temporarily unavailable and leaves quoting and signing available so you can decide; it does not hold your order until a read succeeds. Whatever the panel reports, the executable price is always the solver quote.</p>
+<p><strong>It states the issuer's eligibility.</strong> Coinbase tokenized stocks are only available to persons in eligible jurisdictions outside the U.S. The panel carries that statement on every stock pair. Ophis is a non-custodial interface: it does not hold the tokens, mint them, or redeem them.</p>
+<h2 id="fees-on-base">Fees on Base</h2>
+<p>Base is one of the ten chains where Ophis settles through CoW Protocol's hosted stack rather than its own. Every trade pays the 1 bp Ophis base fee, and Ophis retains 80% of reference-quote improvement on volatile pairs, capped at 99 bps of volume, or 50% on stablecoin pairs, capped at 20 bps; the trader receives the remainder and everything above the cap. CoW Protocol also charges upstream fees on hosted chains, which Ophis does not receive. The applicable upstream rate depends on CoW's pair classification; use the executable quote for the total cost, including liquidity and network costs. The <a href="../docs/fees.html">fee docs</a> carry the full breakdown per chain type.</p>
+<h2 id="coinbase-stocks-on-base-and-robinhood-stock-tokens-two-different-products">Coinbase stocks on Base and Robinhood Stock Tokens: two different products</h2>
+<p>This comparison covers Coinbase and Robinhood equity-linked tokens. They are not interchangeable; Ophis also labels other tokenized-asset families, described in the <a href="https://ophis.fi/tokenized-stocks-rwa/">current coverage guide</a>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Coinbase Tokenized Stocks</th>
+<th>Robinhood Stock Tokens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chain</td>
+<td>Base (8453)</td>
+<td>Robinhood Chain (4663)</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td>B20, Base-native precompile</td>
+<td>ERC-20 with an issuer registry</td>
+</tr>
+<tr>
+<td>Where Ophis settles</td>
+<td>CoW Protocol's hosted GPv2 on Base</td>
+<td>Ophis-operated sovereign GPv2</td>
+</tr>
+<tr>
+<td>Multiplier source</td>
+<td>Read from the token contract</td>
+<td>Read from Robinhood's asset registry</td>
+</tr>
+<tr>
+<td>Trading hours</td>
+<td>24/7 on Base DEXs</td>
+<td>Per session, with restrictions published per asset</td>
+</tr>
+<tr>
+<td>Ophis fee</td>
+<td>1 bp base plus capped improvement, plus CoW's upstream fee</td>
+<td>1 bp base plus capped improvement, no upstream fee</td>
+</tr>
+</tbody>
+</table></div>
+<p>An <code>AAPLc</code> on Base and an <code>AAPL</code> Stock Token on Robinhood Chain both track Apple, but they are different tokens from different issuers with different redemption terms. Ophis does not bridge one into the other. If you want the Robinhood side, read <a href="swap-on-robinhood-chain.html">how Ophis runs on Robinhood Chain</a>. Ophis is an independent protocol and is not affiliated with, endorsed by, or officially connected with Robinhood Markets, Inc.</p>
+<h2 id="building-with-these-tokens">Building with these tokens</h2>
+<p>Everything the app uses is public and keyless.</p>
+<ul>
+<li><strong>Token list.</strong> <a href="https://swap.ophis.fi/token-lists/coinbase-tokenized-stocks.json">swap.ophis.fi/token-lists/coinbase-tokenized-stocks.json</a> is a standard Uniswap-schema list with CORS enabled, so any interface can load it. Identify tokens by address; B20 names and symbols are mutable on chain.</li>
+<li><strong>Metadata endpoint.</strong> <a href="https://swap.ophis.fi/api/base/tokenized-stocks">swap.ophis.fi/api/base/tokenized-stocks</a> returns, per token, the multiplier as an 18-decimal string, whether supply is issued, and whether transfers are paused.</li>
+<li><strong>MCP server.</strong> <code>https://mcp.ophis.fi/mcp</code> (<a href="../docs/ai-agents.html#mcp-server-recommended">connection guide</a>) is keyless and unauthenticated. On Base, <code>resolve_token</code> consults the Coinbase stock list first, then the Ophis token list, so <code>AAPLc</code> or <code>NVDAc</code> resolves to the same canonical address the selector shows, with decimals and the list it came from; a symbol that is not on a trusted list returns no canonical rather than a guess. <code>build_order</code> returns a bounded order with the receiver pinned to the owner, and the server never holds keys and never signs. The <a href="let-an-ai-agent-swap-tokens.html">agent walkthrough</a> covers the safety model.</li>
+<li><strong>SDK.</strong> <code>@ophis/sdk</code> resolves the orderbook URL and the EIP-712 signing domain per chain; on Base that is CoW Protocol's canonical settlement domain.</li>
+<li><strong>Widget.</strong> <code>@ophis/widget-react</code> embeds the swap form directly. See the <a href="../docs/widget.html">widget docs</a>.</li>
+</ul>
+<h2 id="faq">FAQ</h2>
+<h3 id="can-i-buy-coinbase-tokenized-stocks-on-ophis">Can I buy Coinbase tokenized stocks on Ophis?</h3>
+<p>Ophis lists the thirteen addresses from Coinbase's Base launch list. Listing does not guarantee a current executable quote: supply, liquidity, transfer restrictions and issuer eligibility still apply. Open <a href="https://swap.ophis.fi/#/8453/swap/USDC/AAPLc">swap.ophis.fi/#/8453/swap/USDC/AAPLc</a>, connect a wallet, and sign an EIP-712 order. Coinbase states that its tokenized stocks are only available to persons in eligible jurisdictions outside the U.S.</p>
+<h3 id="do-i-need-eth-on-base-to-pay-gas">Do I need ETH on Base to pay gas?</h3>
+<p>Not for the order itself. Orders are gasless: you sign an EIP-712 typed-data message rather than broadcasting a transaction, the winning solver pays the settlement gas, and the Ophis fee is deducted from the traded amount rather than charged separately. Selling a token for the first time normally needs a one-time on-chain approval, which costs a small amount of ETH on Base. Regular wallets can replace that approval with a gas-free permit signature on tokens that support it, and the minted Coinbase stocks do; smart-contract accounts still send the approval transaction.</p>
+<h3 id="why-does-a-stock-show-not-issued-yet-or-return-no-liquidity">Why does a stock show "not issued yet" or return no liquidity?</h3>
+<p>Coinbase deployed thirteen tokens but minted supply for four on launch day. A token with zero supply has no pools to trade in, so a quote returns no liquidity and the Ophis panel labels it as not issued yet. Ophis lists the token anyway: once Coinbase mints supply and a DEX pool holds usable liquidity for it, solvers can quote it without waiting for a new Ophis release. Minting alone does not create liquidity.</p>
+<h3 id="what-does-the-corporate-action-multiplier-mean">What does the corporate-action multiplier mean?</h3>
+<p>One B20 token does not permanently equal one share. When the underlying pays a dividend or splits, Coinbase updates the token's multiplier instead of changing balances, so a multiplier of 1.02 means one token is redeemable for 1.02 shares. Ophis reads the multiplier from the token contract on Base and shows it on the swap form, along with the share equivalent of the balance you are selling.</p>
+<h3 id="are-these-the-same-as-the-stock-tokens-on-robinhood-chain">Are these the same as the Stock Tokens on Robinhood Chain?</h3>
+<p>No. Coinbase tokenized stocks are B20 tokens on Base issued by Coinbase; Robinhood Stock Tokens are ERC-20s on Robinhood Chain issued by Robinhood. They track the same companies but have different issuers, redemption terms, trading hours and settlement paths, and Ophis does not convert one into the other.</p>
+<h3 id="how-much-does-a-tokenized-stock-swap-cost-on-ophis">How much does a tokenized stock swap cost on Ophis?</h3>
+<p>On Base, Ophis charges a 1 bp base fee plus 80% of reference-quote improvement on volatile pairs, capped at 99 bps of volume. CoW Protocol adds upstream fees according to its pair classification. Check the executable quote for the total cost, including liquidity and network costs.</p>
+<h2 id="start-swapping">Start swapping</h2>
+<p>Open <a href="https://swap.ophis.fi/#/8453/swap/USDC/AAPLc">swap.ophis.fi/#/8453/swap/USDC/AAPLc</a>, connect a wallet, and sign your first Coinbase stock order on Base. ERC-20 settlement is gasless, the signed limit is enforced, and the stock panel shows the multiplier and pause state read from the chain next to your quote. If you are integrating rather than trading, start from the <a href="../docs/getting-started.html">getting-started guide</a> and load the Coinbase token list from its public URL.</p>
+    <p class="tags">Filed under base, tokenized stocks, coinbase, b20, dex aggregator, swaps</p>
+  </article>
+  <section class="more"><h2>Keep reading</h2><a class="row" href="solana-dex-aggregator.html"><span class="d">Nov 26, 2026</span><span class="t"><b>Solana DEX Aggregators: How to Compare Swap Quotes</b><span>Learn how Solana DEX aggregators find swap routes, how to compare quotes, and how Ophis swaps on Solana and between Solana and other chains.</span></span><img class="th" src="img/solana-dex-aggregator.cover.jpg" alt="Ophis emblem at the centre of a saffron orbit ring, with the Solana logo as the featured node." loading="lazy"></a><a class="row" href="swap-on-arc.html"><span class="d">Sep 27, 2026</span><span class="t"><b>Swap on Arc: Ophis Is Live on Circle&#x27;s Stablecoin Blockchain</b><span>Ophis is now live on Arc, Circle&#x27;s stablecoin blockchain. Swap USDC, EURC and cirBTC, bring USDC over from four networks and trade with MEV protection.</span></span><img class="th" src="img/swap-on-arc.cover.webp" alt="Three tokens cross a white ceramic arch toward an open wallet." loading="lazy"></a><a class="row" href="stock-tokens-tokenized-stocks.html"><span class="d">Sep 18, 2026</span><span class="t"><b>Stock Tokens: How to Buy and Trade Tokenized Stocks</b><span>Explore tokenized stocks from Ondo, xStocks, Reality and Robinhood Chain. Learn how stock tokens work, where to buy them, and what to check before trading.</span></span><img class="th" src="img/stock-tokens-tokenized-stocks.cover.webp" alt="A paper stock certificate transforms into digital stock tokens that flow into a wallet, in Ophis&#x27;s white, peach and brown palette." loading="lazy"></a></section>
+</main>
+<script src="../content.js"></script>
+<footer class="foot"><div class="in"><span>© Ophis 2026</span><span><a href="../docs/">Docs</a><a href="../learn/">Learn</a><a href="../blog/">Blog</a><a href="../pricing.html">Pricing</a><a href="../security.html">Security</a><a href="../supported-chains.html">Chains</a><a href="https://github.com/ophis-fi/ophis">GitHub</a></span></div></footer>
+</body>
+</html>
