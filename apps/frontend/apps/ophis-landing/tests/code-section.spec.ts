@@ -7,6 +7,10 @@ test('playground parses edits locally and shows exact offsets and token labels',
   await expect(page.locator('.ents span')).toHaveText(['amount2','sellTokenETH','buyTokenUSDC','chainbase'])
   const text = await page.getByRole('tabpanel').innerText()
   expect(JSON.parse(text.slice(text.indexOf('{'))).data.entities[1].start).toBe(9)
+  for (const [label,slug] of [['Arc','arc'],['Robinhood Chain','robinhood'],['Plasma','plasma'],['X Layer','x layer']]) {
+    await page.getByRole('textbox',{name:'Example swap intent'}).fill('swap 10 USDC for ETH on '+label)
+    await expect(page.locator('.ents span').last()).toHaveText('chain'+slug)
+  }
   await page.getByRole('textbox',{name:'Example swap intent'}).fill('<svg onload=alert(1)>')
   await expect(page.locator('.ents')).toHaveText('No entity found')
   await expect(page.locator('.code-body svg')).toHaveCount(0)

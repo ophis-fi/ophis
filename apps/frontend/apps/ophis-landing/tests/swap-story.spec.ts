@@ -35,7 +35,7 @@ test('native animation rotates crosschain, same-chain and stock examples without
   await expect(story).toHaveAttribute('data-example', example ?? '')
 })
 
-for (const width of [320, 390, 768, 850, 851, 1024, 1440, 1920]) {
+for (const width of [320, 390, 768, 850, 851, 1024, 1100, 1440, 1920]) {
   test(`component fits the landing at ${width}px with local artwork and static reduced motion`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -55,6 +55,9 @@ for (const width of [320, 390, 768, 850, 851, 1024, 1440, 1920]) {
     await expect(page.locator('main h1')).toHaveCount(1)
     expect(await story.innerText()).not.toMatch(/Illustrative auction|Ethereum|Solana|Base/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    const bounds = await story.boundingBox()
+    expect(bounds!.x).toBeGreaterThanOrEqual(0)
+    expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width)
     const clipped = await story.locator('#playground').evaluate(svg => {
       const box = svg.getBoundingClientRect()
       return [...svg.querySelectorAll('#source-node,#portal,#destination-node,.venue,.solver')].some(node => {

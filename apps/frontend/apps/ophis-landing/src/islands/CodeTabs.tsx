@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { EVM_CHAINS, NEAR_NETWORKS } from '../data/chains'
 import { copyText } from '../lib/copy-text'
 
 const samples = {
@@ -73,7 +74,12 @@ let parsed: serde_json::Value = reqwest::Client::new()
 } as const
 
 const tabs = ['Playground', 'curl', 'JavaScript', 'Rust'] as const
-const chains = new Set('ethereum mainnet base arbitrum optimism polygon avalanche gnosis bnb linea ink solana bitcoin'.split(' '))
+const chains = new Map<string,string>([['mainnet','ethereum']])
+for (const {name,shortName,slug} of EVM_CHAINS) {
+  for (const label of [name,shortName,slug]) chains.set(label.toLowerCase(),slug)
+}
+for (const name of NEAR_NETWORKS) chains.set(name.toLowerCase(),name.toLowerCase())
+const networkNames = [...chains.keys()].sort((a,b) => b.length-a.length)
 
 // This small, local demonstration follows the grammar shown in the playground.
 function parse(text: string) {
@@ -86,8 +92,13 @@ function parse(text: string) {
   }
   const buy = /\b(?:for|to|into)\s+([A-Za-z]{2,6})\b/i.exec(text)
   if (buy && buy[1].toLowerCase() !== 'on') entities.push({type:'buyToken',value:buy[1].toUpperCase(),start:buy.index+buy[0].length-buy[1].length})
-  const chain = /\bon\s+([A-Za-z]+)/i.exec(text)
-  if (chain && chains.has(chain[1].toLowerCase())) entities.push({type:'chain',value:chain[1].toLowerCase(),start:chain.index+chain[0].length-chain[1].length})
+  const on = /\bon\s+/i.exec(text)
+  if (on) {
+    const start = on.index+on[0].length
+    const tail = text.slice(start).toLowerCase()
+    const network = networkNames.find(name => tail.startsWith(name) && !/\w/.test(tail.charAt(name.length)))
+    if (network) entities.push({type:'chain',value:chains.get(network)!,start})
+  }
   return {intent:intent ?? 'unknown',entities}
 }
 
