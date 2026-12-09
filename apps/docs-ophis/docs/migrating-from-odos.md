@@ -23,8 +23,8 @@ Use your Odos v3 quote requests to trade one ERC-20 input for one ERC-20 output 
 | Base URL | `https://compat.ophis.fi` |
 | Tokens | One ERC-20 input and one ERC-20 output, exact-in |
 | Signing schemes | `eip712` or `ethsign` |
-| API access | Keyless |
-| Rate limit | 60 requests per 60 seconds per IP and Cloudflare colo |
+| API access | Public keyless access or a provisioned server-side [partner key](/partners/#http-quote-api) |
+| Public rate limit | 60 requests per 60 seconds per IP and Cloudflare colo |
 | Slippage cap | 50% |
 | Order lifetime | 20 minutes (`order.validTo = now + 1200s`) |
 | `pathId` lifetime | Up to 60 seconds, bounded by quote expiration |

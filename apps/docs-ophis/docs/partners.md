@@ -1,20 +1,48 @@
 ---
 id: partners
-title: Partner integration (SDK)
+title: Partner integration
 description: Build and submit Ophis swap orders with chain-specific signing, approval, fee and receiver-safety helpers.
 sidebar_label: Partner integration
 sidebar_position: 4
 ---
 
-# Partner integration (SDK)
+# Partner integration
 
-Use `@ophis/sdk` with `@cowprotocol/cow-sdk` to build, sign, and submit swaps from your app.
+Use the Ophis HTTP API or the partner SDK to quote, sign and track swaps from your app.
 
 <Cards>
 <Card icon="wallet" title="Sign with your wallet">Use an EOA, a Safe, or an MPC signer behind EIP-1271.</Card>
 <Card icon="code" title="Control each order">Set the receiver, signing domain, and appData in your integration.</Card>
 <Card icon="app-window" title="Embed the swap UI" href="/widget">Add the Ophis swap interface with the widget.</Card>
 </Cards>
+
+## HTTP quote API
+
+The base URL is `https://compat.ophis.fi`. Check [enabled chains](https://compat.ophis.fi/healthz) before requesting a quote.
+
+| Request | Result |
+| --- | --- |
+| `POST /sor/quote/v3` | Exact-input ERC-20 quote. Include `userAddr` for the unsigned order and signing data. |
+| `POST /sor/submit` | Relay the wallet-signed order to the chain's orderbook. |
+| `GET /sor/order-status/{chainId}/{orderUid}` | Read the fill status, amounts and settlement transaction. |
+
+Public clients can send 60 requests per minute per IP at each Cloudflare location.
+For authenticated access, send your server-side credential in the `X-Ophis-API-Key` header.
+Your assigned request limit is shared across locations and all `/sor/` endpoints.
+An invalid credential returns HTTP 401. Exhausting the quota returns HTTP 429 with `Retry-After`.
+
+For example, send this JSON to `POST /sor/quote/v3` to price 100 USDC in WETH on Optimism. Amounts use the token's smallest unit.
+
+```json
+{
+  "chainId": 10,
+  "inputTokens": [{ "tokenAddress": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85", "amount": "100000000" }],
+  "outputTokens": [{ "tokenAddress": "0x4200000000000000000000000000000000000006", "proportion": 1 }],
+  "slippageLimitPercent": 0.3
+}
+```
+
+Read the expected amount from `outAmounts[0]`. For execution, include the owner's `userAddr` when requesting the quote. The owner approves the chain's vault relayer, then signs `ophis.order` using `ophis.signing`. Submit `chainId`, `from`, `order`, `signature`, `signingScheme`, `fullAppData` and `quoteId` to `POST /sor/submit`. Copy the order, app data and quote ID from the same quote. Use the returned order UID to track settlement. The solver pays settlement gas. The quote returns `transaction: null` and `gasEstimate: 0`.
 
 ## Install the SDKs
 

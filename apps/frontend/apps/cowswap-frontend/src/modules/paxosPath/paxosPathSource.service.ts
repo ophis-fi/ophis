@@ -1,0 +1,250 @@
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
+import { PAXOS_PATH_ABI, PAXOS_PATH_ASSETS, PAXOS_PATH_AUTO_DELIVERY, paxosPathNetwork } from 'entities/paxosPath'
+import {
+  parseEventLogs,
+  TransactionNotFoundError,
+  TransactionReceiptNotFoundError,
+  type Hex,
+  type Transaction,
+  type TransactionReceipt,
+} from 'viem'
+
+import { paxosPathBurnData, paxosPathClient, paxosPathRecipient, type PaxosPathTransfer } from './paxosPath.service'
+import { keepPaxosPathBurn, type PaxosPathBurn } from './paxosPathAttestation.service'
+
+/** No confirmed burn: still waiting for one, or, with an outcome, proven never to have happened. */
+export interface PaxosPathNoBurn {
+  text: string
+  /** Only the burn itself, reverted and final, proves that nothing was bridged. */
+  outcome?: 'notBurned'
+  /** Nothing visible is left of the bridge. Not a proof: see notBurned. */
+  abandonable?: true
+  sourceConfirmed: false
+  /** The saved nonce went to another transaction and the wallet sent more after it: the nonce to check next. */
+  nextNonce?: number
+}
+
+const waiting: PaxosPathNoBurn = { text: 'Waiting for the source transaction', sourceConfirmed: false }
+const DROPPED_AFTER_MS = 15 * 60_000
+const STALE_SOURCE_MS = 24 * 60 * 60_000
+
+export function isStalePaxosPathSource(transfer: PaxosPathTransfer, status: PaxosPathNoBurn): boolean {
+  if (status.outcome || status.abandonable || transfer.claimRequested || transfer.mintHash) return false
+  return Date.now() - (transfer.sentAt ?? transfer.quotedAt) >= STALE_SOURCE_MS
+}
+
+/** Some wallets send privately: the network does not see such a transaction for minutes, until it lands. */
+function isPaxosPathSendRecent(transfer: PaxosPathTransfer): boolean {
+  return Date.now() - (transfer.sentAt ?? transfer.quotedAt) < DROPPED_AFTER_MS
+}
+
+export async function paxosPathTxReceipt(chainId: number, transactionHash: Hex): Promise<TransactionReceipt | null> {
+  try {
+    return await paxosPathClient(chainId).getTransactionReceipt({ hash: transactionHash })
+  } catch (error) {
+    if (error instanceof TransactionReceiptNotFoundError) return null
+    throw error
+  }
+}
+
+export async function isPaxosPathFinalized(chainId: number, receipt: TransactionReceipt): Promise<boolean> {
+  const client = paxosPathClient(chainId)
+  const finalized = await client.getBlock({ blockTag: 'finalized' })
+  if (finalized.number === null || finalized.number < receipt.blockNumber) return false
+  const canonical = await client.getBlock({ blockNumber: receipt.blockNumber })
+  return canonical.hash === receipt.blockHash
+}
+
+/** Neither the saved burn nor the owner's transaction at the saved nonce. */
+class PaxosPathMismatchError extends Error {}
+
+// The plain sendTo the app requests. Trailing bytes, such as builder attribution, do not change what the call does.
+function isBurnCall(transaction: Transaction, transfer: PaxosPathTransfer): boolean {
+  return (
+    areAddressesEqual(transaction.to, paxosPathNetwork(transfer.source).messenger) &&
+    transaction.value === 0n &&
+    transaction.input.toLowerCase().startsWith(paxosPathBurnData(transfer).toLowerCase())
+  )
+}
+
+// The hash the wallet returned is this request's own, however it was sent: a wallet can wrap or relay the call,
+// as when it upgrades the account in the same transaction (EIP-7702). The messenger's event then shows the burn.
+// A reverted wrapper can leave its signed inner request usable. Only a direct owner call proves failure.
+function isSavedBurn(transaction: Transaction, transfer: PaxosPathTransfer, receipt: TransactionReceipt): boolean {
+  const { sourceNonce: nonce, recovered } = transfer
+  const burned = matchingBurn(receipt, transfer)
+  if (!recovered && burned) return true
+  const mismatch = new PaxosPathMismatchError(
+    `Transaction does not match the saved bridge. Paste that transaction itself, or the one your wallet sent with nonce ${nonce}.`,
+  )
+  if (!areAddressesEqual(transaction.from, transfer.owner)) throw mismatch
+  const saved = [
+    // The wallet allocates the nonce. Only pasted hashes must meet the pre-signing mined count.
+    transaction.nonce >= nonce || !recovered,
+    burned || isBurnCall(transaction, transfer),
+    // Pasted, a reverted burn may be an older identical one: it stands only for its own nonce.
+    !(receipt.status === 'reverted' && recovered),
+  ].every(Boolean)
+  if (!saved && transaction.nonce !== nonce) throw mismatch
+  return saved
+}
+
+// Whether the account shows exactly this many transactions, mined and pending alike.
+async function hasSent(transfer: PaxosPathTransfer, count: number): Promise<boolean> {
+  const client = paxosPathClient(transfer.source)
+  const counts = await Promise.all(
+    (['latest', 'pending'] as const).map((blockTag) =>
+      client.getTransactionCount({ address: transfer.owner, blockTag }),
+    ),
+  )
+  return counts.every((sent) => sent === count)
+}
+
+// Only a final direct burn revert proves failure. Account counts cannot rule out a private or open wallet request.
+async function notBurned(
+  transfer: PaxosPathTransfer,
+  receipt: TransactionReceipt,
+  reverted: boolean,
+): Promise<PaxosPathNoBurn> {
+  if (!(await isPaxosPathFinalized(transfer.source, receipt)))
+    return { ...waiting, text: 'Waiting for the source transaction outcome to become final' }
+  if (reverted)
+    return { ...waiting, outcome: 'notBurned', text: 'The source transaction reverted. No tokens were bridged.' }
+  const next = transfer.sourceNonce + 1
+  if (await hasSent(transfer, next))
+    return {
+      ...waiting,
+      abandonable: true,
+      text: `Nonce ${transfer.sourceNonce} did not bridge anything, and the network shows nothing else from your wallet since. It cannot show a bridge request still open in your wallet, or a transaction sent privately.`,
+    }
+  return {
+    ...waiting,
+    nextNonce: next,
+    text: `Nonce ${transfer.sourceNonce} did not bridge anything, and your wallet sent more after it. Paste the hash of its transaction with nonce ${next} once that is confirmed.`,
+  }
+}
+
+function readBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): PaxosPathBurn {
+  const from = paxosPathNetwork(transfer.source)
+  const logs = parseEventLogs({ abi: PAXOS_PATH_ABI, eventName: 'CrossChainSendInitiated', logs: receipt.logs }).filter(
+    (log) => areAddressesEqual(log.address, from.messenger),
+  )
+  const [log] = logs
+  // Paxos: a successful transaction without this event did not burn through PATH.
+  if (!log || logs.length !== 1) throw new Error('The source transaction did not burn through Paxos PATH')
+  const { args } = log
+  const matches = [
+    areAddressesEqual(args.sender, transfer.owner),
+    args.sourceChainId === from.pathChainId,
+    args.destinationChainId === paxosPathNetwork(transfer.destination).pathChainId,
+    args.destinationAddress.toLowerCase() === paxosPathRecipient(transfer.owner),
+    args.assetDomainId === PAXOS_PATH_ASSETS[transfer.asset].domain,
+    args.canonicalAmount === BigInt(transfer.amount),
+    args.features === PAXOS_PATH_AUTO_DELIVERY,
+  ].every(Boolean)
+  if (!matches) throw new Error('The source burn does not match the saved bridge')
+  return { receipt: args.receipt, nonce: args.nonce }
+}
+
+function matchingBurn(receipt: TransactionReceipt, transfer: PaxosPathTransfer): PaxosPathBurn | null {
+  try {
+    return receipt.status === 'success' ? readBurn(receipt, transfer) : null
+  } catch {
+    return null
+  }
+}
+
+/** Use the receipt already seen. A second read could reach a lagging endpoint. */
+export async function paxosPathBurnStatus(
+  transfer: PaxosPathTransfer,
+  hash: Hex,
+  receipt: TransactionReceipt,
+): Promise<PaxosPathNoBurn | PaxosPathBurn> {
+  const transaction = await paxosPathClient(transfer.source).getTransaction({ hash })
+  const reverted = receipt.status === 'reverted'
+  if (!isSavedBurn(transaction, transfer, receipt)) return notBurned(transfer, receipt, false)
+  if (reverted) return notBurned(transfer, receipt, true)
+  const burn = readBurn(receipt, transfer)
+  if (await isPaxosPathFinalized(transfer.source, receipt).catch(() => false)) keepPaxosPathBurn(transfer, burn)
+  return burn
+}
+
+// With no usable hash, the owner's mined and pending counts decide whether to offer dismissal.
+async function unsentStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn> {
+  return (await hasSent(transfer, transfer.sourceNonce))
+    ? {
+        ...waiting,
+        abandonable: true,
+        text: `The network shows no transaction from your wallet with nonce ${transfer.sourceNonce} or later. It cannot show a bridge request still open in your wallet, or a transaction sent privately.`,
+      }
+    : { ...waiting, text: 'Check your wallet activity and paste the burn transaction hash to resume.' }
+}
+
+async function isKnown(chainId: number, hash: Hex): Promise<boolean> {
+  try {
+    await paxosPathClient(chainId).getTransaction({ hash })
+    return true
+  } catch (error) {
+    if (error instanceof TransactionNotFoundError) return false
+    throw error
+  }
+}
+
+async function checkSponsoredReceipt(transfer: PaxosPathTransfer, burnHash: Hex): Promise<void> {
+  const receipt = await paxosPathTxReceipt(transfer.source, burnHash)
+  if (!receipt) throw new Error("Your wallet's transaction is still pending. Wait for it to confirm.")
+  const final = await isPaxosPathFinalized(transfer.source, receipt).catch(() => false)
+  const burn = matchingBurn(receipt, transfer)
+  if (burn) {
+    if (final) keepPaxosPathBurn(transfer, burn)
+    throw new Error('This bridge is already confirmed on the source network.')
+  }
+  if (!final) throw new Error("Wait for your wallet's transaction to be final.")
+}
+
+// A sponsor's nonce cannot identify an owner replacement. Recheck the sponsored receipt before releasing its hash.
+export async function paxosPathHeldNonce(transfer: PaxosPathTransfer): Promise<number | null> {
+  const { source, burnHash, recovered, owner } = transfer
+  if (!burnHash || recovered) return null
+  try {
+    const { from, nonce } = await paxosPathClient(source).getTransaction({ hash: burnHash })
+    if (areAddressesEqual(from, owner)) return nonce
+    await checkSponsoredReceipt(transfer, burnHash)
+    return null
+  } catch (error) {
+    if (!(error instanceof TransactionNotFoundError)) throw error
+    if (isPaxosPathSendRecent(transfer))
+      throw new Error(
+        'Your wallet returned a transaction the network does not show yet, as happens when it is sent privately. Wait for it, up to 15 minutes, before pasting another.',
+      )
+    return null
+  }
+}
+
+export async function matchesPaxosPathHeldNonce(
+  transfer: PaxosPathTransfer,
+  hash: Hex,
+  held: number,
+): Promise<boolean> {
+  const { nonce } = await paxosPathClient(transfer.source).getTransaction({ hash })
+  if (nonce === held) return true
+  if (nonce < held || !transfer.burnHash) return false
+  const original = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
+  return original?.status === 'reverted' && (await isPaxosPathFinalized(transfer.source, original))
+}
+
+export async function paxosPathSourceStatus(transfer: PaxosPathTransfer): Promise<PaxosPathNoBurn | PaxosPathBurn> {
+  if (!transfer.burnHash) return unsentStatus(transfer)
+  const receipt = await paxosPathTxReceipt(transfer.source, transfer.burnHash)
+  // Dropped, the saved hash reads as no hash at all: the counts then say whether anything was sent.
+  if (!receipt)
+    return isPaxosPathSendRecent(transfer) || (await isKnown(transfer.source, transfer.burnHash))
+      ? waiting
+      : unsentStatus(transfer)
+  // A reorg can turn a saved hash into a mismatch. Allow the owner to supply the burn again.
+  return paxosPathBurnStatus(transfer, transfer.burnHash, receipt).catch((error: unknown) => {
+    if (error instanceof PaxosPathMismatchError) return unsentStatus(transfer)
+    throw error
+  })
+}

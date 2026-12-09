@@ -210,6 +210,10 @@ jobs:
           # Unset/false keeps Arc hidden in BOTH the swap app and explorer.
           REACT_APP_ARC_ENABLED: ${{ vars.REACT_APP_ARC_ENABLED }}
           REACT_APP_CCTP_ENABLED: ${{ vars.REACT_APP_CCTP_ENABLED }}
+          # Paxos PATH (USDG and PAXG burn-and-mint) in the swap box. Needs the CCTP
+          # flag above, whose direct wallet-bridge surface it shares. Unset/false
+          # hides new transfers; a transfer in flight stays recoverable either way.
+          REACT_APP_PAXOS_PATH_ENABLED: ${{ vars.REACT_APP_PAXOS_PATH_ENABLED }}
           REACT_APP_ARC_LOCAL: 'false'
           REACT_APP_ARC_SETTLEMENT: ${{ vars.REACT_APP_ARC_SETTLEMENT }}
           REACT_APP_ARC_VAULT_RELAYER: ${{ vars.REACT_APP_ARC_VAULT_RELAYER }}

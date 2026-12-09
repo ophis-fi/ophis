@@ -35,6 +35,8 @@ import {
 } from '@ophis/sdk';
 
 import { parseAssembleRequest, parseQuoteRequest, parseSubmitRequest } from './mapping.js';
+import { checkLifiQuota } from './lifi-quota.js';
+export { LifiQuota } from './lifi-quota.js';
 import { mintPathId, PATH_ID_TTL_SECONDS, verifyPathId } from './pathid.js';
 import {
   fetchOrder,
@@ -958,8 +960,11 @@ export async function handleRequest(
     if (path.startsWith('/sor/')) {
       // Per-IP rate limit (per colo, best-effort): abuse cap for the public
       // unauthenticated surface. Local wrangler dev treats this as a no-op.
-      const ip = request.headers.get('cf-connecting-ip') ?? 'anon';
-      if (env.COMPAT_RATE_LIMIT) {
+      const partnerKey = request.headers.get('x-ophis-api-key');
+      if (partnerKey !== null) {
+        await checkLifiQuota(partnerKey, env);
+      } else if (env.COMPAT_RATE_LIMIT) {
+        const ip = request.headers.get('cf-connecting-ip') ?? 'anon';
         const { success } = await env.COMPAT_RATE_LIMIT.limit({ key: ip });
         if (!success) {
           throw new CompatError(
