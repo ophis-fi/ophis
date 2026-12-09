@@ -99,9 +99,9 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
     })
   }
   const deposit = document.querySelector<HTMLElement>('#dep')
-  if (deposit) {
+  const status = deposit?.querySelector<HTMLElement>('#depst')
+  if (deposit && status) {
     const steps = deposit.querySelectorAll('.steps3 div')
-    const status = deposit.querySelector<HTMLElement>('#depst')!
     const labels = ['Quoted','Awaiting deposit','Received']
     let phase = 0
     steps[0]?.classList.add('on')

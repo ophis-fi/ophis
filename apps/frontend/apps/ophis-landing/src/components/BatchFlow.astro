@@ -79,26 +79,23 @@ const nodes = [
   .small-flow{display:none}.flow-control{display:block;margin:0 12px 10px auto;background:transparent;color:var(--ink2);border:1px solid #ccc;border-radius:6px;padding:4px 8px;cursor:pointer}
   .flow-control[hidden]{display:none}
   @media(max-width:720px){.flow{padding:42px 20px 0}.flow header{display:grid;gap:12px;margin-bottom:22px}.small-flow{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;list-style:none;padding:0 12px 12px;margin:0;font-size:12px}.small-flow img{display:none}}
-  @media(prefers-reduced-motion:reduce){.flow-control{display:none}.board .outcome{opacity:1}}
+  @media(prefers-reduced-motion:reduce){.flow-control,.flow-status,.routes,.progress-ring{display:none}.board .outcome,.board[data-playback] .outcome{opacity:1}.dim{opacity:1}}
 </style>
 <script>
-  import { onPlayback } from '../lib/landing-motion'
+  import { animateTimeline } from '../lib/landing-motion'
 
   const board = document.querySelector<HTMLElement>('[data-auction]')
   if (board) {
-    const routes = Array.from(board.querySelectorAll<SVGGElement>('.routes g'), group => {
-      const path = group.querySelector('path')!
-      return { path, dot:group.querySelector('circle')!, start:Number(group.dataset.start),
-        duration:Number(group.dataset.duration), solver:group.dataset.solver, length:path.getTotalLength() }
+    const routes = Array.from(board.querySelectorAll<SVGGElement>('.routes g')).flatMap(group => {
+      const path = group.querySelector('path')
+      const dot = group.querySelector('circle')
+      if (!path || !dot) return []
+      return [{ path, dot, start:Number(group.dataset.start),
+        duration:Number(group.dataset.duration), solver:group.dataset.solver, length:path.getTotalLength() }]
     })
     const rings = Array.from(board.querySelectorAll<SVGCircleElement>('.progress-ring'))
-    const status = board.querySelector('.flow-status')!
-    let elapsed = 0
-    let previous = 0
-    let frame = 0
-    function draw(now: number) {
-      elapsed += Math.min(now - previous,64)
-      previous = now
+    const status = board.querySelector('.flow-status')
+    animateTimeline(board, elapsed => {
       const t = elapsed % 8800
       const winner = Math.floor(elapsed / 8800) % rings.length
       for (const route of routes) {
@@ -120,9 +117,7 @@ const nodes = [
       board?.toggleAttribute('data-batching',t>=1450 && t<2100)
       board?.toggleAttribute('data-settled',t>=6700)
       const phase = t<450 ? 'Signing' : t<5650 ? 'Signed' : t<6700 ? 'Settling' : 'Settled'
-      if (status.textContent !== phase) status.textContent = phase
-      frame = requestAnimationFrame(draw)
-    }
-    onPlayback(board, () => { previous=performance.now(); frame=requestAnimationFrame(draw) }, () => cancelAnimationFrame(frame))
+      if (status && status.textContent !== phase) status.textContent = phase
+    })
   }
 </script>

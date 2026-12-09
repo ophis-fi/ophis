@@ -27,7 +27,8 @@ test('fee terms fit inside the build panel on a 320px phone', async ({ page }) =
   await expect(descriptions).toHaveCount(3)
   for (const description of await descriptions.all()) {
     const bounds = await description.boundingBox()
-    expect(bounds!.width).toBeGreaterThan(180)
-    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(panel!.x + panel!.width)
+    if (!panel || !bounds) throw new Error('Expected a visible build panel and fee description')
+    expect(bounds.width).toBeGreaterThan(180)
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(panel.x + panel.width)
   }
 })

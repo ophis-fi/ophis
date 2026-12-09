@@ -1,5 +1,5 @@
 // Each illustration runs only while visible. Static markup is the fallback.
-export function onPlayback(element: HTMLElement, play?: () => void, stop?: () => void) {
+export function onPlayback(element: HTMLElement, play?: () => void, stop?: () => void): void {
   const preference = matchMedia('(prefers-reduced-motion: reduce)')
   if (!('IntersectionObserver' in window)) return
   let visible = false
@@ -18,9 +18,25 @@ export function onPlayback(element: HTMLElement, play?: () => void, stop?: () =>
   preference.addEventListener('change', update)
 }
 
-export function animateEvery(element: HTMLElement, milliseconds: number, advance: () => void) {
+export function animateEvery(element: HTMLElement, milliseconds: number, advance: () => void): void {
   let timer: number | undefined
   onPlayback(element, () => { timer = window.setInterval(advance, milliseconds) }, () => window.clearInterval(timer))
+}
+
+export function animateTimeline(element: HTMLElement, render: (elapsed: number) => void): void {
+  let elapsed = 0
+  let previous = 0
+  let frame = 0
+  const draw = (now: number) => {
+    elapsed += Math.min(now - previous,64)
+    previous = now
+    render(elapsed)
+    frame = requestAnimationFrame(draw)
+  }
+  onPlayback(element, () => {
+    previous = performance.now()
+    frame = requestAnimationFrame(draw)
+  }, () => cancelAnimationFrame(frame))
 }
 
 const controls = document.querySelectorAll<HTMLButtonElement>('[data-motion-control]')
