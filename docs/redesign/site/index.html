@@ -907,7 +907,7 @@ if(!reduce)$$('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b
   const toggle=()=>{paused=!paused;$('#stage').classList.toggle('paused',paused)};
   $('#stage').addEventListener('click',toggle);
   document.addEventListener('keydown',e=>{if(e.code==='Space'&&visible&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
-  if(reduce){t=7200}
+  if(reduce){t=7200;}
 })();
 
 /* hero constellation */
@@ -960,8 +960,8 @@ function story(){const s=$('#story');if(!s)return;const r=s.getBoundingClientRec
 
 /* ================= SDK playground ================= */
 const CHAINS={ethereum:1,mainnet:1,base:8453,arbitrum:42161,optimism:10,polygon:137,avalanche:43114,gnosis:100,bnb:56,linea:59144,ink:57073,solana:'solana',bitcoin:'bitcoin'};
-function parse(text){const ents=[];const re=/\b(swap|sell|buy|bridge)\b|\b(\d+(?:\.\d+)?)\b|\b(for|to|into)\b\s+([A-Za-z]{2,6})|\bon\s+([A-Za-z]+)/gi;
-  let intent='swap',m,sell=null;const toks=text.match(/\b(\d+(?:\.\d+)?)\s+([A-Za-z]{2,6})\b/);
+function parse(text){const ents=[];
+  let intent='swap';const toks=text.match(/\b(\d+(?:\.\d+)?)\s+([A-Za-z]{2,6})\b/);
   const im=text.match(/\b(swap|sell|buy|bridge)\b/i);if(im)intent=im[1].toLowerCase();
   if(toks){ents.push({type:'amount',value:toks[1],start:toks.index});ents.push({type:'sellToken',value:toks[2].toUpperCase(),start:toks.index+toks[1].length+1})}
   const bt=text.match(/\b(?:for|to|into)\s+([A-Za-z]{2,6})\b/i);if(bt&&!/^(on)$/i.test(bt[1]))ents.push({type:'buyToken',value:bt[1].toUpperCase(),start:bt.index+bt[0].length-bt[1].length});
@@ -1039,7 +1039,7 @@ fxScan();onScroll();
   menu.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;e.stopPropagation();box.classList.remove('open');btn.setAttribute('aria-expanded','false');if(b.dataset.k!==cur)apply(b.dataset.k)};
   document.addEventListener('click',e=>{if(!box.contains(e.target)){box.classList.remove('open');btn.setAttribute('aria-expanded','false')}});
   addEventListener('keydown',e=>{if(e.key==='Escape')box.classList.remove('open')});
-  apply(cur)})();
+  apply(cur);})();
 </script>
 </body>
 </html>

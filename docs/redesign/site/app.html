@@ -566,12 +566,16 @@ $('#s-rate').onclick=()=>{const{a,b}=S.s;$('#s-rate').textContent=$('#s-rate').t
 $('#privBtn').onclick=()=>{S.priv=!S.priv;renderSwap();toast(S.priv?'Private mode on':'Private mode off')};
 
 /* ---------------- limit ---------------- */
+function showLimitPrice(){
+  const price=S.l.price;
+  $('#l-price').value=price.toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:price>=1?2:6});
+}
 function renderLimit(){
   const L=S.l; if(L.price==null)L.price=rate(L.a,L.b);
   $('#l-sell').innerHTML=field('ls','Sell',L,'a');
   $('#l-buy').innerHTML=field('lb','Receive at least',L,'b',true);
   $('#ls-in').value=L.v; $('#ls-in').oninput=e=>{L.v=e.target.value;calcLimit()};
-  $('#l-price').value=fmt(L.price,L.price>=1?2:6);
+  showLimitPrice();
   $('#l-plbl').textContent=`When 1 ${L.a} =  ${L.b}`.replace('  ',' … ');
   $('#l-plbl').textContent=`Price · ${L.b} per ${L.a}`;
   calcLimit();
@@ -591,8 +595,8 @@ function calcLimit(){
     done:()=>{S.orders.unshift({k:'Limit',a:L.a,b:L.b,va:v,vb:out,info:`@ ${fmt(L.price)} · ${L.exp}`});badges();toast('Limit order placed · demo')}});
 }
 $('#l-price').oninput=e=>{S.l.price=num(e.target.value)||0;calcLimit()};
-$('#l-price').onblur=()=>{$('#l-price').value=fmt(S.l.price,S.l.price>=1?2:6)};
-$('#l-chips').onclick=e=>{const p=e.target.dataset.p;if(p==null)return;S.l.price=rate(S.l.a,S.l.b)*(1+p/100);$('#l-price').value=fmt(S.l.price,S.l.price>=1?2:6);calcLimit()};
+$('#l-price').onblur=showLimitPrice;
+$('#l-chips').onclick=e=>{const p=e.target.dataset.p;if(p==null)return;S.l.price=rate(S.l.a,S.l.b)*(1+p/100);showLimitPrice();calcLimit()};
 $('#l-exp').onclick=e=>{const x=e.target.dataset.e;if(!x)return;S.l.exp=x;$$('#l-exp button').forEach(b=>b.classList.toggle('on',b===e.target));calcLimit()};
 
 /* ---------------- twap ---------------- */
@@ -773,14 +777,14 @@ function enhanceSelect(sel){const w=document.createElement('div');w.className='d
   const pick=v=>{if(sel.value!==v){sel.value=v;sel.dispatchEvent(new Event('change'))}sync()};
   const open=()=>{closeDD();sync();const r=b.closest('.mini,.field')?.getBoundingClientRect()||b.getBoundingClientRect();w.classList.add('open');m.classList.add('on');b.setAttribute('aria-expanded','true');
     const h=m.offsetHeight,below=innerHeight-r.bottom>h+12;m.style.minWidth=r.width+'px';m.style.left=Math.min(r.left,innerWidth-m.offsetWidth-8)+'px';m.style.top=(below?r.bottom+6:r.top-h-6)+'px';
-    (m.querySelector('.on')||m.firstChild).focus()};
+    (m.querySelector('.on')||m.firstChild).focus();};
   b.onclick=e=>{e.stopPropagation();w.classList.contains('open')?closeDD():open()};
   b.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();open()}};
   m.onclick=e=>{e.stopPropagation();const o=e.target.closest('[data-v]');if(!o)return;pick(o.dataset.v);closeDD();b.focus()};
   m.onkeydown=e=>{const os=Array.from(m.children),k=os.indexOf(document.activeElement);
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();os[(k+(e.key==='ArrowDown'?1:-1)+os.length)%os.length].focus()}
     else if(e.key==='Escape'||e.key==='Tab'){closeDD();b.focus()}};
-  sel.addEventListener('change',sync);sync()}
+  sel.addEventListener('change',sync);sync();}
 document.querySelectorAll('select').forEach(enhanceSelect);
 document.addEventListener('click',closeDD);addEventListener('resize',closeDD);addEventListener('scroll',closeDD,true);
 
@@ -867,7 +871,7 @@ function drawChart(el,s,r,limit){let lo,hi;
   el.querySelector('.ln').setAttribute('d','M'+P.join('L'));el.querySelector('.ar').setAttribute('d','M0,100L'+P.join('L')+'L100,100Z');
   if(limit!=null){const l=el.querySelector('.lim');l.style.top=Math.max(0,Math.min(100,(1-(limit-lo)/(hi-lo))*100))+'%';l.querySelector('span').textContent=pf(limit)}}
 function limitFromY(el,y){const c=el._c,r=el.getBoundingClientRect(),v=c.hi-(Math.min(r.bottom,Math.max(r.top,y))-r.top)/r.height*(c.hi-c.lo);
-  S.l.price=Math.max(v,1e-9);$('#l-price').value=fmt(S.l.price,S.l.price>=1?2:6);calcLimit()}
+  S.l.price=Math.max(v,1e-9);showLimitPrice();calcLimit()}
 
 /* ================= PRO: panels ================= */
 const chartPanel=p=>`<div class="blk grow"><div class="bt"><span class="pn" id="${p}-pair"></span><div class="seg rng" data-for="${p}">${Object.keys(RANGES).map(k=>`<button data-rg="${k}">${k}</button>`).join('')}</div></div>
@@ -884,7 +888,7 @@ const RIGHT={
 function addSides(view,p){const v=$('#v-'+view);v.classList.add('prox');
   const L=document.createElement('aside');L.className='side s-l';L.innerHTML=chartPanel(p);
   const R=document.createElement('aside');R.className='side s-r';R.innerHTML=RIGHT[p];v.prepend(L);v.append(R);makeChart($('#'+p+'-chart'),p==='lx');
-  const st=document.createElement('div');st.className='strip';st.id=p+'-strip';$('#v-'+view+' .card .cta').before(st)}
+  const st=document.createElement('div');st.className='strip';st.id=p+'-strip';$('#v-'+view+' .card .cta').before(st);}
 addSides('swap','sx');addSides('limit','lx');addSides('twap','tx');
 document.addEventListener('click',e=>{const b=e.target.closest('.rng [data-rg]');if(b){RANGE[b.parentElement.dataset.for]=b.dataset.rg;proAll();return}
   const h=e.target.closest('button.strip-h');if(h){h.parentElement.classList.toggle('open');return}
@@ -930,7 +934,7 @@ function proSwap(){if(MODE!=='pro')return;const {a,b}=S.s,{base,v,fee,network,qs
   const st=$('#sx-strip'),open=st.classList.contains('open');
   st.innerHTML=`<button class="strip-h"><span>${a} · <b>${SOLV.length} solvers</b> · ${b} · best <b>${qs[0].n}</b></span></button>
     <div class="strip-b">${qs.slice(0,3).map(s=>`<div><span>${s.n}${s.win?' · best':''}</span><span>${v?fmt(s.q)+' '+b:'—'}</span></div>`).join('')}<div><span>Surplus vs AMM</span><span class="pos">${v?'+'+fmt(sur)+' '+b:'—'}</span></div><div><span>Next batch</span><span class="sx-eta">${BATCH}s</span></div></div>`;
-  st.classList.toggle('open',open)}
+  st.classList.toggle('open',open);}
 
 function proLimit(){if(MODE!=='pro')return;const L=S.l;if(L.price==null)return;const v=num(L.v),{pr}=pairHead('lx',L.a,L.b,L.price),dist=(L.price/pr-1)*100;
   const k={'1h':.5,'1d':1.6,'7d':5,'30d':11}[L.exp],fill=Math.max(2,Math.min(97,Math.round(dist<=0?97:97*Math.exp(-dist/k))));
@@ -941,7 +945,7 @@ function proLimit(){if(MODE!=='pro')return;const L=S.l;if(L.price==null)return;c
   $('#lx-prev').innerHTML=rows([['You sell',v?`${fmt(v)} ${L.a}`:'—'],['Receive at least',v?`${fmt(v*L.price)} ${L.b}`:'—'],['Limit price',`${pf(L.price)} ${L.b}`],['Expires',tfmt(exp,true)],['Partial fills','No'],['Network cost','Included']]);
   $('#lx-count').textContent=S.orders.length?String(S.orders.length):'';
   $('#lx-orders').innerHTML=S.orders.length?S.orders.map((o,i)=>`<div class="item"><span class="pair">${ti(o.a)}${ti(o.b)}</span><div class="grow"><div class="t">${fmt(o.va)} ${o.a} → ${fmt(o.vb)} ${o.b}</div><div class="s">${o.k} · ${o.info}</div></div><button class="small" data-lcx="${i}">Cancel</button></div>`).join(''):'<div class="mini-empty">No open orders</div>';
-  $('#lx-strip').innerHTML=`<div class="strip-h"><span>Market <b>${pf(pr)}</b> · <b class="${dcl}">${dist>=0?'+':''}${dist.toFixed(2)}%</b> · fill ~<b>${fill}%</b></span></div>`}
+  $('#lx-strip').innerHTML=`<div class="strip-h"><span>Market <b>${pf(pr)}</b> · <b class="${dcl}">${dist>=0?'+':''}${dist.toFixed(2)}%</b> · fill ~<b>${fill}%</b></span></div>`;}
 
 function proTwap(){if(MODE!=='pro')return;const W=S.t,v=num(W.v),iv=+$('#t-int').value,prot=num($('#t-prot').value),{d,pr}=pairHead('tx',W.a,W.b);
   const n=W.parts,per=v/n,now=Date.now(),long=iv*n>=1440,minp=pr*(1-prot/100),end=new Date(now+iv*n*6e4);
@@ -952,7 +956,7 @@ function proTwap(){if(MODE!=='pro')return;const W=S.t,v=num(W.v),iv=+$('#t-int')
   $('#tx-tl').innerHTML=idx.map((i,k)=>i==='gap'?`<div class="r dim"><span class="k">${n-5} more parts</span><span class="v"></span></div>`:
     `<div class="r${k===0?'':' dim'}"><span class="k">${tfmt(new Date(now+i*iv*6e4),long)}${k===0?' · next':''}</span><span class="v">${v?fmt(per):'0'} ${W.a}</span></div>`).join('');
   $('#tx-kv').innerHTML=rows([['Total in',v?`${fmt(v)} ${W.a}`:'—'],['Est. out',v?`${fmt(v*pr)} ${W.b}`:'—'],['Protection',prot+'%'],['Ends',tfmt(end,long)]]);
-  $('#tx-strip').innerHTML=`<div class="strip-h"><span><b>${n} × ${v?fmt(per):'0'} ${W.a}</b> · ends ${tfmt(end,long)} · min <b>${pf(minp)}</b></span></div>`}
+  $('#tx-strip').innerHTML=`<div class="strip-h"><span><b>${n} × ${v?fmt(per):'0'} ${W.a}</b> · ends ${tfmt(end,long)} · min <b>${pf(minp)}</b></span></div>`;}
 function proAll(){proSwap();proLimit();proTwap()}
 
 /* hooks into the Lite logic */

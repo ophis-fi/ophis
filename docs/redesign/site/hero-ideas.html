@@ -265,7 +265,7 @@ if(new URLSearchParams(location.search).has('embed')){document.body.classList.ad
   document.querySelectorAll('a[href]').forEach(a=>a.target='_top');
   const n=+location.hash.slice(1)||1;show(n);
   const h=document.querySelector('.hero.on'),c=(getComputedStyle(h).backgroundColor.match(/[\d.]+/g)||[0,0,0,0]).map(Number);
-  const dark=(c.length<4||c[3]>0)&&(c[0]*.3+c[1]*.59+c[2]*.11)<90;parent.postMessage({ophisHero:{dark}},'*')}
+  const dark=(c.length<4||c[3]>0)&&(c[0]*.3+c[1]*.59+c[2]*.11)<90;parent.postMessage({ophisHero:{dark}},'*');}
 </script>
 </body>
 </html>
