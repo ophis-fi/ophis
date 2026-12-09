@@ -98,16 +98,16 @@ const faqLd = faqs.length
 </Base>
 
 <script>
+  function availableHeadingId(id: string): string {
+    return document.getElementById(id) ? availableHeadingId(id + '-section') : id
+  }
+
   const contents = document.querySelector<HTMLElement>('#article-sections')
   const list = contents?.querySelector('ul')
   const headings = document.querySelectorAll<HTMLHeadingElement>('.prose h2')
   if (contents && list && headings.length > 1) {
     headings.forEach((heading, index) => {
-      if (!heading.id) {
-        let id = `article-section-${index + 1}`
-        while (document.getElementById(id)) id += '-section'
-        heading.id = id
-      }
+      if (!heading.id) heading.id = availableHeadingId(`article-section-${index + 1}`)
       const link = document.createElement('a')
       link.href = `#${encodeURIComponent(heading.id)}`
       link.textContent = heading.textContent
