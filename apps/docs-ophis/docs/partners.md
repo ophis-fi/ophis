@@ -27,10 +27,9 @@ The base URL is `https://compat.ophis.fi`. Check [enabled chains](https://compat
 | `GET /sor/order-status/{chainId}/{orderUid}` | Read the fill status, amounts and settlement transaction. |
 
 Public clients can send 60 requests per minute per IP at each Cloudflare location.
-Provisioned LI.FI servers send their credential in the `X-Ophis-API-Key` header.
-The LI.FI quota admits 120 requests per UTC clock second across all locations and all `/sor/` endpoints combined.
+For authenticated access, send your server-side credential in the `X-Ophis-API-Key` header.
+Your assigned request limit is shared across locations and all `/sor/` endpoints.
 An invalid credential returns HTTP 401. Exhausting the quota returns HTTP 429 with `Retry-After`.
-The quota controls admission. Successful quote throughput also depends on the orderbooks, solvers and RPC providers.
 
 For example, send this JSON to `POST /sor/quote/v3` to price 100 USDC in WETH on Optimism. Amounts use the token's smallest unit.
 

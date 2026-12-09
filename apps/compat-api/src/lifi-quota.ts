@@ -36,7 +36,7 @@ export async function checkLifiQuota(key: string, env: Env): Promise<void> {
   const quota = env.LIFI_QUOTA.get(env.LIFI_QUOTA.idFromName('lifi'));
   const response = await quota.fetch('https://quota.internal/check').catch(() => undefined);
   if (response?.status === 429) {
-    throw new CompatError('RATE_LIMITED', 'LI.FI quota of 120 requests per second exceeded.', {
+    throw new CompatError('RATE_LIMITED', 'Partner API request limit exceeded.', {
       retryAfterSeconds: 1,
     });
   }
