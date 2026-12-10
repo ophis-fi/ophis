@@ -1,8 +1,8 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 
-import { Trans } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { formatOphisSolanaAmount, SOLANA_NATIVE_ASSET, solanaAddress, type OphisWalletHolding } from '@ophis/solana-sdk'
-import { VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
+import { AssetLabel, VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
 import { ArrowLeft } from 'react-feather'
 
 import * as styledEl from './SwapForm.styled'
@@ -21,6 +21,21 @@ export function AssetIcon({ asset }: { asset: SolanaAsset }): ReactNode {
     />
   ) : (
     <styledEl.CoinLetter aria-hidden="true">{asset.symbol.slice(0, 1).toUpperCase()}</styledEl.CoinLetter>
+  )
+}
+
+export function AssetTicker({ asset, verified }: { asset: SolanaAsset; verified?: Verification }): ReactNode {
+  return (
+    <>
+      {asset.symbol}
+      {asset.listedOn && (
+        <>
+          {' '}
+          <AssetLabel>{asset.listedOn}</AssetLabel>
+        </>
+      )}
+      <VerifiedAssetBadge verified={verified} />
+    </>
   )
 }
 
@@ -53,8 +68,7 @@ function matchingAssets(assets: SolanaAsset[], other: string, term: string): Sol
     (asset) =>
       asset.mint !== other &&
       (!term ||
-        asset.symbol.toLowerCase().includes(text) ||
-        asset.name.toLowerCase().includes(text) ||
+        [asset.symbol, asset.name, asset.listedOn].some((label) => label?.toLowerCase().includes(text)) ||
         asset.mint.includes(term)),
   )
   if (term) {
@@ -87,8 +101,7 @@ function TokenGroup({
             <AssetIcon asset={asset} />
             <span>
               <strong>
-                {asset.symbol}
-                <VerifiedAssetBadge verified={verifyAsset(asset)} />
+                <AssetTicker asset={asset} verified={verifyAsset(asset)} />
               </strong>
               <small>
                 {asset.name}
@@ -109,6 +122,7 @@ function TokenGroup({
 }
 
 export function AssetPicker(props: AssetPickerProps): ReactNode {
+  const { t } = useLingui()
   const { side, assets, holdings, other, select, close, verifyAsset } = props
   const search = useRef<HTMLInputElement>(null)
   const titleId = useId()
@@ -134,15 +148,15 @@ export function AssetPicker(props: AssetPickerProps): ReactNode {
       }}
     >
       <styledEl.PickerHeading>
-        <styledEl.Back type="button" onClick={close} aria-label="Close token picker">
+        <styledEl.Back type="button" onClick={close} aria-label={t`Close token picker`}>
           <ArrowLeft size={20} aria-hidden="true" />
         </styledEl.Back>
         <h2 id={titleId}>{side === 'sell' ? <Trans>You sell</Trans> : <Trans>You buy</Trans>}</h2>
       </styledEl.PickerHeading>
       <styledEl.Search
         ref={search}
-        aria-label="Search tokens"
-        placeholder="Search symbol, name or mint address"
+        aria-label={t`Search tokens`}
+        placeholder={t`Search symbol, name or mint address`}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         autoComplete="off"

@@ -2,18 +2,18 @@ import type { ReactNode } from 'react'
 
 import { Trans } from '@lingui/react/macro'
 import { formatOphisSolanaAmount } from '@ophis/solana-sdk'
-import { VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
 import { ChevronDown } from 'react-feather'
 
 import * as amountStyles from 'common/pure/CurrencyAmountPreview/styled'
 
-import { AssetIcon } from './AssetPicker.pure'
+import { AssetIcon, AssetTicker } from './AssetPicker.pure'
 import * as styledEl from './NativeSolana.styled'
 
 import { returnedStorageDeposit } from '../services/receipt.service'
 import { minimumSolanaBuyAmount, type NativeSolanaReview } from '../services/trade.service'
 
 import type { SolanaAsset } from '../services/assets.service'
+import type { Verification } from 'entities/verifiedAsset'
 
 export function SolanaQuoteAmount({
   label,
@@ -36,8 +36,7 @@ export function SolanaQuoteAmount({
         <span title={asset.mint}>
           {amount}{' '}
           <styledEl.QuoteSymbol>
-            {asset.symbol}
-            <VerifiedAssetBadge verified={verified} />
+            <AssetTicker asset={asset} verified={verified} />
           </styledEl.QuoteSymbol>
         </span>
       </amountStyles.Amount>

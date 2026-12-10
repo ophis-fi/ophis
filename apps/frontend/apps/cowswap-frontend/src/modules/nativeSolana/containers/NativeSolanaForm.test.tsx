@@ -158,7 +158,7 @@ it('applies whole-atom presets, reserves live SOL costs and disables them when t
   fireEvent.click(max)
   expect(store.get(nativeSolanaFormAtom).amount).toBe('1.23')
   await act(async () => store.set(solanaConnectionAtom, null))
-  expect(max.hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'Max' }).hasAttribute('disabled')).toBe(true)
 })
 
 it('retries a failed SOL reserve estimate on Refresh balance and keeps manual entry available', async () => {

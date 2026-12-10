@@ -4,14 +4,20 @@ import { type MouseEventHandler, ReactNode, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { formatOphisSolanaAmount, requestOphisLocalTestSol, solanaAddress } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
-import { useAssetVerification, VerifiedAssetBadge } from 'entities/verifiedAsset'
+import { useAssetVerification } from 'entities/verifiedAsset'
 import { ChevronDown } from 'react-feather'
 
 import { SellAmountPresets } from 'common/pure/CurrencyInputPanel/SellAmountPresets.pure'
 
-import { AssetIcon } from '../pure/AssetPicker.pure'
+import { AssetIcon, AssetTicker } from '../pure/AssetPicker.pure'
 import * as styledEl from '../pure/SwapForm.styled'
-import { balanceEndpoint, nativeAsset, solanaAssetIdentity, unknownAsset } from '../services/assets.service'
+import {
+  balanceEndpoint,
+  nativeAsset,
+  solanaAssetIdentity,
+  unknownAsset,
+  type SolanaAsset,
+} from '../services/assets.service'
 import { minimumSolanaBuyAmount } from '../services/trade.service'
 import {
   orderSolReserveAtom,
@@ -23,6 +29,35 @@ import {
 } from '../state/assets.atoms'
 import { nativeSolanaBusyAtom, nativeSolanaFormAtom, nativeSolanaReviewAtom } from '../state/trade.atoms'
 
+function TokenSelector({
+  asset,
+  side,
+  open,
+}: {
+  asset: SolanaAsset | null
+  side: 'sell' | 'buy'
+  open: MouseEventHandler<HTMLButtonElement>
+}): ReactNode {
+  const busy = useAtomValue(nativeSolanaBusyAtom)
+  const verified = useAssetVerification(solanaAssetIdentity(asset))
+  const label = [side === 'sell' ? 'Sell token:' : 'Buy token:', asset?.symbol ?? 'Select token', asset?.listedOn]
+    .filter(Boolean)
+    .join(' ')
+  return (
+    <styledEl.TokenButton type="button" aria-label={label} disabled={busy} onClick={open}>
+      {asset ? (
+        <>
+          <AssetIcon asset={asset} />
+          <AssetTicker asset={asset} verified={verified} />
+        </>
+      ) : (
+        <Trans>Select token</Trans>
+      )}
+      <ChevronDown size={16} aria-hidden="true" />
+    </styledEl.TokenButton>
+  )
+}
+
 export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement> }): ReactNode {
   const { t } = useLingui()
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
@@ -32,7 +67,6 @@ export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement>
   const reserveQuery = useAtomValue(orderSolReserveAtom)
   const assets = useAtomValue(walletAssetListAtom)
   const sell = assets.find((asset) => asset.mint === form.sellMint) ?? unknownAsset(form.sellMint)
-  const verification = useAssetVerification(solanaAssetIdentity(sell))
   const symbol = sell.symbol
   const { balanceKnown, balance, exceeds, needsSolForFees, solShortfall, spendable, precision, reserve } =
     useAtomValue(sellAmountStateAtom)
@@ -53,11 +87,7 @@ export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement>
           disabled={busy}
           onChange={(event) => setForm({ ...form, amount: event.target.value })}
         />
-        <styledEl.TokenButton type="button" aria-label={'Sell token: ' + sell.symbol} disabled={busy} onClick={open}>
-          <AssetIcon asset={sell} />
-          {sell.symbol}
-          <VerifiedAssetBadge verified={verification} /> <ChevronDown size={16} aria-hidden="true" />
-        </styledEl.TokenButton>
+        <TokenSelector side="sell" asset={sell} open={open} />
       </styledEl.Line>
       <SellAmountPresets
         spendable={owner && !busy && precision !== undefined ? spendable : undefined}
@@ -123,32 +153,31 @@ export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement>
     </styledEl.Panel>
   )
 }
-export function BuyPanel({ open }: { open: MouseEventHandler<HTMLButtonElement> }): ReactNode {
+export function BuyPanel({
+  open,
+  estimated,
+}: {
+  estimated?: string
+  open: MouseEventHandler<HTMLButtonElement>
+}): ReactNode {
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
   const busy = useAtomValue(nativeSolanaBusyAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const assets = useAtomValue(walletAssetListAtom)
   const network = useAtomValue(solanaNetworkAssetsAtom).data ?? [nativeAsset]
   const buy = assets.find((asset) => asset.mint === form.buyMint) ?? (form.buyMint ? unknownAsset(form.buyMint) : null)
-  const verification = useAssetVerification(solanaAssetIdentity(buy))
   return (
     <styledEl.Panel>
       <styledEl.Caption>
-        <Trans>You receive</Trans>
+        {estimated && !review ? <Trans>Estimated return</Trans> : <Trans>You receive</Trans>}
       </styledEl.Caption>
       <styledEl.Line>
-        <styledEl.AmountText>
-          {review ? formatOphisSolanaAmount(BigInt(review.quote.quote.buyAmount), review.buy.decimals) : '—'}
+        <styledEl.AmountText aria-live="polite">
+          {review
+            ? formatOphisSolanaAmount(BigInt(review.quote.quote.buyAmount), review.buy.decimals)
+            : (estimated ?? '—')}
         </styledEl.AmountText>
-        <styledEl.TokenButton
-          type="button"
-          aria-label={'Buy token: ' + (buy?.symbol ?? 'Select token')}
-          disabled={busy}
-          onClick={open}
-        >
-          {buy && <AssetIcon asset={buy} />} {buy?.symbol ?? <Trans>Select token</Trans>}{' '}
-          <VerifiedAssetBadge verified={verification} /> <ChevronDown size={16} aria-hidden="true" />
-        </styledEl.TokenButton>
+        <TokenSelector side="buy" asset={buy} open={open} />
       </styledEl.Line>
       {review && (
         <styledEl.Helper>
