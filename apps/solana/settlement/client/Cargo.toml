@@ -1,0 +1,28 @@
+[package]
+name = "cow-settlement-client"
+description = "Off-chain client helpers for building CoW Protocol Solana settlement program instructions."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories = ["cryptography::cryptocurrencies", "finance", "api-bindings"]
+publish = false
+
+[dependencies]
+cow-settlement-interface.workspace = true
+solana-program-error.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+cow-settlement-interface = { workspace = true, features = ["test-fixtures"] }
+
+[features]
+# Optional extra type derivation to support the `cow` CLI.
+cli = ["cow-settlement-interface/cli"]
+test-fixtures = []
+
+[lints]
+workspace = true

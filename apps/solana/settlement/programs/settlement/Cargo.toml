@@ -1,0 +1,62 @@
+[package]
+name = "settlement"
+version.workspace = true
+edition.workspace = true
+license = "LGPL-3.0-or-later"
+readme.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish = false
+
+[lib]
+# Required for `solana-verify` to identify (allegedly). See:
+# https://solana.com/docs/programs/verified-builds#prepare-project
+name = "cow_settlement"
+# Required for `cargo build-sbf` to emit a Solana shared object (.so). See:
+# https://solana.com/docs/programs/rust/program-structure
+crate-type = ["cdylib"]
+
+[dependencies]
+pinocchio = { workspace = true, features = ["cpi", "account-resize"] }
+pinocchio-system.workspace = true
+pinocchio-token.workspace = true
+pinocchio-token-2022.workspace = true
+cow-settlement-interface.workspace = true
+const-crypto.workspace = true
+solana-address.workspace = true
+solana-instruction = { workspace = true, features = ["syscalls"] }
+solana-hash.workspace = true
+solana-program-error.workspace = true
+solana-pubkey.workspace = true
+
+[dev-dependencies]
+arrayref.workspace = true
+jsonschema.workspace = true
+bincode.workspace = true
+litesvm.workspace = true
+litesvm-token.workspace = true
+pastey.workspace = true
+proptest.workspace = true
+serde_json.workspace = true
+cow-settlement-client = { workspace = true, features = ["test-fixtures"] }
+cow-settlement-interface = { workspace = true, features = ["test-fixtures"] }
+solana-address-lookup-table-interface = { workspace = true, features = ["bincode"] }
+solana-compute-budget.workspace = true
+solana-instructions-sysvar.workspace = true
+solana-program-pack.workspace = true
+solana-sdk.workspace = true
+solana-sha256-hasher.workspace = true
+solana-system-interface.workspace = true
+spl-associated-token-account-interface.workspace = true
+spl-token-2022-interface.workspace = true
+spl-token-metadata-interface = "1"
+spl-token-group-interface = "0.7"
+syn.workspace = true
+
+[features]
+# Target the barn (staging) build instead of the prod one.
+barn = []
+
+[lints]
+workspace = true
