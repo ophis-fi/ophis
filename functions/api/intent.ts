@@ -686,13 +686,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // The swap project owns quota admission and model credentials for both public hosts.
   if (new URL(request.url).hostname === 'ophis.fi') {
     try {
-      return await fetch('https://swap.ophis.fi/api/intent', {
+      const response = await fetch('https://swap.ophis.fi/api/intent', {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) },
         body: await request.arrayBuffer(), // bounded by the shared Pages middleware
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(10_000),
       })
+      if (response.status < 300 || response.status >= 400) return response
+      return json({ ok: false, error: { code: 'UPSTREAM', message: 'unexpected parser redirect' } }, 502)
     } catch {
       return json({ ok: false, error: { code: 'UPSTREAM', message: 'parser temporarily unavailable' } }, 503)
     }

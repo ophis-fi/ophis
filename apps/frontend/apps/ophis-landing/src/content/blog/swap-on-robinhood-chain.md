@@ -70,7 +70,7 @@ On most of its chains Ophis settles through CoW Protocol's canonical audited GPv
 
 Protocol authority over the authenticator, which is the contract that decides who is allowed to settle, is held by a 2-of-3 Safe at `0xe049a64546fb8564CC4c7D64A0A1BAe00Aa801cF`. The EthFlow contract that handles native-ETH sells is ownerless and was constructor-wired to the settlement contract and to Robinhood's wrapped native token, so selling native ETH works on this chain the same way it does on Optimism.
 
-If you swap through the app, none of this is visible and none of it needs to be. It matters if you integrate programmatically, in exactly one way that bites hard: an order built for CoW's canonical settlement domain will not verify against this deployment. The EIP-712 domain separator is derived from the chain id and the settlement address, so a canonical address produces a domain the deployed contract rejects. Resolve the settlement domain and orderbook host per chain through `@ophis/sdk` (0.4.6 on npm) or the MCP `list_chains` tool. Do not hardcode either.
+If you swap through the app, none of this is visible and none of it needs to be. It matters if you integrate programmatically, in exactly one way that bites hard: an order built for CoW's canonical settlement domain will not verify against this deployment. The EIP-712 domain separator is derived from the chain id and the settlement address, so a canonical address produces a domain the deployed contract rejects. Resolve the settlement domain and orderbook host per chain through `@ophis/sdk` or the MCP `list_chains` tool. Do not hardcode either.
 
 ## Solver lanes
 

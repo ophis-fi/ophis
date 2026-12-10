@@ -47,7 +47,7 @@ An approval transaction can remain in place if signing or submission fails. Revi
 
 - **ERC-20 → ERC-20 only.** Native-ETH sells need the native-ETH order path (a separate path); wrap to WETH first.
 - The agent's wallet is the order **owner and receiver** — funds only ever move through the chain-specific settlement contract, with purchased tokens returned to the same wallet.
-- Discovery chains: Ethereum, Gnosis, Arbitrum, Base, Optimism, Polygon, Avalanche. Version 0.3.8 uses SDK 0.4.6 but does not expand this discovery list to Arc. If the tool is invoked directly with an Arc wallet, its configured referral default applies and only ERC-20 orders are accepted.
+- Discovery chains: Ethereum, Gnosis, Arbitrum, Base, Optimism, Polygon, Avalanche. Version 0.3.9 uses SDK 0.4.7 but does not expand this discovery list to Arc. If the tool is invoked directly with an Arc wallet, its configured referral default applies and only ERC-20 orders are accepted.
 - Get a referral code (it carries the rebate): https://docs.ophis.fi/ai-agents
 
 The order-flow core is [`@ophis/agent-swap`](../agent-swap); see also [`@ophis/agentkit-ophis`](../agentkit-ophis) for Coinbase AgentKit.

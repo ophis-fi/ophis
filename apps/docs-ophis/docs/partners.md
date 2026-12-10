@@ -145,7 +145,7 @@ Resolve the relayer with `getOphisVaultRelayer(chainId)`. An approval from the S
 | Arc | `0x895505F1FE6D762296685fF4a8201782FFdCB8E9` |
 | partner-hosted chains | `0xC92E8bdf79f0507f65a392b0ab4667716BFE0110` |
 
-Use the Ophis host, settlement, and relayer on Ophis-operated chains. Resolve all three through the Ophis helpers, including on partner-hosted chains. Use SDK v0.4.6 for the current chain and safety helpers; Arc support was introduced in v0.4.3. Published versions still map the retired Unichain (130), so reject chain 130 in your integration.
+Use the Ophis host, settlement, and relayer on Ophis-operated chains. Resolve all three through the Ophis helpers, including on partner-hosted chains. SDK v0.4.7 rejects retired Unichain (130). Integrations using v0.4.6 or earlier should reject chain 130 explicitly. Arc support began in v0.4.3.
 
 ## Ophis fees
 

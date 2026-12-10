@@ -1211,10 +1211,11 @@ export async function getTokenChart(
   )
   if (!ohlcvRes.ok) throw new Error(`get_token_chart: ohlcv fetch failed (${ohlcvRes.status})`)
   const ohlcvJson = (await ohlcvRes.json()) as {
-    meta?: { base?: { address?: string } }
+    meta?: { base?: { address?: string }; quote?: { address?: string } }
     data?: { attributes?: { ohlcv_list?: number[][] } }
   }
-  if (ohlcvJson.meta?.base?.address?.toLowerCase() !== token.toLowerCase()) {
+  const assets = [ohlcvJson.meta?.base, ohlcvJson.meta?.quote]
+  if (!assets.some(asset => asset?.address?.toLowerCase() === token.toLowerCase())) {
     throw new Error('get_token_chart: provider returned candles for a different or unidentified token')
   }
   const list = ohlcvJson.data?.attributes?.ohlcv_list ?? []

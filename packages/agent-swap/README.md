@@ -21,6 +21,6 @@ const result = await executeOphisSwap(
 
 ERC-20 → ERC-20 only (the EOA EIP-712 path; native-ETH sells need the native-ETH order path). The agent's wallet is the order owner **and** receiver. Get a referral code at https://docs.ophis.fi/ai-agents.
 
-Version 0.3.8 uses SDK 0.4.6, including Arc (5042). Arc orders use ERC-20 token addresses and the 1 bp base fee. Arc traders are enrolled for indexing, and optional `referralCode` tags eligible settled orders. Enrollment failures return a warning without blocking the swap.
+Version 0.3.9 uses SDK 0.4.7, including Arc (5042). Arc orders use ERC-20 token addresses and the 1 bp base fee. Arc traders are enrolled for indexing, and optional `referralCode` tags eligible settled orders. Enrollment failures return a warning without blocking the swap.
 
 For shielded balances and private swaps, use the separate [privacy pools flow](https://docs.ophis.fi/privacy-pools); these adapters submit public orderbook orders.

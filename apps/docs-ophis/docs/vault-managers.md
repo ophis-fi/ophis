@@ -57,7 +57,7 @@ An unlisted token is rejected as `TokenNotAllowed`. Your vault can still hold as
 
 ## Operational chains
 
-The current `@ophis/safe-swap` source supports these 13 chains. The published v0.1.8 package, through `@ophis/sdk` v0.4.6, still accepts the retired Unichain (130); reject chain 130 explicitly.
+Safe Swap v0.1.9 supports these 13 chains and uses SDK v0.4.7, which rejects retired Unichain (130).
 
 | Orderbook | Chains |
 | --- | --- |

@@ -674,14 +674,14 @@ describe('getTokenChart', () => {
     await expect(getTokenChart({ chainId: 9745, token: USDC_OP as Address })).rejects.toThrow(/no network mapping/)
   })
 
-  it('resolves the deepest pool then returns parsed candles', async () => {
+  it.each(['base', 'quote'])('returns candles for the requested token on the %s side', async side => {
     // A real-looking EVM pool address: the R1 guard rejects anything not isAddress.
     const POOL = '0xc1738d90e2e26c35784a0d3e3d8a9f795074bca4'
     const fetchMock = (async (url: string) => {
       if (String(url).includes('/ohlcv/')) {
         expect(new URL(url).searchParams.get('token')).toBe(USDC_OP.toLowerCase())
         expect(new URL(url).searchParams.get('currency')).toBe('usd')
-        return jsonResponse({ meta: { base: { address: USDC_OP } }, data: { attributes: { ohlcv_list: [[1_700_000_000, 1, 2, 0.5, 1.5, 1000]] } } })
+        return jsonResponse({ meta: { [side]: { address: USDC_OP } }, data: { attributes: { ohlcv_list: [[1_700_000_000, 1, 2, 0.5, 1.5, 1000]] } } })
       }
       if (String(url).includes('/pools')) {
         return jsonResponse({ data: [{ attributes: { address: POOL } }] })
