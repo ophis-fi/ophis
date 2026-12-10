@@ -66,8 +66,9 @@ assert.ok(
   `AI-agent docs must advertise ${skillsPackage.name}@${skillsPackage.version}`,
 );
 
-const RETRIES = 12;
-const RETRY_DELAY_MS = 5_000;
+// npm can accept a publish several minutes before the public registry serves it.
+const RETRIES = 31;
+const RETRY_DELAY_MS = 10_000;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function fetchPublishedManifest(packageName, registryUrl, version) {
