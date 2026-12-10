@@ -1,6 +1,8 @@
 import styled from 'styled-components/macro'
 
 export const Panel = styled.aside`
+  display: flex;
+  flex-direction: column;
   width: 100%;
   padding: 16px;
   border-radius: 20px;
@@ -27,7 +29,8 @@ export const Symbol = styled.h2`
 `
 
 export const Price = styled.span`
-  font-size: 12px;
+  font-size: 28px;
+  margin: 4px 0 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -68,12 +71,36 @@ export const RangeButton = styled.button<{ active: boolean }>`
  */
 export const ChartHost = styled.div`
   width: 100%;
-  height: 220px;
+  min-height: 220px;
+  flex: 1;
 `
 
 export const Placeholder = styled.div`
   width: 100%;
-  height: 220px;
+  min-height: 220px;
+  flex: 1;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.02);
+`
+
+export const Stats = styled.dl`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 8px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid ${({ theme }) => theme.border};
+  font-size: 12px;
+  div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  dt {
+    color: ${({ theme }) => theme.text4};
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
 `

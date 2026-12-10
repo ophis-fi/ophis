@@ -102,13 +102,19 @@ export const CurrencyInputBox = styled.div<{ isInvalid?: boolean; $amountRow?: b
   ${({ $amountRow }) =>
     $amountRow &&
     css`
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+      align-items: center;
+      gap: 8px;
       > div {
         min-width: 0;
-        width: 100%;
       }
       > div:last-child {
-        display: none;
+        max-width: 172px;
+      }
+      @media (max-width: 360px) {
+        > div:last-child {
+          max-width: 126px;
+        }
       }
     `}
 `

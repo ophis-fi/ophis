@@ -1,3 +1,5 @@
+import { useAtomValue } from 'jotai'
+import { headerNetworkHostAtom } from 'ophis/mobile/swapView.atoms'
 import { RefObject, useEffect, useRef } from 'react'
 
 const FOCUSABLE = 'button, input, select, textarea, [href], [tabindex]'
@@ -42,6 +44,7 @@ export function useAssetSwapPickerFocus(
   pick: number | null,
   close: () => void,
 ): void {
+  const networkHost = useAtomValue(headerNetworkHostAtom)
   const closeRef = useRef(close)
   const triggerRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
@@ -55,15 +58,17 @@ export function useAssetSwapPickerFocus(
       )
       if (trigger) triggerRef.current = trigger
     }
-    node?.addEventListener('focusin', rememberTrigger)
-    node?.addEventListener('pointerdown', rememberTrigger)
-    node?.addEventListener('click', rememberTrigger)
-    return () => {
-      node?.removeEventListener('focusin', rememberTrigger)
-      node?.removeEventListener('pointerdown', rememberTrigger)
-      node?.removeEventListener('click', rememberTrigger)
+    const targets = [node, networkHost]
+    const events = ['focusin', 'pointerdown', 'click']
+    for (const target of targets) {
+      for (const event of events) target?.addEventListener(event, rememberTrigger)
     }
-  }, [root])
+    return () => {
+      for (const target of targets) {
+        for (const event of events) target?.removeEventListener(event, rememberTrigger)
+      }
+    }
+  }, [root, networkHost])
   useEffect(() => {
     closeRef.current = close
   }, [close])

@@ -2,6 +2,8 @@ import React from 'react'
 
 import { useWalletInfo } from '@cowprotocol/wallet'
 
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
 import { act, render as rtlRender } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
@@ -55,14 +57,21 @@ const WETH = { address: '0x4200000000000000000000000000000000000006', symbol: 'W
 // render through a provider exactly as the app does.
 const THEME = { ...getCowswapTheme(true), text1: '#ffffff' }
 const render = (ui: React.ReactElement): ReturnType<typeof rtlRender> =>
-  rtlRender(<ThemeProvider theme={THEME}>{ui}</ThemeProvider>)
+  rtlRender(
+    <I18nProvider i18n={i18n}>
+      <ThemeProvider theme={THEME}>{ui}</ThemeProvider>
+    </I18nProvider>,
+  )
 
 // `currency` takes null, not undefined, for the no-token case: passing undefined
 // to a defaulted parameter substitutes the default, which silently made the
 // no-token test render WETH and assert against the wrong thing.
 function setup(points: { time: number; value: number }[], currency: unknown = WETH): void {
   useWalletInfoMock.mockReturnValue({ chainId: 10, account: undefined } as never)
-  useDerivedTradeStateMock.mockReturnValue({ outputCurrency: currency } as never)
+  useDerivedTradeStateMock.mockReturnValue({
+    inputCurrency: currency,
+    outputCurrency: currency && { symbol: 'USDC', chainId: 10 },
+  } as never)
   getChartMock.mockResolvedValue(points)
 }
 
@@ -101,6 +110,8 @@ describe('PriceChart', () => {
     expect(getByText('WETH')).toBeTruthy()
     // Latest point drives the headline price.
     expect(container.textContent).toContain('1,900')
+    expect(container.textContent).toContain('Period low$1,800.00')
+    expect(container.textContent).toContain('Period high$1,900.00')
     for (const range of ['1D', '7D', '1M', '1Y']) {
       expect(getByRole('button', { name: range })).toBeTruthy()
     }

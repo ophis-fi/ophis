@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { render, screen, within } from '@testing-library/react'
-import { SwapQuotePanelContext } from 'ophis/mobile/DesktopSwapLayout.pure'
+import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 

@@ -7,8 +7,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useLingui } from '@lingui/react/macro'
 import { useIsCctpEnabled } from 'entities/cctp'
-import { OPHIS_SOLANA_CONFIG } from 'entities/solana'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
+import { isNativeSolanaSwapSearch, useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { DesktopSwapLayout } from 'ophis/mobile/DesktopSwapLayout.pure'
 import { PrivateSwap } from 'ophis/privateSwap/PrivateSwap.container'
 import { PRIVATE_SWAP_DOCUMENT } from 'ophis/privateSwap/privateSwapSession.utils'
@@ -46,7 +45,7 @@ export function SwapPage(): ReactNode {
   const cctpEnabled = useIsCctpEnabled()
   const isOphisSwap = useIsOphisSwap()
   const { search } = useLocation()
-  const nativeSolana = isOphisSwap && !!OPHIS_SOLANA_CONFIG && new URLSearchParams(search).get('network') === 'solana'
+  const nativeSolana = isOphisSwap && isNativeSolanaSwapSearch(search)
   const showPrivacyMode =
     (PRIVATE_SWAP_DOCUMENT || !nativeSolana) &&
     (process.env.REACT_APP_PRIVATE_SWAP_ENABLED === 'true' || process.env.NODE_ENV === 'development')

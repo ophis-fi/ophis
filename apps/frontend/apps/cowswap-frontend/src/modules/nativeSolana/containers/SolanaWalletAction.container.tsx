@@ -58,7 +58,7 @@ export function SolanaWalletAction({
   )
 }
 
-export function SolanaWalletPicker(): ReactNode {
+export function SolanaWalletPicker({ compact = false }: { compact?: boolean } = {}): ReactNode {
   const wallets = useAtomValue(solanaWalletsAtom)
   const connecting = useAtomValue(solanaWalletBusyAtom)
   const error = useAtomValue(solanaWalletErrorAtom)
@@ -76,13 +76,14 @@ export function SolanaWalletPicker(): ReactNode {
       <ButtonPrimary
         type="button"
         aria-haspopup="dialog"
+        data-solana-connect={compact || undefined}
         disabled={connecting}
         onClick={() => {
           setOpen(true)
           dialog.current?.showModal()
         }}
       >
-        {connecting ? <Trans>Connecting…</Trans> : <Trans>Connect wallet</Trans>}
+        {connecting ? <Trans>Connecting…</Trans> : compact ? <Trans>Connect</Trans> : <Trans>Connect wallet</Trans>}
       </ButtonPrimary>
       {error && <p role="alert">{error}</p>}
       <styledEl.Dialog ref={dialog} aria-labelledby={titleId} onClose={() => setOpen(false)}>
