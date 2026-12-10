@@ -51,6 +51,17 @@ export const CompactBar = styled.footer<{ $borderless: boolean }>`
     theme?.darkMode ? 'var(--ophis-steep-dark-bg, #17191c)' : 'var(--ophis-steep-paper, #ffffff)'};
   border-top: 1px solid ${({ theme, $borderless }) => ($borderless ? 'transparent' : steep(theme).cardBorder)};
 
+  ${({ theme }) =>
+    theme.isOphisMobileSwap &&
+    `
+    max-width: none;
+    padding: 4px max(20px, calc((100% - 1360px) / 2)) max(4px, env(safe-area-inset-bottom));
+    background: ${theme.background};
+    border: 0;
+    a, button { font-size: 12px; }
+    img { width: 18px; height: 18px; }
+  `}
+
   @media (max-width: 720px) {
     padding: 16px 18px max(16px, env(safe-area-inset-bottom));
     gap: 6px 16px;

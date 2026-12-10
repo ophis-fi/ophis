@@ -1,9 +1,11 @@
 import styled from 'styled-components/macro'
 
 export const Panel = styled.aside`
+  display: flex;
+  flex-direction: column;
   width: 100%;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: ${({ theme }) => theme.paper};
   border: 1px solid ${({ theme }) => theme.border};
   color: ${({ theme }) => theme.text1};
@@ -27,8 +29,9 @@ export const Symbol = styled.h2`
 `
 
 export const Price = styled.span`
-  font-size: 12px;
-  opacity: 0.6;
+  font-size: 28px;
+  margin: 4px 0 16px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 `
@@ -42,7 +45,8 @@ export const Ranges = styled.div`
 export const RangeButton = styled.button<{ active: boolean }>`
   background: ${({ active, theme }) => (active ? theme.bg2 : 'transparent')};
   border: none;
-  border-radius: 6px;
+  border-radius: 999px;
+  min-height: 28px;
   padding: 3px 6px;
   font-size: 10.5px;
   font-weight: ${({ active }) => (active ? 600 : 400)};
@@ -66,13 +70,38 @@ export const RangeButton = styled.button<{ active: boolean }>`
  * the height must be explicit rather than derived from content.
  */
 export const ChartHost = styled.div`
+  contain: size;
   width: 100%;
-  height: 120px;
+  min-height: 220px;
+  flex: 1;
 `
 
 export const Placeholder = styled.div`
   width: 100%;
-  height: 120px;
+  min-height: 220px;
+  flex: 1;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.02);
+`
+
+export const Stats = styled.dl`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 8px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid ${({ theme }) => theme.border};
+  font-size: 12px;
+  div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  dt {
+    color: ${({ theme }) => theme.text4};
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
 `

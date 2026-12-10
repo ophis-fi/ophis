@@ -252,7 +252,6 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
             </styledEl.CurrencyTopLabel>
           )}
 
-          {isOphisMobileSwap && currencySelector}
           {isUsdValuesMode && balanceView}
         </styledEl.TopRow>
 
@@ -267,7 +266,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
               numericalInput
             )}
           </div>
-          <div>{!isOphisMobileSwap && currencySelector}</div>
+          <div>{currencySelector}</div>
         </styledEl.CurrencyInputBox>
 
         {showSetMax && (

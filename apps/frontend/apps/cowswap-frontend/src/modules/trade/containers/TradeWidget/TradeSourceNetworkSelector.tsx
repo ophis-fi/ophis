@@ -24,6 +24,7 @@ export function TradeSourceNetworkSelector({
   const isOphisSwap = useIsOphisSwap()
   return (
     <NetworkSelector
+      inSwapHeader={isOphisSwap}
       tokenPickerTrigger
       includeNativeSolana={isOphisSwap}
       selectedChainId={inputCurrencyInfo.currency?.chainId as TargetChainId | undefined}

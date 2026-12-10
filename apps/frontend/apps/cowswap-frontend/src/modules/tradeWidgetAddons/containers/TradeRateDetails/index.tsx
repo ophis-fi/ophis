@@ -38,6 +38,7 @@ interface TradeRateDetailsProps {
   quoteVerified?: boolean | null
   quoteExpiration?: string | null
   accordionContent?: ReactNode
+  feeAccordion?: { open: boolean; toggle(): void }
   feeWrapper?: (feeElement: ReactNode, isOpen: boolean) => ReactNode
 }
 
@@ -50,8 +51,10 @@ export function TradeRateDetails({
   quoteExpiration,
   accordionContent,
   feeWrapper,
+  feeAccordion,
 }: TradeRateDetailsProps): ReactNode {
-  const [isFeeDetailsOpen, setFeeDetailsOpen] = useState(false)
+  const [localFeeDetailsOpen, setFeeDetailsOpen] = useState(false)
+  const isFeeDetailsOpen = feeAccordion?.open ?? localFeeDetailsOpen
 
   const slippage = useTradeSlippage()
   const isSlippageModified = useIsSlippageModified()
@@ -66,7 +69,7 @@ export function TradeRateDetails({
 
   const networkFeeAmountUsd = useUsdAmount(networkFeeAmount).value
 
-  const toggleAccordion = useCallback(() => {
+  const toggleLocalAccordion = useCallback(() => {
     setFeeDetailsOpen((prev) => !prev)
   }, [])
 
@@ -119,7 +122,7 @@ export function TradeRateDetails({
         )}
         rateInfoParams={rateInfoParams}
         isFeeDetailsOpen={isFeeDetailsOpen}
-        toggleAccordion={toggleAccordion}
+        toggleAccordion={feeAccordion?.toggle ?? toggleLocalAccordion}
         feeWrapper={feeWrapper}
       >
         {accordionContent || defaultExpandedContent}

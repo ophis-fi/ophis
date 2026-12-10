@@ -299,7 +299,13 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
           <styledEl.Header inert={inlinePickerOpen}>
             {isOphisMobileSwap ? (
               <>
-                {isMobileSwap && <TradeWidgetLinks isDropdown />}
+                {isMobileSwap ? (
+                  <TradeWidgetLinks isDropdown />
+                ) : (
+                  <styledEl.SwapTitle>
+                    <Trans>Swap</Trans>
+                  </styledEl.SwapTitle>
+                )}
                 {params.inputTokenOptions ? (
                   <TradeSourceNetworkSelector widget={props} openTokenSelectWidget={openTokenSelectWidget} />
                 ) : (

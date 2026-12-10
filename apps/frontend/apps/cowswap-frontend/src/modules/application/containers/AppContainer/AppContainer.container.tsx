@@ -58,7 +58,7 @@ const OphisBodyWrapper = styled.div`
     padding: 20px 12px 32px;
   }
 
-  ${({ theme }) => theme.isOphisMobileSwap && `padding: 8px 16px 32px;`}
+  ${({ theme }) => theme.isOphisMobileSwap && `padding: 8px 16px;`}
 
   & > * {
     margin: 0 auto;
@@ -235,7 +235,7 @@ export function AppContainer({ children }: AppContainerProps): ReactNode {
 
           <OphisBodyWrapper>
             {children}
-            <styledEl.Marginer />
+            {!isOphisSwap && <styledEl.Marginer />}
           </OphisBodyWrapper>
 
           <OphisFooter compact={isOphisSwap} />

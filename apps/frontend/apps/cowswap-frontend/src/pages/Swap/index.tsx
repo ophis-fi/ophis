@@ -7,10 +7,10 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useLingui } from '@lingui/react/macro'
 import { useIsCctpEnabled } from 'entities/cctp'
-import { OPHIS_SOLANA_CONFIG } from 'entities/solana'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
+import { isNativeSolanaSwapSearch, useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { DesktopSwapLayout } from 'ophis/mobile/DesktopSwapLayout.pure'
 import { PrivateSwap } from 'ophis/privateSwap/PrivateSwap.container'
+import { PRIVATE_SWAP_DOCUMENT } from 'ophis/privateSwap/privateSwapSession.utils'
 import { Navigate, NavLink, useLocation, useParams } from 'react-router'
 import styled from 'styled-components/macro'
 
@@ -45,7 +45,10 @@ export function SwapPage(): ReactNode {
   const cctpEnabled = useIsCctpEnabled()
   const isOphisSwap = useIsOphisSwap()
   const { search } = useLocation()
-  const nativeSolana = isOphisSwap && !!OPHIS_SOLANA_CONFIG && new URLSearchParams(search).get('network') === 'solana'
+  const nativeSolana = isOphisSwap && isNativeSolanaSwapSearch(search)
+  const showPrivacyMode =
+    (PRIVATE_SWAP_DOCUMENT || !nativeSolana) &&
+    (process.env.REACT_APP_PRIVATE_SWAP_ENABLED === 'true' || process.env.NODE_ENV === 'development')
   const { i18n } = useLingui()
   const swapDerivedStateToFill = useSwapDerivedStateToFill()
 
@@ -58,7 +61,7 @@ export function SwapPage(): ReactNode {
       nativeSolana={nativeSolana}
       enableCctp={cctpEnabled}
       standardUpdaters={<SwapUpdaters />}
-      headerContent={isOphisSwap ? <NetworkSelector /> : undefined}
+      headerContent={isOphisSwap ? <NetworkSelector inSwapHeader /> : undefined}
       topContent={isInjectedWidget() ? DcaCta : <ArcOutboundRecovery />}
     />
   )
@@ -67,12 +70,8 @@ export function SwapPage(): ReactNode {
     <HydrateAtom atom={swapDerivedStateAtom} state={swapDerivedStateToFill}>
       <PageTitle title={i18n._(PAGE_TITLES.SWAP)} />
       {isOphisSwap ? (
-        <DesktopSwapLayout>
-          {process.env.REACT_APP_PRIVATE_SWAP_ENABLED === 'true' || process.env.NODE_ENV === 'development' ? (
-            <PrivateSwap publicSwap={widget} />
-          ) : (
-            widget
-          )}
+        <DesktopSwapLayout nativeSolana={nativeSolana}>
+          {showPrivacyMode ? <PrivateSwap publicSwap={widget} /> : widget}
         </DesktopSwapLayout>
       ) : (
         widget

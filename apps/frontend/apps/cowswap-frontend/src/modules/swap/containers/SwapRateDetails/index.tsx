@@ -17,6 +17,7 @@ import { RateInfoParams } from 'common/pure/RateInfo'
 export interface SwapRateDetailsProps {
   rateInfoParams: RateInfoParams
   deadline: number
+  feeAccordion: { open: boolean; toggle(): void }
 }
 
 const FeeSummaryWithVerification = styled.span`
@@ -31,7 +32,7 @@ const FeeSummaryWithVerification = styled.span`
   }
 `
 
-export function SwapRateDetails({ rateInfoParams, deadline }: SwapRateDetailsProps): ReactNode {
+export function SwapRateDetails({ rateInfoParams, deadline, feeAccordion }: SwapRateDetailsProps): ReactNode {
   const { isLoading: isRateLoading, bridgeQuote, quote, error: quoteError } = useTradeQuote()
 
   const shouldDisplayBridgeDetails = useShouldDisplayBridgeDetails()
@@ -77,6 +78,7 @@ export function SwapRateDetails({ rateInfoParams, deadline }: SwapRateDetailsPro
 
   return (
     <TradeRateDetails
+      feeAccordion={feeAccordion}
       isTradePriceUpdating={isRateLoading}
       rateInfoParams={rateInfoParams}
       deadline={deadline}

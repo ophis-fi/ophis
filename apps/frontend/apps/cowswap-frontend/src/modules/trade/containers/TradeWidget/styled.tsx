@@ -34,7 +34,7 @@ export const ContainerBox = styled.div`
   position: relative;
   ${({ theme }) =>
     theme.isOphisMobileSwap &&
-    `border: 1px solid ${theme.border}; border-radius: 16px; box-shadow: 0 8px 36px rgba(23,25,28,.05); padding: 12px;`}
+    `border: 1px solid ${theme.border}; border-radius: 20px; box-shadow: 0 14px 40px -20px rgba(23,25,28,.18); padding: 8px; gap: 6px;`}
 
   > div,
   > span {
@@ -58,6 +58,13 @@ export const Header = styled.div`
 
 export const OuterContentWrapper = styled.div`
   margin-top: 10px;
+`
+
+export const SwapTitle = styled.h1`
+  margin: 0;
+  padding-left: 8px;
+  font-size: 15px;
+  font-weight: 600;
 `
 
 export const HeaderRight = styled.div`

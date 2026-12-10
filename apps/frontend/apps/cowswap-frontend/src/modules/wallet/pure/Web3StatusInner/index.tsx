@@ -12,6 +12,7 @@ import { Trans } from '@lingui/react/macro'
 import ICON_WALLET from 'assets/icon/wallet.svg'
 import { AlertTriangle } from 'react-feather'
 import SVG from 'react-inlinesvg'
+import { useTheme } from 'styled-components/macro'
 import { useConnection } from 'wagmi'
 
 import { CowSwapAnalyticsCategory, CowSwapGtmEvent, toCowSwapGtmEvent } from 'common/analytics/types'
@@ -46,6 +47,7 @@ export function Web3StatusInner(props: Web3StatusInnerProps): ReactNode {
     hideConnectButton,
   } = props
 
+  const { isOphisMobileSwap } = useTheme()
   const { connector } = useConnection()
   const hasPendingTransactions = !!pendingCount
   const isUpToExtraSmall = useMediaQuery(Media.upToExtraSmall(false))
@@ -104,7 +106,7 @@ export function Web3StatusInner(props: Web3StatusInnerProps): ReactNode {
       faded={!account}
     >
       <Text>
-        <Trans>Connect wallet</Trans>
+        {isOphisMobileSwap ? <Trans>Connect</Trans> : <Trans>Connect wallet</Trans>}
       </Text>
       <SVG src={ICON_WALLET} title={t`Wallet`} />
     </Web3StatusConnect>
