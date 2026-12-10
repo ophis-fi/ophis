@@ -1,7 +1,10 @@
+import { createStore, Provider } from 'jotai'
+
 import { setupI18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, type RenderResult } from '@testing-library/react'
+import { queryClientAtom } from 'jotai-tanstack-query'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
@@ -18,14 +21,18 @@ const mint = 'SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb'
 const i18n = setupI18n({ locale: 'en-US', messages: { 'en-US': {} } })
 function open(connection?: SolanaConnection): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const store = createStore()
+  store.set(queryClientAtom, client)
   return render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={client}>
-        <ThemeProvider theme={getCowswapTheme(false)}>
-          <SunriseStockInfo buy={{ mint, symbol: 'SPCX', name: 'SpaceX', decimals: 6 }} connection={connection} />
-        </ThemeProvider>
-      </QueryClientProvider>
-    </I18nProvider>,
+    <Provider store={store}>
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          <ThemeProvider theme={getCowswapTheme(false)}>
+            <SunriseStockInfo buy={{ mint, symbol: 'SPCX', name: 'SpaceX', decimals: 6 }} connection={connection} />
+          </ThemeProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    </Provider>,
   )
 }
 

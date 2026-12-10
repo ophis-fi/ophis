@@ -1,16 +1,12 @@
-import { type ReactNode, useRef, useState } from 'react'
+import { useAtomValue } from 'jotai'
+import { type ReactNode, useMemo, useState } from 'react'
 
 import { Trans } from '@lingui/react/macro'
-import { useQuery } from '@tanstack/react-query'
 
 import * as styles from '../pure/NativeSolana.styled'
 import * as form from '../pure/SwapForm.styled'
-import {
-  fetchSunriseOrders,
-  lastSunriseTransaction,
-  rememberSunriseTransaction,
-  type SunriseOrder,
-} from '../services/sunrise.service'
+import { lastSunriseTransaction, rememberSunriseTransaction, type SunriseOrder } from '../services/sunrise.service'
+import { sunriseOrderAtom } from '../state/sunrise.atoms'
 
 function orderLabel(status: SunriseOrder['status']): ReactNode {
   switch (status) {
@@ -47,7 +43,11 @@ export function SunriseOrderReceipt({ order: o }: { order: SunriseOrder }): Reac
           <Trans>Input returned (base units)</Trans> · {o.returned}
         </p>
       )}
-      <a href={'https://explorer.solana.com/tx/' + o.transaction} target="_blank" rel="noopener noreferrer">
+      <a
+        href={'https://explorer.solana.com/tx/' + encodeURIComponent(o.transaction)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         <Trans>View order transaction</Trans> · {o.transaction.slice(0, 6)}…{o.transaction.slice(-4)}
       </a>
     </div>
@@ -57,33 +57,18 @@ export function SunriseOrderReceipt({ order: o }: { order: SunriseOrder }): Reac
 export function SunriseOrderLookup(): ReactNode {
   const [lastReceipt] = useState(lastSunriseTransaction)
   const [input, setInput] = useState(lastReceipt || '')
-  const [tx, setTx] = useState('')
-  const pollUntil = useRef(0)
-  const result = useQuery({
-    queryKey: ['sunrise-order', tx],
-    queryFn: ({ signal }) => fetchSunriseOrders(tx, signal),
-    enabled: !!tx,
-    retry: (count, error) => error.message === 'not_indexed' && count < 3 && Date.now() + 5000 <= pollUntil.current,
-    retryDelay: 5000,
-    refetchOnWindowFocus: false,
-    refetchInterval: (q) =>
-      Date.now() + 10_000 <= pollUntil.current &&
-      q.state.status === 'success' &&
-      q.state.data?.some((o) => ['OPEN', 'PENDING', 'FINALIZING'].includes(o.status))
-        ? 10_000
-        : false,
-  })
+  const [{ tx, pollUntil }, setLookup] = useState({ tx: '', pollUntil: 0 })
+  const result = useAtomValue(useMemo(() => sunriseOrderAtom(tx, pollUntil), [tx, pollUntil]))
   const valid = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(input.trim())
   function check(): void {
+    if (!valid) return
     const signature = input.trim()
-    pollUntil.current = Date.now() + 120_000
     try {
       rememberSunriseTransaction(signature)
     } catch {
       /* An explicit read also works when tab storage is unavailable. */
     }
-    if (signature === tx) void result.refetch()
-    else setTx(signature)
+    setLookup({ tx: signature, pollUntil: Date.now() + 120_000 })
   }
   return (
     <details
@@ -103,7 +88,7 @@ export function SunriseOrderLookup(): ReactNode {
           spellCheck={false}
           onChange={(e) => {
             setInput(e.target.value)
-            setTx('')
+            setLookup({ tx: '', pollUntil: 0 })
           }}
         />
       </styles.Field>
@@ -127,7 +112,11 @@ export function SunriseOrderLookup(): ReactNode {
         )}
         {tx && result.data?.map((o) => <SunriseOrderReceipt key={o.orderId} order={o} />)}
         {tx && result.error && (
-          <a href={'https://explorer.solana.com/tx/' + tx} target="_blank" rel="noopener noreferrer">
+          <a
+            href={'https://explorer.solana.com/tx/' + encodeURIComponent(tx)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Trans>View on Solana Explorer</Trans>
           </a>
         )}

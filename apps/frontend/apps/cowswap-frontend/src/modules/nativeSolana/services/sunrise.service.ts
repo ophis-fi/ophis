@@ -78,11 +78,7 @@ export async function fetchSunrisePreview(
 }
 
 export async function sunriseAvailable(signal: AbortSignal): Promise<boolean> {
-  try {
-    return z.object({ available: z.literal(true) }).safeParse(await sunrise('availability', signal)).success
-  } catch {
-    return false
-  }
+  return z.object({ available: z.boolean() }).parse(await sunrise('availability', signal)).available
 }
 
 export interface SunriseHistoryProof {

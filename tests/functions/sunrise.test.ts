@@ -45,6 +45,14 @@ function call(action: string, input?: unknown, limits = namespace, query = '') {
   } as never);
 }
 
+test('availability distinguishes a disabled catalog from a request failure', async () => {
+  const request = new Request('https://swap.ophis.fi/api/sunrise/availability');
+  const disabled = await onRequest({ request, params: { action: 'availability' }, env: {} } as never);
+  assert.equal(disabled.status, 200);
+  assert.deepEqual(await disabled.json(), { available: false });
+  assert.deepEqual(await (await call('availability')).json(), { available: true });
+});
+
 test('issuer discovery follows cursors and omits unrelated issuers', async (t) => {
   const seen: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {

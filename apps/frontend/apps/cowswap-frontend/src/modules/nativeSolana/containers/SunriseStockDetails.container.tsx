@@ -1,20 +1,14 @@
-import { type ReactNode, useState } from 'react'
+import { useAtomValue } from 'jotai'
+import { type ReactNode, useMemo, useState } from 'react'
 
 import { Trans } from '@lingui/react/macro'
-import { useQuery } from '@tanstack/react-query'
 
 import { Values } from '../pure/NativeSolana.styled'
-import { fetchSunriseStock } from '../services/sunrise.service'
+import { sunriseStockAtom } from '../state/sunrise.atoms'
 
 export function SunriseStockDetails({ mint, symbol }: { mint: string; symbol?: string }): ReactNode {
   const [open, setOpen] = useState(false)
-  const details = useQuery({
-    queryKey: ['sunrise-stock', mint],
-    queryFn: ({ signal }) => fetchSunriseStock(mint, signal),
-    enabled: open,
-    staleTime: 60_000,
-    retry: false,
-  })
+  const details = useAtomValue(useMemo(() => sunriseStockAtom(mint, open), [mint, open]))
   const info = details.data
   const format = (n: number): string => n.toLocaleString(undefined, { maximumFractionDigits: 8 })
   return (

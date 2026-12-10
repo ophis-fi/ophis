@@ -1,59 +1,25 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { atom, useAtomValue, useSetAtom } from 'jotai'
+import { type ReactNode, useId, useMemo } from 'react'
 
 import { Trans } from '@lingui/react/macro'
 
 import { SunriseOrderReceipt } from './SunriseOrderLookup.container'
 
 import * as form from '../pure/SwapForm.styled'
-import {
-  fetchSunriseHistory,
-  signSunriseHistory,
-  type SunriseHistoryProof,
-  type SunriseOrder,
-} from '../services/sunrise.service'
+import { sunriseHistoryAtom } from '../state/sunrise.atoms'
 
 import type { SolanaConnection } from 'entities/solana'
 
 export function SunriseHistory({ connection }: { connection: SolanaConnection }): ReactNode {
-  const [rows, setRows] = useState<SunriseOrder[]>()
-  const [next, setNext] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const proof = useRef<SunriseHistoryProof | undefined>(undefined)
-  const active = useRef<AbortController | null>(null)
-  const seen = useRef(new Set<string>())
-  useEffect(() => () => active.current?.abort(), [])
-
-  async function load(cursor: string | null): Promise<void> {
-    if (active.current && !active.current.signal.aborted) return
-    const controller = new AbortController()
-    active.current = controller
-    setLoading(true)
-    setFailed(false)
-    try {
-      if (!proof.current || proof.current.issued + 110_000 <= Date.now()) {
-        const signed = await signSunriseHistory(connection)
-        if (controller.signal.aborted) return
-        proof.current = signed
-      }
-      const page = await fetchSunriseHistory(proof.current, cursor, controller.signal)
-      if (controller.signal.aborted) return
-      if (cursor === null) seen.current.clear()
-      else seen.current.add(cursor)
-      if (page.next && seen.current.has(page.next)) throw Error('Invalid Sunrise page')
-      setRows(page.orders)
-      setNext(page.next)
-    } catch {
-      if (!controller.signal.aborted) {
-        proof.current = undefined
-        setFailed(true)
-      }
-    } finally {
-      if (active.current === controller) {
-        active.current = null
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }
+  const view = useId()
+  const cursor = useMemo(() => atom<string | null>(null), [])
+  const setCursor = useSetAtom(cursor)
+  const history = useAtomValue(useMemo(() => sunriseHistoryAtom(connection, view, cursor), [connection, view, cursor]))
+  const rows = history.data?.orders
+  const next = history.data?.next
+  function load(page: string | null): void {
+    setCursor(page)
+    void history.refetch({ cancelRefetch: false })
   }
 
   return (
@@ -66,16 +32,16 @@ export function SunriseHistory({ connection }: { connection: SolanaConnection })
           <Trans>Sign a read-only wallet message to see your orders.</Trans>
         </p>
       )}
-      <form.SmallButton type="button" disabled={loading} onClick={() => void load(null)}>
+      <form.SmallButton type="button" disabled={history.isFetching} onClick={() => load(null)}>
         {rows ? <Trans>Refresh orders</Trans> : <Trans>View my orders</Trans>}
       </form.SmallButton>
       <div aria-live="polite">
-        {loading && (
+        {history.isFetching && (
           <p>
             <Trans>Checking Sunrise…</Trans>
           </p>
         )}
-        {failed && (
+        {history.isError && (
           <p role="alert">
             <Trans>Could not load your orders. Try again or look up a transaction below.</Trans>
           </p>
@@ -90,7 +56,7 @@ export function SunriseHistory({ connection }: { connection: SolanaConnection })
         ))}
       </div>
       {next && (
-        <form.SmallButton type="button" disabled={loading} onClick={() => void load(next)}>
+        <form.SmallButton type="button" disabled={history.isFetching} onClick={() => load(next)}>
           <Trans>Older orders</Trans>
         </form.SmallButton>
       )}

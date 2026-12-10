@@ -328,8 +328,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
     return json({ code: 'invalid_request' }, 400);
   const key = env.SUNRISE_API_KEY;
   const limiter = env.OPHIS_RELAY_RATE_LIMITER;
+  if (action === 'availability') return json({ available: Boolean(key && limiter) });
   if (!key || !limiter) return json({ code: 'unavailable' }, 503);
-  if (action === 'availability') return json({ available: true });
   let quote: { mint: string; direction: 'buy' | 'sell'; amount: string } | undefined;
   if (action === 'quote') {
     try {

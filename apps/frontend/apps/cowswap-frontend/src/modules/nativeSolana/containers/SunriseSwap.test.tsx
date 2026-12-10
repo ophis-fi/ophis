@@ -163,14 +163,17 @@ it('uses the normal Solana quote for a connected wallet before offering a Sunris
   expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
 })
 
-it('keeps the normal picker usable when the Sunrise catalog is unavailable and can retry the failed source', async () => {
-  const store = setup()
-  jest.mocked(sunrise.fetchSunriseMarkets).mockRejectedValueOnce(Error('unavailable'))
-  await act(async () => store.set(solanaConnectionAtom, null))
-  await openPicker()
-  expect(await screen.findByText('Sunrise stocks could not be loaded.')).toBeTruthy()
-  expect(screen.getByTitle(mainnetUsdc.mint)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  await screen.findByText(stock.name, { exact: false })
-  expect(screen.getAllByTitle(stock.mint)).toHaveLength(1)
-})
+it.each(['sunriseAvailable', 'fetchSunriseMarkets'] as const)(
+  'keeps the picker usable and retries when %s fails',
+  async (source) => {
+    const store = setup()
+    jest.mocked(sunrise[source]).mockRejectedValueOnce(Error('unavailable'))
+    await act(async () => store.set(solanaConnectionAtom, null))
+    await openPicker()
+    expect(await screen.findByText('Sunrise stocks could not be loaded.')).toBeTruthy()
+    expect(screen.getByTitle(mainnetUsdc.mint)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText(stock.name, { exact: false })
+    expect(screen.getAllByTitle(stock.mint)).toHaveLength(1)
+  },
+)
