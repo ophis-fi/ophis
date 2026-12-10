@@ -3,7 +3,7 @@
 Agent-facing **MCP server** for the Ophis DEX, deployed as a Cloudflare Worker
 with the Streamable-HTTP transport at **`https://mcp.ophis.fi/mcp`**.
 
-Current server release: **v0.2.4**, with 13 tools across 14 configured EVM
+Current server release: **v0.2.5**, with 13 tools across 14 configured EVM
 chains (13 mainnets plus Sepolia).
 
 It exposes the Ophis trading surface to autonomous agents and MCP clients
@@ -50,7 +50,7 @@ owner for indexing. It can therefore change orderbook and indexer state.
 | `get_balances` | Native + ERC-20 balances for an address on one chain. |
 | `get_portfolio` | Native + ERC-20 balances across multiple chains. |
 | `get_gas` | Current gas price for a chain (informational; offchain order signatures are gasless, approvals and other wallet transactions are not). |
-| `get_token_chart` | OHLCV price history for a token. |
+| `get_token_chart` | USD OHLCV history for the selected token and pool. The Worker uses CoinGecko’s public MCP endpoint. Stdio reads GeckoTerminal directly. |
 | `validate_order` | Offline preflight for an externally-built order (no network, no keys): catches wrong appCode, orderbook host, EIP-712 domain, appData hash mismatch, unpinned receiver, and expired or non-zero-fee orders. |
 
 ## Typical agent flow

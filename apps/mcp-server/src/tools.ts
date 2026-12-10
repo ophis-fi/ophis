@@ -30,11 +30,12 @@ import {
   resolveToken,
   validateOrder,
   type Address,
+  type PoolChartReader,
 } from './ophis.js'
 import { resolveStablePair } from './stablePair.js'
 
 /** Identity reported by both transports (stdio + Worker). */
-export const MCP_SERVER_VERSION = '0.2.4' as const
+export const MCP_SERVER_VERSION = '0.2.5' as const
 
 /** Canonical public tool inventory. Metadata tests fail if registration or server.json drifts. */
 export const OPHIS_TOOL_NAMES = [
@@ -62,6 +63,7 @@ export const SERVER_INFO = { name: 'ophis', version: MCP_SERVER_VERSION } as con
  * rebate indexer).
  */
 export interface OphisToolConfig {
+  readPoolChart?: PoolChartReader
   /** Optional server-wide default affiliate referral code. When set, build_order
    *  embeds it in appData unless the call passes its own referrerCode. */
   defaultReferrerCode?: string
@@ -509,7 +511,7 @@ export function registerOphisTools(server: McpServer, config?: OphisToolConfig):
     {
       annotations: { title: 'Get token OHLCV chart', readOnlyHint: true, openWorldHint: true },
       description:
-        "Fetch OHLCV price history for a token from the keyless GeckoTerminal market API (resolves the token's deepest pool, then returns candles). Use for an agent to reason about recent price action before quoting. Prices come from a single pool that may be thin or manipulated, so treat them as advisory, not a sole execution signal. The public API is rate limited, so cache and do not poll tightly. Read-only.",
+        "Fetch OHLCV price history for a token from GeckoTerminal market data (resolves the token's deepest pool, then returns candles). Use for an agent to reason about recent price action before quoting. Prices come from a single pool that may be thin or manipulated, so treat them as advisory, not a sole execution signal. The public API is rate limited, so cache and do not poll tightly. Read-only.",
       inputSchema: {
         chainId: z.number().int().describe('EVM chain id (GeckoTerminal-mapped: eth/optimism/base/arbitrum/polygon/bsc/avax/linea/gnosis/ink).'),
         token: z.string().describe('Token address (0x...).'),
@@ -521,7 +523,11 @@ export function registerOphisTools(server: McpServer, config?: OphisToolConfig):
     async (a) => {
       try {
         return ok(
-          await getTokenChart({ chainId: a.chainId, token: a.token as Address, timeframe: a.timeframe, aggregate: a.aggregate, limit: a.limit }),
+          await getTokenChart(
+            { chainId: a.chainId, token: a.token as Address, timeframe: a.timeframe, aggregate: a.aggregate, limit: a.limit },
+            fetch,
+            config?.readPoolChart,
+          ),
         )
       } catch (e) {
         return fail(e)

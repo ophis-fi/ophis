@@ -1136,17 +1136,23 @@ async function chartData<T>(
   fetchImpl: typeof fetch,
   read: (response: Response) => Promise<T>,
 ): Promise<T> {
+  return cachedChartData(url.slice(GECKO_API.length + 1), ttl, async () => {
+    const response = await timedFetch(fetchImpl, url, { headers: { accept: 'application/json' } }, GECKO_TIMEOUT_MS, 'get_token_chart')
+    if (response.status === 429) {
+      const delay = response.headers.get('retry-after')
+      const hint = delay && /^\d{1,6}$/.test(delay) ? ` after ${delay} seconds` : ' later'
+      throw new Error(`get_token_chart: market data provider rate limited the request (429); retry${hint}`)
+    }
+    return read(response)
+  })
+}
+
+async function cachedChartData<T>(path: string, ttl: number, load: () => Promise<T>): Promise<T> {
   const cache = typeof caches === 'undefined' ? undefined : await caches.open('ophis-public-charts-v2').catch(() => undefined)
-  const key = 'https://mcp.ophis.fi/.cache/chart/' + url.slice(GECKO_API.length + 1)
+  const key = 'https://mcp.ophis.fi/.cache/chart/' + path
   const cached = await cache?.match(key).catch(() => undefined)
   if (cached) return cached.json() as Promise<T>
-  const response = await timedFetch(fetchImpl, url, { headers: { accept: 'application/json' } }, GECKO_TIMEOUT_MS, 'get_token_chart')
-  if (response.status === 429) {
-    const delay = response.headers.get('retry-after')
-    const hint = delay && /^\d{1,6}$/.test(delay) ? ` after ${delay} seconds` : ' later'
-    throw new Error(`get_token_chart: market data provider rate limited the request (429); retry${hint}`)
-  }
-  const value = await read(response)
+  const value = await load()
   if (cache && value !== null) {
     const copy = Response.json(value, { headers: { 'cache-control': `public, max-age=${ttl}` } })
     await cache.put(key, copy).catch(() => undefined)
@@ -1175,6 +1181,37 @@ export interface TokenChartResult {
   candles: Candle[]
 }
 
+export interface ChartQuery {
+  network: string
+  token: Address
+  timeframe: 'day' | 'hour' | 'minute'
+  aggregate: number
+  limit: number
+}
+
+export type PoolChartReader = (query: ChartQuery) => Promise<{ pool: string | null; chart?: unknown }>
+
+function parseChartCandles(raw: unknown, token: Address): Candle[] {
+  const ohlcv = raw as {
+    meta?: { base?: { address?: string }; quote?: { address?: string } }
+    data?: { attributes?: { ohlcv_list?: unknown[] } }
+  }
+  const assets = [ohlcv?.meta?.base, ohlcv?.meta?.quote]
+  if (!assets.some(asset => typeof asset?.address === 'string' && asset.address.toLowerCase() === token.toLowerCase())) {
+    throw new Error('get_token_chart: provider returned candles for a different or unidentified token')
+  }
+  const list = ohlcv.data?.attributes?.ohlcv_list
+  if (!Array.isArray(list)) throw new Error('get_token_chart: missing candle list')
+  const candles: Candle[] = []
+  for (const row of list) {
+    if (!Array.isArray(row) || row.length < 6 || !row.slice(0, 6).every(Number.isFinite)) continue
+    const [t, o, h, l, c, v] = row
+    candles.push({ t, o, h, l, c, v })
+  }
+  if (list.length && !candles.length) throw new Error('get_token_chart: malformed candle list')
+  return candles
+}
+
 const MAX_CANDLES = 300
 
 /**
@@ -1186,6 +1223,7 @@ const MAX_CANDLES = 300
 export async function getTokenChart(
   p: { chainId: number; token: Address; timeframe?: 'day' | 'hour' | 'minute'; aggregate?: number; limit?: number },
   fetchImpl: typeof fetch = fetch,
+  readPoolChart?: PoolChartReader,
 ): Promise<TokenChartResult> {
   const chainId = assertChain(p.chainId)
   const token = checksum(p.token, 'token')
@@ -1194,6 +1232,16 @@ export async function getTokenChart(
   const timeframe = p.timeframe ?? 'day'
   const aggregate = p.aggregate && p.aggregate > 0 ? Math.trunc(p.aggregate) : 1
   const limit = Math.min(Math.max(1, Math.trunc(p.limit ?? 30)), MAX_CANDLES)
+
+  if (readPoolChart) {
+    const key = `coingecko-mcp/${network}/${token.toLowerCase()}/${timeframe}/${aggregate}/${limit}`
+    return cachedChartData(key, 60, async () => {
+      const { pool, chart } = await readPoolChart({ network, token, timeframe, aggregate, limit })
+      if (pool !== null && !isAddress(pool)) throw new Error('get_token_chart: invalid pool address')
+      const candles = pool === null ? [] : parseChartCandles(chart, token)
+      return { chainId, token, network, pool, timeframe, aggregate, candles }
+    })
+  }
 
   // 1. Find the token's deepest pool (GeckoTerminal sorts pools by liquidity).
   const poolAddr = await chartData(
@@ -1213,24 +1261,7 @@ export async function getTokenChart(
     60, fetchImpl,
     async response => {
       if (!response.ok) throw new Error(`get_token_chart: ohlcv fetch failed (${response.status})`)
-      const ohlcv = (await response.json()) as {
-        meta?: { base?: { address?: string }; quote?: { address?: string } }
-        data?: { attributes?: { ohlcv_list?: unknown[] } }
-      }
-      const assets = [ohlcv.meta?.base, ohlcv.meta?.quote]
-      if (!assets.some(asset => asset?.address?.toLowerCase() === token.toLowerCase())) {
-        throw new Error('get_token_chart: provider returned candles for a different or unidentified token')
-      }
-      const list = ohlcv.data?.attributes?.ohlcv_list
-      if (!Array.isArray(list)) throw new Error('get_token_chart: missing candle list')
-      const candles: Candle[] = []
-      for (const row of list) {
-        if (!Array.isArray(row) || row.length < 6 || !row.slice(0, 6).every(Number.isFinite)) continue
-        const [t, o, h, l, c, v] = row
-        candles.push({ t, o, h, l, c, v })
-      }
-      if (list.length && !candles.length) throw new Error('get_token_chart: malformed candle list')
-      return candles
+      return parseChartCandles(await response.json(), token)
     },
   )
   return { chainId, token, network, pool: poolAddr, timeframe, aggregate, candles }
