@@ -1,7 +1,10 @@
 import { useAtomValue } from 'jotai'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 
 import { formatOphisSolanaAmount, parseOphisSolanaAmount } from '@ophis/solana-sdk'
+
+import { useDebouncedReady } from './useDebouncedReady'
+import { useLiveQuote } from './useLiveQuote'
 
 import { mainnetUsdc } from '../services/assets.service'
 import { type SunriseMarket, type SunrisePreview } from '../services/sunrise.service'
@@ -52,28 +55,6 @@ function parseAmount(input: string, decimals?: number): bigint {
   } catch {
     return 0n
   }
-}
-
-function useDebouncedReady(key: string): boolean {
-  const [ready, setReady] = useState('')
-  useEffect(() => {
-    setReady('')
-    if (!key) return
-    const timer = window.setTimeout(() => setReady(key), 450)
-    return () => window.clearTimeout(timer)
-  }, [key])
-  return !!key && ready === key
-}
-
-function useLiveQuote(current: SunrisePreview | undefined, updatedAt: number): Pick<SunrisePrice, 'quote' | 'expired'> {
-  const [clock, setClock] = useState(0)
-  useEffect(() => {
-    if (!current) return
-    const timer = window.setTimeout(() => setClock(Date.now()), Math.max(0, current.refreshAt - Date.now()))
-    return () => window.clearTimeout(timer)
-  }, [current])
-  const expired = !!current && current.refreshAt <= Math.max(updatedAt, clock)
-  return useMemo(() => ({ quote: expired ? undefined : current, expired }), [current, expired])
 }
 
 function displayAmounts(
