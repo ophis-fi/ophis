@@ -1,10 +1,12 @@
+import { getDefaultStore } from 'jotai'
 import React from 'react'
 
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { act, render as rtlRender } from '@testing-library/react'
+import { act, render as rtlRender, waitFor } from '@testing-library/react'
+import { queryClientAtom } from 'jotai-tanstack-query'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
@@ -83,7 +85,10 @@ function setup(points: { time: number; value: number }[], currency: unknown = WE
 }
 
 describe('PriceChart', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    getDefaultStore().get(queryClientAtom).clear()
+  })
 
   it('keeps range selection available when the selected period is empty', async () => {
     // The empty case is the common one: Robinhood 4663 and MegaETH 4326 are
@@ -91,9 +96,7 @@ describe('PriceChart', () => {
     // history. An empty shell would imply it is still loading.
     setup([])
     const { container } = render(<PriceChart />)
-    await act(async () => undefined)
-
-    expect(container.textContent).toContain('No price history for this period.')
+    await waitFor(() => expect(container.textContent).toContain('No price history for this period.'))
   })
 
   it('renders nothing when there is no token selected', async () => {
@@ -111,7 +114,7 @@ describe('PriceChart', () => {
       { time: 200, value: 1900 },
     ])
     const { container, getByText, getByRole } = render(<PriceChart />)
-    await act(async () => undefined)
+    await waitFor(() => expect(mockSetData).toHaveBeenCalled())
 
     expect(container.querySelector('aside')).not.toBeNull()
     expect(getByText('WETH')).toBeTruthy()
@@ -141,7 +144,7 @@ describe('PriceChart', () => {
   it('destroys the chart on unmount, so the rail does not leak one per remount', async () => {
     setup([{ time: 100, value: 1800 }])
     const { unmount } = render(<PriceChart />)
-    await act(async () => undefined)
+    await waitFor(() => expect(mockSetData).toHaveBeenCalled())
 
     expect(mockChartRemove).not.toHaveBeenCalled()
     unmount()
