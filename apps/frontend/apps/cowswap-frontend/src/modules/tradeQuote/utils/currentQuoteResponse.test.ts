@@ -84,3 +84,46 @@ it('accepts a native-funded exact-output quote only for the wrapped token used i
     currentQuoteResponse({ ...state, quote: exactOutput }, false, sell, buy, null, desired, OrderKind.BUY),
   ).toBeUndefined()
 })
+
+it('uses the orderbook clock when the local clock is two minutes ahead', () => {
+  const localQuoteTimestamp = Math.floor(Date.now() / 1000)
+  const validFor = 60
+  const quoteResponse = {
+    ...quote.quoteResults.quoteResponse,
+    expiration: new Date((localQuoteTimestamp - 60) * 1000).toISOString(),
+    quote: { ...quote.quoteResults.quoteResponse.quote, validTo: localQuoteTimestamp - 120 + validFor },
+  }
+  const quoteWithOffset = {
+    ...quote,
+    quoteResults: {
+      ...quote.quoteResults,
+      quoteResponse,
+      tradeParameters: { ...quote.quoteResults.tradeParameters, validFor },
+    },
+  }
+  expect(
+    currentQuoteResponse(
+      { ...state, quote: quoteWithOffset, localQuoteTimestamp },
+      false,
+      sell,
+      buy,
+      amount,
+      null,
+      OrderKind.SELL,
+    ),
+  ).toBe(quoteResponse)
+})
+
+it('accepts ETH-flow’s wrapped settlement asset for an exact-input native swap', () => {
+  const native = NATIVE_CURRENCIES[chain]
+  const wrapped = WRAPPED_NATIVE_CURRENCIES[chain]
+  const funded = CurrencyAmount.fromRawAmount(native, amount.quotient.toString())
+  const quoteResponse = {
+    ...quote.quoteResults.quoteResponse,
+    quote: { ...quote.quoteResults.quoteResponse.quote, sellToken: wrapped.address },
+  }
+  const ethFlow = { ...quote, quoteResults: { ...quote.quoteResults, quoteResponse } }
+  expect(currentQuoteResponse({ ...state, quote: ethFlow }, false, native, buy, funded, null, OrderKind.SELL)).toBe(
+    quoteResponse,
+  )
+})

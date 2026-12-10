@@ -2,7 +2,7 @@ import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual, OrderKind, QuoteAndPost } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
-import { quoteSellCurrency } from 'common/utils/quoteSellCurrency'
+import { reportedSellCurrency } from 'common/utils/quoteSellCurrency'
 
 import { getIsFastQuote } from './getIsFastQuote'
 import { isQuoteExpired } from './quoteDeadline'
@@ -21,12 +21,8 @@ export function currentQuoteResponse(
   const { quote } = state
   const amount = kind === OrderKind.SELL ? input : output
   if (!quote || !sell || !buy || !amount) return undefined
-  if (
-    [hide, state.hasParamsChanged, state.error, getIsFastQuote(state.fetchParams), isQuoteExpired(state)].some(Boolean)
-  )
-    return undefined
+  if ([hide, state.hasParamsChanged, state.error, getIsFastQuote(state.fetchParams)].some(Boolean)) return undefined
   const { tradeParameters, quoteResponse, orderTypedData } = quote.quoteResults
-  const expires = Date.parse(quoteResponse.expiration)
   const currency = kind === OrderKind.SELL ? sell : buy
   const matches = [
     sell.chainId === buy.chainId,
@@ -34,9 +30,17 @@ export function currentQuoteResponse(
     amount.currency.equals(currency),
     tradeParameters.amount === amount.quotient.toString(),
     tradeParameters.kind === kind,
-    areAddressesEqual(quoteResponse.quote.sellToken, getCurrencyAddress(quoteSellCurrency(sell, buy, kind))),
+    areAddressesEqual(
+      quoteResponse.quote.sellToken,
+      getCurrencyAddress(reportedSellCurrency(sell, quoteResponse.quote.sellToken)),
+    ),
     areAddressesEqual(quoteResponse.quote.buyToken, getCurrencyAddress(buy)),
-    Number.isFinite(expires) && expires > Date.now(),
+    quoteIsCurrent(state, quoteResponse.expiration),
   ]
   return matches.every(Boolean) ? quoteResponse : undefined
+}
+
+function quoteIsCurrent(state: TradeQuoteState, expiration: string): boolean {
+  const time = Date.parse(expiration)
+  return Number.isFinite(time) && !(isQuoteExpired(state) ?? time <= Date.now())
 }

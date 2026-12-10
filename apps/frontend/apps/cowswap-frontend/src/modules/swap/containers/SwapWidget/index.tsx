@@ -1,6 +1,6 @@
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
-import { getIsNativeToken, isSellOrder } from '@cowprotocol/common-utils'
+import { getIsNativeToken, getWrappedToken, isSellOrder } from '@cowprotocol/common-utils'
 import { OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useTryFindToken } from '@cowprotocol/tokens'
@@ -137,7 +137,7 @@ function isQuoteForPair(
     !!sell &&
     !!buy &&
     sell.chainId === buy.chainId &&
-    info.beforeAllFees.sellAmount.currency.wrapped.equals(sell.wrapped) &&
+    getWrappedToken(info.beforeAllFees.sellAmount.currency).equals(getWrappedToken(sell)) &&
     info.beforeAllFees.buyAmount.currency.wrapped.equals(buy.wrapped)
   )
 }

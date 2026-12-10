@@ -1,6 +1,12 @@
 import { ReactNode, useContext, useState } from 'react'
 
-import { ExplorerDataType, getCurrencyAddress, getExplorerLink, isSupportedChainId } from '@cowprotocol/common-utils'
+import {
+  ExplorerDataType,
+  getCurrencyAddress,
+  getExplorerLink,
+  getWrappedToken,
+  isSupportedChainId,
+} from '@cowprotocol/common-utils'
 import { QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
@@ -14,9 +20,10 @@ import { Cpu } from 'react-feather'
 
 import { useSolversInfo } from 'common/hooks/useSolversInfo'
 import { mergeSolverData } from 'common/utils/mergeSolverData'
-import { quoteSellCurrency } from 'common/utils/quoteSellCurrency'
+import { reportedSellCurrency } from 'common/utils/quoteSellCurrency'
 
 import { AuctionRoute } from './AuctionRoute.pure'
+import { QuoteAmount } from './QuoteAmount.container'
 import { readQuoteRoute } from './quoteRoute'
 import { SettledPair } from './settledPair'
 import * as styledEl from './SwapQuotePanel.styled'
@@ -30,12 +37,13 @@ interface PairProps {
 type QuoteResponse = QuoteAndPost['quoteResults']['quoteResponse']
 
 function AuctionPanels({ sell: selectedSell, buy, chainId, quote }: PairProps & { quote?: QuoteResponse }): ReactNode {
-  const sell = quoteSellCurrency(selectedSell, buy, quote?.quote.kind)
+  const sell = reportedSellCurrency(selectedSell, quote?.quote.sellToken)
   const sellAddress = getCurrencyAddress(sell)
   const buyAddress = getCurrencyAddress(buy)
   const quoteId = quote?.id
   const graph = readQuoteRoute(quote, sellAddress, buyAddress)
-  const recent = useSettledPair(chainId, sellAddress, buyAddress)
+  const settlementSell = getWrappedToken(selectedSell)
+  const recent = useSettledPair(chainId, getCurrencyAddress(settlementSell), buyAddress)
   return (
     <>
       <section>
@@ -76,7 +84,7 @@ function AuctionPanels({ sell: selectedSell, buy, chainId, quote }: PairProps & 
           </small>
         </h2>
         {recent.data ? (
-          <SettlementBids sell={sell} buy={buy} chainId={chainId} data={recent.data} />
+          <SettlementBids sell={settlementSell} buy={buy} chainId={chainId} data={recent.data} />
         ) : (
           <p>
             {recent.failed ? (
@@ -98,17 +106,20 @@ function SettlementBids({ sell, buy, chainId, data }: PairProps & { data: Settle
   const registry = useSolversInfo(chainId)
   const environment = solverRegistryEnvironment(chainId)
   const { auctionId } = data
-  const sellAmount = CurrencyAmount.fromRawAmount(sell, data.order.sellAmount).toSignificant(6)
+  const sellAmount = CurrencyAmount.fromRawAmount(sell, data.order.sellAmount)
   const variesSell = data.bids.some((b) => b.sellAmount !== data.order.sellAmount)
   const receipt = getExplorerLink(chainId, data.txHash, ExplorerDataType.TRANSACTION)
   return (
     <>
-      <p>
-        {sellAmount} {sell.symbol} → {buy.symbol} · <Trans>Batch #{auctionId}</Trans>
+      <div className="settlement-summary">
+        <QuoteAmount value={sellAmount} /> → {buy.symbol} · <Trans>Batch #{auctionId}</Trans>
         {' · '}
         <a href={receipt} target="_blank" rel="noopener noreferrer">
           <Trans>Transaction</Trans>
         </a>
+      </div>
+      <p>
+        <Trans>Winning fill and best competing bids. USD estimates use current prices.</Trans>
       </p>
       <ul>
         {data.bids.map((bid) => {
@@ -131,14 +142,14 @@ function SettlementBids({ sell, buy, chainId, data }: PairProps & { data: Settle
                   <Trans>Settled</Trans>
                 </em>
               )}
-              <small>
+              <div className="bid-amount">
                 {variesSell && (
                   <>
-                    {CurrencyAmount.fromRawAmount(sell, bid.sellAmount).toSignificant(6)} {sell.symbol} →{' '}
+                    <QuoteAmount value={CurrencyAmount.fromRawAmount(sell, bid.sellAmount)} /> →{' '}
                   </>
                 )}
-                {CurrencyAmount.fromRawAmount(buy, bid.buyAmount).toSignificant(6)} {buy.symbol}
-              </small>
+                <QuoteAmount value={CurrencyAmount.fromRawAmount(buy, bid.buyAmount)} />
+              </div>
             </li>
           )
         })}

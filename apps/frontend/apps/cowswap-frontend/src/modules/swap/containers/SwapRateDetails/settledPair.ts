@@ -95,13 +95,15 @@ function bidsForOrder(data: Batch, executed: Order, txHash: string, rawStatus: u
       sellAmount: bid.sellAmount,
       settled,
     }
-    const key = [solution.solverAddress.toLowerCase(), solver, bid.sellAmount, bid.buyAmount].join(':')
-    if (settled || !bids.has(key)) bids.set(key, candidate)
+    const key = solution.solverAddress.toLowerCase() + ':' + solver
+    const previous = bids.get(key)
+    if (!previous || compareBids(candidate, previous) < 0) bids.set(key, candidate)
   }
-  return [...bids.values()].sort((a, b) => Number(b.settled) - Number(a.settled) || compareBidRates(a, b))
+  return [...bids.values()].sort(compareBids)
 }
 
-function compareBidRates(a: SolverBid, b: SolverBid): number {
+function compareBids(a: SolverBid, b: SolverBid): number {
+  if (a.settled !== b.settled) return Number(b.settled) - Number(a.settled)
   const difference = BigInt(b.buyAmount) * BigInt(a.sellAmount) - BigInt(a.buyAmount) * BigInt(b.sellAmount)
   return difference < 0n ? -1 : difference > 0n ? 1 : 0
 }

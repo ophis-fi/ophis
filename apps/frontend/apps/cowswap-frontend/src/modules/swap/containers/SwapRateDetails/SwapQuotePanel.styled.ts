@@ -41,6 +41,19 @@ export const Panel = styled.aside`
     justify-content: space-between;
     padding: 18px 4px;
   }
+  .settlement-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .bid-amount {
+    margin-left: auto;
+    font-size: 12px;
+    text-align: right;
+  }
+  .settlement-summary a,
   p a {
     color: inherit;
   }

@@ -1,21 +1,13 @@
 import { ReactNode } from 'react'
 
-import { Currency, CurrencyAmount } from '@cowprotocol/currency'
-
 import { Trans } from '@lingui/react/macro'
 
 import type { PriceImpact } from 'legacy/hooks/usePriceImpact'
 
 import type { ReceiveAmountInfo } from 'modules/trade'
 import { useTradeSlippageValueAndType } from 'modules/tradeSlippage'
-import { useUsdAmount } from 'modules/usdAmount'
 
-import { TokenAmountDisplay } from 'common/pure/TokenAmountDisplay'
-
-function QuoteAmount({ value }: { value: CurrencyAmount<Currency> }): ReactNode {
-  const usd = useUsdAmount(value)
-  return <TokenAmountDisplay currencyAmount={value} usdValue={usd.value} displaySymbol hideTokenIcon />
-}
+import { QuoteAmount } from './QuoteAmount.container'
 
 export function ProQuoteFacts({ info, impact }: { info: ReceiveAmountInfo; impact: PriceImpact }): ReactNode {
   const slippage = useTradeSlippageValueAndType()

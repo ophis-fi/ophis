@@ -9,6 +9,7 @@ import { getCowswapTheme } from 'theme'
 
 import { SwapQuotePanel } from './SwapQuotePanel.container'
 
+jest.mock('modules/usdAmount', () => ({ useUsdAmount: () => ({ value: null }) }))
 jest.mock('cowSdk', () => ({ solverRegistryEnvironment: (): string => 'prod' }))
 jest.mock('./useSettledPair', () => ({ useSettledPair: jest.fn() }))
 jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
