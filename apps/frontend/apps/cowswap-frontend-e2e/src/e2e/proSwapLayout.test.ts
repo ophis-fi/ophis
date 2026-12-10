@@ -14,6 +14,16 @@ describe('Ophis Pro swap layout', () => {
     cy.get('.swap-banners a[href$="/rewards"]').should('be.visible')
     cy.get('.trade-ticket a[href$="/rewards"]').should('not.exist')
 
+    cy.get('header button[aria-label="Dark theme"]').then(($button) => {
+      if ($button.attr('aria-pressed') !== 'true') cy.wrap($button).click()
+    })
+    cy.get('header button[aria-label="Dark theme"]').should('have.attr', 'aria-pressed', 'true')
+    cy.get('.swap-banners a[href$="/rewards"]').should(($banner) => {
+      const bodyColor = Cypress.$($banner[0].ownerDocument.body).css('color')
+      expect($banner.css('color')).to.equal(bodyColor)
+      expect($banner.css('background-color')).not.to.equal('rgba(0, 0, 0, 0)')
+    })
+
     cy.viewport(680, 900)
     cy.get('.swap-banners').should('not.exist')
     cy.get('.trade-ticket a[href$="/rewards"]').should('be.visible')

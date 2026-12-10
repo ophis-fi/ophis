@@ -36,8 +36,6 @@ export const Layout = styled.div`
       gap: 2px 12px;
       padding: 8px 16px;
       margin: 0;
-      background: transparent;
-      border: 0;
     }
     .swap-banners a[href$='/rewards'] strong,
     .swap-banners a[href$='/rewards'] span {
