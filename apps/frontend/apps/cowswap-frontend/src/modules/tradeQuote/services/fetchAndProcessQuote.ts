@@ -10,7 +10,7 @@ import {
   QuoteBridgeRequest,
 } from '@cowprotocol/sdk-bridging'
 
-import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz'
+import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz.const'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { AppDataInfo } from 'modules/appData'

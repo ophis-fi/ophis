@@ -1,4 +1,4 @@
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, CompetitionOrderStatus } from '@cowprotocol/cow-sdk'
 
 import { z } from 'zod'
 
@@ -19,7 +19,7 @@ const solution = z.object({
 const batch = z.object({ auctionId: z.number().int().nonnegative().safe(), solutions: z.array(solution) })
 const fill = order.omit({ id: true }).extend({ orderUid: uid, txHash: hash })
 const status = z.object({
-  type: z.literal('traded'),
+  type: z.literal(CompetitionOrderStatus.type.TRADED),
   value: z.array(
     z.object({
       solver: z.string().min(1).max(128),

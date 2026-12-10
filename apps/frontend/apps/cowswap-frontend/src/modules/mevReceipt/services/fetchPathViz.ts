@@ -8,7 +8,7 @@
  * download. Returns the base64-encoded SVG, or null.
  */
 
-import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz'
+import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz.const'
 
 export { PATH_VIZ_CHAIN_ID }
 
