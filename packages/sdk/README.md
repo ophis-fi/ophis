@@ -1,6 +1,6 @@
 # @ophis/sdk
 
-Version 0.4.6 adds Base builder-attribution helpers and exports the native-token sentinel. Existing order APIs remain compatible.
+Version 0.4.7 rejects retired Unichain (130) in the orderbook, signing-domain and native-order helpers.
 
 Integration helpers for [Ophis](https://ophis.fi) — an intent-based DEX aggregator.
 
@@ -11,7 +11,7 @@ swap app also supports externally funded NEAR swaps, including Bitcoin and
 Solana sources; those deposits are a separate flow and are not built or signed
 by these order helpers. See [network and funding coverage](https://docs.ophis.fi/networks-assets).
 
-Unichain (130) is retired. This source version rejects its orderbook, signing-domain and native-order helpers. Older published clients may still list it.
+Integrations using SDK 0.4.6 or earlier should reject chain 130 explicitly.
 
 ## Install
 

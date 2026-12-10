@@ -17,8 +17,9 @@
     "Same-chain swaps only. For cross-chain, use a bridging skill."
   ],
   "install": {
-    "type": "bankr",
-    "repoPath": "ophis",
-    "command": "install the ophis skill from https://github.com/BankrBot/skills/tree/main/ophis"
+    "type": "external",
+    "provider": "Ophis",
+    "command": "install the ophis skill from https://github.com/ophis-fi/ophis/tree/main/integrations/bankr/ophis",
+    "reference": null
   }
 }

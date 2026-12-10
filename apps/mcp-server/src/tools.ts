@@ -34,7 +34,7 @@ import {
 import { resolveStablePair } from './stablePair.js'
 
 /** Identity reported by both transports (stdio + Worker). */
-export const MCP_SERVER_VERSION = '0.2.3' as const
+export const MCP_SERVER_VERSION = '0.2.4' as const
 
 /** Canonical public tool inventory. Metadata tests fail if registration or server.json drifts. */
 export const OPHIS_TOOL_NAMES = [
@@ -302,8 +302,8 @@ export function registerOphisTools(server: McpServer, config?: OphisToolConfig):
         if (!fair) {
           throw new Error('build_order: the quote response was unusable, so slippage could not be verified; retry shortly')
         }
-        // Throws (-> rejected) if the limit is worse than slippageBips (default 50%
-        // cap). The CIP-75 partner fee embedded in THIS order widens the bound: a
+        // Throws (-> rejected) if the limit is worse than slippageBips (1% default).
+        // The CIP-75 partner fee embedded in THIS order widens the bound: a
         // fee-chain order signs amounts net of that fee, so without the allowance a
         // correctly-built order would be false-rejected. (reviewer P1)
         const feeEntries = built.partnerFee
@@ -509,7 +509,7 @@ export function registerOphisTools(server: McpServer, config?: OphisToolConfig):
     {
       annotations: { title: 'Get token OHLCV chart', readOnlyHint: true, openWorldHint: true },
       description:
-        "Fetch OHLCV price history for a token from the keyless GeckoTerminal market API (resolves the token's deepest pool, then returns candles). Use for an agent to reason about recent price action before quoting. Prices come from a single pool that may be thin or manipulated, so treat them as advisory, not a sole execution signal. The keyless tier is a shared ~30 req/min quota, so cache and do not poll tightly. Read-only.",
+        "Fetch OHLCV price history for a token from the keyless GeckoTerminal market API (resolves the token's deepest pool, then returns candles). Use for an agent to reason about recent price action before quoting. Prices come from a single pool that may be thin or manipulated, so treat them as advisory, not a sole execution signal. The public API is rate limited, so cache and do not poll tightly. Read-only.",
       inputSchema: {
         chainId: z.number().int().describe('EVM chain id (GeckoTerminal-mapped: eth/optimism/base/arbitrum/polygon/bsc/avax/linea/gnosis/ink).'),
         token: z.string().describe('Token address (0x...).'),

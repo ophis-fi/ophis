@@ -683,6 +683,23 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ ok: false, error: { code: 'FORBIDDEN', message: 'origin not allowed' } }, 403)
   }
 
+  // The swap project owns quota admission and model credentials for both public hosts.
+  if (new URL(request.url).hostname === 'ophis.fi') {
+    try {
+      const response = await fetch('https://swap.ophis.fi/api/intent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) },
+        body: await request.arrayBuffer(), // bounded by the shared Pages middleware
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10_000),
+      })
+      if (response.status < 300 || response.status >= 400) return response
+      return json({ ok: false, error: { code: 'UPSTREAM', message: 'unexpected parser redirect' } }, 502)
+    } catch {
+      return json({ ok: false, error: { code: 'UPSTREAM', message: 'parser temporarily unavailable' } }, 503)
+    }
+  }
+
   // Per-IP rate limit. Production uses Cloudflare Rate Limiting binding;
   // local/dev falls back to a per-isolate cap. cf-connecting-ip is set by Cloudflare on every edge request.
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown'

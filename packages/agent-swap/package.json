@@ -1,6 +1,6 @@
 {
   "name": "@ophis/agent-swap",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Execute Ophis ERC-20 swaps from an agent EOA wallet with receiver checks, partner fees, and optional referral attribution.",
   "license": "GPL-3.0-or-later",
   "type": "module",

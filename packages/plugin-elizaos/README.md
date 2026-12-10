@@ -43,7 +43,7 @@ The `OPHIS_SWAP` action extracts the intent, resolves the chain + token addresse
 
 ## Supported chains
 
-Ethereum, Optimism, BNB, Gnosis, Polygon, Base, Ink, Arbitrum, Avalanche, Linea. Optimism is Ophis-operated and use the published capped improvement-capture policy. Same-chain only. Version 0.3.8 uses SDK 0.4.6; this does not expand the plugin's chain resolver to Arc, Robinhood Chain or Plasma. Its configured referral default applies if an Arc wallet is supplied through a custom resolver.
+Ethereum, Optimism, BNB, Gnosis, Polygon, Base, Ink, Arbitrum, Avalanche, Linea. Optimism is Ophis-operated and use the published capped improvement-capture policy. Same-chain only. Version 0.3.9 uses SDK 0.4.7; this does not expand the plugin's chain resolver to Arc, Robinhood Chain or Plasma. Its configured referral default applies if an Arc wallet is supplied through a custom resolver.
 
 ## Tokens
 

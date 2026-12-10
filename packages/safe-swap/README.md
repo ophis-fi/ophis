@@ -61,7 +61,7 @@ throw at the quote step and are not tradeable.)
 - **externally hosted** (canonical settlement, fee via appData): Ethereum, Base, Arbitrum, Polygon,
   Gnosis, BNB, Avalanche, Linea, Ink, Plasma.
 
-Version 0.1.8 uses SDK 0.4.6 and supports Arc (5042) ERC-20 presigned orders,
+Version 0.1.9 uses SDK 0.4.7 and supports Arc (5042) ERC-20 presigned orders,
 including referral attribution and trader enrollment. Arc charges a 1 bp base,
 with no backend improvement capture. Native USDC sentinels are rejected; use its six-decimal
 ERC-20 interface. This adds no Arc policy-module deployment or fork-test claim.

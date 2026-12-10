@@ -32,6 +32,8 @@ provenance. `NPM_TOKEN` remains the publishing credential until npm trusted
 publishing has been bootstrapped for every existing package; the protected tag
 ruleset removes the arbitrary-tag trigger identified in issue #908.
 
+Publish the SDK tag first. Once its exact version is available from the public npm registry, tag the agent plugins, widget and Safe Swap releases. Each dependency check runs before publication.
+
 The CLI follows the same controls under `cli-v*`. Its workflow builds the
 dependency-free npm bundle, runs the CLI tests, then publishes only
 `packages/cli/dist/npm`, including the bundled dependencies' license notices.

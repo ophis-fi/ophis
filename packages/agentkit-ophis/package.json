@@ -1,6 +1,6 @@
 {
   "name": "@ophis/agentkit-ophis",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Coinbase AgentKit action provider for Ophis ERC-20 swaps, with partner fees and optional referral attribution.",
   "license": "GPL-3.0-or-later",
   "type": "module",

@@ -16,6 +16,34 @@ import assert from 'node:assert/strict'
 
 import * as intent from '../../functions/api/intent.ts'
 
+test('apex intent uses the canonical parser and preserves its quota response', async (t) => {
+  const body = JSON.stringify({ text: 'swap 2 ETH for USDC' })
+  const upstream = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, 'https://swap.ophis.fi/api/intent')
+    assert.equal(init.method, 'POST')
+    assert.equal(init.redirect, 'manual')
+    assert.deepEqual(init.headers, { 'content-type': 'application/json', origin: 'https://ophis.fi' })
+    assert.equal(new TextDecoder().decode(init.body as ArrayBuffer), body)
+    return new Response(null, { status: 429, headers: { 'retry-after': '30' } })
+  })
+  const request = new Request('https://ophis.fi/api/intent', { method: 'POST', body,
+    headers: { origin: 'https://ophis.fi', cookie: 'test=private', authorization: 'test', 'x-real-ip': '192.0.2.1' },
+  })
+  const response = await intent.onRequestPost({ request, env: {} } as Parameters<typeof intent.onRequestPost>[0])
+  assert.equal(response.status, 429)
+  assert.equal(response.headers.get('retry-after'), '30')
+  assert.equal(upstream.mock.callCount(), 1)
+})
+
+test('apex parser rejects upstream redirects without relaying the destination', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.redirect('https://example.invalid/', 307))
+  const request = new Request('https://ophis.fi/api/intent', { method: 'POST', body: '{}' })
+  const response = await intent.onRequestPost({ request, env: {} } as Parameters<typeof intent.onRequestPost>[0])
+  assert.equal(response.status, 502)
+  assert.equal(response.headers.get('location'), null)
+  assert.equal(fetch.mock.callCount(), 1)
+})
+
 test('retired Unichain requests fail before a cached or model-produced chain-less swap can be served', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('must not call model') })
   const cache = { get: t.mock.fn(async () => JSON.stringify({ ok: true, data: { intent: 'swap', entities: [] } })) }
