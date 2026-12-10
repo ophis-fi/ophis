@@ -1,6 +1,6 @@
 {
   "name": "@ophis/safe-swap",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Headless Ophis swap builder for a Safe: receiver-pinned orders and exact approval plus presignature transaction batches.",
   "license": "GPL-3.0-or-later",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@ophis/sdk",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "Integration helpers for Ophis: chain-specific orderbooks, signing domains, fees, receiver guards, and Base builder attribution.",
   "license": "GPL-3.0-or-later",
   "type": "module",

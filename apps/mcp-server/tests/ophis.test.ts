@@ -370,6 +370,23 @@ describe('getQuote (enforcement-quote lifetime)', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
+  it('retries a transient quote once with the identical request', async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('busy', { status: 503, headers: { 'retry-after': '0' } }))
+      .mockResolvedValueOnce(jsonResponse({ quote: { buyAmount: '100' } }))
+    await expect(getQuote(base, fetchImpl)).resolves.toEqual({ quote: { buyAmount: '100' } })
+    const [first, second] = fetchImpl.mock.calls
+    expect(second[0]).toBe(first[0])
+    expect(second[1]?.body).toBe(first[1]?.body)
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([400, 429, 503])('respects rejection or a long retry-after (%i)', async status => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response('busy', { status, headers: { 'retry-after': '60' } }))
+    await expect(getQuote(base, fetchImpl)).rejects.toThrow(String(status))
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
   it('still requests non-Arc native-token buy quotes', async () => {
     const cap = captureFetch()
     await getQuote({ ...base, chainId: 1, buyToken: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' }, cap.fetchImpl)
@@ -662,7 +679,9 @@ describe('getTokenChart', () => {
     const POOL = '0xc1738d90e2e26c35784a0d3e3d8a9f795074bca4'
     const fetchMock = (async (url: string) => {
       if (String(url).includes('/ohlcv/')) {
-        return jsonResponse({ data: { attributes: { ohlcv_list: [[1_700_000_000, 1, 2, 0.5, 1.5, 1000]] } } })
+        expect(new URL(url).searchParams.get('token')).toBe(USDC_OP.toLowerCase())
+        expect(new URL(url).searchParams.get('currency')).toBe('usd')
+        return jsonResponse({ meta: { base: { address: USDC_OP } }, data: { attributes: { ohlcv_list: [[1_700_000_000, 1, 2, 0.5, 1.5, 1000]] } } })
       }
       if (String(url).includes('/pools')) {
         return jsonResponse({ data: [{ attributes: { address: POOL } }] })
@@ -675,6 +694,28 @@ describe('getTokenChart', () => {
     expect(res.pool).toBe(POOL)
     expect(res.candles).toHaveLength(1)
     expect(res.candles[0]).toEqual({ t: 1_700_000_000, o: 1, h: 2, l: 0.5, c: 1.5, v: 1000 })
+  })
+
+  it('shares successful market data reads and rejects candles for the other token', async () => {
+    const cache = new Map<string, Response>()
+    vi.stubGlobal('caches', { open: async () => ({
+      match: async (key: string) => cache.get(key)?.clone(),
+      put: async (key: string, value: Response) => { cache.set(key, value) },
+    }) })
+    try {
+      const fetchImpl = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse({ data: [{ attributes: { address: WETH_OP } }] }))
+        .mockResolvedValueOnce(jsonResponse({ meta: { base: { address: WETH_OP } }, data: {} }))
+      for (let i = 0; i < 2; i++) {
+        await expect(getTokenChart({ chainId: 10, token: USDC_OP }, fetchImpl)).rejects.toThrow(/different or unidentified token/)
+      }
+      expect(fetchImpl).toHaveBeenCalledTimes(2)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('reports the upstream retry interval on a cold chart rate limit', async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 429, headers: { 'retry-after': '30' } }))
+    await expect(getTokenChart({ chainId: 10, token: USDC_OP }, fetchImpl)).rejects.toThrow(/retry after 30 seconds/)
   })
 
   it('rejects a non-EVM / malformed pool address from the upstream (R1 guard)', async () => {

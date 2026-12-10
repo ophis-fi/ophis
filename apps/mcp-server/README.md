@@ -3,7 +3,7 @@
 Agent-facing **MCP server** for the Ophis DEX, deployed as a Cloudflare Worker
 with the Streamable-HTTP transport at **`https://mcp.ophis.fi/mcp`**.
 
-Current server release: **v0.2.3**, with 13 tools across 14 configured EVM
+Current server release: **v0.2.4**, with 13 tools across 14 configured EVM
 chains (13 mainnets plus Sepolia).
 
 It exposes the Ophis trading surface to autonomous agents and MCP clients

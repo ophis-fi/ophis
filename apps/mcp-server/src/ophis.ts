@@ -642,17 +642,24 @@ export async function getQuote(p: QuoteParams, fetchImpl: typeof fetch = fetch):
     ...(p.validTo !== undefined ? { validTo: p.validTo } : { validFor: p.validForSeconds ?? 1200 }),
   }
   const url = `${getOphisOrderbookUrl(chainId)}/api/v1/quote`
-  const res = await timedFetch(
-    fetchImpl,
-    url,
-    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
-    TIMEOUT_MS.orderbook,
-    'get_quote',
-  )
-  const json = await res.json()
-  if (!res.ok) {
-    throw new Error(`get_quote failed (${res.status}): ${truncate(json)}`)
+  const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+  const deadline = Date.now() + TIMEOUT_MS.orderbook
+  let res = await timedFetch(fetchImpl, url, init, TIMEOUT_MS.orderbook, 'get_quote')
+  // Only retry a quote. Preserve its orderbook, appData, expiry and price quality.
+  if ([500, 502, 503, 504].includes(res.status)) {
+    const retryAfter = res.headers.get('retry-after')
+    const delay = retryAfter === null ? 250 : Number(retryAfter) * 1000
+    if (Number.isFinite(delay) && delay >= 0 && delay <= 1000 && deadline - Date.now() > delay + 250) {
+      await res.body?.cancel()
+      await new Promise(resolve => setTimeout(resolve, delay))
+      res = await timedFetch(fetchImpl, url, init, Math.max(1, deadline - Date.now()), 'get_quote')
+    }
   }
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 512)
+    throw new Error(`get_quote failed (${res.status}): ${detail}`)
+  }
+  const json = await res.json()
   return json
 }
 
@@ -1122,6 +1129,25 @@ export async function getGas(p: { chainId: number; rpcUrls?: Record<number, stri
 
 const GECKO_API = 'https://api.geckoterminal.com/api/v2'
 
+// Cache only public market data. The MCP POST and wallet-specific quotes must stay uncached.
+async function chartResponse(url: string, ttl: number, fetchImpl: typeof fetch): Promise<Response> {
+  const cache = typeof caches === 'undefined' ? undefined : await caches.open('ophis-public-charts-v1').catch(() => undefined)
+  const key = 'https://mcp.ophis.fi/.cache/chart/' + url.slice(GECKO_API.length + 1)
+  const cached = await cache?.match(key).catch(() => undefined)
+  if (cached) return cached
+  const response = await timedFetch(fetchImpl, url, { headers: { accept: 'application/json' } }, GECKO_TIMEOUT_MS, 'get_token_chart')
+  if (response.status === 429) {
+    const delay = response.headers.get('retry-after')
+    const hint = delay && /^\d{1,6}$/.test(delay) ? ` after ${delay} seconds` : ' later'
+    throw new Error(`get_token_chart: market data provider rate limited the request (429); retry${hint}`)
+  }
+  if (cache && response.ok) {
+    const copy = new Response(response.clone().body, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } })
+    await cache.put(key, copy).catch(() => undefined)
+  }
+  return response
+}
+
 export interface Candle {
   /** Candle open time (unix seconds). */
   t: number
@@ -1148,7 +1174,7 @@ const MAX_CANDLES = 300
 /**
  * OHLCV price history for a token, from the keyless GeckoTerminal market API.
  * Resolves the token's deepest pool first, then pulls that pool's candles.
- * NOTE: GeckoTerminal's keyless tier is a shared ~30 req/min quota — agents
+ * NOTE: GeckoTerminal rate limits its public API. Agents
  * should cache and not poll this tightly.
  */
 export async function getTokenChart(
@@ -1164,12 +1190,8 @@ export async function getTokenChart(
   const limit = Math.min(Math.max(1, Math.trunc(p.limit ?? 30)), MAX_CANDLES)
 
   // 1. Find the token's deepest pool (GeckoTerminal sorts pools by liquidity).
-  const poolsRes = await timedFetch(
-    fetchImpl,
-    `${GECKO_API}/networks/${network}/tokens/${token.toLowerCase()}/pools?page=1`,
-    { headers: { accept: 'application/json' } },
-    GECKO_TIMEOUT_MS,
-    'get_token_chart',
+  const poolsRes = await chartResponse(
+    `${GECKO_API}/networks/${network}/tokens/${token.toLowerCase()}/pools?page=1`, 300, fetchImpl,
   )
   if (!poolsRes.ok) throw new Error(`get_token_chart: pool lookup failed (${poolsRes.status})`)
   const poolsJson = (await poolsRes.json()) as { data?: Array<{ attributes?: { address?: string } }> }
@@ -1183,15 +1205,18 @@ export async function getTokenChart(
   }
 
   // 2. Pull the pool's OHLCV.
-  const ohlcvRes = await timedFetch(
-    fetchImpl,
-    `${GECKO_API}/networks/${network}/pools/${poolAddr}/ohlcv/${timeframe}?aggregate=${aggregate}&limit=${limit}`,
-    { headers: { accept: 'application/json' } },
-    GECKO_TIMEOUT_MS,
-    'get_token_chart',
+  const ohlcvRes = await chartResponse(
+    `${GECKO_API}/networks/${network}/pools/${poolAddr}/ohlcv/${timeframe}?aggregate=${aggregate}&limit=${limit}&currency=usd&token=${token.toLowerCase()}`,
+    60, fetchImpl,
   )
   if (!ohlcvRes.ok) throw new Error(`get_token_chart: ohlcv fetch failed (${ohlcvRes.status})`)
-  const ohlcvJson = (await ohlcvRes.json()) as { data?: { attributes?: { ohlcv_list?: number[][] } } }
+  const ohlcvJson = (await ohlcvRes.json()) as {
+    meta?: { base?: { address?: string } }
+    data?: { attributes?: { ohlcv_list?: number[][] } }
+  }
+  if (ohlcvJson.meta?.base?.address?.toLowerCase() !== token.toLowerCase()) {
+    throw new Error('get_token_chart: provider returned candles for a different or unidentified token')
+  }
   const list = ohlcvJson.data?.attributes?.ohlcv_list ?? []
   // Each row is [t, o, h, l, c, v]; drop any malformed short row defensively.
   const candles: Candle[] = list

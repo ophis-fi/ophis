@@ -19,6 +19,6 @@
   "install": {
     "type": "bankr",
     "repoPath": "ophis",
-    "command": "install the ophis skill from https://github.com/BankrBot/skills/tree/main/ophis"
+    "command": "install the ophis skill from https://github.com/ophis-fi/ophis/tree/main/integrations/bankr/ophis"
   }
 }
