@@ -6,7 +6,7 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { orderBookApi } from 'cowSdk'
 import { atomWithQuery } from 'jotai-tanstack-query'
 
-import { fetchSettledPair, SettledPair } from './settledPair'
+import { fetchSettledPair, SettledPair } from './settledPair.service'
 
 export function useSettledPair(
   chainId: SupportedChainId,

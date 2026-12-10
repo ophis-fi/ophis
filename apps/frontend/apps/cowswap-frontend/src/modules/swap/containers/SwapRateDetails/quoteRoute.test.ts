@@ -1,4 +1,4 @@
-import { readQuoteRoute } from './quoteRoute'
+import { readQuoteRoute } from './quoteRoute.utils'
 
 const sell = '0x' + '1'.repeat(40)
 const buy = '0x' + '2'.repeat(40)

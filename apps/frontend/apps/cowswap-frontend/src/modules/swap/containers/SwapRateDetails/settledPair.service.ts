@@ -1,4 +1,4 @@
-import { areAddressesEqual, CompetitionOrderStatus } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, CompetitionOrderStatus, getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { z } from 'zod'
 
@@ -13,10 +13,14 @@ const order = z.object({ id: uid, sellToken: address, buyToken: address, sellAmo
 const solution = z.object({
   solverAddress: address,
   isWinner: z.boolean(),
+  filteredOut: z.boolean(),
   txHash: hash.nullable(),
   orders: z.array(order),
 })
-const batch = z.object({ auctionId: z.number().int().nonnegative().safe(), solutions: z.array(solution) })
+const batch = z.object({
+  auctionId: z.number().int().nonnegative().safe(),
+  solutions: z.array(solution).transform((solutions) => solutions.filter((s) => !s.filteredOut)),
+})
 const fill = order.omit({ id: true }).extend({ orderUid: uid, txHash: hash })
 const status = z.object({
   type: z.literal(CompetitionOrderStatus.type.TRADED),
@@ -68,7 +72,7 @@ function bidsForOrder(data: Batch, executed: Order, txHash: string, rawStatus: u
     const senders = new Set(
       participants
         .filter((p) => p.bid.buyAmount === bid.buyAmount && p.bid.sellAmount === bid.sellAmount)
-        .map((p) => p.solution.solverAddress.toLowerCase()),
+        .map((p) => getAddressKey(p.solution.solverAddress)),
     )
     const names = new Set(
       entries
@@ -95,7 +99,7 @@ function bidsForOrder(data: Batch, executed: Order, txHash: string, rawStatus: u
       sellAmount: bid.sellAmount,
       settled,
     }
-    const key = solution.solverAddress.toLowerCase() + ':' + solver
+    const key = getAddressKey(solution.solverAddress) + ':' + solver
     const previous = bids.get(key)
     if (!previous || compareBids(candidate, previous) < 0) bids.set(key, candidate)
   }

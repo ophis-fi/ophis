@@ -26,7 +26,7 @@ import { useSwapAndBridgeContext } from 'common/hooks/useSwapAndBridgeContext'
 import { featureFlagsAtom } from 'common/state/featureFlagsState'
 import { ActivityDerivedState } from 'common/types/activity'
 import { SolverCompetition } from 'common/types/soverCompetition'
-import { mergeSolverData } from 'common/utils/mergeSolverData'
+import { mergeSolverData } from 'common/utils/mergeSolverData.utils'
 import { getIsFinalizedOrder } from 'utils/orderUtils/getIsFinalizedOrder'
 
 import { DEFAULT_STEP_NAME, OrderProgressBarStepName } from '../constants'
@@ -39,7 +39,7 @@ import {
 } from '../state/atoms'
 import { OrderProgressBarProps, OrderProgressBarState } from '../types'
 
-export { mergeSolverData } from 'common/utils/mergeSolverData'
+export { mergeSolverData } from 'common/utils/mergeSolverData.utils'
 
 export type UseOrderProgressBarResult = Pick<OrderProgressBarState, 'countdown'> & {
   stepName: Exclude<OrderProgressBarState['progressBarStepName'], undefined>

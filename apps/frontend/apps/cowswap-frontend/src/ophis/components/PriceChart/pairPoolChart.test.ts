@@ -1,4 +1,4 @@
-import { fetchPairPoolChart, readCandles } from './pairPoolChart'
+import { fetchPairPoolChart, readCandles } from './pairPoolChart.service'
 it('displays ordered candles from the selected period, with real highs and lows', () => {
   const valid = [120, 10, 12, 9, 11, 50]
   expect(

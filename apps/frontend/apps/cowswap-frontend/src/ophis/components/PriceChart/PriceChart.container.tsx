@@ -51,8 +51,9 @@ export function PriceChart(): ReactNode {
   const price = new Intl.NumberFormat(undefined, {
     style: quoteCurrency ? 'decimal' : 'currency',
     currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: latest !== undefined && latest >= 1 ? 2 : 8,
+    ...(latest !== undefined && latest < 1
+      ? { maximumSignificantDigits: 6 }
+      : { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   })
 
   return (

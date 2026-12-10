@@ -335,8 +335,8 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
                   <styledEl.PrivateLink
                     className="pro-private"
                     href={privateSwapUrl(true)}
-                    aria-label="Private swap"
-                    title="Private swap"
+                    aria-label={t`Private swap`}
+                    title={t`Private swap`}
                   >
                     <Shield size={16} />
                   </styledEl.PrivateLink>

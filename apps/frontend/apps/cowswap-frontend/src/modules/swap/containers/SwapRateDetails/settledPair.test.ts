@@ -1,4 +1,4 @@
-import { fetchSettledPair } from './settledPair'
+import { fetchSettledPair } from './settledPair.service'
 
 const sell = '0x' + '1'.repeat(40)
 const buy = '0x' + '2'.repeat(40)
@@ -8,8 +8,8 @@ const txHash = '0x' + '5'.repeat(64)
 const id = '0x' + '6'.repeat(112)
 const order = { id, sellToken: sell, buyToken: buy, sellAmount: '1000000', buyAmount: '2000000' }
 const trade = { ...order, orderUid: id, txHash }
-const winner = { solverAddress: solver, txHash, isWinner: true, orders: [order] }
-const runner = { solverAddress: second, txHash: null, isWinner: false, orders: [order] }
+const winner = { solverAddress: solver, txHash, isWinner: true, filteredOut: false, orders: [order] }
+const runner = { solverAddress: second, txHash: null, isWinner: false, filteredOut: false, orders: [order] }
 const read = (): ReturnType<typeof fetchSettledPair> =>
   fetchSettledPair('https://orderbook.test', sell, buy, new AbortController().signal)
 const request = jest.fn()
@@ -73,4 +73,14 @@ it('shows each solver’s lowest sell amount for the same exact output', async (
   serve({ type: 'traded', value: [] })
   const result = await read()
   expect(result?.bids.map((b) => b.sellAmount)).toEqual(['1000000', '1050000'])
+})
+
+it('excludes disqualified bids before selecting a solver’s best offer', async () => {
+  const eligible = { ...runner, orders: [{ ...order, buyAmount: '1800000' }] }
+  const rejected = { ...runner, filteredOut: true, orders: [{ ...order, buyAmount: '8000000' }] }
+  serve({ auctionId: 0, solutions: [winner, rejected, eligible] })
+  serve([trade])
+  serve(null)
+  const result = await read()
+  expect(result?.bids.map((b) => b.buyAmount)).toEqual(['2000000', '1800000'])
 })

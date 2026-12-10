@@ -3,7 +3,7 @@ import { ReactNode, useId } from 'react'
 import { Currency } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 
-import type { RouteGraph } from './quoteRoute'
+import type { RouteGraph } from './quoteRoute.utils'
 
 export function AuctionRoute({ sell, buy, graph }: { sell: Currency; buy: Currency; graph: RouteGraph }): ReactNode {
   const id = useId()

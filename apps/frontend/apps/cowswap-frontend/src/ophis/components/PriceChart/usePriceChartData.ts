@@ -7,7 +7,7 @@ import { atomWithQuery } from 'jotai-tanstack-query'
 
 import { getDefillamaPriceChart, PriceChartRange, PricePoint } from 'modules/usdAmount'
 
-import { fetchPairPoolChart } from './pairPoolChart'
+import { fetchPairPoolChart } from './pairPoolChart.service'
 
 export interface PriceChartData {
   readonly points: readonly PricePoint[]

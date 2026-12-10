@@ -70,7 +70,7 @@ const baseUrls: ApiBaseUrls & { [ARC_CHAIN_ID]?: string } = (envBaseUrls
 // Use the orderbook that served the data. A local UI can target the production API.
 export function solverRegistryEnvironment(chainId: SupportedChainId): 'prod' | 'staging' | undefined {
   const base = baseUrls[chainId]?.replace(/\/$/, '')
-  if (base && base === OPHIS_ORDERBOOK_BASE_URLS[chainId]) return 'prod'
+  if (base && base === OPHIS_ORDERBOOK_BASE_URLS[chainId]?.replace(/\/$/, '')) return 'prod'
   if (base?.startsWith('https://barn.api.cow.fi/')) return 'staging'
   return undefined
 }

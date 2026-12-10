@@ -108,6 +108,12 @@ describe('PriceChart', () => {
     expect(getChartMock).not.toHaveBeenCalled()
   })
 
+  it('keeps a sub-satoshi pair price visible', async () => {
+    setup([{ time: 100, value: 0.0000000002 }])
+    const { container } = render(<PriceChart />)
+    await waitFor(() => expect(container.textContent).toContain('0.0000000002'))
+  })
+
   it('renders the panel with the symbol and range controls when data arrives', async () => {
     setup([
       { time: 100, value: 1800 },

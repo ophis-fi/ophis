@@ -2,7 +2,7 @@ import { NATIVE_CURRENCIES, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/commo
 import { OrderKind, QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
-import { currentQuoteResponse } from './currentQuoteResponse'
+import { currentQuoteResponse } from './currentQuoteResponse.utils'
 
 import type { TradeQuoteState } from '../state/tradeQuoteAtom'
 

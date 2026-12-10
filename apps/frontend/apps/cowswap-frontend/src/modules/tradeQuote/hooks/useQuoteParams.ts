@@ -22,7 +22,7 @@ import { useVolumeFee } from 'modules/volumeFee'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { useSafeMemo } from 'common/hooks/useSafeMemo'
-import { quoteSellCurrency } from 'common/utils/quoteSellCurrency'
+import { quoteSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 import { isNonEvmRecipientChain } from 'common/utils/recipientAddress.utils'
 
 import { useQuoteParamsRecipient } from './useQuoteParamsRecipient'

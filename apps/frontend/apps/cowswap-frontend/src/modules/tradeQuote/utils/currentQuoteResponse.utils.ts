@@ -2,7 +2,7 @@ import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual, OrderKind, QuoteAndPost } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
-import { reportedSellCurrency } from 'common/utils/quoteSellCurrency'
+import { reportedSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 
 import { getIsFastQuote } from './getIsFastQuote'
 import { isQuoteExpired } from './quoteDeadline'

@@ -19,13 +19,13 @@ import { createPortal } from 'react-dom'
 import { Cpu } from 'react-feather'
 
 import { useSolversInfo } from 'common/hooks/useSolversInfo'
-import { mergeSolverData } from 'common/utils/mergeSolverData'
-import { reportedSellCurrency } from 'common/utils/quoteSellCurrency'
+import { mergeSolverData } from 'common/utils/mergeSolverData.utils'
+import { reportedSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 
 import { AuctionRoute } from './AuctionRoute.pure'
 import { QuoteAmount } from './QuoteAmount.container'
-import { readQuoteRoute } from './quoteRoute'
-import { SettledPair } from './settledPair'
+import { readQuoteRoute } from './quoteRoute.utils'
+import { SettledPair } from './settledPair.service'
 import * as styledEl from './SwapQuotePanel.styled'
 import { useSettledPair } from './useSettledPair'
 
@@ -83,7 +83,7 @@ function AuctionPanels({ sell: selectedSell, buy, chainId, quote }: PairProps & 
             <Trans>Recent settlement</Trans>
           </small>
         </h2>
-        {recent.data ? (
+        {recent.data && !recent.failed ? (
           <SettlementBids sell={settlementSell} buy={buy} chainId={chainId} data={recent.data} />
         ) : (
           <p>
