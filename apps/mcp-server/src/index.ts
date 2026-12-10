@@ -26,6 +26,7 @@ import { OPHIS_FEE_CHAIN_IDS } from '@ophis/sdk'
 import { createMcpHandler } from 'agents/mcp'
 
 import { PUBLIC_RPCS } from './ophis.js'
+import { readHostedPoolChart } from './hostedChart.js'
 import { OPHIS_TOOL_NAMES, registerOphisTools, SERVER_INFO } from './tools.js'
 
 /** Cloudflare Workers rate-limit binding (unsafe.bindings type "ratelimit"). */
@@ -100,6 +101,7 @@ function serveMcp(request: Request, env: Env, ctx: ExecutionContext): Promise<Re
   // Each request gets its own transport; the tools carry no session state.
   const server = new McpServer(SERVER_INFO)
   registerOphisTools(server, {
+    readPoolChart: readHostedPoolChart,
     defaultReferrerCode: env.OPHIS_DEFAULT_REFERRER_CODE,
     rebatesApi: env.OPHIS_REBATES_API,
   })
