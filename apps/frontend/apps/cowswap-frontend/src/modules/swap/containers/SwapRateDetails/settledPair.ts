@@ -34,6 +34,7 @@ export interface SolverBid {
   solver: string
   address: string
   buyAmount: string
+  sellAmount: string
   settled: boolean
 }
 export interface SettledPair {
@@ -58,7 +59,6 @@ function bidsForOrder(data: Batch, executed: Order, txHash: string, rawStatus: u
     const bid = solution.orders.find(
       (o) =>
         o.id === executed.id &&
-        o.sellAmount === executed.sellAmount &&
         areAddressesEqual(o.sellToken, executed.sellToken) &&
         areAddressesEqual(o.buyToken, executed.buyToken),
     )
@@ -66,7 +66,9 @@ function bidsForOrder(data: Batch, executed: Order, txHash: string, rawStatus: u
   })
   for (const { solution, bid } of participants) {
     const senders = new Set(
-      participants.filter((p) => p.bid.buyAmount === bid.buyAmount).map((p) => p.solution.solverAddress.toLowerCase()),
+      participants
+        .filter((p) => p.bid.buyAmount === bid.buyAmount && p.bid.sellAmount === bid.sellAmount)
+        .map((p) => p.solution.solverAddress.toLowerCase()),
     )
     const names = new Set(
       entries
@@ -81,20 +83,27 @@ function bidsForOrder(data: Batch, executed: Order, txHash: string, rawStatus: u
         .map((s) => s.solver),
     )
     const solver = names.size === 1 ? [...names][0] : solution.solverAddress
-    const settled = solution.isWinner && solution.txHash === txHash && bid.buyAmount === executed.buyAmount
-    const candidate = { solver, address: solution.solverAddress, buyAmount: bid.buyAmount, settled }
-    const previous = bids.get(solver)
-    if (!previous || preferBid(candidate, previous)) bids.set(solver, candidate)
+    const settled =
+      solution.isWinner &&
+      solution.txHash === txHash &&
+      bid.buyAmount === executed.buyAmount &&
+      bid.sellAmount === executed.sellAmount
+    const candidate = {
+      solver,
+      address: solution.solverAddress,
+      buyAmount: bid.buyAmount,
+      sellAmount: bid.sellAmount,
+      settled,
+    }
+    const key = [solution.solverAddress.toLowerCase(), solver, bid.sellAmount, bid.buyAmount].join(':')
+    if (settled || !bids.has(key)) bids.set(key, candidate)
   }
-  return [...bids.values()].sort(
-    (a, b) =>
-      Number(b.settled) - Number(a.settled) ||
-      (BigInt(b.buyAmount) > BigInt(a.buyAmount) ? 1 : BigInt(b.buyAmount) < BigInt(a.buyAmount) ? -1 : 0),
-  )
+  return [...bids.values()].sort((a, b) => Number(b.settled) - Number(a.settled) || compareBidRates(a, b))
 }
 
-function preferBid(next: SolverBid, previous: SolverBid): boolean {
-  return next.settled || (!previous.settled && BigInt(next.buyAmount) > BigInt(previous.buyAmount))
+function compareBidRates(a: SolverBid, b: SolverBid): number {
+  const difference = BigInt(b.buyAmount) * BigInt(a.sellAmount) - BigInt(a.buyAmount) * BigInt(b.sellAmount)
+  return difference < 0n ? -1 : difference > 0n ? 1 : 0
 }
 
 export async function fetchSettledPair(

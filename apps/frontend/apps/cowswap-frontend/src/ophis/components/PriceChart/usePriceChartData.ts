@@ -42,5 +42,8 @@ export function usePriceChartData(
     [chainId, tokenAddress, quoteAddress, range],
   )
   const { data, isLoading } = useAtomValue(query)
-  return { points: data?.points ?? [], poolVolume: data?.poolVolume, poolUrl: data?.poolUrl, isLoading }
+  return useMemo(
+    () => ({ points: data?.points ?? [], poolVolume: data?.poolVolume, poolUrl: data?.poolUrl, isLoading }),
+    [data, isLoading],
+  )
 }

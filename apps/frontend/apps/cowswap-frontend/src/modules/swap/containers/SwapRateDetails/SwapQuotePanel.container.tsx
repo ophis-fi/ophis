@@ -97,6 +97,7 @@ function SettlementBids({ sell, buy, chainId, data }: PairProps & { data: Settle
   const environment = solverRegistryEnvironment(chainId)
   const { auctionId } = data
   const sellAmount = CurrencyAmount.fromRawAmount(sell, data.order.sellAmount).toSignificant(6)
+  const variesSell = data.bids.some((b) => b.sellAmount !== data.order.sellAmount)
   const receipt = getExplorerLink(chainId, data.txHash, ExplorerDataType.TRANSACTION)
   return (
     <>
@@ -111,7 +112,7 @@ function SettlementBids({ sell, buy, chainId, data }: PairProps & { data: Settle
         {data.bids.map((bid) => {
           const identity = mergeSolverData({ solver: bid.solver }, registry, chainId, _, environment ?? null)
           return (
-            <li key={bid.solver}>
+            <li key={[bid.address, bid.solver, bid.sellAmount, bid.buyAmount].join(':')}>
               <span>
                 {identity.image ? (
                   <img src={identity.image} alt="" width="24" height="24" />
@@ -129,6 +130,11 @@ function SettlementBids({ sell, buy, chainId, data }: PairProps & { data: Settle
                 </em>
               )}
               <small>
+                {variesSell && (
+                  <>
+                    {CurrencyAmount.fromRawAmount(sell, bid.sellAmount).toSignificant(6)} {sell.symbol} →{' '}
+                  </>
+                )}
                 {CurrencyAmount.fromRawAmount(buy, bid.buyAmount).toSignificant(6)} {buy.symbol}
               </small>
             </li>

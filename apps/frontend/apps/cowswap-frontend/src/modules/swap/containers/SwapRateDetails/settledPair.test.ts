@@ -59,3 +59,18 @@ it('only checks the selected direction and bounds the history to five batches', 
   expect(await read()).toBeNull()
   expect(request.mock.calls.map(([url]) => url.split('/').pop())).toEqual(['latest', '9', '8', '7', '6'])
 })
+
+it('retains and compares all sell amounts offered for an exact-output order', async () => {
+  serve({
+    auctionId: 0,
+    solutions: [
+      winner,
+      { ...runner, orders: [{ ...order, sellAmount: '1100000' }] },
+      { ...runner, orders: [{ ...order, sellAmount: '1050000' }] },
+    ],
+  })
+  serve([trade])
+  serve({ type: 'traded', value: [] })
+  const result = await read()
+  expect(result?.bids.map((b) => b.sellAmount)).toEqual(['1000000', '1050000', '1100000'])
+})

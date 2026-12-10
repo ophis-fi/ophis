@@ -26,6 +26,6 @@ export function useSettledPair(
       })),
     [base, chainId, sell, buy],
   )
-  const result = useAtomValue(query)
-  return { data: result.data, failed: !base || result.isError }
+  const { data, isError } = useAtomValue(query)
+  return useMemo(() => ({ data, failed: !base || isError }), [base, data, isError])
 }

@@ -8,9 +8,13 @@ import type { PriceImpact } from 'legacy/hooks/usePriceImpact'
 
 import type { ReceiveAmountInfo } from 'modules/trade'
 import { useTradeSlippageValueAndType } from 'modules/tradeSlippage'
+import { useUsdAmount } from 'modules/usdAmount'
 
-function amount(value: CurrencyAmount<Currency>): string {
-  return value.toSignificant(6) + ' ' + value.currency.symbol
+import { TokenAmountDisplay } from 'common/pure/TokenAmountDisplay'
+
+function QuoteAmount({ value }: { value: CurrencyAmount<Currency> }): ReactNode {
+  const usd = useUsdAmount(value)
+  return <TokenAmountDisplay currencyAmount={value} usdValue={usd.value} displaySymbol hideTokenIcon />
 }
 
 export function ProQuoteFacts({ info, impact }: { info: ReceiveAmountInfo; impact: PriceImpact }): ReactNode {
@@ -20,7 +24,9 @@ export function ProQuoteFacts({ info, impact }: { info: ReceiveAmountInfo; impac
     <dl className="quote-metrics">
       <div>
         <dt>{isSell ? <Trans>Min. received</Trans> : <Trans>Max. sold</Trans>}</dt>
-        <dd>{amount(isSell ? amountsToSign.buyAmount : amountsToSign.sellAmount)}</dd>
+        <dd>
+          <QuoteAmount value={isSell ? amountsToSign.buyAmount : amountsToSign.sellAmount} />
+        </dd>
       </div>
       <div>
         <dt>
@@ -32,13 +38,15 @@ export function ProQuoteFacts({ info, impact }: { info: ReceiveAmountInfo; impac
         <dt>
           <Trans>Protocol fee</Trans>
         </dt>
-        <dd>{costs.protocolFee ? amount(costs.protocolFee.amount) : '—'}</dd>
+        <dd>{costs.protocolFee ? <QuoteAmount value={costs.protocolFee.amount} /> : '—'}</dd>
       </div>
       <div>
         <dt>
           <Trans>Network cost</Trans>
         </dt>
-        <dd>{amount(costs.networkFee.amountInSellCurrency)}</dd>
+        <dd>
+          <QuoteAmount value={costs.networkFee.amountInSellCurrency} />
+        </dd>
       </div>
       <div>
         <dt>
