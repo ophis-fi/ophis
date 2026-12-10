@@ -11,6 +11,7 @@ export function VerifiedAssetBadge({ verified }: { verified: Verification | 'Sun
   if (verified === 'Sunrise' || isStockIssuer(verified)) {
     return (
       <AssetBadgeTooltip
+        showLabel
         label={verified === 'Sunrise' ? verified : STOCK_LABELS[verified]}
         description={t`This token address matches the stock listing on this network.`}
       />

@@ -49,7 +49,9 @@ it('mixes regular tokens and stock listings, deduplicates by mint and preserves 
   expect(screen.getByTitle(mainnetUsdc.mint)).toBeTruthy()
   fireEvent.change(search, { target: { value: stock.symbol } })
   const stockBadge = { name: /^Sunrise\. This token address matches the stock listing/ }
-  fireEvent.click(within(screen.getByTitle(stock.mint)).getByRole('img', stockBadge))
+  const stockRow = within(screen.getByTitle(stock.mint))
+  expect(stockRow.getByRole('img', stockBadge)).toBeTruthy()
+  fireEvent.click(stockRow.getByText('Sunrise'))
   expect(screen.getByRole('tooltip').textContent).toContain('Sunrise')
   expect(within(screen.getByTitle(other.mint)).queryByRole('img', stockBadge)).toBeNull()
   fireEvent.keyDown(search, { key: 'Escape' })
