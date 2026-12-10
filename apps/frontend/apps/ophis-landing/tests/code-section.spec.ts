@@ -57,3 +57,25 @@ for (const { label, requestField, responseWrap, responseData } of TABS) {
     expect(body).not.toMatch(/api[_-]?key|x-api-key|bearer|authorization/i)
   })
 }
+
+for (const width of [1440, 390]) {
+  test(`switching examples keeps the integration layout stable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/#sdk')
+    const editor = page.locator('#sdk .code-section')
+    await page.locator('#sdk astro-island:not([ssr])').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const measure = () => editor.evaluate(element => {
+      const { x, width, right } = element.getBoundingClientRect()
+      return { x, width, right }
+    })
+    const bounds = await measure()
+    expect(bounds.right).toBeLessThanOrEqual(width)
+    for (const { label } of TABS) {
+      const tab = page.getByRole('tab', { name: label, exact: true })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      expect(await measure()).toEqual(bounds)
+    }
+  })
+}
