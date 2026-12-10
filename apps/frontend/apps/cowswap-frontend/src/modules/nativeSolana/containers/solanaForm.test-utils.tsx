@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { setupI18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
@@ -51,7 +52,7 @@ jest.mock('entities/solana', () => ({
   OPHIS_SOLANA_CONFIG: { api: 'https://example.test', program: 'program', chain: 'solana:mainnet', genesis: 'mainnet' },
   solanaConnectionAtom: jest
     .requireActual('jotai')
-    .atom({ wallet: { name: 'Test wallet' }, account: { address: '11111111111111111111111111111111' } }),
+    .atom({ wallet: { name: 'Test wallet' }, account: { address: '11111111111111111111111111111111', features: [] } }),
   solanaWalletsAtom: jest.requireActual('jotai').atom([]),
   solanaWalletBusyAtom: jest.requireActual('jotai').atom(false),
   solanaWalletErrorAtom: jest.requireActual('jotai').atom(null),
@@ -84,7 +85,7 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-export function renderForm(onReview = jest.fn()): ReturnType<typeof createStore> {
+export function renderForm(onReview = jest.fn(), allowStocks = false): ReturnType<typeof createStore> {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     value: (media: string) => ({ media, matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() }),
@@ -94,7 +95,9 @@ export function renderForm(onReview = jest.fn()): ReturnType<typeof createStore>
   render(
     <Provider store={store}>
       <I18nProvider i18n={setupI18n({ locale: 'en', messages: { en: {} } })}>
-        <NativeSolanaForm onReview={onReview} />
+        <QueryClientProvider client={store.get(queryClientAtom)}>
+          <NativeSolanaForm onReview={onReview} allowStocks={allowStocks} />
+        </QueryClientProvider>
       </I18nProvider>
     </Provider>,
   )
