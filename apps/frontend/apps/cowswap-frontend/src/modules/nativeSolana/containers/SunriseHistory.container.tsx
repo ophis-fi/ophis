@@ -1,4 +1,4 @@
-import { atom, useAtomValue, useSetAtom } from 'jotai'
+import { atom, useAtom, useAtomValue } from 'jotai'
 import { type ReactNode, useId, useMemo } from 'react'
 
 import { Trans } from '@lingui/react/macro'
@@ -13,7 +13,7 @@ import type { SolanaConnection } from 'entities/solana'
 export function SunriseHistory({ connection }: { connection: SolanaConnection }): ReactNode {
   const view = useId()
   const cursor = useMemo(() => atom<string | null>(null), [])
-  const setCursor = useSetAtom(cursor)
+  const [pageCursor, setCursor] = useAtom(cursor)
   const history = useAtomValue(useMemo(() => sunriseHistoryAtom(connection, view, cursor), [connection, view, cursor]))
   const rows = history.data?.orders
   const next = history.data?.next
@@ -47,9 +47,7 @@ export function SunriseHistory({ connection }: { connection: SolanaConnection })
           </p>
         )}
         {rows?.length === 0 && (
-          <p>
-            <Trans>No Sunrise orders found.</Trans>
-          </p>
+          <p>{pageCursor ? <Trans>No older orders found.</Trans> : <Trans>No Sunrise orders found.</Trans>}</p>
         )}
         {rows?.map((row) => (
           <SunriseOrderReceipt key={row.orderId} order={row} />

@@ -27,7 +27,9 @@ async function main() {
     } catch {
       throw Error(side + ' quote was unreadable');
     }
-    const q = result.data?.quotes?.find((row) => row.routeName === 'rfq-fill');
+    const quotes = result?.data?.quotes;
+    if (!Array.isArray(quotes)) throw Error(side + ' quote list was unreadable');
+    const q = quotes.find((row) => row?.routeName === 'rfq-fill');
     if (result.success !== true || !q) throw Error(side + ' RFQ unavailable');
     if (
       q.fromToken !== fromToken ||

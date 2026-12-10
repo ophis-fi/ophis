@@ -259,6 +259,16 @@ test('persistence, identity and expiry are checked before the first submission',
     throw Error('storage unavailable');
   }, send);
   await assert.rejects(approval.submit(), /storage unavailable/);
+  let attempts = 0;
+  ({ approval } = await localApproval(
+    () => {
+      if (++attempts === 1) throw Error('temporary storage error');
+    },
+    async () => 'sent',
+  ));
+  await assert.rejects(approval.submit(), /temporary storage error/);
+  assert.equal(await approval.submit(), 'sent');
+  assert.equal(attempts, 2);
   let connected = trader.address;
   ({ approval } = await localApproval(
     () => {
@@ -300,6 +310,10 @@ test('ambiguous executions reconcile, while definitive refusals permit a new rev
     return replies.shift();
   });
   const cases = [
+    [
+      [Response.json({ success: true, data: { txHash: tx, status: 'SUBMITTED', done: false } })],
+      'check_receipt',
+    ],
     [[failure(409)], 'requote'],
     [[failure(403)], 'rejected'],
     [[failure(410)], 'check_receipt'],
@@ -418,10 +432,9 @@ test('wallet approval requires verified terms, mainnet, v1 and the reviewed acco
   assert.equal(prompts, 1);
 });
 
-test('only the unchanged server-issued approval and its trader signature can reach execution', async () => {
-  const { sealSunriseApproval, restoreSunriseSubmission } = await import(
-    '../dist/sunrise-approval.js'
-  );
+test('only the unchanged server-issued approval and its trader signature can reach execution', async (t) => {
+  const { sealSunriseApproval, restoreSunriseSubmission } =
+    await import('../dist/sunrise-approval.js');
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
     'encrypt',
     'decrypt',
@@ -451,6 +464,19 @@ test('only the unchanged server-issued approval and its trader signature can rea
     sealSunriseApproval(key, { ...order, inputAmount: '101' }, verify),
     /Unverified/,
   );
+  await assert.rejects(
+    sealSunriseApproval(key, { ...order, quote: { ...order.quote, quoteId: '' } }, verify),
+    /identifiers/,
+  );
+  const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+  const lateEncryption = t.mock.method(crypto.subtle, 'encrypt', async (...args) => {
+    const bytes = await encrypt(...args);
+    t.mock.method(Date, 'now', () => Date.parse(order.quote.expiresAt) + 1);
+    return bytes;
+  });
+  await assert.rejects(sealSunriseApproval(key, order, verify), /expired/);
+  lateEncryption.mock.restore();
+  Date.now.mock.restore();
   const ticket = await sealSunriseApproval(key, order, verify);
   const saved = [];
   const sent = [];

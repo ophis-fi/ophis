@@ -86,9 +86,9 @@ export async function submitSunriseExecution(
           typeof payload.data.done !== 'boolean'
         )
           return result('check_receipt');
-        if (payload.data.status === 'CONFIRMED') return result('confirmed');
-        if (payload.data.status !== 'SUBMITTED' || payload.data.done)
-          return result('check_receipt');
+        return result(
+          payload.data.status === 'CONFIRMED' && payload.data.done ? 'confirmed' : 'check_receipt',
+        );
       } else if (response.status !== 429 && response.status < 500) {
         return result('check_receipt');
       }
@@ -99,7 +99,7 @@ export async function submitSunriseExecution(
       ambiguous = true;
       previousBadGateway = false;
     } finally {
-      if (response?.body && !response.bodyUsed) await response.body.cancel().catch(() => undefined);
+      if (response?.body && !response.bodyUsed) void response.body.cancel().catch(() => undefined);
     }
     const delay = delayFor(response);
     if (attempt + 1 === maxAttempts || Date.now() + delay >= until || signal.aborted) break;

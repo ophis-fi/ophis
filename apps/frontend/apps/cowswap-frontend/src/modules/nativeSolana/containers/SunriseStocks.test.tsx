@@ -130,7 +130,7 @@ test('asks once before reading wallet history and preserves the wallet across pa
   fireEvent.click(screen.getByRole('button', { name: 'View my orders' }))
   expect(await screen.findByText('Open · waiting for a fill')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Older orders' }))
-  expect(await screen.findByText('No Sunrise orders found.')).toBeTruthy()
+  expect(await screen.findByText('No older orders found.')).toBeTruthy()
   expect(sign).toHaveBeenCalledTimes(1)
   expect(history).toHaveBeenLastCalledWith(proof, 'page2', expect.anything())
 })

@@ -47,7 +47,11 @@ function call(action: string, input?: unknown, limits = namespace, query = '') {
 
 test('availability distinguishes a disabled catalog from a request failure', async () => {
   const request = new Request('https://swap.ophis.fi/api/sunrise/availability');
-  const disabled = await onRequest({ request, params: { action: 'availability' }, env: {} } as never);
+  const disabled = await onRequest({
+    request,
+    params: { action: 'availability' },
+    env: {},
+  } as never);
   assert.equal(disabled.status, 200);
   assert.deepEqual(await disabled.json(), { available: false });
   assert.deepEqual(await (await call('availability')).json(), { available: true });
@@ -238,7 +242,8 @@ test('stock details are bound to the selected mint and retain only reported fina
       marketCap: 1234,
       earnings: [
         { reportDate: '2026-09-11', eps: { reported: -0.1 } },
-        { reportDate: '2026-12-11', eps: { reported: null, estimated: 1.2 } },
+        ...Array(5).fill({ reportDate: '2026-12-11', eps: { reported: null, estimated: 1.2 } }),
+        { reportDate: '2026-06-11', eps: { reported: 0.3 } },
       ],
       dividends: [{ exDividendDate: '2026-01-03', amountPerShare: 0.01234 }],
       shares: { outstanding: { basic: 123, date: '2026-09-30' } },

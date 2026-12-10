@@ -86,7 +86,7 @@ export interface SunriseQuotePacket {
   expiresAt: string;
 }
 
-function checkQuoteIds({ quoteId, routeName, providerRequestId }: SunriseQuotePacket): void {
+export function checkQuoteIds({ quoteId, routeName, providerRequestId }: SunriseQuotePacket): void {
   const validId = (id: string) => typeof id === 'string' && /^[!-~]{1,256}$/.test(id);
   if (
     routeName !== 'rfq-fill' ||
@@ -182,9 +182,14 @@ export async function prepareSunriseExecution<T>(input: {
     submit(): Promise<T> {
       // Repeated clicks share the same wallet approval, including after a lost response.
       return (pending ??= Promise.resolve().then(async () => {
-        review.checkCurrent(currentTrader());
-        await remember(transaction);
-        review.checkCurrent(currentTrader());
+        try {
+          review.checkCurrent(currentTrader());
+          await remember(transaction);
+          review.checkCurrent(currentTrader());
+        } catch (error) {
+          pending = undefined;
+          throw error;
+        }
         return send(body, transaction);
       }));
     },

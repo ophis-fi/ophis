@@ -9,6 +9,7 @@ import { SunriseHistory } from './SunriseHistory.container'
 import { SunriseOrderLookup } from './SunriseOrderLookup.container'
 import { SunriseStockDetails } from './SunriseStockDetails.container'
 
+import { Disclosures } from '../pure/SunriseDisclosures.styled'
 import { SunriseNotice } from '../pure/SunriseNotice.pure'
 import * as form from '../pure/SwapForm.styled'
 
@@ -78,7 +79,7 @@ export function SunriseStockInfo({
   connection?: SolanaConnection | null
 }): ReactNode {
   return (
-    <form.Disclosures>
+    <Disclosures>
       {sell && <SunriseStockDetails key={sell.mint} mint={sell.mint} symbol={buy && sell.symbol} />}
       {buy && <SunriseStockDetails key={buy.mint} mint={buy.mint} symbol={sell && buy.symbol} />}
       {connection?.account.features.includes('solana:signMessage') &&
@@ -86,6 +87,6 @@ export function SunriseStockInfo({
           <SunriseHistory key={connection.wallet.name + connection.account.address} connection={connection} />
         )}
       <SunriseOrderLookup />
-    </form.Disclosures>
+    </Disclosures>
   )
 }

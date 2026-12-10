@@ -235,12 +235,19 @@ function stockDetails(data: Dict, selected: Market) {
   const exchangeName = stock.exchange == null ? null : record(stock.exchange).name;
   const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
   const date = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
-  const profits = Array.isArray(stock.earnings)
-    ? stock.earnings.slice(-5).map(record).reverse()
-    : [];
-  const report = profits.find(
-    (r) => date(r.reportDate) && r.eps != null && number(record(r.eps).reported),
-  );
+  let earnings: { date: string; value: number } | null = null;
+  if (currency && Array.isArray(stock.earnings)) {
+    for (const row of stock.earnings) {
+      const report = record(row);
+      const value = report.eps == null ? null : record(report.eps).reported;
+      if (
+        date(report.reportDate) &&
+        number(value) &&
+        (!earnings || report.reportDate > earnings.date)
+      )
+        earnings = { date: report.reportDate, value };
+    }
+  }
   const dividend =
     Array.isArray(stock.dividends) && stock.dividends.length ? record(stock.dividends[0]) : null;
   const shares = stock.shares == null ? null : record(stock.shares).outstanding;
@@ -251,8 +258,7 @@ function stockDetails(data: Dict, selected: Market) {
     currency,
     exchange: typeof exchangeName === 'string' && LABEL.test(exchangeName) ? exchangeName : null,
     marketCap: currency && number(stock.marketCap) && stock.marketCap >= 0 ? stock.marketCap : null,
-    earnings:
-      currency && report ? { date: report.reportDate, value: record(report.eps).reported } : null,
+    earnings,
     shares:
       count && date(count.date) && number(count.basic) && count.basic >= 0
         ? { date: count.date, value: count.basic }

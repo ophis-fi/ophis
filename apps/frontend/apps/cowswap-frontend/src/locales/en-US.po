@@ -7736,6 +7736,10 @@ msgid "No Sunrise orders found."
 msgstr "No Sunrise orders found."
 
 #: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "No older orders found."
+msgstr "No older orders found."
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
 msgid "Older orders"
 msgstr "Older orders"
 

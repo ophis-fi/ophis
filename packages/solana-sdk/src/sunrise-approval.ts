@@ -1,5 +1,6 @@
 import { address } from '@solana/kit';
 import {
+  checkQuoteIds,
   inspectSunriseTransaction,
   prepareSunriseExecution,
   type SunriseQuotePacket,
@@ -29,16 +30,13 @@ export async function sealSunriseApproval(
     BigInt(snapshot.inputAmount) > 0xffffffffffffffffn
   )
     throw Error('Invalid Sunrise order input');
+  checkQuoteIds(snapshot.quote);
   const review = inspectSunriseTransaction(
     snapshot.quote.unsignedTransaction,
     snapshot.trader,
     snapshot.quote.expiresAt,
   );
-  if (
-    snapshot.quote.routeName !== 'rfq-fill' ||
-    typeof verifyOrderTerms !== 'function' ||
-    (await verifyOrderTerms(snapshot)) !== true
-  )
+  if (typeof verifyOrderTerms !== 'function' || (await verifyOrderTerms(snapshot)) !== true)
     throw Error('Unverified Sunrise order terms');
   review.checkCurrent(snapshot.trader);
   const bytes = encoder.encode(JSON.stringify(snapshot));
@@ -49,6 +47,7 @@ export async function sealSunriseApproval(
     key,
     bytes,
   );
+  review.checkCurrent(snapshot.trader);
   return btoa(String.fromCharCode(...iv, ...new Uint8Array(ciphertext)));
 }
 
