@@ -1,6 +1,6 @@
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
-import { getIsNativeToken, isSellOrder } from '@cowprotocol/common-utils'
+import { getIsNativeToken, getWrappedToken, isSellOrder } from '@cowprotocol/common-utils'
 import { OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useTryFindToken } from '@cowprotocol/tokens'
@@ -30,7 +30,7 @@ import {
 } from 'modules/trade'
 import { useHandleSwap } from 'modules/tradeFlow'
 import { useIsTradeFormValidationPassed, useShouldHideTradeRateDetails } from 'modules/tradeFormValidation'
-import { useTradeQuote } from 'modules/tradeQuote'
+import { currentQuoteResponse, useTradeQuote } from 'modules/tradeQuote'
 import { SettingsTab } from 'modules/tradeWidgetAddons'
 import { useUsdAmount } from 'modules/usdAmount'
 
@@ -57,8 +57,9 @@ import { useWholeTokenRoute } from '../../hooks/useWholeTokenRoute'
 import { CrossChainUnlockScreen } from '../../pure/CrossChainUnlockScreen'
 import { BottomBanners } from '../BottomBanners/BottomBanners.container'
 import { SwapConfirmModal } from '../SwapConfirmModal'
-import { SwapQuotePanel } from '../SwapRateDetails/SwapQuotePanel.container'
 import { SwapRateDetails } from '../SwapRateDetails'
+import { ProQuoteFacts } from '../SwapRateDetails/ProQuoteFacts.container'
+import { SwapQuotePanel } from '../SwapRateDetails/SwapQuotePanel.container'
 import { TradeButtons } from '../TradeButtons'
 import { Warnings } from '../Warnings'
 import { WholeTokenReview } from '../WholeTokenRoute/WholeTokenReview.container'
@@ -126,6 +127,21 @@ function EvmAndBridgeSwapWidget(props: SwapWidgetProps): ReactNode {
   )
 }
 
+function isQuoteForPair(
+  info: ReturnType<typeof useGetReceiveAmountInfo>,
+  sell?: Currency | null,
+  buy?: Currency | null,
+): info is NonNullable<ReturnType<typeof useGetReceiveAmountInfo>> {
+  return (
+    !!info &&
+    !!sell &&
+    !!buy &&
+    sell.chainId === buy.chainId &&
+    getWrappedToken(info.beforeAllFees.sellAmount.currency).equals(getWrappedToken(sell)) &&
+    info.beforeAllFees.buyAmount.currency.wrapped.equals(buy.wrapped)
+  )
+}
+
 // TODO: Break down this large function into smaller functions
 // eslint-disable-next-line max-lines-per-function
 function StandardSwapWidget({
@@ -145,7 +161,8 @@ function StandardSwapWidget({
   const deadlineState = useSwapDeadlineState()
   const recipientToggleState = useSwapRecipientToggleState()
   const hooksEnabledState = useHooksEnabledManager()
-  const { isLoading: isRateLoading, bridgeQuote } = useTradeQuote()
+  const tradeQuote = useTradeQuote()
+  const { isLoading: isRateLoading, bridgeQuote } = tradeQuote
   const hideQuoteAmount = useShouldHideTradeRateDetails()
   const priceImpact = useTradePriceImpact()
   const standardActions = useSwapWidgetActions()
@@ -233,6 +250,15 @@ function StandardSwapWidget({
   }, [inputCurrency, outputCurrency, isSmartContractWallet, orderKind, updateSwapState, cctp.arcPair])
 
   const isSellTrade = isSellOrder(orderKind)
+  const visibleQuote = currentQuoteResponse(
+    tradeQuote,
+    hideQuoteAmount,
+    inputCurrency,
+    outputCurrency,
+    inputCurrencyAmount,
+    outputCurrencyAmount,
+    orderKind,
+  )
 
   const ethFlowProps: EthFlowProps = useSafeMemoObject({
     nativeInput: nativeWrapAmount || undefined,
@@ -391,7 +417,17 @@ function StandardSwapWidget({
                 <LinkStyledButton onClick={() => void direct.refresh()}>{t`Retry comparison`}</LinkStyledButton>
               </InlineBanner>
             )}
-            <SwapQuotePanel sell={inputCurrency} buy={outputCurrency}>
+            <SwapQuotePanel
+              sell={inputCurrency}
+              buy={outputCurrency}
+              quote={visibleQuote}
+              metrics={
+                visibleQuote &&
+                isQuoteForPair(receiveAmountInfo, inputCurrency, outputCurrency) && (
+                  <ProQuoteFacts info={receiveAmountInfo} impact={priceImpact} />
+                )
+              }
+            >
               {(feeAccordion) =>
                 !hideQuoteAmount && (
                   <SwapRateDetails
@@ -434,6 +470,9 @@ function StandardSwapWidget({
         toBeImported,
         intermediateBuyToken,
         isPrimaryValidationPassed,
+        receiveAmountInfo,
+        visibleQuote,
+        priceImpact,
         hideQuoteAmount,
       ],
     ),

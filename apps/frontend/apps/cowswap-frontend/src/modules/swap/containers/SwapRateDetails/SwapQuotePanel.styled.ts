@@ -3,75 +3,162 @@ import styled from 'styled-components/macro'
 export const Panel = styled.aside`
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  gap: 6px;
   padding: 8px;
-  border-radius: 20px;
+  color: ${({ theme }) => theme.text1};
   background: ${({ theme }) => theme.paper};
-  box-shadow: 0 14px 40px -20px rgba(23, 25, 28, 0.18);
-  h2 {
-    font-size: 14px;
-    margin: 8px;
-  }
+  border-radius: 24px;
+  box-shadow: var(--pro-shell-shadow);
   section {
+    min-width: 0;
     background: ${({ theme }) => theme.paper};
-    border: 1px solid ${({ theme }) => theme.border};
-    border-radius: 12px;
-    padding: 12px;
+    padding: 16px;
+    border-radius: 18px;
+    box-shadow: var(--pro-card-shadow);
   }
-  ul {
-    list-style: none;
-    padding: 4px 12px;
-    margin: 0;
-    flex: 1 1 150px;
-    height: 0;
-    max-height: 270px;
-    overflow-y: auto;
-    background: ${({ theme }) => theme.paper};
-    border: 1px solid ${({ theme }) => theme.border};
-    border-radius: 12px;
-  }
-  li {
-    padding: 8px 0;
-  }
-  li + li {
-    border-top: 1px solid ${({ theme }) => theme.border};
-  }
-  section + h2,
-  ul + h2 {
-    margin-top: 20px;
-  }
-  section:first-of-type {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 8px;
-    min-height: 128px;
+  h2 {
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: ${({ theme }) => theme.text4};
   }
-  section:first-of-type > svg {
-    transform: rotate(-90deg);
+  h2 small {
+    font-size: 12px;
+    font-weight: 400;
   }
-  section:first-of-type p {
-    flex-direction: column;
-    justify-content: center;
-  }
-  section:first-of-type small {
-    margin: 0;
-  }
-  section:last-child {
-    flex: 1;
-  }
-  p {
+  .selected-pair,
+  .selected-pair span {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0;
-    min-height: 32px;
   }
-  p small {
+  .selected-pair {
+    justify-content: space-between;
+    padding: 18px 4px;
+  }
+  .settlement-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .bid-amount {
+    margin-left: auto;
+    font-size: 12px;
+    text-align: right;
+  }
+  .settlement-summary a,
+  p a {
+    color: inherit;
+  }
+  .auction-route {
+    width: 100%;
+    display: block;
+    max-height: 150px;
+  }
+  .auction-route text {
+    fill: ${({ theme }) => theme.text4};
+    font-size: 7.5px;
+    text-anchor: middle;
+  }
+  .auction-route .initial {
+    fill: ${({ theme }) => theme.text1};
+  }
+  .auction-route .node {
+    fill: ${({ theme }) => theme.bg2};
+  }
+  .auction-route .route-line {
+    fill: none;
+    stroke: ${({ theme }) => theme.text4};
+    stroke-width: 1;
+    opacity: 0.5;
+  }
+  .auction-route .particle {
+    fill: currentColor;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .particle {
+      display: none;
+    }
+  }
+  .solver-results {
+    flex: 1 1 175px;
+    min-height: 100px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    min-height: 34px;
+    font-size: 13px;
+  }
+  li > small {
     margin-left: auto;
     color: ${({ theme }) => theme.text4};
+    font-size: 12px;
   }
-  section > svg {
-    margin-left: 4px;
+  li > span:first-child {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.bg2};
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  li em {
     color: ${({ theme }) => theme.text4};
+    font-size: 11px;
+    font-style: normal;
+  }
+  li img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+  }
+  p {
+    color: ${({ theme }) => theme.text4};
+    font-size: 13px;
+  }
+  .quote-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 20px;
+    margin: 0;
+    font-size: 12px;
+  }
+  .quote-metrics div {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  dt {
+    color: ${({ theme }) => theme.text4};
+  }
+  dd {
+    margin: 0;
+    font-weight: 500;
+  }
+  .breakdown {
+    max-height: 45%;
+    overflow: auto;
   }
 `

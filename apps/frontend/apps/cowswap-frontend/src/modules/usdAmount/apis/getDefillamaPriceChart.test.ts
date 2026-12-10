@@ -1,4 +1,4 @@
-import { parseDefillamaPriceChart } from './getDefillamaPriceChart'
+import { parseDefillamaPriceChart, pairChartPoints } from './getDefillamaPriceChart'
 
 /**
  * Captured from the live API on 2026-07-30 so the parser is pinned to a real
@@ -148,4 +148,21 @@ describe('parseDefillamaPriceChart', () => {
       }),
     ).toEqual([{ time: 1, value: 9 }])
   })
+})
+
+it('quotes a historical pair in the buy asset and skips unmatched observations', () => {
+  const base = [
+    { time: 100, value: 1800 },
+    { time: 200, value: 1810 },
+    { time: 300, value: 1803 },
+  ]
+  const quote = [
+    { time: 102, value: 0.9 },
+    { time: 298, value: 1 },
+  ]
+  expect(pairChartPoints(base, quote, 10)).toEqual([
+    { time: 100, value: 2000 },
+    { time: 300, value: 1803 },
+  ])
+  expect(pairChartPoints(base, [], 10)).toEqual([])
 })

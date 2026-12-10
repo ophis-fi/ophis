@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 
 import { DEFAULT_APP_CODE } from '@cowprotocol/common-const'
 import { useDebounce } from '@cowprotocol/common-hooks'
-import { COW_PROTOCOL_ETH_FLOW_ADDRESS, getCurrencyAddress, getWrappedToken } from '@cowprotocol/common-utils'
+import { COW_PROTOCOL_ETH_FLOW_ADDRESS, getCurrencyAddress } from '@cowprotocol/common-utils'
 import { getPartnerFeeBps, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
@@ -22,6 +22,7 @@ import { useVolumeFee } from 'modules/volumeFee'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { useSafeMemo } from 'common/hooks/useSafeMemo'
+import { quoteSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 import { isNonEvmRecipientChain } from 'common/utils/recipientAddress.utils'
 
 import { useQuoteParamsRecipient } from './useQuoteParamsRecipient'
@@ -96,8 +97,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
     // Never let the SDK default a non-EVM destination to the connected EVM account.
     if (isNonEvmRecipientChain(outputCurrency.chainId) && !receiver) return
 
-    const isLocalBuy = orderKind === OrderKind.BUY && inputCurrency.chainId === outputCurrency.chainId
-    const sellCurrency = isLocalBuy ? getWrappedToken(inputCurrency) : inputCurrency
+    const sellCurrency = quoteSellCurrency(inputCurrency, outputCurrency, orderKind)
     const sellTokenAddress = getCurrencyAddress(sellCurrency)
     const buyTokenAddress = getCurrencyAddress(outputCurrency)
 

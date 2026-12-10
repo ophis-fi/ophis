@@ -9,11 +9,13 @@ import { ButtonOutlined, Loader, Media, MY_ORDERS_ID, SWAP_HEADER_OFFSET } from 
 import { useIsSafeWallet, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans, useLingui } from '@lingui/react/macro'
+import { Shield } from 'lucide-react'
 import { CoinbaseStockContext } from 'ophis/components/CoinbaseStockContext'
 import { RobinhoodAssetContext } from 'ophis/components/RobinhoodAssetContext'
 import { useIsMobileSwap } from 'ophis/hooks/useIsMobileSwap'
 import { MobileSwapHeading } from 'ophis/mobile/MobileSwapHeading.pure'
 import { MobileSwapReveal } from 'ophis/mobile/MobileSwapReveal.pure'
+import { privateSwapUrl } from 'ophis/privateSwap/privateSwapSession.utils'
 import SVG from 'react-inlinesvg'
 import { Nullish } from 'types'
 
@@ -328,6 +330,17 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
             )}
 
             <styledEl.HeaderRight>
+              {isOphisMobileSwap &&
+                (process.env.REACT_APP_PRIVATE_SWAP_ENABLED === 'true' || process.env.NODE_ENV === 'development') && (
+                  <styledEl.PrivateLink
+                    className="pro-private"
+                    href={privateSwapUrl(true)}
+                    aria-label={t`Private swap`}
+                    title={t`Private swap`}
+                  >
+                    <Shield size={16} />
+                  </styledEl.PrivateLink>
+                )}
               {!lockScreen && (
                 <>
                   {!isPriceStatic && !showDropdown && isQuoteUpdatePossible && <QuotePolingProgress />}

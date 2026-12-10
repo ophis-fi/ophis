@@ -284,7 +284,9 @@ describe('fetchAndProcessQuote', () => {
 
       expect(mockBridgingSdk.getQuote).toHaveBeenCalledWith(
         params,
-        expect.objectContaining({ quoteRequest: { priceQuality: expectedQuality } }),
+        expect.objectContaining({
+          quoteRequest: { priceQuality: expectedQuality, ...(Number(chainId) === 10 ? { pathViz: true } : {}) },
+        }),
       )
       if (expectedQuality === PriceQuality.VERIFIED && !verified) {
         expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()

@@ -1,10 +1,12 @@
+import { getDefaultStore } from 'jotai'
 import React from 'react'
 
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { act, render as rtlRender } from '@testing-library/react'
+import { act, render as rtlRender, waitFor } from '@testing-library/react'
+import { queryClientAtom } from 'jotai-tanstack-query'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
@@ -21,6 +23,8 @@ jest.mock('@cowprotocol/wallet', () => ({
 // NOT jest.requireActual on these barrels: `modules/trade` transitively pulls in
 // TradeWidgetForm -> RobinhoodAssetContext -> data.ts, which does not load under
 // jest. Only the two symbols this component uses are needed.
+jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
+
 jest.mock('modules/trade', () => ({
   useDerivedTradeState: jest.fn(),
 }))
@@ -51,7 +55,12 @@ const getChartMock = getDefillamaPriceChart as jest.MockedFunction<typeof getDef
 
 // chainId lives on the CURRENCY now: the chart derives it from the token it is
 // charting so the two can never disagree during a chain switch.
-const WETH = { address: '0x4200000000000000000000000000000000000006', symbol: 'WETH', chainId: 10 }
+const WETH = {
+  wrapped: { address: '0x4200000000000000000000000000000000000006' },
+  address: '0x4200000000000000000000000000000000000006',
+  symbol: 'WETH',
+  chainId: 10,
+}
 
 // The styled panel and the chart's own text colour both read from the theme, so
 // render through a provider exactly as the app does.
@@ -76,17 +85,18 @@ function setup(points: { time: number; value: number }[], currency: unknown = WE
 }
 
 describe('PriceChart', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    getDefaultStore().get(queryClientAtom).clear()
+  })
 
-  it('renders nothing once a fetch returns no series', async () => {
+  it('keeps range selection available when the selected period is empty', async () => {
     // The empty case is the common one: Robinhood 4663 and MegaETH 4326 are
     // explicitly null in DEFILLAMA_PLATFORMS, and plenty of tokens have no
     // history. An empty shell would imply it is still loading.
     setup([])
     const { container } = render(<PriceChart />)
-    await act(async () => undefined)
-
-    expect(container.querySelector('aside')).toBeNull()
+    await waitFor(() => expect(container.textContent).toContain('No price history for this period.'))
   })
 
   it('renders nothing when there is no token selected', async () => {
@@ -98,43 +108,49 @@ describe('PriceChart', () => {
     expect(getChartMock).not.toHaveBeenCalled()
   })
 
+  it('keeps a sub-satoshi pair price visible', async () => {
+    setup([{ time: 100, value: 0.0000000002 }])
+    const { container } = render(<PriceChart />)
+    await waitFor(() => expect(container.textContent).toContain('0.0000000002'))
+  })
+
   it('renders the panel with the symbol and range controls when data arrives', async () => {
     setup([
       { time: 100, value: 1800 },
       { time: 200, value: 1900 },
     ])
     const { container, getByText, getByRole } = render(<PriceChart />)
-    await act(async () => undefined)
+    await waitFor(() => expect(mockSetData).toHaveBeenCalled())
 
     expect(container.querySelector('aside')).not.toBeNull()
     expect(getByText('WETH')).toBeTruthy()
     // Latest point drives the headline price.
     expect(container.textContent).toContain('1,900')
-    expect(container.textContent).toContain('Period low$1,800.00')
-    expect(container.textContent).toContain('Period high$1,900.00')
-    for (const range of ['1D', '7D', '1M', '1Y']) {
+    expect(container.textContent).toContain('Sample low$1,800.00')
+    expect(container.textContent).toContain('Sample high$1,900.00')
+    for (const range of ['1H', '1D', '1W', '1M']) {
       expect(getByRole('button', { name: range })).toBeTruthy()
     }
   })
 
-  it('defaults to 1M and refetches when another range is picked', async () => {
+  it('defaults to 1D and refetches when another range is picked', async () => {
     setup([{ time: 100, value: 1800 }])
     const { getByRole } = render(<PriceChart />)
     await act(async () => undefined)
 
-    expect(getChartMock).toHaveBeenLastCalledWith(10, WETH.address, '1M', expect.anything())
+    expect(getChartMock).toHaveBeenLastCalledWith(10, WETH.address, '1D', expect.anything(), undefined)
 
     await act(async () => {
-      getByRole('button', { name: '1Y' }).click()
+      getByRole('button', { name: '1W' }).click()
     })
 
-    expect(getChartMock).toHaveBeenLastCalledWith(10, WETH.address, '1Y', expect.anything())
+    expect(getChartMock).toHaveBeenLastCalledWith(10, WETH.address, '7D', expect.anything(), undefined)
   })
 
   it('destroys the chart on unmount, so the rail does not leak one per remount', async () => {
     setup([{ time: 100, value: 1800 }])
     const { unmount } = render(<PriceChart />)
-    await act(async () => undefined)
+    await waitFor(() => expect(mockSetData).toHaveBeenCalled())
 
     expect(mockChartRemove).not.toHaveBeenCalled()
     unmount()
