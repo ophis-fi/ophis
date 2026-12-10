@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 
 import { formatOphisSolanaAmount, parseOphisSolanaAmount } from '@ophis/solana-sdk'
 
@@ -28,25 +28,18 @@ export function useSunrisePreview(stock: SunriseMarket | undefined, buying: bool
   const amount = String(atoms)
   const key = previewKey(mint, side, amount, decimals)
   const enabled = useDebouncedReady(key)
-  const result = useAtomValue(
+  const { isSuccess, isFetching, data, dataUpdatedAt, error, refetch } = useAtomValue(
     useMemo(() => sunrisePreviewAtom(view, mint, side, amount, enabled), [view, mint, side, amount, enabled]),
   )
-  const { quote, expired } = useLiveQuote(
-    result.isSuccess && !result.isFetching && enabled ? result.data : undefined,
-    result.dataUpdatedAt,
+  const { quote, expired } = useLiveQuote(isSuccess && !isFetching && enabled ? data : undefined, dataUpdatedAt)
+  const refresh = useCallback(async (): Promise<void> => {
+    if (enabled) await refetch()
+  }, [enabled, refetch])
+  const loading = !!key && (!enabled || isFetching)
+  return useMemo(
+    () => ({ ...displayAmounts(stock, buying, atoms, quote), quote, loading, expired, error, refresh, atoms }),
+    [stock, buying, atoms, quote, loading, expired, error, refresh],
   )
-  async function refresh(): Promise<void> {
-    if (enabled) await result.refetch()
-  }
-  return {
-    ...displayAmounts(stock, buying, atoms, quote),
-    quote,
-    loading: !!key && (!enabled || result.isFetching),
-    expired,
-    error: result.error,
-    refresh,
-    atoms,
-  }
 }
 
 function previewKey(mint: string | undefined, side: string, amount: string, decimals?: number): string {
@@ -80,7 +73,7 @@ function useLiveQuote(current: SunrisePreview | undefined, updatedAt: number): P
     return () => window.clearTimeout(timer)
   }, [current])
   const expired = !!current && current.refreshAt <= Math.max(updatedAt, clock)
-  return { quote: expired ? undefined : current, expired }
+  return useMemo(() => ({ quote: expired ? undefined : current, expired }), [current, expired])
 }
 
 function displayAmounts(
