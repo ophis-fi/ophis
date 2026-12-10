@@ -25,6 +25,16 @@ solana-verify get-program-hash -u https://api.mainnet-beta.solana.com BJZ5yma22K
 
 [Agave 4.3.2](https://github.com/anza-xyz/agave/releases/tag/v4.3.2) · [Solana Verify 0.6.1](https://github.com/solana-foundation/solana-verifiable-build/releases/tag/v0.6.1)
 
+## Reproduce the payout correction
+
+The payout correction embeds the reporting contact from the Ophis security policy. To build this revision with Solana Verify 0.6.1, run the following command from this directory. The pinned image selects the Linux build environment used for this revision.
+
+```sh
+solana-verify build --library-name cow_settlement --arch v3 \
+  --base-image solanafoundation/solana-verifiable-build@sha256:c4af3f46594d74759cf6bb0cc0565ec46a1b6abd66272a5bc969601947df4a3a \
+  --cargo-build-sbf-args='--lto --tools-version v1.57'
+```
+
 ## Source and licenses
 
 Ophis adapted CoW Protocol’s Solana programs at commit `9418355e2fc4921eac6b42046f67ec6cd6e1455e`. `programs/settlement` contains the on-chain program, `interface` defines the account and instruction formats, and `client` contains companion Rust helpers used by the unit tests. The release manifest builds the settlement library as a standalone `cdylib`. Run the library unit tests with `cargo +1.100.0 test --locked --workspace --lib`.
