@@ -1130,22 +1130,28 @@ export async function getGas(p: { chainId: number; rpcUrls?: Record<number, stri
 const GECKO_API = 'https://api.geckoterminal.com/api/v2'
 
 // Cache only public market data. The MCP POST and wallet-specific quotes must stay uncached.
-async function chartResponse(url: string, ttl: number, fetchImpl: typeof fetch): Promise<Response> {
-  const cache = typeof caches === 'undefined' ? undefined : await caches.open('ophis-public-charts-v1').catch(() => undefined)
+async function chartData<T>(
+  url: string,
+  ttl: number,
+  fetchImpl: typeof fetch,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
+  const cache = typeof caches === 'undefined' ? undefined : await caches.open('ophis-public-charts-v2').catch(() => undefined)
   const key = 'https://mcp.ophis.fi/.cache/chart/' + url.slice(GECKO_API.length + 1)
   const cached = await cache?.match(key).catch(() => undefined)
-  if (cached) return cached
+  if (cached) return cached.json() as Promise<T>
   const response = await timedFetch(fetchImpl, url, { headers: { accept: 'application/json' } }, GECKO_TIMEOUT_MS, 'get_token_chart')
   if (response.status === 429) {
     const delay = response.headers.get('retry-after')
     const hint = delay && /^\d{1,6}$/.test(delay) ? ` after ${delay} seconds` : ' later'
     throw new Error(`get_token_chart: market data provider rate limited the request (429); retry${hint}`)
   }
-  if (cache && response.ok) {
-    const copy = new Response(response.clone().body, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } })
+  const value = await read(response)
+  if (cache && value !== null) {
+    const copy = Response.json(value, { headers: { 'cache-control': `public, max-age=${ttl}` } })
     await cache.put(key, copy).catch(() => undefined)
   }
-  return response
+  return value
 }
 
 export interface Candle {
@@ -1190,39 +1196,43 @@ export async function getTokenChart(
   const limit = Math.min(Math.max(1, Math.trunc(p.limit ?? 30)), MAX_CANDLES)
 
   // 1. Find the token's deepest pool (GeckoTerminal sorts pools by liquidity).
-  const poolsRes = await chartResponse(
+  const poolAddr = await chartData(
     `${GECKO_API}/networks/${network}/tokens/${token.toLowerCase()}/pools?page=1`, 300, fetchImpl,
+    async response => {
+      if (!response.ok) throw new Error(`get_token_chart: pool lookup failed (${response.status})`)
+      const pools = (await response.json()) as { data?: Array<{ attributes?: { address?: string } }> }
+      const address = pools.data?.[0]?.attributes?.address
+      // Only a validated EVM address may become part of the next upstream URL.
+      return address && isAddress(address) ? address : null
+    },
   )
-  if (!poolsRes.ok) throw new Error(`get_token_chart: pool lookup failed (${poolsRes.status})`)
-  const poolsJson = (await poolsRes.json()) as { data?: Array<{ attributes?: { address?: string } }> }
-  const poolAddr = poolsJson.data?.[0]?.attributes?.address
-  // poolAddr is UNTRUSTED upstream data that we interpolate into the next URL
-  // path. Only proceed for a well-formed EVM address — this blocks a malformed /
-  // hostile Gecko response (e.g. "../.." or a full URL) from redirecting the
-  // second fetch. Non-EVM Gecko pools are not isAddress, so degrade gracefully.
-  if (!poolAddr || !isAddress(poolAddr)) {
-    return { chainId, token, network, pool: null, timeframe, aggregate, candles: [] }
-  }
+  if (!poolAddr) return { chainId, token, network, pool: null, timeframe, aggregate, candles: [] }
 
-  // 2. Pull the pool's OHLCV.
-  const ohlcvRes = await chartResponse(
+  const candles = await chartData(
     `${GECKO_API}/networks/${network}/pools/${poolAddr}/ohlcv/${timeframe}?aggregate=${aggregate}&limit=${limit}&currency=usd&token=${token.toLowerCase()}`,
     60, fetchImpl,
+    async response => {
+      if (!response.ok) throw new Error(`get_token_chart: ohlcv fetch failed (${response.status})`)
+      const ohlcv = (await response.json()) as {
+        meta?: { base?: { address?: string }; quote?: { address?: string } }
+        data?: { attributes?: { ohlcv_list?: unknown[] } }
+      }
+      const assets = [ohlcv.meta?.base, ohlcv.meta?.quote]
+      if (!assets.some(asset => asset?.address?.toLowerCase() === token.toLowerCase())) {
+        throw new Error('get_token_chart: provider returned candles for a different or unidentified token')
+      }
+      const list = ohlcv.data?.attributes?.ohlcv_list
+      if (!Array.isArray(list)) throw new Error('get_token_chart: missing candle list')
+      const candles: Candle[] = []
+      for (const row of list) {
+        if (!Array.isArray(row) || row.length < 6 || !row.slice(0, 6).every(Number.isFinite)) continue
+        const [t, o, h, l, c, v] = row
+        candles.push({ t, o, h, l, c, v })
+      }
+      if (list.length && !candles.length) throw new Error('get_token_chart: malformed candle list')
+      return candles
+    },
   )
-  if (!ohlcvRes.ok) throw new Error(`get_token_chart: ohlcv fetch failed (${ohlcvRes.status})`)
-  const ohlcvJson = (await ohlcvRes.json()) as {
-    meta?: { base?: { address?: string }; quote?: { address?: string } }
-    data?: { attributes?: { ohlcv_list?: number[][] } }
-  }
-  const assets = [ohlcvJson.meta?.base, ohlcvJson.meta?.quote]
-  if (!assets.some(asset => asset?.address?.toLowerCase() === token.toLowerCase())) {
-    throw new Error('get_token_chart: provider returned candles for a different or unidentified token')
-  }
-  const list = ohlcvJson.data?.attributes?.ohlcv_list ?? []
-  // Each row is [t, o, h, l, c, v]; drop any malformed short row defensively.
-  const candles: Candle[] = list
-    .filter((row) => Array.isArray(row) && row.length >= 6)
-    .map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v }))
   return { chainId, token, network, pool: poolAddr, timeframe, aggregate, candles }
 }
 

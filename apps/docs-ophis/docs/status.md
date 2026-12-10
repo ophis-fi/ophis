@@ -53,7 +53,7 @@ The [daily Robinhood canary](https://github.com/ophis-fi/ophis/actions/workflows
 
 Private mode is enabled for Ethereum, Arbitrum and BNB Chain. Availability also depends on wallet synchronization, pool liquidity and the selected broadcaster. A reachable public orderbook does not confirm that a private route is available. Check the app's broadcaster and fee-credit status, and use the [private-transaction recovery guide](/privacy-pools#interrupted-transactions) for pending activity.
 
-Resolve supported chains through MCP `list_chains`, which includes Arc. SDK v0.4.7 includes Arc and rejects retired chain 130.
+Resolve supported chains through MCP `list_chains`, which includes Arc. In SDK v0.4.7, the orderbook and signing-domain helpers include Arc and reject retired chain 130. Integrations that supply their own host or domain must reject chain 130 explicitly.
 
 ## Next
 

@@ -696,7 +696,7 @@ describe('getTokenChart', () => {
     expect(res.candles[0]).toEqual({ t: 1_700_000_000, o: 1, h: 2, l: 0.5, c: 1.5, v: 1000 })
   })
 
-  it('shares successful market data reads and rejects candles for the other token', async () => {
+  it('caches validated reads and recovers after invalid JSON and mismatched token metadata', async () => {
     const cache = new Map<string, Response>()
     vi.stubGlobal('caches', { open: async () => ({
       match: async (key: string) => cache.get(key)?.clone(),
@@ -704,12 +704,20 @@ describe('getTokenChart', () => {
     }) })
     try {
       const fetchImpl = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response('invalid JSON'))
         .mockResolvedValueOnce(jsonResponse({ data: [{ attributes: { address: WETH_OP } }] }))
         .mockResolvedValueOnce(jsonResponse({ meta: { base: { address: WETH_OP } }, data: {} }))
-      for (let i = 0; i < 2; i++) {
-        await expect(getTokenChart({ chainId: 10, token: USDC_OP }, fetchImpl)).rejects.toThrow(/different or unidentified token/)
-      }
-      expect(fetchImpl).toHaveBeenCalledTimes(2)
+        .mockResolvedValueOnce(jsonResponse({
+          meta: { quote: { address: USDC_OP } },
+          data: { attributes: { ohlcv_list: [[1700000000, 1, 1, 1, 1, 100]] } },
+        }))
+      const request = { chainId: 10, token: USDC_OP }
+      await expect(getTokenChart(request, fetchImpl)).rejects.toThrow()
+      await expect(getTokenChart(request, fetchImpl)).rejects.toThrow(/different or unidentified token/)
+      const recovered = await getTokenChart(request, fetchImpl)
+      expect(recovered.candles[0].c).toBe(1)
+      expect(await getTokenChart(request, fetchImpl)).toEqual(recovered)
+      expect(fetchImpl).toHaveBeenCalledTimes(4)
     } finally { vi.unstubAllGlobals() }
   })
 

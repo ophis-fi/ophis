@@ -57,7 +57,7 @@ An unlisted token is rejected as `TokenNotAllowed`. Your vault can still hold as
 
 ## Operational chains
 
-Safe Swap v0.1.9 supports these 13 chains and uses SDK v0.4.7, which rejects retired Unichain (130).
+Safe Swap v0.1.9 supports these 13 chains and uses the SDK v0.4.7 orderbook and signing-domain helpers. Both reject retired Unichain (130).
 
 | Orderbook | Chains |
 | --- | --- |

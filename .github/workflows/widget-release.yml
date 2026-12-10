@@ -65,6 +65,14 @@ jobs:
           fi
           echo "tag matches package version $PKG_VERSION"
 
+      - name: verify the exact SDK dependency is published
+        run: |
+          SDK_VERSION="$(node -p "require('./packages/sdk/package.json').version")"
+          if [ "$(npm view "@ophis/sdk@$SDK_VERSION" version)" != "$SDK_VERSION" ]; then
+            echo "::error::@ophis/sdk@$SDK_VERSION must be published before dependent packages" >&2
+            exit 1
+          fi
+
       # --ignore-scripts: do NOT run third-party dependency lifecycle scripts
       # (preinstall/install/postinstall) during install. pnpm 10 still runs
       # the onlyBuiltDependencies allowlist, and this token-bearing publish job installs a large transitive
