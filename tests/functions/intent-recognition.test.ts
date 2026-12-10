@@ -63,6 +63,51 @@ test('retired Unichain requests fail before a cached or model-produced chain-les
   assert.equal(cache.get.mock.callCount(), 0)
 })
 
+test('a complete swap example returns exact spans without a model call', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected model call') })
+  for (const [text, amount, sell, buy, chain, slug] of [
+    ['swap 23 USDC for WETH on Optimism', '23', 'USDC', 'WETH', 'Optimism', 'optimism'],
+    ['  Swap 0.125 WETH for USDC on Arbitrum One  ', '0.125', 'WETH', 'USDC', 'Arbitrum One', 'arbitrum'],
+  ] as const) {
+    const request = new Request('https://swap.ophis.fi/api/intent', { method: 'POST', body: JSON.stringify({ text }) })
+    const response = await intent.onRequestPost({ request, env: { LIBERTAI_API_KEY: 'test-only' } } as Parameters<typeof intent.onRequestPost>[0])
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ok: true, data: { intent: 'swap', entities: [
+      ent('amount', amount, amount, text), ent('sellToken', sell, sell, text),
+      ent('buyToken', buy, buy, text), ent('chain', slug, chain, text),
+    ] } })
+  }
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('explicit swap parsing still enforces the origin and caller limits', async () => {
+  const body = JSON.stringify({ text: 'swap 23 USDC for WETH on Optimism' })
+  const env = { LIBERTAI_API_KEY: 'test-only', OPHIS_INTENT_RATE_LIMITER: { limit: async () => ({ success: false }) } }
+  for (const [origin, status] of [['https://example.invalid', 403], ['https://ophis.fi', 429]] as const) {
+    const request = new Request('https://swap.ophis.fi/api/intent', { method: 'POST', headers: { origin }, body })
+    const response = await intent.onRequestPost({ request, env } as Parameters<typeof intent.onRequestPost>[0])
+    assert.equal(response.status, status)
+  }
+})
+
+test('ambiguous instructions go to the configured natural-language model', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    assert.equal(JSON.parse(String(init?.body)).model, 'qwen3.8-27b')
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ intent: 'unknown', entities: [] }) } }] })
+  })
+  const examples = [
+    'swap 2 ETH for USDC on Base or Optimism', 'swap 2 ETH for USDC on an unknown network',
+    'swap 2 TETHER for WETH on Ethereum', 'swap 2 all for WETH on Base', 'swap 2 ETH for USDC on (Base',
+    'please swap two ether for USDC on Base', 'swap 2 ETH for USDC unless gas drops on Base',
+  ]
+  for (const text of examples) {
+    const request = new Request('http://localhost/api/intent', { method: 'POST', body: JSON.stringify({ text }) })
+    const response = await intent.onRequestPost({ request, env: { LIBERTAI_API_KEY: 'test-only' } } as Parameters<typeof intent.onRequestPost>[0])
+    assert.deepEqual(await response.json(), { ok: true, data: { intent: 'unknown', entities: [] } })
+  }
+  assert.equal(fetch.mock.callCount(), examples.length)
+})
+
 test('130 remains a valid swap amount on an active network', async (t) => {
   const text = 'swap 130 USDC for ETH on Base'
   const parsed = {
