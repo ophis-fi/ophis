@@ -1,4 +1,4 @@
-import { ReactNode, useContext } from 'react'
+import { ReactNode, useContext, useState } from 'react'
 
 import { getChainInfo } from '@cowprotocol/common-const'
 import { isSupportedChainId } from '@cowprotocol/common-utils'
@@ -55,10 +55,12 @@ export function SwapQuotePanel({
 }: {
   sell?: Currency | null
   buy?: Currency | null
-  children: ReactNode
+  children(feeAccordion: { open: boolean; toggle(): void }): ReactNode
 }): ReactNode {
   const panel = useContext(SwapQuotePanelContext)
-  if (!panel) return children
+  const [open, setOpen] = useState(false)
+  const details = children({ open, toggle: () => setOpen((previous) => !previous) })
+  if (!panel) return details
   return createPortal(
     <styledEl.Panel aria-label="Swap route and quote">
       <h2>
@@ -75,7 +77,7 @@ export function SwapQuotePanel({
       <h2>
         <Trans>Quote details</Trans>
       </h2>
-      {children || (
+      {details || (
         <section>
           <Trans>No quote available.</Trans>
         </section>

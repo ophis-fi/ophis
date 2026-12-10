@@ -34,7 +34,7 @@ function SolanaAccount(): ReactNode {
     )
   const address = connection.account.address
   return (
-    <Link to={Routes.PROFILE} data-solana-account title={address}>
+    <Link to={`${Routes.PROFILE}?network=solana`} data-solana-account title={address}>
       {address.slice(0, 4)}…{address.slice(-4)}
     </Link>
   )
@@ -78,14 +78,16 @@ export function MobileSwapHeader({ children }: { children?: ReactNode }): ReactN
       <styledEl.Tools>
         {isSwap && !PRIVATE_SWAP_DOCUMENT && (
           <>
-            <styledEl.ViewModes role="group" aria-label="Trading view">
-              <button type="button" aria-pressed={pro !== true} onClick={() => setPro(false)}>
-                Lite
-              </button>
-              <button type="button" aria-pressed={pro === true} onClick={() => setPro(true)}>
-                Pro
-              </button>
-            </styledEl.ViewModes>
+            {!nativeSolana && (
+              <styledEl.ViewModes role="group" aria-label="Trading view">
+                <button type="button" aria-pressed={pro !== true} onClick={() => setPro(false)}>
+                  Lite
+                </button>
+                <button type="button" aria-pressed={pro === true} onClick={() => setPro(true)}>
+                  Pro
+                </button>
+              </styledEl.ViewModes>
+            )}
             <styledEl.ThemeButton
               type="button"
               aria-label="Dark theme"

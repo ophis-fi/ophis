@@ -110,7 +110,7 @@ export function PriceChart(): ReactNode {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: 2,
-    maximumFractionDigits: 8,
+    maximumFractionDigits: latest !== undefined && latest >= 1 ? 2 : 8,
   })
 
   return (

@@ -70,6 +70,7 @@ export const RangeButton = styled.button<{ active: boolean }>`
  * the height must be explicit rather than derived from content.
  */
 export const ChartHost = styled.div`
+  contain: size;
   width: 100%;
   min-height: 220px;
   flex: 1;

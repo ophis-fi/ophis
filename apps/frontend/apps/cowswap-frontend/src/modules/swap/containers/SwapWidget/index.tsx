@@ -57,7 +57,7 @@ import { useWholeTokenRoute } from '../../hooks/useWholeTokenRoute'
 import { CrossChainUnlockScreen } from '../../pure/CrossChainUnlockScreen'
 import { BottomBanners } from '../BottomBanners/BottomBanners.container'
 import { SwapConfirmModal } from '../SwapConfirmModal'
-import { SwapQuotePanel } from '../SwapRateDetails/SwapQuotePanel'
+import { SwapQuotePanel } from '../SwapRateDetails/SwapQuotePanel.container'
 import { SwapRateDetails } from '../SwapRateDetails'
 import { TradeButtons } from '../TradeButtons'
 import { Warnings } from '../Warnings'
@@ -392,7 +392,15 @@ function StandardSwapWidget({
               </InlineBanner>
             )}
             <SwapQuotePanel sell={inputCurrency} buy={outputCurrency}>
-              {!hideQuoteAmount && <SwapRateDetails rateInfoParams={rateInfoParams} deadline={deadlineState[0]} />}
+              {(feeAccordion) =>
+                !hideQuoteAmount && (
+                  <SwapRateDetails
+                    rateInfoParams={rateInfoParams}
+                    deadline={deadlineState[0]}
+                    feeAccordion={feeAccordion}
+                  />
+                )
+              }
             </SwapQuotePanel>
             {isPrimaryValidationPassed && <TradeApproveWithAffectedOrderList />}
             <Warnings buyingFiatAmount={buyingFiatAmount} hideQuoteAmount={hideQuoteAmount} />
