@@ -1,0 +1,101 @@
+[workspace]
+resolver = "2"
+members = ["client", "interface", "programs/settlement"]
+
+[workspace.package]
+version = "0.5.4"
+# Solana recommends edition 2021: https://solana.com/docs/programs/rust
+edition = "2021"
+
+# Most crates in this repository use MIT or Apache-2.0 dual license.
+license = "MIT OR Apache-2.0"
+
+# Inherited `readme` paths are resolved relative to the workspace root, so every
+# published crate points at the repository-level README.
+readme = "README.md"
+repository = "https://github.com/ophis-fi/ophis"
+homepage = "https://ophis.fi"
+keywords = ["solana", "cow-protocol", "defi", "trading", "settlement"]
+
+[workspace.dependencies]
+anyhow = "1"
+arrayref = "0.3"
+bincode = "1"
+borsh = { version = "1", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
+const-crypto = "0.3"
+solana-commitment-config = "3"
+solana-program-pack = "3"
+solana-rpc-client = "4"
+derive_more = { version = "1", features = ["deref"] }
+hex-literal = "1"
+jsonschema = "0.30"
+litesvm = "0.15"
+litesvm-token = "0.15"
+num-derive = "0.4"
+num-traits = "0.2"
+num_enum = "0.7"
+pastey = "0.2"
+pinocchio = "0.11"
+pinocchio-system = "0.6"
+pinocchio-token = "0.7"
+pinocchio-token-2022 = "0.4"
+proptest = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+cow-settlement-client = { path = "client", version = "0.5.4" }
+cow-settlement-interface = { path = "interface", version = "0.5.4" }
+solana-account-info = "3"
+solana-account-view = "2"
+# Held below 2.7 on purpose. solana-address 2.7 switched to wincode 0.6, but the
+# released solana-rpc-client 4.1.x stack (pulled by test-cli) still builds against
+# wincode 0.5. Allowing 2.7 drags two incompatible wincode majors into the
+# solana-transaction-status-client-types build, which then fails to compile. Lift
+# this cap once solana-rpc-client ships a wincode-0.6 release.
+solana-address = "~2.6"
+solana-address-lookup-table-interface = "3"
+solana-compute-budget = "4"
+solana-cpi = "3"
+solana-hash = "4"
+solana-instruction = "3"
+solana-instruction-error = "2"
+solana-instructions-sysvar = "4"
+solana-program-error = "3"
+solana-pubkey = "4"
+solana-sdk = "4"
+solana-sdk-ids = "3"
+solana-sha256-hasher = { version = "3", features = ["sha2"] }
+solana-system-interface = "3"
+spl-associated-token-account-interface = "2"
+spl-token = "9"
+spl-token-2022-interface = "3"
+spl-token-interface = "3"
+syn = { version = "2", features = ["full"] }
+thiserror = "2"
+
+[workspace.metadata.cli]
+# Used to help solana-verify identify the correct build image.
+solana = "4.3.2"
+
+[workspace.lints.clippy]
+# Promote arithmetic side effect lint to hard error.
+# The settlement program (and related crates) need to do safe integer
+# manipulation. This lint makes sure that we're aware of overflow-underflow
+# issues in arithmetic operations.
+# https://rust-lang.github.io/rust-clippy/master/index.html#arithmetic_side_effects
+arithmetic_side_effects = "deny"
+
+# Silence compiler warning produced by a Pinocchio macro.
+# Pinocchio's `entrypoint!` macro expands to `#[cfg(target_os = "solana")]`. The
+# Solana toolchain sets that target_os when building via `cargo build-sbf`, but
+# host `rustc` doesn't know "solana" is a valid value and warns. Registering it
+# via `check-cfg` matches the pattern used by official SPL programs (e.g.
+# https://github.com/solana-program/address-lookup-table program/Cargo.toml).
+#
+# Only the `programs/settlement` crate actually uses this. This workaround sits
+# at the workspace level only because Cargo doesn't currently allow combining
+# `[lints] workspace = true` with crate-local `[lints.rust.*]`. Once that
+# changes, this can be moved to `programs/settlement/Cargo.toml`.
+# https://github.com/rust-lang/cargo/issues/13157
+[workspace.lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ['cfg(target_os, values("solana"))']
