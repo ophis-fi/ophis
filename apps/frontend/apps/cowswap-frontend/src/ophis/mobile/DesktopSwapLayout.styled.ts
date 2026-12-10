@@ -31,10 +31,9 @@ export const Layout = styled.div`
       display: none;
     }
     .swap-banners a[href$='/rewards'] {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2px 12px;
       padding: 8px 16px;
       margin: 0;
       background: transparent;
@@ -46,9 +45,12 @@ export const Layout = styled.div`
     }
     .swap-banners a[href$='/rewards'] p,
     .swap-banners a[href$='/rewards'] small {
-      display: none;
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 11px;
     }
     .swap-banners a[href$='/rewards'] span {
+      grid-area: 1 / 2;
       margin: 0;
       padding: 0;
       border: 0;
