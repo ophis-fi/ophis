@@ -1,7 +1,7 @@
 import { ReactNode, useContext, useState } from 'react'
 
 import { isBarnBackendEnv, isSupportedChainId } from '@cowprotocol/common-utils'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useTokenByAddress } from '@cowprotocol/tokens'
 import { JazzIcon } from '@cowprotocol/wallet'
@@ -138,25 +138,23 @@ function useAuctionRows(sell: Currency, buy: Currency, chainId: SupportedChainId
   const registry = Object.values(useSolversInfo(chainId))
   const batch = useLatestSolverBatch(chainId)
   const env = isBarnBackendEnv ? 'staging' : 'prod'
-  const sellAddress = sell.wrapped.address.toLowerCase(),
-    buyAddress = buy.wrapped.address.toLowerCase()
+  const sellAddress = sell.wrapped.address
+  const buyAddress = buy.wrapped.address
   const settled = batch?.solutions.filter((s) => s.isWinner).flatMap((s) => s.orders) || []
   const example =
-    settled.find((o) => o.sellToken.toLowerCase() === sellAddress && o.buyToken.toLowerCase() === buyAddress) ??
+    settled.find((o) => areAddressesEqual(o.sellToken, sellAddress) && areAddressesEqual(o.buyToken, buyAddress)) ??
     settled[0]
   const foundSell = useTokenByAddress(example?.sellToken)
   const foundBuy = useTokenByAddress(example?.buyToken)
-  const batchSell = example?.sellToken.toLowerCase() === sellAddress ? sell : foundSell
-  const batchBuy = example?.buyToken.toLowerCase() === buyAddress ? buy : foundBuy
+  const batchSell = areAddressesEqual(example?.sellToken, sellAddress) ? sell : foundSell
+  const batchBuy = areAddressesEqual(example?.buyToken, buyAddress) ? buy : foundBuy
   const matchingOrder = batchSell?.chainId === chainId && batchBuy?.chainId === chainId ? example : undefined
   const rows =
     batch?.solutions.map((s) => {
       const matches = registry.filter((info) =>
         info.solverNetworks.some(
           (network) =>
-            network.chainId === chainId &&
-            network.env === env &&
-            network.address?.toLowerCase() === s.solverAddress.toLowerCase(),
+            network.chainId === chainId && network.env === env && areAddressesEqual(network.address, s.solverAddress),
         ),
       )
       const solver = matches.length === 1 ? matches[0] : undefined
@@ -166,8 +164,8 @@ function useAuctionRows(sell: Currency, buy: Currency, chainId: SupportedChainId
           (o) =>
             o.id === matchingOrder.id &&
             o.sellAmount === matchingOrder.sellAmount &&
-            o.buyToken.toLowerCase() === matchingOrder.buyToken.toLowerCase() &&
-            o.sellToken.toLowerCase() === matchingOrder.sellToken.toLowerCase(),
+            areAddressesEqual(o.buyToken, matchingOrder.buyToken) &&
+            areAddressesEqual(o.sellToken, matchingOrder.sellToken),
         )
       return {
         key: s.solverAddress + ':' + s.ranking,

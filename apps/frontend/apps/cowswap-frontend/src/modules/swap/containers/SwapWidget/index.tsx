@@ -127,21 +127,18 @@ function EvmAndBridgeSwapWidget(props: SwapWidgetProps): ReactNode {
   )
 }
 
-function getProQuoteFacts(
-  receiveAmountInfo: ReturnType<typeof useGetReceiveAmountInfo>,
-  priceImpact: ReturnType<typeof useTradePriceImpact>,
-  inputCurrency?: Currency | null,
-  outputCurrency?: Currency | null,
-): ReactNode {
+function isQuoteForPair(
+  info: ReturnType<typeof useGetReceiveAmountInfo>,
+  sell?: Currency | null,
+  buy?: Currency | null,
+): info is NonNullable<ReturnType<typeof useGetReceiveAmountInfo>> {
   return (
-    receiveAmountInfo &&
-    inputCurrency &&
-    outputCurrency &&
-    inputCurrency.chainId === outputCurrency.chainId &&
-    receiveAmountInfo.beforeAllFees.sellAmount.currency.wrapped.equals(inputCurrency.wrapped) &&
-    receiveAmountInfo.beforeAllFees.buyAmount.currency.wrapped.equals(outputCurrency.wrapped) && (
-      <ProQuoteFacts info={receiveAmountInfo} impact={priceImpact} />
-    )
+    !!info &&
+    !!sell &&
+    !!buy &&
+    sell.chainId === buy.chainId &&
+    info.beforeAllFees.sellAmount.currency.wrapped.equals(sell.wrapped) &&
+    info.beforeAllFees.buyAmount.currency.wrapped.equals(buy.wrapped)
   )
 }
 
@@ -414,7 +411,10 @@ function StandardSwapWidget({
               sell={inputCurrency}
               buy={outputCurrency}
               metrics={
-                !hideQuoteAmount && getProQuoteFacts(receiveAmountInfo, priceImpact, inputCurrency, outputCurrency)
+                !hideQuoteAmount &&
+                isQuoteForPair(receiveAmountInfo, inputCurrency, outputCurrency) && (
+                  <ProQuoteFacts info={receiveAmountInfo} impact={priceImpact} />
+                )
               }
             >
               {(feeAccordion) =>

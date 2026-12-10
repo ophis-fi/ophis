@@ -1,7 +1,10 @@
+import { useAtomValue } from 'jotai'
+import { useMemo } from 'react'
+
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { orderBookApi } from 'cowSdk'
-import useSWR from 'swr'
+import { atomWithQuery } from 'jotai-tanstack-query'
 
 interface BatchOrder {
   id: string
@@ -65,18 +68,26 @@ export function parseSolverBatch(value: Partial<SolverBatch> | null): SolverBatc
   }
 }
 
-async function fetchBatch(url: string): Promise<SolverBatch | null> {
-  const response = await fetch(url)
+async function fetchBatch(url: string, signal: AbortSignal): Promise<SolverBatch | null> {
+  const response = await fetch(url, { signal, credentials: 'omit' })
   if (!response.ok) return null
   return parseSolverBatch(await response.json())
 }
 
 export function useLatestSolverBatch(chainId: SupportedChainId): SolverBatch | null | undefined {
   const base = orderBookApi.context.baseUrls?.[chainId]
-  const { data, error } = useSWR(base ? base + '/api/v2/solver_competition/latest' : null, fetchBatch, {
-    refreshInterval: 30000,
-    shouldRetryOnError: false,
-    revalidateOnFocus: false,
-  })
+  const query = useMemo(
+    () =>
+      atomWithQuery(() => ({
+        queryKey: ['ophis-solver-batch', chainId, base],
+        enabled: !!base,
+        queryFn: ({ signal }) => fetchBatch(base + '/api/v2/solver_competition/latest', signal),
+        refetchInterval: 30000,
+        retry: false,
+        refetchOnWindowFocus: false,
+      })),
+    [chainId, base],
+  )
+  const { data, error } = useAtomValue(query)
   return error || !base ? null : data
 }

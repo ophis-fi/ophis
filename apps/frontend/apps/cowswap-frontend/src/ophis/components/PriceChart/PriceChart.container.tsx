@@ -10,6 +10,7 @@
  */
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 
@@ -96,7 +97,7 @@ function pairedCurrency(sell?: Currency | null, buy?: Currency | null): Currency
     !buy ||
     sell.chainId !== buy.chainId ||
     !buy.wrapped?.address ||
-    buy.wrapped.address === sell.wrapped?.address
+    areAddressesEqual(buy.wrapped.address, sell.wrapped?.address)
   )
     return undefined
   return buy

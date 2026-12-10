@@ -1,3 +1,5 @@
+import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
+
 import { z } from 'zod'
 
 import type { PriceChartRange, PricePoint } from 'modules/usdAmount'
@@ -17,7 +19,7 @@ const poolsSchema = z.object({
     }),
   ),
 })
-const token = z.object({ address: z.string().toLowerCase() })
+const token = z.object({ address: z.string() })
 const ohlcvSchema = z.object({
   meta: z.object({ base: token, quote: token }),
   data: z.object({ attributes: z.object({ ohlcv_list: z.array(z.unknown()) }) }),
@@ -56,7 +58,7 @@ export function readCandles(rows: unknown, since: number, now: number): PricePoi
 }
 
 function matchesTokens(meta: z.infer<typeof ohlcvSchema>['meta'], sell: string, buy: string): boolean {
-  return meta.base.address === sell.toLowerCase() && meta.quote.address === buy.toLowerCase()
+  return areAddressesEqual(meta.base.address, sell) && areAddressesEqual(meta.quote.address, buy)
 }
 
 const periods = {
@@ -79,8 +81,8 @@ export async function fetchPairPoolChart(
     const { data: pools } = poolsSchema.parse(
       await get(root + '/tokens/' + encodeURIComponent(sell) + '/pools', timeout),
     )
-    const baseId = net + '_' + sell.toLowerCase(),
-      quoteId = net + '_' + buy.toLowerCase()
+    const baseId = net + '_' + getAddressKey(sell),
+      quoteId = net + '_' + getAddressKey(buy)
     const pool = pools.find(({ relationships: r }) => {
       const a = r.base_token.data.id,
         b = r.quote_token.data.id
@@ -95,6 +97,7 @@ export async function fetchPairPoolChart(
         timeout,
       ),
     )
+    // The OHLCV response reports the requested token as meta.base even on the quote side of the pool.
     if (!matchesTokens(candles.meta, sell, buy)) return null
     const now = Math.floor(Date.now() / 1000)
     const points = readCandles(candles.data.attributes.ohlcv_list, now - duration, now)
