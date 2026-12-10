@@ -10,6 +10,7 @@ import {
   QuoteBridgeRequest,
 } from '@cowprotocol/sdk-bridging'
 
+import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { AppDataInfo } from 'modules/appData'
@@ -49,6 +50,7 @@ export async function fetchAndProcessQuote(
 
   const advancedSettings: SwapAdvancedSettings = {
     quoteRequest: {
+      ...(!isBridge && Number(chainId) === PATH_VIZ_CHAIN_ID ? { pathViz: true } : {}),
       // The poller uses OPTIMAL for its final response. CoW's OPTIMAL API mode skips simulation.
       priceQuality: verify && priceQuality === PriceQuality.OPTIMAL ? PriceQuality.VERIFIED : priceQuality,
     },

@@ -1,10 +1,10 @@
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 
-import { isBarnBackendEnv } from '@cowprotocol/common-utils'
 import { SolverInfo, solversInfoAtom } from '@cowprotocol/core'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
+import { solverRegistryEnvironment } from 'cowSdk'
 import {
   getOphisSolversForChain,
   ophisSolverPublicDescription,
@@ -16,8 +16,7 @@ export function useSolversInfo(chainId: SupportedChainId): Record<string, Solver
   const allSolversInfo = useAtomValue(solversInfoAtom)
 
   return useMemo(() => {
-    // Filters by 'staging' for non-prod (dev/local/"barn") environments because the `solversInfoAtom` data (via CMS mapping) uses 'staging' for these cases.
-    const envToFilter = isBarnBackendEnv ? 'staging' : 'prod'
+    const envToFilter = solverRegistryEnvironment(chainId)
 
     const cmsSolvers = allSolversInfo.reduce<Record<string, SolverInfo>>((acc, info) => {
       if (
@@ -34,6 +33,7 @@ export function useSolversInfo(chainId: SupportedChainId): Record<string, Solver
     // Ophis: sovereign chains (self-hosted orderbook) are unknown to the CoW
     // CMS, so backfill from the static registry. The CMS wins on collision;
     // registry entries only fill the gaps.
+    if (envToFilter !== 'prod') return cmsSolvers
     return getOphisSolversForChain(chainId).reduce<Record<string, SolverInfo>>((acc, staticInfo) => {
       const key = staticInfo.solverId.toLowerCase()
 
@@ -51,11 +51,6 @@ function staticSolverToSolverInfo(staticInfo: OphisStaticSolverInfo): SolverInfo
     solverId: staticInfo.solverId,
     displayName: ophisSolverPublicLabel(staticInfo.solverId),
     description: ophisSolverPublicDescription(staticInfo.solverId),
-    // Both envs: the sovereign orderbook has no barn counterpart, and local/dev
-    // builds filter by 'staging', so a prod-only entry would vanish there.
-    solverNetworks: staticInfo.chainIds.flatMap((solverChainId) => [
-      { chainId: solverChainId as SupportedChainId, env: 'prod' as const },
-      { chainId: solverChainId as SupportedChainId, env: 'staging' as const },
-    ]),
+    solverNetworks: staticInfo.chainIds.map((id) => ({ chainId: id as SupportedChainId, env: 'prod' })),
   }
 }

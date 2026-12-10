@@ -13,6 +13,8 @@ jest.mock('jotai', () => ({
   useAtomValue: jest.fn(),
 }))
 
+jest.mock('cowSdk', () => ({ solverRegistryEnvironment: () => 'prod' }))
+
 jest.mock('@cowprotocol/common-utils', () => ({
   ...jest.requireActual('@cowprotocol/common-utils'),
   isBarnBackendEnv: false,

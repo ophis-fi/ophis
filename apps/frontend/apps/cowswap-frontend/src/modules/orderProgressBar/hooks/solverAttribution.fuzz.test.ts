@@ -100,7 +100,7 @@ it.each([false, true])(
       ]
       for (const [records, expected] of variants) {
         const before = JSON.stringify(records)
-        const result = mergeSolverData(winner, records, chainId, translate)
+        const result = mergeSolverData(winner, records, chainId, translate, env)
         // Include seed/case in assertion output so failures can be replayed exactly.
         expect({ seed, iteration, name: result.displayName }).toEqual({ seed, iteration, name: expected })
         expect(result.executedAmounts).toBe(winner.executedAmounts)

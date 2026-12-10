@@ -120,8 +120,8 @@ describe('PriceChart', () => {
     expect(getByText('WETH')).toBeTruthy()
     // Latest point drives the headline price.
     expect(container.textContent).toContain('1,900')
-    expect(container.textContent).toContain('24h low$1,800.00')
-    expect(container.textContent).toContain('24h high$1,900.00')
+    expect(container.textContent).toContain('Sample low$1,800.00')
+    expect(container.textContent).toContain('Sample high$1,900.00')
     for (const range of ['1H', '1D', '1W', '1M']) {
       expect(getByRole('button', { name: range })).toBeTruthy()
     }

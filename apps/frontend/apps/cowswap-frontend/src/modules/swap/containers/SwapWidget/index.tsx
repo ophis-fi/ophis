@@ -30,7 +30,7 @@ import {
 } from 'modules/trade'
 import { useHandleSwap } from 'modules/tradeFlow'
 import { useIsTradeFormValidationPassed, useShouldHideTradeRateDetails } from 'modules/tradeFormValidation'
-import { useTradeQuote } from 'modules/tradeQuote'
+import { currentQuoteResponse, useTradeQuote } from 'modules/tradeQuote'
 import { SettingsTab } from 'modules/tradeWidgetAddons'
 import { useUsdAmount } from 'modules/usdAmount'
 
@@ -161,7 +161,8 @@ function StandardSwapWidget({
   const deadlineState = useSwapDeadlineState()
   const recipientToggleState = useSwapRecipientToggleState()
   const hooksEnabledState = useHooksEnabledManager()
-  const { isLoading: isRateLoading, bridgeQuote } = useTradeQuote()
+  const tradeQuote = useTradeQuote()
+  const { isLoading: isRateLoading, bridgeQuote } = tradeQuote
   const hideQuoteAmount = useShouldHideTradeRateDetails()
   const priceImpact = useTradePriceImpact()
   const standardActions = useSwapWidgetActions()
@@ -249,6 +250,15 @@ function StandardSwapWidget({
   }, [inputCurrency, outputCurrency, isSmartContractWallet, orderKind, updateSwapState, cctp.arcPair])
 
   const isSellTrade = isSellOrder(orderKind)
+  const visibleQuote = currentQuoteResponse(
+    tradeQuote,
+    hideQuoteAmount,
+    inputCurrency,
+    outputCurrency,
+    inputCurrencyAmount,
+    outputCurrencyAmount,
+    orderKind,
+  )
 
   const ethFlowProps: EthFlowProps = useSafeMemoObject({
     nativeInput: nativeWrapAmount || undefined,
@@ -410,8 +420,9 @@ function StandardSwapWidget({
             <SwapQuotePanel
               sell={inputCurrency}
               buy={outputCurrency}
+              quote={visibleQuote}
               metrics={
-                !hideQuoteAmount &&
+                visibleQuote &&
                 isQuoteForPair(receiveAmountInfo, inputCurrency, outputCurrency) && (
                   <ProQuoteFacts info={receiveAmountInfo} impact={priceImpact} />
                 )
@@ -460,6 +471,7 @@ function StandardSwapWidget({
         intermediateBuyToken,
         isPrimaryValidationPassed,
         receiveAmountInfo,
+        visibleQuote,
         priceImpact,
         hideQuoteAmount,
       ],

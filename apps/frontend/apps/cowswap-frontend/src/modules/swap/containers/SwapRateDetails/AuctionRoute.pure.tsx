@@ -1,91 +1,65 @@
 import { ReactNode, useId } from 'react'
 
-import BALANCER from '@cowprotocol/assets/images/logo-balancer.svg'
 import { Currency } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 
-import { Trans } from '@lingui/react/macro'
+import type { RouteGraph } from './quoteRoute'
 
-interface RouteNode {
-  label: string
-  image?: string
-}
-const venues: RouteNode[] = [
-  { label: 'Uniswap', image: '/logos/uniswap.svg' },
-  { label: 'Curve', image: '/logos/route-curve.png' },
-  { label: 'Balancer', image: BALANCER },
-]
-const ys = [26, 62, 98]
-
-function Node({ x, y, node }: { x: number; y: number; node: RouteNode }): ReactNode {
-  return (
-    <g>
-      <title>{node.label}</title>
-      <circle cx={x} cy={y} r={10} className="node" />
-      <text x={x} y={y + 2.5} className="initial">
-        {node.label.slice(0, 2)}
-      </text>
-      {node.image && <image x={x - 10} y={y - 10} width="20" height="20" href={node.image} />}
-      <text x={x} y={y + 18}>
-        {node.label.length > 13 ? node.label.slice(0, 12) + '…' : node.label}
-      </text>
-    </g>
-  )
-}
-
-export function AuctionRoute({
-  sell,
-  buy,
-  solvers,
-}: {
-  sell: Currency
-  buy: Currency
-  solvers: RouteNode[]
-}): ReactNode {
+export function AuctionRoute({ sell, buy, graph }: { sell: Currency; buy: Currency; graph: RouteGraph }): ReactNode {
   const id = useId()
-  const paths = ys.map((y) => `M20 62 C63 62 61 ${y} 104 ${y} H190 C233 ${y} 233 62 276 62`)
-  const lanes = [1, 42161].includes(sell.chainId)
-    ? venues
-    : [{ label: 'AMM' }, { label: 'Order book' }, { label: 'RFQ' }]
+  const columns = [0, 1, 2, 3].map((column) => graph.nodes.filter((node) => node.column === column))
+  const nodes = columns.flatMap((column, i) =>
+    column.map((node, row) => ({
+      ...node,
+      x: 25 + i * 103,
+      y: ((row + 1) * 114) / (column.length + 1),
+    })),
+  )
+  const positions = new Map(nodes.map((n) => [n.id, n]))
   return (
     <svg
       className="auction-route"
-      viewBox="0 0 360 124"
+      viewBox="0 0 360 130"
       role="img"
-      aria-label={`Example batch auction paths from ${sell.symbol} to ${buy.symbol}`}
+      aria-label={`Quoted route from ${sell.symbol} to ${buy.symbol}`}
     >
-      <title>Illustrative paths through liquidity venues and solvers. Execution is determined at settlement.</title>
-      {[...paths, 'M276 62 H340'].map((d, i) => (
-        <g key={d}>
-          <path id={id + i} d={d} className="route-line" />
-          <circle r="2" className="particle">
-            <animateMotion dur={i === 3 ? '1.4s' : '2.8s'} begin={i * 0.5 + 's'} repeatCount="indefinite">
-              <mpath href={'#' + id + i} />
-            </animateMotion>
-          </circle>
+      {graph.links.map((link, index) => {
+        const from = positions.get(link.from),
+          to = positions.get(link.to)
+        if (!from || !to) return null
+        const mid = (from.x + to.x) / 2
+        return (
+          <g key={index}>
+            <path
+              id={id + index}
+              className="route-line"
+              strokeDasharray={link.kind === 'bid' ? '3 3' : undefined}
+              d={`M${from.x} ${from.y} C${mid} ${from.y} ${mid} ${to.y} ${to.x} ${to.y}`}
+            />
+            {link.kind !== 'bid' && (
+              <circle r="2" className="particle">
+                <animateMotion dur="2.8s" repeatCount="indefinite">
+                  <mpath href={'#' + id + index} />
+                </animateMotion>
+              </circle>
+            )}
+          </g>
+        )
+      })}
+      {nodes.map((node) => (
+        <g key={node.id}>
+          <title>{node.label}</title>
+          {node.id === 'in' || node.id === 'out' ? (
+            <foreignObject x={node.x - 12} y={node.y - 12} width="24" height="24">
+              <TokenLogo token={node.id === 'in' ? sell : buy} size={24} hideNetworkBadge />
+            </foreignObject>
+          ) : (
+            <circle cx={node.x} cy={node.y} r="5" className="node" stroke="currentColor" />
+          )}
+          <text x={node.x} y={node.y + 20}>
+            {node.label}
+          </text>
         </g>
-      ))}
-      <text x="104" y="6">
-        <Trans>DEX liquidity</Trans>
-      </text>
-      <text x="190" y="6">
-        <Trans>Solvers</Trans>
-      </text>
-      {lanes.map((node, i) => (
-        <Node key={node.label} x={104} y={ys[i]} node={node} />
-      ))}
-      {ys.map((y, i) => (
-        <Node key={y} x={190} y={y} node={solvers[i] || { label: 'Solver' }} />
-      ))}
-      <circle cx="276" cy="62" r="18" fill="#fbe1d1" />
-      <image href="/ophis-icon-mono-dark.svg" x="265" y="51" width="22" height="22" />
-      <text x="276" y="92">
-        <Trans>Batch auction</Trans>
-      </text>
-      {[sell, buy].map((token, i) => (
-        <foreignObject key={i} x={i === 0 ? 7 : 327} y={49} width="26" height="26">
-          <TokenLogo token={token} size={26} hideNetworkBadge />
-        </foreignObject>
       ))}
     </svg>
   )

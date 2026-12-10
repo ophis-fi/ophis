@@ -12,6 +12,7 @@ import { fetchPairPoolChart } from './pairPoolChart'
 export interface PriceChartData {
   readonly points: readonly PricePoint[]
   readonly isLoading: boolean
+  readonly poolUrl?: string
   readonly poolVolume?: number
 }
 
@@ -41,5 +42,5 @@ export function usePriceChartData(
     [chainId, tokenAddress, quoteAddress, range],
   )
   const { data, isLoading } = useAtomValue(query)
-  return { points: data?.points ?? [], poolVolume: data?.poolVolume, isLoading }
+  return { points: data?.points ?? [], poolVolume: data?.poolVolume, poolUrl: data?.poolUrl, isLoading }
 }

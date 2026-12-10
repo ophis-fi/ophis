@@ -67,6 +67,14 @@ const baseUrls: ApiBaseUrls & { [ARC_CHAIN_ID]?: string } = (envBaseUrls
   ? { ...OPHIS_ORDERBOOK_BASE_URLS, ...envBaseUrls }
   : OPHIS_ORDERBOOK_BASE_URLS) as unknown as ApiBaseUrls
 
+// Use the orderbook that served the data. A local UI can target the production API.
+export function solverRegistryEnvironment(chainId: SupportedChainId): 'prod' | 'staging' | undefined {
+  const base = baseUrls[chainId]?.replace(/\/$/, '')
+  if (base && base === OPHIS_ORDERBOOK_BASE_URLS[chainId]) return 'prod'
+  if (base?.startsWith('https://barn.api.cow.fi/')) return 'staging'
+  return undefined
+}
+
 const legacyAdapter = new EthersV5Adapter({
   provider: getRpcProvider(chainId)!,
 })

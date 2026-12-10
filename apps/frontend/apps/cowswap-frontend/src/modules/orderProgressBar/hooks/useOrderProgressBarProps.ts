@@ -2,22 +2,13 @@ import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { SWR_NO_REFRESH_OPTIONS } from '@cowprotocol/common-const'
-import { isAddress, isBarnBackendEnv } from '@cowprotocol/common-utils'
-import { SolverInfo } from '@cowprotocol/core'
-import { areAddressesEqual, CompetitionOrderStatus, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { CompetitionOrderStatus, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useENS } from '@cowprotocol/ens'
 import { Command } from '@cowprotocol/types'
 
-import { I18n } from '@lingui/core'
-import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
+import { solverRegistryEnvironment } from 'cowSdk'
 import ms from 'ms.macro'
-import {
-  getOphisSolversForChain,
-  ophisSolverPublicDescription,
-  ophisSolverPublicLabel,
-  ophisSolverRouteLabel,
-} from 'ophis/solvers'
 import useSWR from 'swr'
 
 import { useActivityDerivedState } from 'legacy/hooks/useActivityDerivedState'
@@ -34,7 +25,8 @@ import { useSolversInfo } from 'common/hooks/useSolversInfo'
 import { useSwapAndBridgeContext } from 'common/hooks/useSwapAndBridgeContext'
 import { featureFlagsAtom } from 'common/state/featureFlagsState'
 import { ActivityDerivedState } from 'common/types/activity'
-import { ApiSolverCompetition, SolverCompetition } from 'common/types/soverCompetition'
+import { SolverCompetition } from 'common/types/soverCompetition'
+import { mergeSolverData } from 'common/utils/mergeSolverData'
 import { getIsFinalizedOrder } from 'utils/orderUtils/getIsFinalizedOrder'
 
 import { DEFAULT_STEP_NAME, OrderProgressBarStepName } from '../constants'
@@ -46,6 +38,8 @@ import {
   updateOrderProgressBarStepName,
 } from '../state/atoms'
 import { OrderProgressBarProps, OrderProgressBarState } from '../types'
+
+export { mergeSolverData } from 'common/utils/mergeSolverData'
 
 export type UseOrderProgressBarResult = Pick<OrderProgressBarState, 'countdown'> & {
   stepName: Exclude<OrderProgressBarState['progressBarStepName'], undefined>
@@ -198,7 +192,7 @@ function useOrderBaseProgressBarProps(params: UseOrderProgressBarPropsParams): U
           return acc
         }
         // Merge the solver competition data with the info fetched from CMS under the same key, to avoid duplicates
-        acc[entry.solver] = mergeSolverData(entry, solversInfo, chainId, _)
+        acc[entry.solver] = mergeSolverData(entry, solversInfo, chainId, _, solverRegistryEnvironment(chainId) ?? null)
         return acc
       },
       {} as Record<string, SolverCompetition>,
@@ -550,60 +544,6 @@ function useBackendApiStatusUpdater(chainId: SupportedChainId, orderId: string |
 
 const POOLING_SWR_OPTIONS = {
   refreshInterval: ms`1s`,
-}
-
-/**
- * Merges solverCompetition data returned by the orderbook /status endpoint with
- * solver info fetched from CMS
- *
- * @param solverCompetition
- * @param solversInfo
- * @param chainId
- * @param _ Current locale translator
- */
-export function mergeSolverData(
-  solverCompetition: ApiSolverCompetition,
-  solversInfo: Record<string, SolverInfo>,
-  chainId: number,
-  _: I18n['_'],
-): SolverCompetition {
-  // Backend has the prefix `-solve` on some solvers. We should discard that for now.
-  // In the future this prefix will be removed.
-  const solverId = solverCompetition.solver.replace(/-solve$/, '')
-  const matches = isAddress(solverId)
-    ? Object.values(solversInfo).filter(({ solverNetworks }) =>
-        solverNetworks.some(
-          ({ address, chainId: solverChainId, env }) =>
-            solverChainId === chainId &&
-            env === (isBarnBackendEnv ? 'staging' : 'prod') &&
-            areAddressesEqual(address, solverId),
-        ),
-      )
-    : [solversInfo[solverId.toLowerCase()]]
-  // Do not assign a team when deployment metadata is ambiguous.
-  const solverInfo = matches.length === 1 ? matches[0] : undefined
-  const isOphisSolver = getOphisSolversForChain(chainId).some(
-    (registeredSolver) => registeredSolver.solverId === solverId.toLowerCase(),
-  )
-
-  return {
-    ...solverCompetition,
-    ...solverInfo,
-    solverId,
-    solver: solverId,
-    displayName: solverInfo?.displayName || _(msg`Unknown solver`),
-    description: solverInfo?.description || _(msg`Solver identity unavailable (${solverId}).`),
-    route: undefined,
-    // A registered sovereign lane identifies our operator, not its liquidity provider.
-    ...(isOphisSolver
-      ? {
-          displayName: ophisSolverPublicLabel(solverId),
-          description: ophisSolverPublicDescription(solverId),
-          image: '/ophis-icon.svg',
-          route: ophisSolverRouteLabel(solverId),
-        }
-      : {}),
-  }
 }
 
 function usePendingOrderStatus(

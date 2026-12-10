@@ -59,6 +59,17 @@ export const Price = styled.span`
     letter-spacing: 0;
     color: ${({ theme }) => theme.success};
   }
+  .source {
+    display: block;
+    font-size: 11px;
+    color: ${({ theme }) => theme.text4};
+    font-weight: 400;
+    letter-spacing: 0;
+    white-space: normal;
+  }
+  .source a {
+    color: inherit;
+  }
   small[data-negative='true'] {
     color: ${({ theme }) => theme.danger};
   }

@@ -8,8 +8,9 @@
  * download. Returns the base64-encoded SVG, or null.
  */
 
-/** The chain where the backend pathviz feature is live. */
-export const PATH_VIZ_CHAIN_ID = 10
+import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz'
+
+export { PATH_VIZ_CHAIN_ID }
 
 /** Ophis Optimism orderbook base (mirrors cowSdk `OPHIS_OP_ORDERBOOK_URL`). */
 const OPHIS_OP_ORDERBOOK_URL = 'https://optimism-mainnet.ophis.fi'

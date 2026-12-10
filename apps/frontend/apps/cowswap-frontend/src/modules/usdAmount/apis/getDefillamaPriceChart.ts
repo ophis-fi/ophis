@@ -38,6 +38,7 @@ const RANGE_QUERY: Record<PriceChartRange, { span: number; period: string }> = {
 export interface PricePoint {
   /** Unix SECONDS. lightweight-charts' UTCTimestamp is seconds, not millis. */
   readonly time: number
+  readonly open?: number
   readonly high?: number
   readonly low?: number
   readonly value: number
@@ -113,8 +114,8 @@ export async function getDefillamaPriceChart(
     if (!response.ok) return []
 
     const body = await response.json()
-    if (!quoteKey) return parseDefillamaPriceChart(body)
     const series = (id: string): PricePoint[] => parseDefillamaPriceChart({ coins: { [id]: body?.coins?.[id] } })
+    if (!quoteKey) return series(key)
     const tolerance = period === '5m' ? 150 : period === '1h' ? 1800 : 43200
     return pairChartPoints(series(key), series(quoteKey), tolerance)
   } catch {

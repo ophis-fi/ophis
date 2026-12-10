@@ -31,6 +31,19 @@ export const Panel = styled.aside`
     font-size: 12px;
     font-weight: 400;
   }
+  .selected-pair,
+  .selected-pair span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .selected-pair {
+    justify-content: space-between;
+    padding: 18px 4px;
+  }
+  p a {
+    color: inherit;
+  }
   .auction-route {
     width: 100%;
     display: block;

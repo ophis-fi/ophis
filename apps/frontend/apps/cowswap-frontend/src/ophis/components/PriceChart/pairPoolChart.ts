@@ -26,6 +26,7 @@ const ohlcvSchema = z.object({
 })
 interface PoolChart {
   points: PricePoint[]
+  poolUrl: string
   poolVolume?: number
 }
 
@@ -49,12 +50,12 @@ export function readCandles(rows: unknown, since: number, now: number): PricePoi
       x[0] >= since &&
       x[0] <= now &&
       x[3] > 0 &&
-      x[3] <= x[4] &&
-      x[4] <= x[2],
+      x[3] <= Math.min(x[1], x[4]) &&
+      Math.max(x[1], x[4]) <= x[2],
   )
-  return [...new Map(candles.map(([time, , high, low, value]) => [time, { time, high, low, value }])).values()].sort(
-    (a, b) => a.time - b.time,
-  )
+  return [
+    ...new Map(candles.map(([time, open, high, low, value]) => [time, { time, open, high, low, value }])).values(),
+  ].sort((a, b) => a.time - b.time)
 }
 
 function matchesTokens(meta: z.infer<typeof ohlcvSchema>['meta'], sell: string, buy: string): boolean {
@@ -102,7 +103,11 @@ export async function fetchPairPoolChart(
     const now = Math.floor(Date.now() / 1000)
     const points = readCandles(candles.data.attributes.ohlcv_list, now - duration, now)
     if (points.length < 2) return null
-    return { points, poolVolume: finiteVolume(pool.attributes.volume_usd?.h24) }
+    return {
+      points,
+      poolUrl: 'https://www.geckoterminal.com/' + net + '/pools/' + pool.attributes.address,
+      poolVolume: finiteVolume(pool.attributes.volume_usd?.h24),
+    }
   } catch {
     return null
   }

@@ -1,72 +1,140 @@
 import { ReactNode, useContext, useState } from 'react'
 
-import { isBarnBackendEnv, isSupportedChainId } from '@cowprotocol/common-utils'
-import { areAddressesEqual, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { ExplorerDataType, getCurrencyAddress, getExplorerLink, isSupportedChainId } from '@cowprotocol/common-utils'
+import { QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
-import { useTokenByAddress } from '@cowprotocol/tokens'
-import { JazzIcon } from '@cowprotocol/wallet'
+import { TokenLogo } from '@cowprotocol/tokens'
 
+import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
+import { solverRegistryEnvironment } from 'cowSdk'
 import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 import { createPortal } from 'react-dom'
+import { Cpu } from 'react-feather'
 
 import { useSolversInfo } from 'common/hooks/useSolversInfo'
+import { mergeSolverData } from 'common/utils/mergeSolverData'
 
 import { AuctionRoute } from './AuctionRoute.pure'
+import { readQuoteRoute } from './quoteRoute'
+import { SettledPair } from './settledPair'
 import * as styledEl from './SwapQuotePanel.styled'
-import { useLatestSolverBatch } from './useLatestSolverBatch'
+import { useSettledPair } from './useSettledPair'
 
-function AuctionPanels({
-  sell,
-  buy,
-  chainId,
-}: {
+interface PairProps {
   sell: Currency
   buy: Currency
   chainId: SupportedChainId
-}): ReactNode {
-  const { rows, examples, auctionId, bidPair, loaded } = useAuctionRows(sell, buy, chainId)
+}
+type QuoteResponse = QuoteAndPost['quoteResults']['quoteResponse']
 
+function AuctionPanels({ sell, buy, chainId, quote }: PairProps & { quote?: QuoteResponse }): ReactNode {
+  const sellAddress = getCurrencyAddress(sell)
+  const buyAddress = getCurrencyAddress(buy)
+  const quoteId = quote?.id
+  const graph = readQuoteRoute(quote, sellAddress, buyAddress)
+  const recent = useSettledPair(chainId, sellAddress, buyAddress)
   return (
     <>
       <section>
         <h2>
-          <Trans>Route</Trans>
-          <small>
-            <Trans>Example paths</Trans>
-          </small>
+          <Trans>Quote route</Trans>
+          <small>{quoteId != null && <Trans>Quote #{quoteId}</Trans>}</small>
         </h2>
-        <AuctionRoute sell={sell} buy={buy} solvers={examples} />
+        {graph ? (
+          <AuctionRoute sell={sell} buy={buy} graph={graph} />
+        ) : (
+          <>
+            <div className="selected-pair">
+              <span>
+                <TokenLogo token={sell} size={24} />
+                {sell.symbol}
+              </span>
+              <span aria-hidden="true">→</span>
+              <span>
+                <TokenLogo token={buy} size={24} />
+                {buy.symbol}
+              </span>
+            </div>
+            <p>
+              {quote ? (
+                <Trans>The orderbook did not publish a venue path for this quote.</Trans>
+              ) : (
+                <Trans>Awaiting a quote for this order.</Trans>
+              )}
+            </p>
+          </>
+        )}
       </section>
       <section className="solver-results">
         <h2>
           <Trans>Solvers</Trans>
-          <small>{auctionId !== undefined && <Trans>Last batch #{auctionId}</Trans>}</small>
+          <small>
+            <Trans>Recent settlement</Trans>
+          </small>
         </h2>
-        {rows.length ? (
-          <>
-            <p>{bidPair ? <Trans>Bids for {bidPair}</Trans> : <Trans>Orders in each submitted solution</Trans>}</p>
-            <ul>
-              {rows.map((row) => (
-                <li key={row.key}>
-                  <span>
-                    {row.image ? <img src={row.image} alt="" /> : <JazzIcon account={row.address} size={24} />}
-                  </span>
-                  <span>{row.label}</span>
-                  {row.winner && (
-                    <em>
-                      <Trans>Winner</Trans>
-                    </em>
-                  )}
-                  <small>{row.value}</small>
-                </li>
-              ))}
-            </ul>
-          </>
+        {recent.data ? (
+          <SettlementBids sell={sell} buy={buy} chainId={chainId} data={recent.data} />
         ) : (
-          <p>{!loaded ? <Trans>Loading batch results…</Trans> : <Trans>No recent solver results available.</Trans>}</p>
+          <p>
+            {recent.failed ? (
+              <Trans>Settlement data unavailable.</Trans>
+            ) : recent.data === undefined ? (
+              <Trans>Loading settlements…</Trans>
+            ) : (
+              <Trans>No confirmed fill for this pair in the last five batches.</Trans>
+            )}
+          </p>
         )}
       </section>
+    </>
+  )
+}
+
+function SettlementBids({ sell, buy, chainId, data }: PairProps & { data: SettledPair }): ReactNode {
+  const { _ } = useLingui()
+  const registry = useSolversInfo(chainId)
+  const environment = solverRegistryEnvironment(chainId)
+  const { auctionId } = data
+  const sellAmount = CurrencyAmount.fromRawAmount(sell, data.order.sellAmount).toSignificant(6)
+  const receipt = getExplorerLink(chainId, data.txHash, ExplorerDataType.TRANSACTION)
+  return (
+    <>
+      <p>
+        {sellAmount} {sell.symbol} → {buy.symbol} · <Trans>Batch #{auctionId}</Trans>
+        {' · '}
+        <a href={receipt} target="_blank" rel="noopener noreferrer">
+          <Trans>Transaction</Trans>
+        </a>
+      </p>
+      <ul>
+        {data.bids.map((bid) => {
+          const identity = mergeSolverData({ solver: bid.solver }, registry, chainId, _, environment ?? null)
+          return (
+            <li key={bid.solver}>
+              <span>
+                {identity.image ? (
+                  <img src={identity.image} alt="" width="24" height="24" />
+                ) : (
+                  <Cpu size={16} aria-hidden="true" />
+                )}
+              </span>
+              <span title={bid.address}>
+                {identity.displayName}
+                {identity.route && <small> · {identity.route}</small>}
+              </span>
+              {bid.settled && (
+                <em>
+                  <Trans>Settled</Trans>
+                </em>
+              )}
+              <small>
+                {CurrencyAmount.fromRawAmount(buy, bid.buyAmount).toSignificant(6)} {buy.symbol}
+              </small>
+            </li>
+          )
+        })}
+      </ul>
     </>
   )
 }
@@ -75,11 +143,13 @@ export function SwapQuotePanel({
   sell,
   buy,
   metrics,
+  quote,
   children,
 }: {
   sell?: Currency | null
   buy?: Currency | null
   metrics?: ReactNode
+  quote?: QuoteAndPost['quoteResults']['quoteResponse']
   children(feeAccordion: { open: boolean; toggle(): void }): ReactNode
 }): ReactNode {
   const panel = useContext(SwapQuotePanelContext)
@@ -92,7 +162,7 @@ export function SwapQuotePanel({
       {createPortal(
         <styledEl.Panel aria-label="Swap route and quote">
           {sell && buy && sell.chainId === buy.chainId && isSupportedChainId(sell.chainId) ? (
-            <AuctionPanels sell={sell} buy={buy} chainId={sell.chainId} />
+            <AuctionPanels sell={sell} buy={buy} chainId={sell.chainId} quote={quote} />
           ) : (
             <section>
               <h2>
@@ -104,7 +174,7 @@ export function SwapQuotePanel({
             </section>
           )}
           <section className="breakdown">
-            {metrics || details || (
+            {metrics || ((!sell || !buy || sell.chainId !== buy.chainId) && details) || (
               <p>
                 <Trans>No quote available.</Trans>
               </p>
@@ -115,73 +185,4 @@ export function SwapQuotePanel({
       )}
     </>
   )
-}
-
-interface AuctionRows {
-  rows: { key: string; address: string; label: string; image?: string; winner: boolean; value: string }[]
-  examples: { label: string; image?: string }[]
-  auctionId?: number
-  bidPair?: string
-  loaded: boolean
-}
-
-function formatBidPair(
-  order: { sellAmount: string } | undefined,
-  sell?: Currency | null,
-  buy?: Currency | null,
-): string | undefined {
-  if (!order || !sell || !buy) return undefined
-  return CurrencyAmount.fromRawAmount(sell, order.sellAmount).toSignificant(6) + ' ' + sell.symbol + ' → ' + buy.symbol
-}
-
-function useAuctionRows(sell: Currency, buy: Currency, chainId: SupportedChainId): AuctionRows {
-  const registry = Object.values(useSolversInfo(chainId))
-  const batch = useLatestSolverBatch(chainId)
-  const env = isBarnBackendEnv ? 'staging' : 'prod'
-  const sellAddress = sell.wrapped.address
-  const buyAddress = buy.wrapped.address
-  const settled = batch?.solutions.filter((s) => s.isWinner).flatMap((s) => s.orders) || []
-  const example =
-    settled.find((o) => areAddressesEqual(o.sellToken, sellAddress) && areAddressesEqual(o.buyToken, buyAddress)) ??
-    settled[0]
-  const foundSell = useTokenByAddress(example?.sellToken)
-  const foundBuy = useTokenByAddress(example?.buyToken)
-  const batchSell = areAddressesEqual(example?.sellToken, sellAddress) ? sell : foundSell
-  const batchBuy = areAddressesEqual(example?.buyToken, buyAddress) ? buy : foundBuy
-  const matchingOrder = batchSell?.chainId === chainId && batchBuy?.chainId === chainId ? example : undefined
-  const rows =
-    batch?.solutions.map((s) => {
-      const matches = registry.filter((info) =>
-        info.solverNetworks.some(
-          (network) =>
-            network.chainId === chainId && network.env === env && areAddressesEqual(network.address, s.solverAddress),
-        ),
-      )
-      const solver = matches.length === 1 ? matches[0] : undefined
-      const fill =
-        matchingOrder &&
-        s.orders.find(
-          (o) =>
-            o.id === matchingOrder.id &&
-            o.sellAmount === matchingOrder.sellAmount &&
-            areAddressesEqual(o.buyToken, matchingOrder.buyToken) &&
-            areAddressesEqual(o.sellToken, matchingOrder.sellToken),
-        )
-      return {
-        key: s.solverAddress + ':' + s.ranking,
-        address: s.solverAddress,
-        label: solver?.displayName || s.solverAddress.slice(0, 6) + '…' + s.solverAddress.slice(-4),
-        image: solver?.image,
-        winner: s.isWinner,
-        value:
-          fill && batchBuy
-            ? CurrencyAmount.fromRawAmount(batchBuy, fill.buyAmount).toSignificant(6) + ' ' + batchBuy.symbol
-            : matchingOrder
-              ? '—'
-              : s.orders.length.toLocaleString(),
-      }
-    }) ?? []
-  const examples = registry.slice(0, 3).map((s) => ({ label: s.displayName || s.solverId, image: s.image }))
-  const bidPair = formatBidPair(matchingOrder, batchSell, batchBuy)
-  return { rows, examples, auctionId: batch?.auctionId, bidPair, loaded: batch !== undefined }
 }

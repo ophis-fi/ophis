@@ -9,7 +9,8 @@ import { getCowswapTheme } from 'theme'
 
 import { SwapQuotePanel } from './SwapQuotePanel.container'
 
-jest.mock('./useLatestSolverBatch', () => ({ useLatestSolverBatch: (): null => null }))
+jest.mock('cowSdk', () => ({ solverRegistryEnvironment: (): string => 'prod' }))
+jest.mock('./useSettledPair', () => ({ useSettledPair: jest.fn() }))
 jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
 jest.mock('common/hooks/useSolversInfo', () => ({ useSolversInfo: (): Record<string, never> => ({}) }))
 

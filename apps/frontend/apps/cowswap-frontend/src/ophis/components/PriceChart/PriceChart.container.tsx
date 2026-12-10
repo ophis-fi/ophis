@@ -39,7 +39,7 @@ export function PriceChart(): ReactNode {
   // paired with the wrong chain silently charts a different asset or nothing.
   const chainId = currency?.chainId
 
-  const { points, isLoading, poolVolume } = usePriceChartData(
+  const { points, isLoading, poolVolume, poolUrl } = usePriceChartData(
     chainId,
     tokenAddress,
     range,
@@ -77,7 +77,7 @@ export function PriceChart(): ReactNode {
           </styledEl.Ranges>
         </styledEl.Head>
 
-        <PriceHeadline points={points} range={range} price={price} />
+        <PriceHeadline points={points} poolUrl={poolUrl} price={price} />
         {points.length === 0 ? (
           <styledEl.Placeholder>
             {isLoading ? <Trans>Loading price history…</Trans> : <Trans>No price history for this period.</Trans>}
@@ -105,25 +105,38 @@ function pairedCurrency(sell?: Currency | null, buy?: Currency | null): Currency
 
 function PriceHeadline({
   points,
-  range,
+  poolUrl,
   price,
 }: {
   points: readonly PricePoint[]
-  range: PriceChartRange
+  poolUrl?: string
   price: Intl.NumberFormat
 }): ReactNode {
   const latest = points[points.length - 1]?.value
   if (latest === undefined) return null
-  const change = points.length > 1 ? (latest / points[0].value - 1) * 100 : undefined
+  const change = points.length > 1 ? (latest / (points[0].open ?? points[0].value) - 1) * 100 : undefined
   return (
     <styledEl.Price>
       {price.format(latest)}{' '}
       {change !== undefined && (
         <small data-negative={change < 0}>
           {change > 0 ? '+' : ''}
-          {change.toFixed(2)}% · {range === '1D' ? '24h' : range}
+          {change.toFixed(2)}%
         </small>
       )}
+      <span className="source">
+        {poolUrl ? (
+          <a href={poolUrl} target="_blank" rel="noopener noreferrer">
+            GeckoTerminal · <Trans>Pool candles</Trans>
+          </a>
+        ) : (
+          <Trans>DefiLlama · Sampled prices</Trans>
+        )}{' '}
+        ·{' '}
+        <time dateTime={new Date(points[points.length - 1].time * 1000).toISOString()}>
+          {new Date(points[points.length - 1].time * 1000).toLocaleString()}
+        </time>
+      </span>
     </styledEl.Price>
   )
 }
@@ -203,11 +216,27 @@ function ChartStats({
   return (
     <styledEl.Stats>
       <div>
-        <dt>{range === '1D' ? <Trans>24h high</Trans> : <Trans>Period high</Trans>}</dt>
+        <dt>
+          {points[0].high === undefined ? (
+            <Trans>Sample high</Trans>
+          ) : range === '1D' ? (
+            <Trans>24h high</Trans>
+          ) : (
+            <Trans>Period high</Trans>
+          )}
+        </dt>
         <dd>{price.format(high)}</dd>
       </div>
       <div>
-        <dt>{range === '1D' ? <Trans>24h low</Trans> : <Trans>Period low</Trans>}</dt>
+        <dt>
+          {points[0].low === undefined ? (
+            <Trans>Sample low</Trans>
+          ) : range === '1D' ? (
+            <Trans>24h low</Trans>
+          ) : (
+            <Trans>Period low</Trans>
+          )}
+        </dt>
         <dd>{price.format(low)}</dd>
       </div>
       <div>
@@ -217,7 +246,7 @@ function ChartStats({
             ? new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', notation: 'compact' }).format(
                 poolVolume,
               )
-            : price.format(points[0].value)}
+            : price.format(points[0].open ?? points[0].value)}
         </dd>
       </div>
       <div>
