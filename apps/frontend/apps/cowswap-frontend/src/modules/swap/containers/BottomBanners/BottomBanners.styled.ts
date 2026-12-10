@@ -21,10 +21,10 @@ export const Giveaway = styled(Link)`
   display: block;
   padding: 20px;
   margin-top: 12px;
-  border: 1px solid var(--ophis-steep-line);
+  border: 1px solid ${({ theme }) => theme.border};
   border-radius: 18px;
-  background: var(--ophis-steep-mist);
-  color: var(--ophis-steep-ink);
+  background: ${({ theme }) => theme.bg3};
+  color: ${({ theme }) => theme.text};
   text-decoration: none;
 
   > strong {
@@ -58,7 +58,7 @@ export const Giveaway = styled(Link)`
     justify-content: space-between;
     margin-top: 14px;
     padding-top: 12px;
-    border-top: 1px dashed var(--ophis-steep-line);
+    border-top: 1px dashed ${({ theme }) => theme.border};
     font-size: 13px;
     font-weight: 600;
   }
@@ -72,7 +72,7 @@ export const Giveaway = styled(Link)`
   }
 
   &:focus-visible {
-    outline: 2px solid var(--ophis-steep-ink);
+    outline: 2px solid ${({ theme }) => theme.text};
     outline-offset: 3px;
   }
 
