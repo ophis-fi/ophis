@@ -1129,6 +1129,12 @@ export async function getGas(p: { chainId: number; rpcUrls?: Record<number, stri
 
 const GECKO_API = 'https://api.geckoterminal.com/api/v2'
 
+export function chartRateLimitError(headers: Headers): Error {
+  const delay = headers.get('retry-after')
+  const hint = delay && /^\d{1,6}$/.test(delay) ? ` after ${delay} seconds` : ' later'
+  return new Error(`get_token_chart: market data provider rate limited the request (429); retry${hint}`)
+}
+
 // Cache only public market data. The MCP POST and wallet-specific quotes must stay uncached.
 async function chartData<T>(
   url: string,
@@ -1138,11 +1144,7 @@ async function chartData<T>(
 ): Promise<T> {
   return cachedChartData(url.slice(GECKO_API.length + 1), ttl, async () => {
     const response = await timedFetch(fetchImpl, url, { headers: { accept: 'application/json' } }, GECKO_TIMEOUT_MS, 'get_token_chart')
-    if (response.status === 429) {
-      const delay = response.headers.get('retry-after')
-      const hint = delay && /^\d{1,6}$/.test(delay) ? ` after ${delay} seconds` : ' later'
-      throw new Error(`get_token_chart: market data provider rate limited the request (429); retry${hint}`)
-    }
+    if (response.status === 429) throw chartRateLimitError(response.headers)
     return read(response)
   })
 }

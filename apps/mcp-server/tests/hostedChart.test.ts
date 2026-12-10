@@ -42,12 +42,17 @@ describe('hosted chart data', () => {
     expect(methods).toEqual(['initialize', 'notifications/initialized', 'tools/call', 'DELETE'])
   })
 
-  it('propagates a rate limit and rejects redirects at the provider boundary', async () => {
-    for (const [status, message] of [[429, 'rate limited'], [302, 'unexpected market data redirect']] as const) {
-      const remote = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status }))
-      await expect(readHostedPoolChart(query, remote)).rejects.toThrow(message)
-      expect(remote).toHaveBeenCalledTimes(1)
-    }
+  it.each([
+    [429, '30', 'retry after 30 seconds'],
+    [429, 'invalid', 'retry later'],
+    [429, undefined, 'retry later'],
+    [302, undefined, 'unexpected market data redirect'],
+  ] as const)('handles HTTP %s with Retry-After %s', async (status, delay, message) => {
+    const headers = new Headers()
+    if (delay) headers.set('retry-after', delay)
+    const remote = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status, headers }))
+    await expect(readHostedPoolChart(query, remote)).rejects.toThrow(message)
+    expect(remote).toHaveBeenCalledTimes(1)
   })
 
   it('rejects invalid pools and mismatched market data, and accepts an empty pool list', async () => {

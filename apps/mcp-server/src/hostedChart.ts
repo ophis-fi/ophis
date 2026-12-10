@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import type { ChartQuery } from './ophis.js'
+import { chartRateLimitError, type ChartQuery } from './ophis.js'
 
 const ENDPOINT = 'https://mcp.api.coingecko.com/mcp'
 
@@ -31,7 +31,7 @@ export async function readHostedPoolChart(query: ChartQuery, fetchImpl: typeof f
       if (url !== ENDPOINT) throw new Error('get_token_chart: unexpected market data destination')
       const signal = init?.signal ? AbortSignal.any([deadline, init.signal]) : deadline
       const response = await fetchImpl(input, { ...init, redirect: 'manual', signal })
-      if (response.status === 429) throw new Error('get_token_chart: market data provider rate limited the request (429); retry later')
+      if (response.status === 429) throw chartRateLimitError(response.headers)
       if (response.status >= 300 && response.status < 400) throw new Error('get_token_chart: unexpected market data redirect')
       return response
     },
