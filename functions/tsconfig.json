@@ -9,6 +9,7 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "declaration": false,
     "types": ["@cloudflare/workers-types"],
     "lib": ["ES2022", "WebWorker"]

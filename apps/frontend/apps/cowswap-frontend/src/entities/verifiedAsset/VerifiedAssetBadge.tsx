@@ -7,7 +7,7 @@ import styled from 'styled-components/macro'
 
 import { STOCK_LABELS, isStockIssuer, type Verification } from './verifiedAsset'
 
-const Label = styled.span`
+export const AssetLabel = styled.span`
   display: inline-flex;
   align-items: center;
   margin-inline-start: 4px;
@@ -21,7 +21,7 @@ const Label = styled.span`
 
 export function VerifiedAssetBadge({ verified }: { verified: Verification | undefined }): ReactNode {
   if (!verified || verified === 'circleSymbol' || verified === 'mismatch') return null
-  if (isStockIssuer(verified)) return <Label>{STOCK_LABELS[verified]}</Label>
+  if (isStockIssuer(verified)) return <AssetLabel>{STOCK_LABELS[verified]}</AssetLabel>
   const native = verified === 'native'
   return (
     <AssetBadgeTooltip

@@ -374,3 +374,5 @@ export { readOphisSellAllowance, verifyOphisMintMetadata } from './holdings.js';
 
 export { JITO_PILOT_TIP, isOphisJitoPilotPair } from './api.js';
 export { prepareOphisWalletAtomicSwap } from './atomic.js';
+
+export { sunriseHistoryMessage } from './sunrise-history.js';

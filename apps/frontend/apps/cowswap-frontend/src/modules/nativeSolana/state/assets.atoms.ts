@@ -21,6 +21,7 @@ import { nativeSolanaContextQuery, nativeSolanaFormAtom, nativeSolanaReviewAtom,
 import {
   balanceEndpoint,
   fetchMainnetCatalog,
+  mergeSolanaCatalog,
   nativeAsset,
   networkAssets,
   walletAssets,
@@ -29,6 +30,7 @@ import {
 } from '../services/assets.service'
 import { privateAction, privateSettlementEnabled } from '../services/privateSettlement.service'
 import { holdingBalance, quotedNativeFees, nativeSellBudget, tokenSellBudget } from '../services/sellBudget.service'
+import { fetchSunriseMarkets, sunriseAvailable } from '../services/sunrise.service'
 
 export const solanaNetworkAssetsAtom = atomWithQuery(() => ({
   queryKey: ['solana-market-tokens', OPHIS_SOLANA_CONFIG?.genesis],
@@ -51,6 +53,20 @@ export const solanaMainnetCatalogAtom = atomWithQuery(() => ({
   enabled: OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet',
 }))
 export const solanaCachedCatalogAtom = atomWithQuery(() => ({ ...catalogQuery, enabled: false }))
+
+const sunriseQuery = {
+  queryKey: ['sunrise-stock-markets'],
+  queryFn: async ({ signal }: { signal: AbortSignal }) =>
+    (await sunriseAvailable(signal)) ? (await fetchSunriseMarkets(signal)).markets : [],
+  staleTime: 60_000,
+  refetchOnWindowFocus: false,
+  retry: false,
+}
+export const sunriseMarketsAtom = atomWithQuery(() => ({
+  ...sunriseQuery,
+  enabled: OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && !privateSettlementEnabled,
+}))
+export const cachedSunriseMarketsAtom = atomWithQuery(() => ({ ...sunriseQuery, enabled: false }))
 
 export const solanaHoldingsAtom = atomWithQuery<OphisWalletHolding[]>((get) => {
   const owner = get(solanaConnectionAtom)?.account.address
@@ -85,7 +101,12 @@ export const walletAssetListAtom = atom((get) =>
   walletAssets(
     get(solanaNetworkAssetsAtom).data ?? [nativeAsset],
     get(solanaHoldingsAtom).data ?? [],
-    get(solanaCachedCatalogAtom).data,
+    mergeSolanaCatalog(
+      get(solanaCachedCatalogAtom).data,
+      OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && !privateSettlementEnabled
+        ? get(cachedSunriseMarketsAtom).data
+        : undefined,
+    ),
   ),
 )
 export const walletHoldingsMapAtom = atom(

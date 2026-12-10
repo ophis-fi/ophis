@@ -23,15 +23,23 @@ export function SolanaWalletAction({
   busy,
   reviewReady,
   quoteFailed,
+  children,
 }: {
   canQuote: boolean
   busy: boolean
   reviewReady: boolean
   quoteFailed: boolean
+  children?: ReactNode
 }): ReactNode {
   const connection = useAtomValue(solanaConnectionAtom)
   const disconnect = useSetAtom(disconnectSolanaWalletAtom)
-  if (!connection) return <SolanaWalletPicker />
+  if (!connection)
+    return (
+      <>
+        <SolanaWalletPicker secondary={Boolean(children)} />
+        {children}
+      </>
+    )
 
   return (
     <>
@@ -45,20 +53,25 @@ export function SolanaWalletAction({
           <Trans>Disconnect wallet</Trans>
         </styledEl.SmallButton>
       </styledEl.Line>
-      <ButtonPrimary type="submit" disabled={!canQuote || (!reviewReady && !quoteFailed)} aria-live="polite">
-        {quoteFailed ? (
-          <Trans>Refresh quote</Trans>
-        ) : canQuote && !reviewReady ? (
-          <Trans>Getting quote…</Trans>
-        ) : (
-          <Trans>Swap</Trans>
-        )}
-      </ButtonPrimary>
+      {children ?? (
+        <ButtonPrimary type="submit" disabled={!canQuote || (!reviewReady && !quoteFailed)} aria-live="polite">
+          {quoteFailed ? (
+            <Trans>Refresh quote</Trans>
+          ) : canQuote && !reviewReady ? (
+            <Trans>Getting quote…</Trans>
+          ) : (
+            <Trans>Swap</Trans>
+          )}
+        </ButtonPrimary>
+      )}
     </>
   )
 }
 
-export function SolanaWalletPicker({ compact = false }: { compact?: boolean } = {}): ReactNode {
+export function SolanaWalletPicker({
+  compact = false,
+  secondary = false,
+}: { compact?: boolean; secondary?: boolean } = {}): ReactNode {
   const wallets = useAtomValue(solanaWalletsAtom)
   const connecting = useAtomValue(solanaWalletBusyAtom)
   const error = useAtomValue(solanaWalletErrorAtom)
@@ -71,20 +84,31 @@ export function SolanaWalletPicker({ compact = false }: { compact?: boolean } = 
     { name: 'Solflare', url: 'https://www.solflare.com/download/' },
   ].filter(({ name }) => !wallets.some((wallet) => wallet.name.toLowerCase() === name.toLowerCase()))
 
+  const label = connecting ? (
+    <Trans>Connecting…</Trans>
+  ) : compact ? (
+    <Trans>Connect</Trans>
+  ) : (
+    <Trans>Connect wallet</Trans>
+  )
+  const trigger = {
+    type: 'button',
+    'aria-haspopup': 'dialog',
+    disabled: connecting,
+    onClick: () => {
+      setOpen(true)
+      dialog.current?.showModal()
+    },
+  } as const
   return (
     <>
-      <ButtonPrimary
-        type="button"
-        aria-haspopup="dialog"
-        data-solana-connect={compact || undefined}
-        disabled={connecting}
-        onClick={() => {
-          setOpen(true)
-          dialog.current?.showModal()
-        }}
-      >
-        {connecting ? <Trans>Connecting…</Trans> : compact ? <Trans>Connect</Trans> : <Trans>Connect wallet</Trans>}
-      </ButtonPrimary>
+      {secondary ? (
+        <styledEl.SmallButton {...trigger}>{label}</styledEl.SmallButton>
+      ) : (
+        <ButtonPrimary {...trigger} data-solana-connect={compact || undefined}>
+          {label}
+        </ButtonPrimary>
+      )}
       {error && <p role="alert">{error}</p>}
       <styledEl.Dialog ref={dialog} aria-labelledby={titleId} onClose={() => setOpen(false)}>
         <styledEl.Line>

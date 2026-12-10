@@ -11,14 +11,18 @@ import { NetworkSelector } from 'modules/networkSelector'
 
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
+import { SunrisePriceAction, SunriseStockInfo } from './SunriseStocks.container'
 
 import { useAutomaticSolanaQuote } from '../hooks/useAutomaticSolanaQuote'
+import { useSunrisePreview } from '../hooks/useSunrisePreview'
 import { AssetPicker } from '../pure/AssetPicker.pure'
 import * as styledEl from '../pure/SwapForm.styled'
-import { solanaAssetIdentity } from '../services/assets.service'
+import { mainnetUsdc, solanaAssetIdentity } from '../services/assets.service'
 import { privateSettlementEnabled } from '../services/privateSettlement.service'
 import {
+  cachedSunriseMarketsAtom,
   sellAmountStateAtom,
+  sunriseMarketsAtom,
   solanaCachedCatalogAtom,
   solanaMainnetCatalogAtom,
   walletAssetListAtom,
@@ -34,15 +38,29 @@ import {
   nativeSolanaReviewAtom,
 } from '../state/trade.atoms'
 
+import type { SunriseMarket } from '../services/sunrise.service'
 import type { NativeSolanaReview } from '../services/trade.service'
 
-export function NativeSolanaForm({ onReview }: { onReview(review: NativeSolanaReview): void }): ReactNode {
+interface FormProps {
+  onReview(review: NativeSolanaReview): void
+}
+
+export function NativeSolanaForm({ onReview, allowStocks }: FormProps & { allowStocks?: boolean }): ReactNode {
+  const wallet = useAtomValue(solanaConnectionAtom)
+  const busy = useAtomValue(nativeSolanaBusyAtom)
+  return (
+    <styledEl.Swap as="section">
+      <SolanaNetworkHeader busy={busy} />
+      <NativeSolanaTokenForm key={wallet?.account.address} allowStocks={allowStocks} onReview={onReview} />
+    </styledEl.Swap>
+  )
+}
+
+function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowStocks?: boolean }): ReactNode {
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
   const owner = useAtomValue(solanaConnectionAtom)
-  const busy = useAtomValue(nativeSolanaBusyAtom)
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
-  const quoteError = useAtomValue(nativeSolanaQuoteErrorAtom)
   const [picker, setPicker] = useState<'sell' | 'buy' | null>(null)
   const pickerTrigger = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
@@ -51,7 +69,7 @@ export function NativeSolanaForm({ onReview }: { onReview(review: NativeSolanaRe
       pickerTrigger.current = null
     }
   }, [picker])
-  function openPicker(side: 'sell' | 'buy', trigger: HTMLButtonElement): void {
+  const openPicker = (side: 'sell' | 'buy', trigger: HTMLButtonElement): void => {
     pickerTrigger.current = trigger
     setPicker(side)
   }
@@ -66,67 +84,148 @@ export function NativeSolanaForm({ onReview }: { onReview(review: NativeSolanaRe
   const catalog = useAtomValue(picker ? solanaMainnetCatalogAtom : solanaCachedCatalogAtom)
   const assets = useAtomValue(walletAssetListAtom)
   const holdings = useAtomValue(walletHoldingsMapAtom)
-  const { valid, exceeds, solShortfall, estimatingTokenOrder } = useAtomValue(sellAmountStateAtom)
-  const canQuote = !!owner && !!form.buyMint && valid && !exceeds && !solShortfall && !estimatingTokenOrder && !busy
-  useAutomaticSolanaQuote(canQuote)
+  const markets = useAtomValue(allowStocks && picker ? sunriseMarketsAtom : cachedSunriseMarketsAtom)
+  const listings = allowStocks ? markets.data : undefined
+  const sellStock = listings?.find((market) => market.mint === form.sellMint)
+  const buyStock = listings?.find((market) => market.mint === form.buyMint)
+  const canQuote = useAutomaticSolanaQuote()
   return (
-    <styledEl.Swap
-      aria-label="Solana swap"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (picker || !canQuote) return
-        if (review && Date.parse(review.quote.expiration) > Date.now()) onReview(review)
-        else clearQuote()
-      }}
-    >
-      <SolanaNetworkHeader busy={busy} />
-      <styledEl.Fields hidden={!!picker}>
-        <styledEl.Settings>
-          <Trans>Slippage limit</Trans>
-          <select
-            aria-label="Slippage limit"
-            disabled={busy}
-            value={form.slippageBps}
-            onChange={(event) => setForm({ ...form, slippageBps: Number(event.target.value) })}
-          >
-            <option value={10}>0.1%</option>
-            <option value={50}>0.5%</option>
-            <option value={100}>1%</option>
-          </select>
-        </styledEl.Settings>
-        <SandwichProtectionSetting disabled={busy} />
-        <AssetSwapFieldsLayout
-          input={<SellPanel open={(event) => openPicker('sell', event.currentTarget)} />}
-          output={<BuyPanel open={(event) => openPicker('buy', event.currentTarget)} />}
-          reverse={{
-            loading: false,
-            disabled: !form.buyMint || busy,
-            onClick: () => setForm({ ...form, sellMint: form.buyMint, buyMint: form.sellMint, amount: '' }),
-          }}
-        />
-        <LocalTestFunds />
-        {!solShortfall && quoteError && <p role="alert">{quoteError}</p>}
-        <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError} />
+    <>
+      <styledEl.Fields
+        as="form"
+        aria-label="Solana swap"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (picker || !canQuote) return
+          if (review && Date.parse(review.quote.expiration) > Date.now()) onReview(review)
+          else clearQuote()
+        }}
+      >
+        <styledEl.Fields hidden={!!picker}>
+          <SolanaSwapFields openPicker={openPicker} canQuote={canQuote} sellStock={sellStock} buyStock={buyStock} />
+        </styledEl.Fields>
+        {picker && (
+          <>
+            <AssetPicker
+              side={picker}
+              verifyAsset={(asset) => verifyAsset(solanaAssetIdentity(asset))}
+              catalogLoading={catalog.isFetching || (!!allowStocks && markets.isFetching)}
+              catalogUnavailable={catalog.isError && !catalog.data}
+              assets={assets}
+              holdings={holdings}
+              other={picker === 'sell' ? form.buyMint : form.sellMint}
+              close={() => setPicker(null)}
+              select={(asset) => {
+                setForm(
+                  picker === 'sell' ? { ...form, sellMint: asset.mint, amount: '' } : { ...form, buyMint: asset.mint },
+                )
+                setPicker(null)
+              }}
+            />
+            {allowStocks && markets.isError && (
+              <styledEl.Helper role="status">
+                <Trans>Sunrise stocks could not be loaded.</Trans>
+                <styledEl.SmallButton type="button" onClick={() => void markets.refetch()}>
+                  <Trans>Try again</Trans>
+                </styledEl.SmallButton>
+              </styledEl.Helper>
+            )}
+          </>
+        )}
       </styledEl.Fields>
-      {picker && (
-        <AssetPicker
-          side={picker}
-          verifyAsset={(asset) => verifyAsset(solanaAssetIdentity(asset))}
-          catalogLoading={catalog.isFetching}
-          catalogUnavailable={catalog.isError && !catalog.data}
-          assets={assets}
-          holdings={holdings}
-          other={picker === 'sell' ? form.buyMint : form.sellMint}
-          close={() => setPicker(null)}
-          select={(asset) => {
-            setForm(
-              picker === 'sell' ? { ...form, sellMint: asset.mint, amount: '' } : { ...form, buyMint: asset.mint },
-            )
-            setPicker(null)
-          }}
-        />
+      {!picker && (sellStock || buyStock) && <SunriseStockInfo sell={sellStock} buy={buyStock} connection={owner} />}
+    </>
+  )
+}
+
+function SolanaSwapFields({
+  openPicker,
+  canQuote,
+  sellStock,
+  buyStock,
+}: {
+  openPicker(side: 'sell' | 'buy', trigger: HTMLButtonElement): void
+  canQuote: boolean
+  sellStock?: SunriseMarket
+  buyStock?: SunriseMarket
+}): ReactNode {
+  const [form, setForm] = useAtom(nativeSolanaFormAtom)
+  const busy = useAtomValue(nativeSolanaBusyAtom)
+  const review = useAtomValue(nativeSolanaReviewAtom)
+  const quoteError = useAtomValue(nativeSolanaQuoteErrorAtom)
+  const { solShortfall } = useAtomValue(sellAmountStateAtom)
+  const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
+  const paired =
+    form.sellMint === mainnetUsdc.mint ? buyStock : form.buyMint === mainnetUsdc.mint ? sellStock : undefined
+  const sunrise = !review && (!canQuote || quoteError) ? paired : undefined
+  const price = useSunrisePreview(sunrise, !!buyStock, form.amount)
+  return (
+    <>
+      {!sunrise && <NativeSwapSettings disabled={busy} />}
+      <AssetSwapFieldsLayout
+        input={<SellPanel open={(event) => openPicker('sell', event.currentTarget)} />}
+        output={<BuyPanel estimated={price.estimated} open={(event) => openPicker('buy', event.currentTarget)} />}
+        reverse={{
+          loading: false,
+          disabled: !form.buyMint || busy,
+          onClick: () => setForm({ ...form, sellMint: form.buyMint, buyMint: form.sellMint, amount: '' }),
+        }}
+      />
+      {!paired && (buyStock || sellStock) && !(buyStock && sellStock) && (
+        <styledEl.Helper>
+          <Trans>Sunrise quotes this stock in USDC.</Trans>
+          <styledEl.SmallButton
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              setForm(
+                buyStock ? { ...form, sellMint: mainnetUsdc.mint, amount: '' } : { ...form, buyMint: mainnetUsdc.mint },
+              )
+            }
+          >
+            <Trans>Use USDC</Trans>
+          </styledEl.SmallButton>
+        </styledEl.Helper>
       )}
-    </styledEl.Swap>
+      <LocalTestFunds />
+      {!solShortfall && quoteError && (
+        <styledEl.Helper role="alert">
+          {quoteError}
+          {sunrise && (
+            <styledEl.SmallButton type="button" disabled={busy} onClick={() => clearQuote()}>
+              <Trans>Refresh quote</Trans>
+            </styledEl.SmallButton>
+          )}
+        </styledEl.Helper>
+      )}
+      <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError}>
+        {sunrise ? (
+          <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount && !price.atoms} />
+        ) : undefined}
+      </SolanaWalletAction>
+    </>
+  )
+}
+
+function NativeSwapSettings({ disabled }: { disabled: boolean }): ReactNode {
+  const [form, setForm] = useAtom(nativeSolanaFormAtom)
+  return (
+    <>
+      <styledEl.Settings>
+        <Trans>Slippage limit</Trans>
+        <select
+          aria-label="Slippage limit"
+          disabled={disabled}
+          value={form.slippageBps}
+          onChange={(event) => setForm({ ...form, slippageBps: Number(event.target.value) })}
+        >
+          <option value={10}>0.1%</option>
+          <option value={50}>0.5%</option>
+          <option value={100}>1%</option>
+        </select>
+      </styledEl.Settings>
+      <SandwichProtectionSetting disabled={disabled} />
+    </>
   )
 }
 
