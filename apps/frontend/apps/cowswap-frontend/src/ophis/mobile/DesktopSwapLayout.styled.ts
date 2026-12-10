@@ -15,7 +15,55 @@ export const Layout = styled.div`
   }
   &[data-pro]:has(.quote-panel:not(:empty)) {
     max-width: 1360px;
-    align-items: stretch;
+    --pro-height: clamp(440px, calc(100dvh - 100px), 600px);
+    --pro-shell-shadow: 0 1px 2px #0000000a, 0 12px 40px -12px #00000014;
+    --pro-card-shadow: 0 0 0 1px ${({ theme }) => theme.border}, 0 1px 2px #17191c0d, 0 8px 18px -10px #17191c2e;
+    align-items: start;
+    .history,
+    .quote-panel {
+      height: var(--pro-height);
+      min-height: 0;
+    }
+    .swap-banners {
+      grid-column: 1 / -1;
+    }
+    .swap-banners:empty {
+      display: none;
+    }
+    .swap-banners a[href$='/rewards'] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 16px;
+      margin: 0;
+      background: transparent;
+      border: 0;
+    }
+    .swap-banners a[href$='/rewards'] strong,
+    .swap-banners a[href$='/rewards'] span {
+      font-size: 12px;
+    }
+    .swap-banners a[href$='/rewards'] p,
+    .swap-banners a[href$='/rewards'] small {
+      display: none;
+    }
+    .swap-banners a[href$='/rewards'] span {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .trade-ticket nav[aria-label='Swap privacy mode'] {
+      display: none;
+    }
+    .pro-private {
+      display: inline-grid;
+    }
+    .swp-live .swp-live-card {
+      border: 0;
+      box-shadow: var(--pro-card-shadow);
+    }
+
     .history,
     .quote-panel {
       display: flex;
@@ -30,13 +78,19 @@ export const Layout = styled.div`
       flex: 1;
     }
     [data-mobile-swap-form] {
-      min-height: min(580px, calc(100dvh - 144px));
+      min-height: var(--pro-height);
+      border: 0;
+      border-radius: 24px;
+      box-shadow: var(--pro-shell-shadow);
     }
     [data-mobile-swap-form] .swp-live:not([data-picker-open]) {
       flex: 1;
     }
 
     grid-template-columns: minmax(0, 1fr) 420px minmax(0, 1fr);
+  }
+  .swap-banners:empty {
+    display: none;
   }
   .quote-panel:empty,
   &:has(.quote-panel:empty) .history {

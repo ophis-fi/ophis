@@ -40,7 +40,7 @@ export const GECKO_NETWORK: Record<number, string> = {
   4663: 'robinhood',
 }
 
-const GECKO_BASE = 'https://api.geckoterminal.com/api/v2'
+export const GECKO_BASE = 'https://api.geckoterminal.com/api/v2'
 const TIMEOUT_MS = 8000
 const MAX_TOKENS = 6
 const MIN_LIQUIDITY_USD = 20_000 // floor: keep "trending by real volume", not scams

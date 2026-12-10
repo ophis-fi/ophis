@@ -4,9 +4,12 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { getDefillamaPriceChart, PriceChartRange, PricePoint } from 'modules/usdAmount'
 
+import { fetchPairPoolChart } from './pairPoolChart'
+
 export interface PriceChartData {
   readonly points: readonly PricePoint[]
   readonly isLoading: boolean
+  readonly poolVolume?: number
 }
 
 /**
@@ -24,20 +27,28 @@ export function usePriceChartData(
   chainId: SupportedChainId | undefined,
   tokenAddress: string | undefined,
   range: PriceChartRange,
+  quoteAddress?: string,
 ): PriceChartData {
-  const key = chainId && tokenAddress ? `${chainId}:${tokenAddress}:${range}` : null
-  const [loaded, setLoaded] = useState<{ key: string; points: readonly PricePoint[] }>()
+  const key = chainId && tokenAddress ? `${chainId}:${tokenAddress}:${quoteAddress ?? 'USD'}:${range}` : null
+  const [loaded, setLoaded] = useState<{ key: string; points: readonly PricePoint[]; poolVolume?: number }>()
 
   useEffect(() => {
     if (!chainId || !tokenAddress || !key) return
     const controller = new AbortController()
-    getDefillamaPriceChart(chainId, tokenAddress, range, controller.signal).then((points) => {
-      if (!controller.signal.aborted) setLoaded({ key, points })
-    })
+    async function load(chain: SupportedChainId, address: string, requestKey: string): Promise<void> {
+      const pool = quoteAddress
+        ? await fetchPairPoolChart(chain, address, quoteAddress, range, controller.signal)
+        : null
+      if (controller.signal.aborted) return
+      const points =
+        pool?.points ?? (await getDefillamaPriceChart(chain, address, range, controller.signal, quoteAddress))
+      if (!controller.signal.aborted) setLoaded({ key: requestKey, points, poolVolume: pool?.poolVolume })
+    }
+    void load(chainId, tokenAddress, key)
     return () => controller.abort()
-  }, [chainId, tokenAddress, range, key])
+  }, [chainId, tokenAddress, range, key, quoteAddress])
 
   return loaded && loaded.key === key
-    ? { points: loaded.points, isLoading: false }
+    ? { points: loaded.points, poolVolume: loaded.poolVolume, isLoading: false }
     : { points: [], isLoading: Boolean(key) }
 }

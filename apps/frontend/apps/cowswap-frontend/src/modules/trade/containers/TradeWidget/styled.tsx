@@ -81,3 +81,15 @@ export const CurrencySeparatorBox = styled.div<{ compactView: boolean }>`
   margin: ${({ compactView }) => (compactView ? '-5px 0' : '0')};
   padding: 0;
 `
+
+export const PrivateLink = styled.a`
+  display: none;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  border-radius: 8px;
+  color: ${({ theme }) => theme.text4};
+  &:hover {
+    background: ${({ theme }) => theme.bg2};
+  }
+`

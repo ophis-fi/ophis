@@ -1,10 +1,12 @@
-import { ReactNode } from 'react'
+import { ReactNode, useContext } from 'react'
 
 import HAND_SVG from '@cowprotocol/assets/cow-swap/hand.svg'
 import { BannerOrientation, InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
+import { SwapBannerHostContext } from 'ophis/mobile/swapQuotePanel.context'
+import { createPortal } from 'react-dom'
 import { ArrowRight, Gift } from 'react-feather'
 import { Link } from 'react-router'
 
@@ -19,6 +21,7 @@ import * as styledEl from './BottomBanners.styled'
 import { DeprecatedNetworkBanner } from '../DeprecatedNetworkBanner/DeprecatedNetworkBanner.container'
 
 export function BottomBanners(): ReactNode {
+  const host = useContext(SwapBannerHostContext)
   const { chainId, account } = useWalletInfo()
   const showGiveaway = useTradeRewardPromotion(chainId)
   const isProviderNetworkDeprecated = useIsProviderNetworkDeprecated()
@@ -46,7 +49,8 @@ export function BottomBanners(): ReactNode {
     )
   }
 
-  return (
+  if (!showGiveaway && !bannerNode) return null
+  const banners = (
     <styledEl.Wrapper>
       {showGiveaway && (
         <styledEl.Giveaway to="/rewards">
@@ -69,4 +73,5 @@ export function BottomBanners(): ReactNode {
       {bannerNode}
     </styledEl.Wrapper>
   )
+  return host ? createPortal(banners, host) : banners
 }
