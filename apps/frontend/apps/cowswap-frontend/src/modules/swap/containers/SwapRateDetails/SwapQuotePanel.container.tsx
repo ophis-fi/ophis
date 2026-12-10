@@ -14,6 +14,7 @@ import { Cpu } from 'react-feather'
 
 import { useSolversInfo } from 'common/hooks/useSolversInfo'
 import { mergeSolverData } from 'common/utils/mergeSolverData'
+import { quoteSellCurrency } from 'common/utils/quoteSellCurrency'
 
 import { AuctionRoute } from './AuctionRoute.pure'
 import { readQuoteRoute } from './quoteRoute'
@@ -28,7 +29,8 @@ interface PairProps {
 }
 type QuoteResponse = QuoteAndPost['quoteResults']['quoteResponse']
 
-function AuctionPanels({ sell, buy, chainId, quote }: PairProps & { quote?: QuoteResponse }): ReactNode {
+function AuctionPanels({ sell: selectedSell, buy, chainId, quote }: PairProps & { quote?: QuoteResponse }): ReactNode {
+  const sell = quoteSellCurrency(selectedSell, buy, quote?.quote.kind)
   const sellAddress = getCurrencyAddress(sell)
   const buyAddress = getCurrencyAddress(buy)
   const quoteId = quote?.id

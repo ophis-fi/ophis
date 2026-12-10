@@ -2,6 +2,8 @@ import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual, OrderKind, QuoteAndPost } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
+import { quoteSellCurrency } from 'common/utils/quoteSellCurrency'
+
 import { getIsFastQuote } from './getIsFastQuote'
 import { isQuoteExpired } from './quoteDeadline'
 
@@ -32,7 +34,7 @@ export function currentQuoteResponse(
     amount.currency.equals(currency),
     tradeParameters.amount === amount.quotient.toString(),
     tradeParameters.kind === kind,
-    areAddressesEqual(quoteResponse.quote.sellToken, getCurrencyAddress(sell)),
+    areAddressesEqual(quoteResponse.quote.sellToken, getCurrencyAddress(quoteSellCurrency(sell, buy, kind))),
     areAddressesEqual(quoteResponse.quote.buyToken, getCurrencyAddress(buy)),
     Number.isFinite(expires) && expires > Date.now(),
   ]

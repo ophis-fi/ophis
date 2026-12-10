@@ -1,3 +1,4 @@
+import { NATIVE_CURRENCIES, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { OrderKind, QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
@@ -52,5 +53,34 @@ it('binds the quote and its route to the current pair, amount, and chain', () =>
   ).toBeUndefined()
   expect(
     currentQuoteResponse({ ...state, hasParamsChanged: true }, false, sell, buy, amount, null, OrderKind.SELL),
+  ).toBeUndefined()
+})
+
+it('accepts a native-funded exact-output quote only for the wrapped token used in the orderbook request', () => {
+  const desired = CurrencyAmount.fromRawAmount(buy, '1000000')
+  const native = NATIVE_CURRENCIES[chain]
+  const wrapped = WRAPPED_NATIVE_CURRENCIES[chain]
+  const valid = { ...response, quote: { ...response.quote, sellToken: wrapped.address } }
+  const exactOutput = {
+    ...quote,
+    quoteResults: {
+      ...quote.quoteResults,
+      tradeParameters: {
+        ...quote.quoteResults.tradeParameters,
+        kind: OrderKind.BUY,
+        amount: desired.quotient.toString(),
+      },
+      quoteResponse: {
+        ...quote.quoteResults.quoteResponse,
+        ...valid,
+        quote: { ...quote.quoteResults.quoteResponse.quote, ...valid.quote, kind: OrderKind.BUY },
+      },
+    },
+  }
+  expect(
+    currentQuoteResponse({ ...state, quote: exactOutput }, false, native, buy, null, desired, OrderKind.BUY),
+  ).toEqual(exactOutput.quoteResults.quoteResponse)
+  expect(
+    currentQuoteResponse({ ...state, quote: exactOutput }, false, sell, buy, null, desired, OrderKind.BUY),
   ).toBeUndefined()
 })
