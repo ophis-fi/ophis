@@ -3,7 +3,7 @@ import styled from 'styled-components/macro'
 export const Panel = styled.aside`
   width: 100%;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: ${({ theme }) => theme.paper};
   border: 1px solid ${({ theme }) => theme.border};
   color: ${({ theme }) => theme.text1};
@@ -28,7 +28,7 @@ export const Symbol = styled.h2`
 
 export const Price = styled.span`
   font-size: 12px;
-  opacity: 0.6;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 `
@@ -42,7 +42,8 @@ export const Ranges = styled.div`
 export const RangeButton = styled.button<{ active: boolean }>`
   background: ${({ active, theme }) => (active ? theme.bg2 : 'transparent')};
   border: none;
-  border-radius: 6px;
+  border-radius: 999px;
+  min-height: 28px;
   padding: 3px 6px;
   font-size: 10.5px;
   font-weight: ${({ active }) => (active ? 600 : 400)};
@@ -67,12 +68,12 @@ export const RangeButton = styled.button<{ active: boolean }>`
  */
 export const ChartHost = styled.div`
   width: 100%;
-  height: 120px;
+  height: 220px;
 `
 
 export const Placeholder = styled.div`
   width: 100%;
-  height: 120px;
+  height: 220px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.02);
 `

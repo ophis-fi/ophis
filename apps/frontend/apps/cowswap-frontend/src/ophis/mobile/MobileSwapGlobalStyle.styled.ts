@@ -8,8 +8,8 @@ export const MobileSwapGlobalStyle = createGlobalStyle`
     --ophis-space-3: 20px;
     --ophis-trade-face-height: 116px;
     --ophis-trade-radius: 12px;
-    --ophis-trade-surface: ${({ theme }) => (theme.darkMode ? theme.paperDarkerCustom : theme.paper)};
-    --ophis-trade-border: ${({ theme }) => theme.border};
+    --ophis-trade-surface: ${({ theme }) => theme.bg2};
+    --ophis-trade-border: transparent;
     color-scheme: ${({ theme }) => (theme.darkMode ? 'dark' : 'light')};
   }
   html, body { background: ${({ theme }) => theme.background}; color: ${({ theme }) => theme.text}; }
@@ -18,6 +18,8 @@ export const MobileSwapGlobalStyle = createGlobalStyle`
     font-variant-numeric: lining-nums tabular-nums;
   }
   button { min-height: 44px; }
+  .swp-live .swp-live-face .open-currency-select-button { background: ${({ theme }) => theme.paper}; }
+  .swp-live-face #input-currency-input, .swp-live-face #output-currency-input { padding: 12px 14px; }
   :focus-visible { outline: 2px solid ${({ theme }) => theme.text}; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

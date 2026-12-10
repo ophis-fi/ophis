@@ -29,7 +29,7 @@ import { usePriceChartData } from './usePriceChartData'
 
 const RANGES: readonly PriceChartRange[] = ['1D', '7D', '1M', '1Y']
 
-const CHART_HEIGHT = 120
+const CHART_HEIGHT = 220
 
 export function PriceChart(): ReactNode {
   const tradeState = useDerivedTradeState()
@@ -76,9 +76,9 @@ export function PriceChart(): ReactNode {
 
     chart
       .addAreaSeries({
-        lineColor: '#6dcfa1',
-        topColor: 'rgba(109, 207, 161, 0.28)',
-        bottomColor: 'rgba(109, 207, 161, 0.02)',
+        lineColor: textColor,
+        topColor: 'rgba(238, 174, 137, 0.36)',
+        bottomColor: 'rgba(238, 174, 137, 0.02)',
         lineWidth: 2,
         priceLineVisible: false,
         lastValueVisible: false,

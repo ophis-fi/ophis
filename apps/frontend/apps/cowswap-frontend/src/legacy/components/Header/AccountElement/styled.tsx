@@ -2,7 +2,7 @@ import { Media, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
-export const Wrapper = styled.div<{ active: boolean }>`
+export const Wrapper = styled.div<{ active: boolean; $standalone?: boolean }>`
   min-width: 0;
   display: flex;
   flex-direction: row;
@@ -16,6 +16,23 @@ export const Wrapper = styled.div<{ active: boolean }>`
   pointer-events: auto;
   width: auto;
   height: 100%;
+
+  ${({ theme, $standalone }) =>
+    $standalone &&
+    `
+    background: transparent;
+    gap: 6px;
+    & > div:has(#connect-wallet), & > div:has(#web3-status-connected) { border: 0; }
+    #connect-wallet, #web3-status-connected {
+      min-height: 36px;
+      height: 36px;
+      padding: 0 12px;
+      border: 0;
+      background: ${theme.text};
+      color: ${theme.paper};
+    }
+    #connect-wallet p, #web3-status-connected p { font-size: 14px; }
+  `}
 
   ${Media.upToMedium()} {
     height: 100%;

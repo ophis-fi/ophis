@@ -9,6 +9,8 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
 import { OPHIS_SOLANA_CONFIG } from 'entities/solana'
+import { useAtomValue } from 'jotai'
+import { headerNetworkHostAtom } from 'ophis/mobile/swapView.atoms'
 import { createPortal } from 'react-dom'
 import { useTheme } from 'styled-components/macro'
 
@@ -29,6 +31,7 @@ interface NetworkSelectorProps {
   additionalChainIds?: TargetChainId[]
   onSelectChain?(chainId: TargetChainId): boolean
   disabled?: boolean
+  inSwapHeader?: boolean
   tokenPickerTrigger?: boolean
   nativeSolanaSelected?: boolean
   includeNativeSolana?: boolean
@@ -65,10 +68,12 @@ export function NetworkSelector({
   additionalChainIds = [],
   onSelectChain: selectSourceChain,
   disabled = false,
+  inSwapHeader = false,
   tokenPickerTrigger = false,
   nativeSolanaSelected = false,
   includeNativeSolana = !selectSourceChain && !tokenPickerTrigger,
 }: NetworkSelectorProps = {}): ReactNode {
+  const headerHost = useAtomValue(headerNetworkHostAtom)
   const navigate = useNavigate()
   const display = useDisplayedNetwork(selectedChainId, nativeSolanaSelected)
   const node = useRef<HTMLDivElement>(null)
@@ -118,7 +123,7 @@ export function NetworkSelector({
     />
   )
 
-  return (
+  const selector = (
     <styledEl.SelectorWrapper ref={node}>
       <styledEl.SelectorControls
         ref={nodeSelector}
@@ -156,4 +161,5 @@ export function NetworkSelector({
       {isOpen && !disabled && (isUpToMedium ? createPortal(flyoutMenu, document.body) : flyoutMenu)}
     </styledEl.SelectorWrapper>
   )
+  return inSwapHeader && headerHost ? createPortal(selector, headerHost) : selector
 }

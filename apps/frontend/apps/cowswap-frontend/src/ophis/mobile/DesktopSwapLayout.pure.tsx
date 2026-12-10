@@ -1,4 +1,6 @@
-import { lazy, ReactNode, Suspense } from 'react'
+import { createContext, lazy, ReactNode, Suspense, useState } from 'react'
+
+import { useMediaQuery } from '@cowprotocol/common-hooks'
 
 import { Trans } from '@lingui/react/macro'
 import { useAtomValue } from 'jotai'
@@ -9,37 +11,36 @@ import { proSwapViewAtom } from './swapView.atoms'
 
 const PriceChart = lazy(() => import('../components/PriceChart').then(({ PriceChart }) => ({ default: PriceChart })))
 
-const Layout = styled.div<{ $pro: boolean }>`
+export const SwapQuotePanelContext = createContext<HTMLDivElement | null>(null)
+
+const Layout = styled.div`
   display: grid;
   align-content: safe center;
-  width: min(100%, ${({ $pro }) => ($pro ? '960px' : '520px')});
-  grid-template-columns: ${({ $pro }) => ($pro ? 'minmax(0, .85fr) minmax(0, 1.15fr)' : 'minmax(0, 1fr)')};
-  column-gap: 22px;
   align-items: start;
-  min-height: calc(100svh - 200px);
-  margin: 0 auto;
-  padding: 32px 0;
-  > div {
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+  grid-template-columns: minmax(0, 440px);
+  gap: 16px;
+  padding: 8px 0 16px;
+  > * {
     min-width: 0;
   }
-  > h1 {
-    grid-column: ${({ $pro }) => ($pro ? 2 : 1)};
-    margin: 0 0 12px;
-    color: ${({ theme }) => theme.text};
-    font: 550 20px/1.2 var(--ophis-font-body);
-    letter-spacing: -0.025em;
+  &[data-pro]:has(.quote-panel:not(:empty)) {
+    max-width: 1360px;
+    grid-template-columns: minmax(0, 1fr) 420px minmax(0, 1fr);
   }
-  @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 520px;
-    min-height: auto;
-    .history {
-      grid-row: 3;
-      margin-top: 16px;
-    }
-    padding: 0;
-    > h1 {
-      display: none;
+  .quote-panel:empty,
+  &:has(.quote-panel:empty) .history {
+    display: none;
+  }
+  &:has([data-picker-open]) .quote-panel {
+    visibility: hidden;
+  }
+  @media (max-width: 1099px) {
+    &[data-pro]:has(.quote-panel:not(:empty)) {
+      max-width: 940px;
+      grid-template-columns: 420px minmax(0, 1fr);
     }
   }
 `
@@ -59,24 +60,33 @@ const History = styled.div`
   }
 `
 
-export function DesktopSwapLayout({ children }: { children: ReactNode }): ReactNode {
-  const pro = useAtomValue(proSwapViewAtom) === true && !PRIVATE_SWAP_DOCUMENT
+export function DesktopSwapLayout({
+  children,
+  nativeSolana,
+}: {
+  children: ReactNode
+  nativeSolana?: boolean
+}): ReactNode {
+  const pro = useAtomValue(proSwapViewAtom) === true && !PRIVATE_SWAP_DOCUMENT && !nativeSolana
+  const wide = useMediaQuery('(min-width: 720px)')
+  const showChart = useMediaQuery('(min-width: 1100px)')
+  const [quotePanel, setQuotePanel] = useState<HTMLDivElement | null>(null)
   return (
-    <Layout $pro={pro}>
-      <h1>
-        <Trans>Swap</Trans>
-      </h1>
-      {pro && (
-        <History className="history">
-          <Suspense fallback={null}>
-            <PriceChart />
-          </Suspense>
-          <p>
-            <Trans>Price history is unavailable for this token.</Trans>
-          </p>
-        </History>
-      )}
-      <div>{children}</div>
-    </Layout>
+    <SwapQuotePanelContext.Provider value={pro && wide ? quotePanel : null}>
+      <Layout data-pro={(pro && wide) || undefined}>
+        {pro && showChart && (
+          <History className="history">
+            <Suspense fallback={null}>
+              <PriceChart />
+            </Suspense>
+            <p>
+              <Trans>Price history is unavailable for this token.</Trans>
+            </p>
+          </History>
+        )}
+        <div>{children}</div>
+        {pro && wide && <div className="quote-panel" ref={setQuotePanel} />}
+      </Layout>
+    </SwapQuotePanelContext.Provider>
   )
 }

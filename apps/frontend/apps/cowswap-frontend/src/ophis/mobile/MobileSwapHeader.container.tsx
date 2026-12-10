@@ -3,7 +3,7 @@ import { ReactNode } from 'react'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 
 import { Trans } from '@lingui/react/macro'
-import { useAtom } from 'jotai'
+import { useAtom, useSetAtom } from 'jotai'
 import { Compass, Handshake, Moon, Sun, UserRound } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import styled from 'styled-components/macro'
@@ -17,7 +17,7 @@ import { Routes } from 'common/constants/routes'
 
 import { useIsOphisSwap } from '../hooks/useIsOphisSwap'
 import { PRIVATE_SWAP_DOCUMENT } from '../privateSwap/privateSwapSession.utils'
-import { proSwapViewAtom } from './swapView.atoms'
+import { headerNetworkHostAtom, proSwapViewAtom } from './swapView.atoms'
 
 const Header = styled.header`
   display: flex;
@@ -25,8 +25,8 @@ const Header = styled.header`
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  max-width: 1680px;
-  padding: 12px 24px;
+  min-height: 64px;
+  padding: 8px 20px;
   margin: 0 auto;
   background: ${({ theme }) => theme.background};
   > a {
@@ -74,7 +74,7 @@ const Header = styled.header`
   nav .lucide {
     flex: none;
   }
-  @media (max-width: 960px), (pointer: coarse) and (max-height: 500px) {
+  @media (max-width: 1150px), (pointer: coarse) and (max-height: 500px) {
     flex-wrap: wrap;
     nav {
       flex: 1 0 100%;
@@ -106,6 +106,18 @@ const Header = styled.header`
       font-size: 12px;
     }
   }
+  @media (min-width: 1151px) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    > a {
+      justify-self: start;
+    }
+  }
+  @media (max-width: 570px) {
+    > a span {
+      display: none;
+    }
+  }
   > a img {
     width: 24px;
     height: 24px;
@@ -115,12 +127,13 @@ const Header = styled.header`
 
 const ViewModes = styled.div`
   display: inline-flex;
-  padding: 2px;
-  border: 1px solid ${({ theme }) => theme.border};
-  border-radius: 20px;
+  flex: none;
+  padding: 3px;
+  background: ${({ theme }) => theme.bg2};
+  border-radius: 999px;
   button {
-    min-height: 34px;
-    padding: 4px 9px;
+    min-height: 28px;
+    padding: 0 12px;
     border: 0;
     border-radius: inherit;
     background: transparent;
@@ -130,21 +143,81 @@ const ViewModes = styled.div`
     cursor: pointer;
   }
   button[aria-pressed='true'] {
-    background: ${({ theme }) => theme.bg2};
-    font-weight: 600;
+    background: ${({ theme }) => theme.paper};
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
 `
 
-export function MobileSwapHeader({ children = <AccountElement /> }: { children?: ReactNode }): ReactNode {
+const Tools = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  @media (max-width: 720px) {
+    flex: 1 1 auto;
+  }
+`
+
+const ThemeButton = styled.button`
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.bg2};
+  color: ${({ theme }) => theme.text};
+  cursor: pointer;
+`
+
+const NetworkSlot = styled.div`
+  &:empty {
+    display: none;
+  }
+  button[aria-haspopup='dialog'] {
+    background: ${({ theme }) => theme.bg2};
+    border: 0;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 12px;
+    font-weight: 500;
+    img {
+      width: 16px;
+      height: 16px;
+    }
+    svg:last-child {
+      display: none;
+    }
+    @media (max-width: 720px) {
+      width: 36px;
+      padding: 0 10px;
+      div {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
+`
+
+export function MobileSwapHeader({ children }: { children?: ReactNode }): ReactNode {
   const { isOtcEnabled } = useFeatureFlags()
   const isSwap = useIsOphisSwap()
   const [darkMode, toggleDarkMode] = useDarkModeManager()
+  const setNetworkHost = useSetAtom(headerNetworkHostAtom)
   const [pro, setPro] = useAtom(proSwapViewAtom)
   return (
     <Header data-testid="mobile-swap-header">
-      <Link to="/">
+      <Link to="/" aria-label="Ophis home">
         <img src="/ophis-icon-mono-dark.svg" alt="" />
-        <Trans>Ophis</Trans>
+        <span>
+          <Trans>Ophis</Trans>
+        </span>
       </Link>
       <nav aria-label="Ophis">
         <TradeWidgetLinks navigation />
@@ -165,20 +238,25 @@ export function MobileSwapHeader({ children = <AccountElement /> }: { children?:
           <Trans>Explorer</Trans>
         </a>
       </nav>
-      {isSwap && !PRIVATE_SWAP_DOCUMENT && (
-        <ViewModes role="group" aria-label="Trading view">
-          <button type="button" aria-pressed={pro !== true} onClick={() => setPro(false)}>
-            Lite
-          </button>
-          <button type="button" aria-pressed={pro === true} onClick={() => setPro(true)}>
-            Pro
-          </button>
-          <button type="button" aria-label="Dark theme" aria-pressed={darkMode} onClick={toggleDarkMode}>
-            {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          </button>
-        </ViewModes>
-      )}
-      {children}
+      <Tools>
+        {isSwap && !PRIVATE_SWAP_DOCUMENT && (
+          <>
+            <ViewModes role="group" aria-label="Trading view">
+              <button type="button" aria-pressed={pro !== true} onClick={() => setPro(false)}>
+                Lite
+              </button>
+              <button type="button" aria-pressed={pro === true} onClick={() => setPro(true)}>
+                Pro
+              </button>
+            </ViewModes>
+            <ThemeButton type="button" aria-label="Dark theme" aria-pressed={darkMode} onClick={toggleDarkMode}>
+              {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            </ThemeButton>
+            <NetworkSlot ref={setNetworkHost} />
+          </>
+        )}
+        {children ?? <AccountElement showConnect={isSwap && !PRIVATE_SWAP_DOCUMENT} />}
+      </Tools>
     </Header>
   )
 }

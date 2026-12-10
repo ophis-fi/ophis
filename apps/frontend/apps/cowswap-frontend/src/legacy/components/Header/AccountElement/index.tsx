@@ -26,6 +26,7 @@ import { Wrapper } from './styled'
 
 interface AccountElementProps {
   className?: string
+  showConnect?: boolean
 }
 
 interface NotificationSidebarPortalProps {
@@ -35,7 +36,7 @@ interface NotificationSidebarPortalProps {
   initialSettingsOpen: boolean
 }
 
-export function AccountElement({ className }: AccountElementProps): ReactNode {
+export function AccountElement({ className, showConnect = false }: AccountElementProps): ReactNode {
   const { active, account } = useWalletInfo()
   const evmConnected = !!(active && account)
   const solana = useAtomValue(solanaConnectionAtom)
@@ -67,22 +68,14 @@ export function AccountElement({ className }: AccountElementProps): ReactNode {
 
   const portalTarget = typeof document !== 'undefined' ? document.body : null
 
-  // Ophis: hide the visible "Connect wallet" pill in the header when no
-  // wallet is connected — the swap form already has its own contextual
-  // CTA at the bottom of the card, so showing both is a redundant
-  // affordance. Once connected, the Web3Status shows the address pill
-  // (wallet management — different purpose).
-  //
-  // NB: <Web3Status /> must stay mounted in both states, because it is
-  // the single host of <WalletModal /> and <AccountSelectorModal />. If we
-  // unmount it pre-connection, the swap form's Connect Wallet button
-  // dispatches setOpenModal(WALLET) to Redux but no component is
-  // subscribed via useModalIsOpen(WALLET), so the modal never renders.
-  // We toggle visibility through `hideConnectButton` instead.
+  // Web3Status also hosts the wallet dialogs opened by the ticket.
   return (
     <>
-      <Wrapper className={className} active={evmConnected || !!solana} ref={wrapperRef}>
-        <Web3Status onClick={evmConnected ? toggleAccountModal : undefined} hideConnectButton={!account} />
+      <Wrapper className={className} $standalone={showConnect} active={evmConnected || !!solana} ref={wrapperRef}>
+        <Web3Status
+          onClick={evmConnected ? toggleAccountModal : undefined}
+          hideConnectButton={!account && (!showConnect || !!solana)}
+        />
         {!evmConnected && solana && (
           <ButtonSecondary type="button" title={solana.account.address} onClick={toggleAccountModal}>
             <Trans>Account</Trans>

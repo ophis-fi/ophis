@@ -133,7 +133,7 @@ export function NativeSolanaForm({ onReview }: { onReview(review: NativeSolanaRe
 function SolanaNetworkHeader({ busy }: { busy: boolean }): ReactNode {
   return (
     <styledEl.Line>
-      <NetworkSelector nativeSolanaSelected disabled={busy} />
+      <NetworkSelector inSwapHeader nativeSolanaSelected disabled={busy} />
       {OPHIS_SOLANA_CONFIG?.chain === 'solana:localnet' && (
         <span>
           <Trans>Local test network</Trans>
