@@ -7802,3 +7802,7 @@ msgstr "Use USDC"
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
 msgid "Sunrise stocks could not be loaded."
 msgstr "Sunrise stocks could not be loaded."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "This token address matches the stock listing on this network."
+msgstr "This token address matches the stock listing on this network."

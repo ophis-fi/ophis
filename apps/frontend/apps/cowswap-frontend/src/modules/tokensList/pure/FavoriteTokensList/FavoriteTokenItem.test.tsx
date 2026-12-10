@@ -16,11 +16,11 @@ it('shows the verified issuer passed to a favorite or recent token chip', () => 
   verifyAsset.mockReturnValue('xStocks')
   const { rerender } = render(<FavoriteTokenItem token={token} selectTokenContext={{ verifyAsset }} />)
   expect(verifyAsset).toHaveBeenCalledWith(token)
-  expect(screen.getByText('xStocks')).toBeTruthy()
-  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.getByRole('img', { name: /^xStocks\./ })).toBeTruthy()
+  expect(screen.getAllByRole('img')).toHaveLength(1)
   verifyAsset.mockReturnValue(undefined)
   rerender(<FavoriteTokenItem token={token} selectTokenContext={{ verifyAsset }} />)
-  expect(screen.queryByText('xStocks')).toBeNull()
+  expect(screen.queryByRole('img', { name: /^xStocks\./ })).toBeNull()
 })
 
 it.each([

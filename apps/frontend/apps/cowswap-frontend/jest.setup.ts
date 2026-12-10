@@ -76,4 +76,12 @@ import { i18n } from '@lingui/core'
 i18n.load('en-US', {})
 i18n.activate('en-US')
 
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (media: string) => ({ media, matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() }),
+  })
+}
+
 export { i18n }

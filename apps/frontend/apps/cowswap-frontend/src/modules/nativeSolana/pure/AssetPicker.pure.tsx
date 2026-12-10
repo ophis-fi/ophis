@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { formatOphisSolanaAmount, SOLANA_NATIVE_ASSET, solanaAddress, type OphisWalletHolding } from '@ophis/solana-sdk'
-import { AssetLabel, VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
+import { VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
 import { ArrowLeft } from 'react-feather'
 
 import * as styledEl from './SwapForm.styled'
@@ -28,13 +28,7 @@ export function AssetTicker({ asset, verified }: { asset: SolanaAsset; verified?
   return (
     <>
       {asset.symbol}
-      {asset.listedOn && (
-        <>
-          {' '}
-          <AssetLabel>{asset.listedOn}</AssetLabel>
-        </>
-      )}
-      <VerifiedAssetBadge verified={verified} />
+      <VerifiedAssetBadge verified={verified ?? asset.listedOn} />
     </>
   )
 }

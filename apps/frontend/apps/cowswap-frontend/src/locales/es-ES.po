@@ -7360,3 +7360,7 @@ msgstr "Usar USDC"
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
 msgid "Sunrise stocks could not be loaded."
 msgstr "No se pudieron cargar las acciones de Sunrise."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "This token address matches the stock listing on this network."
+msgstr "La dirección de este token coincide con la de la acción registrada en esta red."
