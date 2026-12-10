@@ -39,7 +39,7 @@ owner for indexing. It can therefore change orderbook and indexer state.
 
 | Tool | Purpose |
 |------|---------|
-| `parse_intent` | Plain-English swap request → structured intent (LibertAI Qwen via `swap.ophis.fi/api/intent`). |
+| `parse_intent` | Uses `swap.ophis.fi/api/intent` to extract the amount, tokens and chain from a swap request. The parser reads fully specified ticker requests directly and uses LibertAI for other wording. |
 | `resolve_token` | Resolve a token symbol to its canonical address from the trusted Ophis list; fails closed (anti-spoof). |
 | `list_chains` | Supported chains, orderbook hosts, settlement contracts, partner-fee config. |
 | `get_quote` | Quote from the chain's Ophis orderbook (`/api/v1/quote`). |

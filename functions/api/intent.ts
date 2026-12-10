@@ -1,7 +1,7 @@
 /**
  * POST /api/intent
  *
- * Parses a natural-language swap request via LibertAI Qwen 3.5 122B and
+ * Parses an explicit swap locally or a natural-language swap via LibertAI, and
  * returns a structured ParsedIntent. Browser → this function → LibertAI.
  *
  * The LibertAI API key (LIBERTAI_API_KEY) is held as a Cloudflare Pages
@@ -48,14 +48,8 @@ type IntentResponse =
   | { ok: false; error: { code: ErrorCode; message: string } }
 
 const LIBERTAI_URL = 'https://api.libertai.io/v1/chat/completions'
-// Switched 2026-05-20 from `qwen3.5-122b-a10b` to `qwen3.6-27b` after
-// observing 504 timeouts under sustained traffic. The 122B model is
-// overkill for structured intent extraction — Libertai's own docs-
-// assistant reference impl (github.com/Libertai/docs-assistant) uses
-// the 27B as their default. Our task (parse "swap 100 USDC for ETH")
-// is much simpler than tool-call agent flows the 27B handles well.
-// Expected: lower latency, fewer timeouts, comparable accuracy.
-const LIBERTAI_MODEL = 'qwen3.6-27b'
+// LibertAI lists its non-thinking text model at https://api.libertai.io/v1/models.
+const LIBERTAI_MODEL = 'qwen3.8-27b'
 const TIMEOUT_MS = 5000
 const MAX_TEXT_LEN = 280
 
@@ -663,6 +657,33 @@ export function injectMissingChain(parsed: ParsedIntent, text: string): ParsedIn
   return chain ? { ...parsed, entities: [...parsed.entities, chain] } : parsed
 }
 
+// The public example supplies all four fields. Accept this complete form locally
+// so a slow model cannot prevent an exact, fully specified request from parsing.
+function parseExplicitSwap(text: string): ParsedIntent | null {
+  const match = /^\s*swap\s+(\d+(?:\.\d+)?)\s+([a-z0-9]{2,12})\s+for\s+([a-z0-9]{2,12})(?=\s+on\s)/id.exec(text)
+  if (!match) return null
+
+  const chain = extractChainFromText(text, match[0].length)
+  if (!chain || rawKey(text.slice(match[0].length)) !== `on ${rawKey(chain.raw)}`) return null
+
+  const entities: Entity[] = []
+  const fields = ['amount', 'sellToken', 'buyToken'] as const
+  for (const [index, type] of fields.entries()) {
+    // Each mandatory capture has offsets from the d flag, including repeated tickers.
+    const [start, end] = match.indices![index + 1]!
+    const raw = text.slice(start, end)
+    // Leave token names and ambiguous aliases to the natural-language parser.
+    if (type !== 'amount') {
+      const alias = TOKEN_ALIASES[raw.toLowerCase()]
+      if (raw !== raw.toUpperCase() || (alias && alias !== raw)) return null
+    }
+    const entity = { type, value: raw, raw, start, end }
+    if (!isValidEntity(entity, text)) return null
+    entities.push(entity)
+  }
+  return { intent: 'swap', entities: [...entities, chain] }
+}
+
 function stripFences(s: string): string {
   // Tolerate the model wrapping output in ```json ... ``` despite the rule.
   const trimmed = s.trim()
@@ -741,6 +762,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (/\bunichain\b|\b(?:chain(?:\s+id)?\s*[:=#]?|(?:on|via|using)\s+)\s*[("'[]?\s*(?:the\s+|an?\s+)?(?:130|0x0*82)\b/i.test(text)) {
     return json({ ok: false, error: { code: 'BAD_INPUT', message: 'Unichain (130) is retired. Choose a supported network.' } }, 400)
   }
+
+  const explicit = parseExplicitSwap(text)
+  if (explicit) return json({ ok: true, data: explicit })
 
   // Edge cache lookup (Phase 3.8 / 2026-05-20). Normalized text +
   // origin bucket → SHA-256 → KV key. Hit = serve cached LibertAI
