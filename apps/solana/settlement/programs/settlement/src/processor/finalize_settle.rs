@@ -8,7 +8,8 @@ use cow_settlement_interface::{
     SettlementError, SettlementInstruction,
 };
 use pinocchio::{
-    cpi::Signer, sysvars::instructions::Instructions, AccountView, Address, ProgramResult,
+    cpi::Signer, error::ProgramError, sysvars::instructions::Instructions, AccountView, Address,
+    ProgramResult,
 };
 
 use crate::pda::{buffer::NATIVE_SOL_BUFFER_PDA, state::validate_is_state_pda};
@@ -17,7 +18,7 @@ use crate::processor::utils::{
     cpi::is_cpi_call,
     lamports::move_lamports,
     settle::validate_counterpart,
-    token::{owning_token_program, read_mint_decimals, TransferMaybeChecked},
+    token::{owning_token_program, read_mint_decimals, read_token_account, TransferMaybeChecked},
 };
 
 pub fn process_finalize_settle(
@@ -47,8 +48,8 @@ pub fn process_finalize_settle(
 
     // `BeginSettle` (which the counterpart check above guarantees ran) already
     // validated every push: its count, its destination, and that its source is
-    // the canonical buffer for the order's buy mint. Nothing is left to check
-    // here, so `push_funds` only executes the transfers.
+    // the canonical buffer for the order's buy mint. Verify the actual token
+    // credit during the transfer, when the destination balances are available.
 
     with_state_pda_signer(|state_pda_signer| {
         push_funds(input.state_pda_account, state_pda_signer, input.pushes)
@@ -59,7 +60,7 @@ pub fn process_finalize_settle(
 /// transfer as the canonical state PDA (the buffers' SPL authority), or out of
 /// the native SOL buffer's lamports for an order paid in native SOL.
 ///
-/// Validating the pushes is done in `BeginSettle`. It does so by checking:
+/// `BeginSettle` validates the push accounts by checking:
 /// 1. the `destination` matches the `buy_token_account` in the OrderIntentAccessor
 /// 2. the sending buffer in the instruction is the one holding the
 ///    settlement's funds for the relevant buy asset. For native SOL, this is
@@ -85,6 +86,7 @@ fn push_funds<'a>(
         if push.source_buffer.address() != &NATIVE_SOL_BUFFER_PDA {
             let token_program = owning_token_program(push.destination)
                 .map_err(|_| SettlementError::InvalidTokenProgram)?;
+            let before = read_token_account(token_program, push.destination)?.amount;
             TransferMaybeChecked {
                 token_program,
                 from: push.source_buffer,
@@ -95,6 +97,8 @@ fn push_funds<'a>(
                 signer: state_pda_signer,
             }
             .invoke()?;
+            let after = read_token_account(token_program, push.destination)?.amount;
+            validate_payout_credit(before, after, push.amount)?;
         }
     }
 
@@ -117,4 +121,29 @@ fn push_funds<'a>(
     }
 
     Ok(())
+}
+
+fn validate_payout_credit(before: u64, after: u64, expected: u64) -> ProgramResult {
+    if after.checked_sub(before) != Some(expected) {
+        return Err(ProgramError::InvalidAccountData);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn payout_requires_the_exact_increase_in_spendable_tokens() {
+        assert_eq!(validate_payout_credit(50, 150, 100), Ok(()));
+        assert_eq!(validate_payout_credit(150, 150, 0), Ok(()));
+        assert_eq!(validate_payout_credit(0, u64::MAX, u64::MAX), Ok(()));
+        for (before, after, expected) in [(50, 149, 100), (50, 151, 100), (u64::MAX, 0, 1)] {
+            assert_eq!(
+                validate_payout_credit(before, after, expected),
+                Err(ProgramError::InvalidAccountData)
+            );
+        }
+    }
 }

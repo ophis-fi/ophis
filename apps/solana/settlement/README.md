@@ -8,7 +8,7 @@ The release ELF has SHA-256 `2574db094bb52644c3c1819f301ff21781e51c79c2791f14241
 
 ## Reproduce the mainnet ELF
 
-Use Apple Silicon macOS, Rust 1.100.0, and the Agave 4.3.2 toolchain with `cargo-build-sbf` 4.4.0 on `PATH`. The build pins the Solana platform tools to v1.57. Run these commands from this directory.
+Check out the [deployed source revision](https://github.com/ophis-fi/ophis/tree/2b9fb7f6d746a1d8b609bf323dcbeb0a75cb59ee/apps/solana/settlement) to reproduce the hashes above. Use Apple Silicon macOS, Rust 1.100.0, and the Agave 4.3.2 toolchain with `cargo-build-sbf` 4.4.0 on `PATH`. The build pins the Solana platform tools to v1.57. Run these commands from this directory.
 
 ```sh
 cargo +1.100.0 build-sbf --lto --arch v3 --tools-version v1.57 \
