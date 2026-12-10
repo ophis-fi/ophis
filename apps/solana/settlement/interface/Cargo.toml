@@ -1,0 +1,51 @@
+[package]
+name = "cow-settlement-interface"
+version.workspace = true
+edition.workspace = true
+description = "Account layouts, PDA derivations, and instruction builders for the CoW Protocol Solana settlement program."
+readme.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories = ["api-bindings", "cryptography::cryptocurrencies", "finance"]
+publish = false
+
+[dependencies]
+arrayref.workspace = true
+clap = { workspace = true, optional = true }
+const-crypto.workspace = true
+derive_more.workspace = true
+num_enum.workspace = true
+proptest = { workspace = true, optional = true }
+# `copy` makes `AccountView`/`Address` `Copy`, matching the program: it builds
+# against Pinocchio (default `copy` features on), whose own `copy` forwards to
+# this package as well:
+# https://github.com/anza-xyz/pinocchio/blob/8758463e1bbddecc34fc6dccc7259091eacbb157/sdk/Cargo.toml#L27-L29
+solana-account-view = { workspace = true, features = ["copy"] }
+solana-address = { workspace = true, features = ["sha2"] }
+solana-hash.workspace = true
+solana-instruction.workspace = true
+solana-instruction-error.workspace = true
+solana-program-error.workspace = true
+solana-pubkey = { workspace = true, features = ["curve25519"] }
+solana-sdk-ids.workspace = true
+solana-sha256-hasher.workspace = true
+solana-system-interface.workspace = true
+spl-token-2022-interface.workspace = true
+
+[dev-dependencies]
+hex-literal.workspace = true
+pastey.workspace = true
+proptest.workspace = true
+
+[features]
+# Optional extra type derivation to support the `cow` CLI.
+cli = ["dep:clap"]
+# Exposes the test fixtures and proptest strategies under `data::*::fixtures` so
+# other crates can build and fuzz against sample intents and order accounts.
+# Enabled here by `cfg(test)` for this crate's own tests.
+test-fixtures = ["dep:proptest"]
+
+[lints]
+workspace = true

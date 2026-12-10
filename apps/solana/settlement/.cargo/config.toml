@@ -1,0 +1,6 @@
+[env]
+SETTLEMENT_PROGRAM_ID = "BJZ5yma22Km3fsfrEEdZVGygdrcwoschb6uUNqQWaQ9h"
+SETTLEMENT_INITIALIZER = "9BAVHzoq6Cno1cctmAgYoP3zf2Yo3xuWqfznT3qaWrrL"
+
+[target.sbpfv3-solana-solana]
+rustflags = ["-Copt-level=z", "-Zfmt-debug=none", "-Zlocation-detail=none"]
