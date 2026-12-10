@@ -1,0 +1,179 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { queryClientAtom } from 'jotai-tanstack-query'
+
+import { renderForm, solanaConnectionAtom } from './solanaForm.test-utils'
+
+import { mainnetUsdc } from '../services/assets.service'
+import * as sunrise from '../services/sunrise.service'
+import * as native from '../services/trade.service'
+import { nativeSolanaFormAtom } from '../state/trade.atoms'
+
+const stock = {
+  mint: 'SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb',
+  name: 'SpaceX - Backpack Securities',
+  symbol: 'SPCX',
+  decimals: 8,
+}
+const other = { mint: '8'.repeat(43), name: 'Example token', symbol: stock.symbol, decimals: 6 }
+
+async function openPicker(side: 'sell' | 'buy' = 'buy'): Promise<HTMLElement> {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(side + ' token:', 'i') }))
+  return screen.findByRole('textbox', { name: 'Search tokens' })
+}
+
+function setup(): ReturnType<typeof renderForm> {
+  jest.spyOn(sunrise, 'sunriseAvailable').mockResolvedValue(true)
+  jest.spyOn(sunrise, 'fetchSunriseMarkets').mockResolvedValue({ markets: [stock], defaultMint: stock.mint })
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      tokens: [
+        { ...other, address: other.mint, listedOn: 'Sunrise' },
+        { ...other, name: 'Duplicate listing', address: stock.mint },
+      ],
+    }),
+  })
+  return renderForm(jest.fn(), true)
+}
+
+it('mixes regular tokens and stock listings, deduplicates by mint and preserves the other leg', async () => {
+  const store = setup()
+  const price = jest.spyOn(sunrise, 'fetchSunrisePreview')
+  await act(async () => store.set(solanaConnectionAtom, null))
+  fireEvent.change(screen.getByLabelText('Amount to sell'), { target: { value: '12' } })
+  const trigger = screen.getByRole('button', { name: 'Buy token: Select token' })
+  const search = await openPicker()
+  await screen.findByText(stock.name, { exact: false })
+  expect(screen.queryByRole('button', { name: 'Stocks' })).toBeNull()
+  expect(screen.getAllByTitle(stock.mint)).toHaveLength(1)
+  expect(screen.getByTitle(mainnetUsdc.mint)).toBeTruthy()
+  fireEvent.change(search, { target: { value: stock.symbol } })
+  expect(within(screen.getByTitle(stock.mint)).getByText('Sunrise')).toBeTruthy()
+  expect(within(screen.getByTitle(other.mint)).queryByText('Sunrise')).toBeNull()
+  fireEvent.change(search, { target: { value: 'sunrise' } })
+  expect(screen.queryByTitle(other.mint)).toBeNull()
+  fireEvent.click(screen.getByTitle(stock.mint))
+  expect(document.activeElement).toBe(trigger)
+  expect(screen.getByRole('button', { name: 'Buy token: SPCX Sunrise' })).toBe(trigger)
+  expect(store.get(nativeSolanaFormAtom)).toMatchObject({ sellMint: 'SOL', buyMint: stock.mint, amount: '12' })
+  expect(screen.getByText('Stock details')).toBeTruthy()
+  expect(price).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  expect(store.get(nativeSolanaFormAtom)).toMatchObject({ sellMint: mainnetUsdc.mint, buyMint: stock.mint, amount: '' })
+  const pickAgain = await openPicker()
+  fireEvent.change(pickAgain, { target: { value: other.mint } })
+  fireEvent.click(screen.getByTitle(other.mint))
+  expect(screen.queryByText('Stock details')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Get Sunrise price' })).toBeNull()
+})
+
+it('prices both directions inside the normal form and keeps an edited amount when the receive mint changes', async () => {
+  const store = setup()
+  const price = jest.spyOn(sunrise, 'fetchSunrisePreview').mockResolvedValue({
+    fromAmount: '99000000',
+    toAmount: '75000000',
+    refreshAt: Date.now() + 60_000,
+  })
+  await act(async () => store.set(solanaConnectionAtom, null))
+  await openPicker()
+  fireEvent.click(await screen.findByTitle(stock.mint))
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  const form = within(screen.getByRole('form', { name: 'Solana swap' }))
+  fireEvent.change(form.getByLabelText('Amount to sell'), { target: { value: '100' } })
+  expect(await form.findByText('0.75')).toBeTruthy()
+  expect(form.getByText('Quoted input · 99 USDC')).toBeTruthy()
+  expect(price).toHaveBeenLastCalledWith(stock.mint, 'buy', '100000000', expect.anything())
+  fireEvent.click(form.getByRole('button', { name: 'Reverse tokens' }))
+  expect(form.getByRole('button', { name: 'Sell token: SPCX Sunrise' })).toBeTruthy()
+  expect(form.queryByText('Estimated return')).toBeNull()
+  expect(store.get(nativeSolanaFormAtom)).toMatchObject({ sellMint: stock.mint, buyMint: mainnetUsdc.mint, amount: '' })
+  price.mockResolvedValue({ fromAmount: '25000000', toAmount: '42500000', refreshAt: Date.now() + 60_000 })
+  fireEvent.change(form.getByLabelText('Amount to sell'), { target: { value: '0.25' } })
+  expect(await form.findByText('42.5')).toBeTruthy()
+  expect(price).toHaveBeenLastCalledWith(stock.mint, 'sell', '25000000', expect.anything())
+  await openPicker()
+  fireEvent.click(screen.getByTitle(other.mint))
+  expect(store.get(nativeSolanaFormAtom).amount).toBe('0.25')
+  expect(form.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
+})
+
+it('aborts stale prices and surfaces the provider error for the current amount', async () => {
+  const store = setup()
+  let finish!: (value: sunrise.SunrisePreview) => void
+  const getPrice = jest
+    .spyOn(sunrise, 'fetchSunrisePreview')
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    .mockRejectedValueOnce(Error('market_closed'))
+  await act(async () => store.set(solanaConnectionAtom, null))
+  await openPicker('sell')
+  fireEvent.click(await screen.findByTitle(stock.mint))
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  const amount = screen.getByLabelText('Amount to sell')
+  fireEvent.change(amount, { target: { value: '1' } })
+  await waitFor(() => expect(getPrice).toHaveBeenCalledTimes(1))
+  const signal = getPrice.mock.calls[0][3]
+  fireEvent.change(amount, { target: { value: '2' } })
+  expect(signal.aborted).toBe(true)
+  await act(async () => finish({ fromAmount: '100000000', toAmount: '120000000', refreshAt: Date.now() + 10000 }))
+  expect(screen.queryByText('Estimated return')).toBeNull()
+  expect(await screen.findByText('The stock market is closed.')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
+})
+
+it('uses the normal Solana quote for a connected wallet before offering a Sunrise preview', async () => {
+  const store = setup()
+  const load = jest.spyOn(native, 'loadNativeSolanaQuote').mockRejectedValue(Error('No native route'))
+  const price = jest
+    .spyOn(sunrise, 'fetchSunrisePreview')
+    .mockResolvedValue({ fromAmount: '1000000', toAmount: '100000000', refreshAt: Date.now() + 60000 })
+  await openPicker()
+  fireEvent.click(await screen.findByTitle(stock.mint))
+  // Supply a known input balance in the same query cache used by the swap.
+  await act(async () => {
+    store.get(queryClientAtom).setQueryData(
+      ['solana-wallet-assets', 'mainnet', '11111111111111111111111111111111'],
+      [
+        { mint: '11111111111111111111111111111111', atoms: 1000000000n, decimals: 9 },
+        { mint: mainnetUsdc.mint, atoms: 10000000n, decimals: 6 },
+      ],
+    )
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  fireEvent.change(screen.getByLabelText('Amount to sell'), { target: { value: '1' } })
+  await waitFor(() => expect(load).toHaveBeenCalled())
+  expect(await screen.findByRole('link', { name: 'Open Sunrise to trade' })).toBeTruthy()
+  expect(load.mock.invocationCallOrder[0]).toBeLessThan(price.mock.invocationCallOrder[0])
+  load.mockImplementationOnce(
+    async (_config, connection, form) =>
+      ({
+        connection,
+        form,
+        buy: { decimals: stock.decimals },
+        quote: { expiration: new Date(Date.now() + 60_000).toISOString(), quote: { buyAmount: '97500000' } },
+      }) as native.NativeSolanaReview,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh quote' }))
+  expect(await screen.findByText('0.975')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Swap' }).hasAttribute('disabled')).toBe(false)
+  expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
+})
+
+it.each(['sunriseAvailable', 'fetchSunriseMarkets'] as const)(
+  'keeps the picker usable and retries when %s fails',
+  async (source) => {
+    const store = setup()
+    jest.mocked(sunrise[source]).mockRejectedValueOnce(Error('unavailable'))
+    await act(async () => store.set(solanaConnectionAtom, null))
+    await openPicker()
+    expect(await screen.findByText('Sunrise stocks could not be loaded.')).toBeTruthy()
+    expect(screen.getByTitle(mainnetUsdc.mint)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText(stock.name, { exact: false })
+    expect(screen.getAllByTitle(stock.mint)).toHaveLength(1)
+  },
+)

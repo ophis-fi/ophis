@@ -5,7 +5,7 @@ import { ButtonPrimary } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { formatOphisSolanaAmount } from '@ophis/solana-sdk'
-import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
+import { OPHIS_SOLANA_CONFIG } from 'entities/solana'
 import { useAssetVerification } from 'entities/verifiedAsset'
 import { Callout, PageShell } from 'ophis/ds'
 import { ArrowLeft } from 'react-feather'
@@ -167,7 +167,6 @@ function NativeSolanaReview({ review, onBack }: { review: ReviewedSwap; onBack()
 }
 
 export function NativeSolanaWidget(): ReactNode {
-  const wallet = useAtomValue(solanaConnectionAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const [selected, setSelected] = useState<typeof review>(null)
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
@@ -192,7 +191,7 @@ export function NativeSolanaWidget(): ReactNode {
           />
         ) : (
           <NativeSolanaForm
-            key={wallet?.account.address}
+            allowStocks={OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && !privateSettlementEnabled}
             onReview={(current) => {
               clearError(null)
               setSelected(current)

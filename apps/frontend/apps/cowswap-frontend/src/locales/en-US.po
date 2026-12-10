@@ -7577,3 +7577,228 @@ msgstr "The immutable Ophis escrow charges makers 0.05% and takers 0.10% of the 
 #: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
 msgid "Price history is unavailable for this token."
 msgstr "Price history is unavailable for this token."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Refunded"
+msgstr "Refunded"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Open · waiting for a fill"
+msgstr "Open · waiting for a fill"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "The stock market is closed."
+msgstr "The stock market is closed."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Sunrise stock prices are unavailable in your region."
+msgstr "Sunrise stock prices are unavailable in your region."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Sunrise has no stock quote for this amount right now."
+msgstr "Sunrise has no stock quote for this amount right now."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Estimated return"
+msgstr "Estimated return"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Too many price requests. Try again in a minute."
+msgstr "Too many price requests. Try again in a minute."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Stock prices"
+msgstr "Stock prices"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Check a Sunrise order"
+msgstr "Check a Sunrise order"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Checking Sunrise…"
+msgstr "Checking Sunrise…"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Sunrise prices are temporarily unavailable."
+msgstr "Sunrise prices are temporarily unavailable."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Confirming fill amounts"
+msgstr "Confirming fill amounts"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Input returned (base units)"
+msgstr "Input returned (base units)"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Solana transaction signature"
+msgstr "Solana transaction signature"
+
+#. placeholder {0}: selected.symbol
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Select {symbol} on Sunrise and review the new price there."
+msgstr "Select {symbol} on Sunrise and review the new price there."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Output delivered (base units)"
+msgstr "Output delivered (base units)"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Sunrise has not indexed this transaction yet. Check again shortly."
+msgstr "Sunrise has not indexed this transaction yet. Check again shortly."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Enter a positive amount within the token’s precision."
+msgstr "Enter a positive amount within the token’s precision."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Amount to sell"
+msgstr "Amount to sell"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Trading in this stock is paused."
+msgstr "Trading in this stock is paused."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Loading Sunrise stocks…"
+msgstr "Loading Sunrise stocks…"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Check order"
+msgstr "Check order"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Sunrise cannot quote this amount. Try a different size."
+msgstr "Sunrise cannot quote this amount. Try a different size."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Get Sunrise price"
+msgstr "Get Sunrise price"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Partially filled · remainder returned"
+msgstr "Partially filled · remainder returned"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "View on Solana Explorer"
+msgstr "View on Solana Explorer"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Order failed to open"
+msgstr "Order failed to open"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Getting price…"
+msgstr "Getting price…"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Side"
+msgstr "Side"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Price expired. Request a fresh quote."
+msgstr "Price expired. Request a fresh quote."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+msgid "Order status is unavailable. You can check the transaction on Solana Explorer."
+msgstr "Order status is unavailable. You can check the transaction on Solana Explorer."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Open Sunrise to trade"
+msgstr "Open Sunrise to trade"
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "My Sunrise orders"
+msgstr "My Sunrise orders"
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "Sign a read-only wallet message to see your orders."
+msgstr "Sign a read-only wallet message to see your orders."
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "Refresh orders"
+msgstr "Refresh orders"
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "View my orders"
+msgstr "View my orders"
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "Could not load your orders. Try again or look up a transaction below."
+msgstr "Could not load your orders. Try again or look up a transaction below."
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "No Sunrise orders found."
+msgstr "No Sunrise orders found."
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "No older orders found."
+msgstr "No older orders found."
+
+#: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
+msgid "Older orders"
+msgstr "Older orders"
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Stock details"
+msgstr "Stock details"
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Stock details are unavailable."
+msgstr "Stock details are unavailable."
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Ticker"
+msgstr "Ticker"
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Exchange"
+msgstr "Exchange"
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Market cap at previous close"
+msgstr "Market cap at previous close"
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Last reported earnings per share"
+msgstr "Last reported earnings per share"
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Basic shares outstanding"
+msgstr "Basic shares outstanding"
+
+#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Latest dividend per share and ex-dividend date"
+msgstr "Latest dividend per share and ex-dividend date"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/AssetPicker.pure.tsx
+msgid "Close token picker"
+msgstr "Close token picker"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/AssetPicker.pure.tsx
+msgid "Search tokens"
+msgstr "Search tokens"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/AssetPicker.pure.tsx
+msgid "Search symbol, name or mint address"
+msgstr "Search symbol, name or mint address"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+msgid "Quoted input · {quotedInput} {sellSymbol}"
+msgstr "Quoted input · {quotedInput} {sellSymbol}"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
+msgid "Sunrise quotes this stock in USDC."
+msgstr "Sunrise quotes this stock in USDC."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
+msgid "Use USDC"
+msgstr "Use USDC"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
+msgid "Sunrise stocks could not be loaded."
+msgstr "Sunrise stocks could not be loaded."

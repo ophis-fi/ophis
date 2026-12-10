@@ -1,10 +1,9 @@
 import { ReactNode } from 'react'
 
 import { Trans } from '@lingui/react/macro'
-import { VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
 import { ArrowDown } from 'react-feather'
 
-import { AssetIcon } from './AssetPicker.pure'
+import { AssetIcon, AssetTicker } from './AssetPicker.pure'
 import * as styledEl from './SolanaReceipt.styled'
 import * as formStyles from './SwapForm.styled'
 
@@ -13,6 +12,7 @@ import { receiptAmount, receiptSellToken, type ReceiptAmounts } from '../service
 
 import type { SavedNativeSolanaOrder } from '../state/orders.atoms'
 import type { OphisSolanaOrder, OphisSolanaTrade } from '@ophis/solana-sdk'
+import type { Verification } from 'entities/verifiedAsset'
 
 export type VerifyReceiptAsset = (token: ReturnType<typeof solanaAssetIdentity>) => Verification | undefined
 
@@ -39,8 +39,7 @@ function AssetSlab({
           <styledEl.CoinStack>
             <AssetIcon asset={asset} />
           </styledEl.CoinStack>
-          {asset.symbol}
-          <VerifiedAssetBadge verified={verified} />
+          <AssetTicker asset={asset} verified={verified} />
         </styledEl.Token>
       </formStyles.Line>
       <formStyles.AmountText>

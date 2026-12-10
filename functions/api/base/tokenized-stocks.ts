@@ -1,3 +1,6 @@
+import { readLimitedBody } from '../../_shared/readLimitedBody.ts';
+export { readLimitedBody };
+
 /**
  * GET /api/base/tokenized-stocks
  *
@@ -210,30 +213,6 @@ export function decodeStockAssets(
       transfersPaused: pausedFeatures.includes(PAUSABLE_FEATURE_TRANSFER),
     };
   });
-}
-
-/** Buffers at most `maxBytes` of a remote body; a larger (or lying) body is rejected, not parsed. */
-export async function readLimitedBody(response: Response, maxBytes: number): Promise<string> {
-  const contentLength = Number(response.headers.get('content-length'));
-  if (Number.isFinite(contentLength) && contentLength > maxBytes)
-    throw new Error('Remote response is too large');
-  if (!response.body) return '';
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let size = 0;
-  let body = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) return body + decoder.decode();
-    size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      throw new Error('Remote response is too large');
-    }
-    body += decoder.decode(value, { stream: true });
-  }
 }
 
 async function readStockList(env: Env, request: Request): Promise<StockListEntry[]> {

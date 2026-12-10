@@ -21,6 +21,30 @@ test('readLimitedBody caps how much of a remote RPC body is buffered before pars
   assert.equal(await readLimitedBody(new Response('x'.repeat(2_000)), 2_000), 'x'.repeat(2_000));
 });
 
+test(
+  'readLimitedBody releases an oversized stream while cancellation is pending',
+  { timeout: 1_000 },
+  async () => {
+    let finish!: () => void;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(2));
+      },
+      cancel() {
+        return new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+      },
+    });
+    try {
+      await assert.rejects(readLimitedBody(new Response(stream), 1), /too large/i);
+      assert.equal(stream.locked, false);
+    } finally {
+      finish?.();
+    }
+  },
+);
+
 const LIST_PATH =
   'apps/frontend/apps/cowswap-frontend/public/token-lists/coinbase-tokenized-stocks.json';
 const AAPLC = '0xb200000000000000000000C2e324d24d7eEcd1fb';

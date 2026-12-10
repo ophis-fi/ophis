@@ -22,6 +22,7 @@ export const walletHoldingsKey = (genesis?: string, owner?: string) => ['solana-
 export interface SolanaAsset {
   mint: string
   symbol: string
+  listedOn?: 'Sunrise'
   symbolIsPlaceholder?: true
   name: string
   decimals?: number
@@ -42,14 +43,15 @@ export const nativeAsset: SolanaAsset = {
   decimals: 9,
   icon: '/logos/token-sol.svg',
 }
+export const mainnetUsdc = {
+  mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  symbol: 'USDC',
+  decimals: 6,
+  name: 'USD Coin',
+  icon: '/logos/token-usdc.png',
+}
 const mainnetAssets: SolanaAsset[] = [
-  {
-    mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-    symbol: 'USDC',
-    decimals: 6,
-    name: 'USD Coin',
-    icon: '/logos/token-usdc.png',
-  },
+  mainnetUsdc,
   {
     mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
     symbol: 'USDT',
@@ -171,6 +173,13 @@ export async function fetchMainnetCatalog(): Promise<SolanaAsset[]> {
   }
   if (!assets.length) throw Error('Empty Solana token list.')
   return assets
+}
+
+export function mergeSolanaCatalog(catalog: SolanaAsset[] = [], stocks: SolanaAsset[] = []): SolanaAsset[] {
+  if (!stocks.length) return catalog
+  const byMint = new Map(catalog.map((asset) => [asset.mint, asset]))
+  for (const stock of stocks) byMint.set(stock.mint, { ...byMint.get(stock.mint), ...stock, listedOn: 'Sunrise' })
+  return [...byMint.values()]
 }
 
 export function walletAssets(
