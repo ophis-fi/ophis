@@ -1,10 +1,11 @@
-import { ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ReactNode } from 'react'
 
 import { Info } from 'react-feather'
 import styled, { css } from 'styled-components/macro'
 
 import { AssetCheck } from './AssetCheck'
 
+import { useAssetBadgePopover } from '../../hooks/useAssetBadgePopover'
 import Popover from '../Popover'
 
 const Badge = styled.span<{ $showLabel?: boolean }>`
@@ -41,6 +42,14 @@ const BadgeName = styled.span`
   line-height: 1;
 `
 
+const SourceLink = styled.a`
+  display: inline-block;
+  margin-top: 6px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+`
+
 const Description = styled.span`
   display: block;
   max-width: 240px;
@@ -53,101 +62,52 @@ interface AssetBadgeTooltipProps {
   label: string
   description: string
   infoOnly?: boolean
-  showLabel?: boolean
+  badgeLabel?: string
+  source?: { href: string; label: string }
 }
 
-const focusable = 'button, a, [role="button"]'
-
-function describe(owner: Element, id: string): () => void {
-  const ids = (): string[] => (owner.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
-  owner.setAttribute('aria-describedby', [...ids(), id].join(' '))
-  return () => {
-    const remaining = ids().filter((value) => value !== id)
-    if (remaining.length) owner.setAttribute('aria-describedby', remaining.join(' '))
-    else owner.removeAttribute('aria-describedby')
-  }
-}
-
-export function AssetBadgeTooltip({ label, description, infoOnly, showLabel }: AssetBadgeTooltipProps): ReactNode {
-  const [show, setShow] = useState(false)
-  const [standalone, setStandalone] = useState(false)
-  const ref = useRef<HTMLSpanElement>(null)
-  const tooltipId = useId()
-  const closeTimer = useRef<number | undefined>(undefined)
-  const open = useCallback((): void => {
-    window.clearTimeout(closeTimer.current)
-    setShow(true)
-  }, [])
-  const leave = useCallback((): void => {
-    if (ref.current?.closest(focusable)?.matches(':focus')) return
-    window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setShow(false), 300)
-  }, [])
-
-  useEffect(() => {
-    // TokenSymbol also lives inside token-selection buttons. Reuse their focus
-    // instead of nesting another focusable control inside a button or link.
-    const parent = ref.current?.parentElement?.closest(focusable)
-    setStandalone(!parent)
-    const close = (): void => setShow(false)
-    parent?.addEventListener('focus', open)
-    parent?.addEventListener('blur', close)
-    return () => {
-      window.clearTimeout(closeTimer.current)
-      parent?.removeEventListener('focus', open)
-      parent?.removeEventListener('blur', close)
-    }
-  }, [open])
-
-  useEffect(() => {
-    const owner = ref.current?.closest(focusable) ?? ref.current
-    if (!show || !owner) return
-    const removeDescription = describe(owner, tooltipId)
-    const dismiss = (event: PointerEvent | KeyboardEvent): void => {
-      if (event instanceof KeyboardEvent) {
-        if (event.key !== 'Escape') return
-        event.stopPropagation()
-      } else if (
-        event.target instanceof Node &&
-        (ref.current?.contains(event.target) || document.getElementById(tooltipId)?.contains(event.target))
-      )
-        return
-      setShow(false)
-    }
-    document.addEventListener('pointerdown', dismiss)
-    document.addEventListener('keydown', dismiss, true)
-    return () => {
-      removeDescription()
-      document.removeEventListener('pointerdown', dismiss)
-      document.removeEventListener('keydown', dismiss, true)
-    }
-  }, [show, tooltipId])
+export function AssetBadgeTooltip({
+  label,
+  description,
+  infoOnly,
+  badgeLabel,
+  source,
+}: AssetBadgeTooltipProps): ReactNode {
+  const { show, standalone, ref, panel, sourceLink, tooltipId, open, leave, closeUnlessInside } = useAssetBadgePopover()
   return (
     <Popover
       inline
       show={show}
       placement="top"
       content={
-        <span
-          id={tooltipId}
-          role="tooltip"
-          onMouseEnter={open}
-          onMouseLeave={leave}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <strong>{label}</strong>
-          <Description>{description}</Description>
+        <span ref={panel} onMouseEnter={open} onMouseLeave={leave} onClick={(event) => event.stopPropagation()}>
+          <span id={tooltipId} role="tooltip">
+            <strong>{label}</strong>
+            <Description>{description}</Description>
+          </span>
+          {source && (
+            <SourceLink
+              ref={sourceLink}
+              href={source.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onBlur={(event) => closeUnlessInside(event.relatedTarget)}
+            >
+              {source.label}
+            </SourceLink>
+          )}
         </span>
       }
     >
       <Badge
-        $showLabel={showLabel}
+        $showLabel={!!badgeLabel}
+        title=""
         ref={ref}
         role={standalone ? 'button' : undefined}
         tabIndex={standalone ? 0 : undefined}
         aria-expanded={standalone ? show : undefined}
         onFocus={open}
-        onBlur={() => setShow(false)}
+        onBlur={(event) => closeUnlessInside(event.relatedTarget)}
         onClick={(event) => {
           event.stopPropagation()
           event.preventDefault()
@@ -167,7 +127,7 @@ export function AssetBadgeTooltip({ label, description, infoOnly, showLabel }: A
         ) : (
           <AssetCheck label={`${label}. ${description}`} />
         )}
-        {showLabel && <BadgeName aria-hidden="true">{label}</BadgeName>}
+        {badgeLabel && <BadgeName aria-hidden="true">{badgeLabel}</BadgeName>}
       </Badge>
     </Popover>
   )

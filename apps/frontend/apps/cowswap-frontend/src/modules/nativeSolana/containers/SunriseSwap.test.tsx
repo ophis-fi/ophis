@@ -48,11 +48,14 @@ it('mixes regular tokens and stock listings, deduplicates by mint and preserves 
   expect(screen.getAllByTitle(stock.mint)).toHaveLength(1)
   expect(screen.getByTitle(mainnetUsdc.mint)).toBeTruthy()
   fireEvent.change(search, { target: { value: stock.symbol } })
-  const stockBadge = { name: /^Sunrise\. This token address matches the stock listing/ }
+  const stockBadge = { name: /^Listed on Sunrise\. Backpack Securities issued this tokenized stock/ }
   const stockRow = within(screen.getByTitle(stock.mint))
   expect(stockRow.getByRole('img', stockBadge)).toBeTruthy()
   fireEvent.click(stockRow.getByText('Sunrise'))
-  expect(screen.getByRole('tooltip').textContent).toContain('Sunrise')
+  expect(screen.getByRole('tooltip').textContent).toContain('Sunrise lists this Solana address for SPCX.')
+  expect(screen.getByRole('link', { name: 'View listing on Sunrise' }).getAttribute('href')).toBe(
+    'https://app.sunrise.xyz/tokens/' + stock.mint,
+  )
   expect(within(screen.getByTitle(other.mint)).queryByRole('img', stockBadge)).toBeNull()
   fireEvent.keyDown(search, { key: 'Escape' })
   expect(screen.queryByRole('tooltip')).toBeNull()

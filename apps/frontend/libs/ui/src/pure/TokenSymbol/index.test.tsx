@@ -133,3 +133,26 @@ it('reuses a parent button focus and lets a badge tap explain without selecting 
   })
   expect(screen.queryByRole('tooltip')).toBeNull()
 })
+
+it('opens the Circle source from the keyboard inside a selection button and restores focus on Escape', async () => {
+  const select = jest.fn()
+  render(
+    <button type="button" onClick={select} title="Full token address">
+      <TokenSymbol token={USDC_MAINNET} />
+    </button>,
+  )
+  const row = screen.getByRole('button')
+  await act(async () => row.focus())
+  const icon = screen.getByRole('img', { name: badge })
+  expect(icon.querySelector('title')).toBeNull()
+  expect(icon.closest('[title]')?.getAttribute('title')).toBe('')
+  const link = screen.getByRole('link', { name: 'View Circle’s token addresses' })
+  expect(link.getAttribute('href')).toBe('https://developers.circle.com/stablecoins/usdc-contract-addresses')
+  fireEvent.keyDown(row, { key: 'Tab' })
+  expect(document.activeElement).toBe(link)
+  expect(screen.getByRole('tooltip').contains(link)).toBe(false)
+  fireEvent.keyDown(link, { key: 'Escape' })
+  expect(document.activeElement).toBe(row)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  expect(select).not.toHaveBeenCalled()
+})

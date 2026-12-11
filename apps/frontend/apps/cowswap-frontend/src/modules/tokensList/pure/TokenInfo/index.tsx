@@ -50,7 +50,7 @@ export function TokenInfo(props: TokenInfoProps): ReactNode {
         <styledEl.TokenSymbolWrapper>
           <span>
             <TokenSymbol token={token} />
-            <VerifiedAssetBadge verified={verification} />
+            <VerifiedAssetBadge verified={verification} token={token} />
           </span>
           {showContractInfo ? (
             <ClickableAddress

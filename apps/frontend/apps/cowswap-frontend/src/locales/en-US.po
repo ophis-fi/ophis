@@ -483,10 +483,6 @@ msgstr "{sellTokenPart} for at least {buyTokenPart}"
 msgid "Run a simulation"
 msgstr "Run a simulation"
 
-#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
-msgid "The token address matches the issuer’s published address on this network."
-msgstr "The token address matches the issuer’s published address on this network."
-
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/QuoteSwapContent/index.tsx
 msgid "Max. swap slippage"
 msgstr "Max. swap slippage"
@@ -5559,10 +5555,6 @@ msgstr "Claim your ticket"
 msgid "Filter by maker address"
 msgstr "Filter by maker address"
 
-#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
-msgid "Issued by {verified}"
-msgstr "Issued by {verified}"
-
 #: apps/cowswap-frontend/src/modules/tokensList/containers/ManageListsAndTokens/index.tsx
 msgid "https:// or ipfs:// or ENS name"
 msgstr "https:// or ipfs:// or ENS name"
@@ -7804,5 +7796,45 @@ msgid "Sunrise stocks could not be loaded."
 msgstr "Sunrise stocks could not be loaded."
 
 #: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
-msgid "This token address matches the stock listing on this network."
-msgstr "This token address matches the stock listing on this network."
+msgid "Listed on Sunrise"
+msgstr "Listed on Sunrise"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Backpack Securities issued this tokenized stock. Sunrise lists this Solana address for {symbol}."
+msgstr "Backpack Securities issued this tokenized stock. Sunrise lists this Solana address for {symbol}."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "View listing on Sunrise"
+msgstr "View listing on Sunrise"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Official {verified} token"
+msgstr "Official {verified} token"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "{verified} lists this address for {solanaSymbol} on Solana."
+msgstr "{verified} lists this address for {solanaSymbol} on Solana."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Address verified against the token list published by {verified}."
+msgstr "Address verified against the token list published by {verified}."
+
+#: libs/ui/src/pure/TokenSymbol/CircleBadge.tsx
+msgid "View Circle’s token addresses"
+msgstr "View Circle’s token addresses"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "View Tether’s token addresses"
+msgstr "View Tether’s token addresses"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Token address verified against the {provider} stock catalog."
+msgstr "Token address verified against the {provider} stock catalog."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "This address identifies a wrapped xStocks token on this network."
+msgstr "This address identifies a wrapped xStocks token on this network."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "This address identifies a bridged Ondo token on this network."
+msgstr "This address identifies a bridged Ondo token on this network."

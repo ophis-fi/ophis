@@ -101,18 +101,26 @@ function confirmSymbol(
   return !symbol || expected.some((value) => value?.toUpperCase() === symbol.toUpperCase()) ? verification : 'mismatch'
 }
 
+export function publishedStablecoin({
+  chainId,
+  address,
+}: CircleTokenIdentity): (typeof stablecoins)[number] | undefined {
+  if (!chainId || !address) return undefined
+  const key = identityKey(chainId, address)
+  return stablecoins.find(([network, contract]) => network === chainId && contract === key)
+}
+
 export function presetVerification(token: CircleTokenIdentity): Verification | undefined {
   if (isCircleToken(token)) return 'circleSymbol'
   const { chainId: chain, address } = token
   if (!chain || !address) return undefined
-  const key = identityKey(chain, address)
-  const stablecoin = stablecoins.find(([network, contract]) => network === chain && contract === key)
+  const stablecoin = publishedStablecoin(token)
   if (stablecoin) {
     const [, , symbol, issuer] = stablecoin
     return confirmSymbol(token.symbol, symbol === 'USDT' ? ['USDT', 'USD₮'] : [symbol], issuer)
   }
   const native = NATIVE_CURRENCIES[chain as TargetChainId]
-  if (native?.address && identityKey(chain, native.address) === key) {
+  if (native?.address && identityKey(chain, native.address) === identityKey(chain, address)) {
     return confirmSymbol(token.symbol, [native.symbol], 'native')
   }
   return undefined

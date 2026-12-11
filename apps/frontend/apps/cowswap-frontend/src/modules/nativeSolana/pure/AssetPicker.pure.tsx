@@ -2,12 +2,12 @@ import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { formatOphisSolanaAmount, SOLANA_NATIVE_ASSET, solanaAddress, type OphisWalletHolding } from '@ophis/solana-sdk'
-import { VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
+import { SunriseListingBadge, VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
 import { ArrowLeft } from 'react-feather'
 
 import * as styledEl from './SwapForm.styled'
 
-import { nativeAsset, shortMint, unknownAsset, type SolanaAsset } from '../services/assets.service'
+import { nativeAsset, shortMint, solanaAssetIdentity, unknownAsset, type SolanaAsset } from '../services/assets.service'
 
 export function AssetIcon({ asset }: { asset: SolanaAsset }): ReactNode {
   const [failedIcon, setFailedIcon] = useState<string>()
@@ -28,7 +28,11 @@ export function AssetTicker({ asset, verified }: { asset: SolanaAsset; verified?
   return (
     <>
       {asset.symbol}
-      <VerifiedAssetBadge verified={verified ?? asset.listedOn} />
+      {asset.listedOn === 'Sunrise' && !verified ? (
+        <SunriseListingBadge mint={asset.mint} symbol={asset.symbol} />
+      ) : (
+        <VerifiedAssetBadge verified={verified} token={solanaAssetIdentity(asset)} />
+      )}
     </>
   )
 }

@@ -33,9 +33,9 @@ it('opens inside the swap card, explains checks without selecting, and restores 
   expect(document.activeElement).toBe(search)
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(form.queryByRole('textbox', { name: 'Amount to sell' })).toBeNull()
-  const usdc = await picker.findByRole('img', { name: /Issued by Circle/ })
+  const usdc = await picker.findByRole('img', { name: /Official Circle token/ })
   fireEvent.mouseEnter(usdc)
-  expect((await screen.findByRole('tooltip')).textContent).toContain('issuer’s published address')
+  expect((await screen.findByRole('tooltip')).textContent).toContain('Circle lists this address for USDC on Solana.')
   fireEvent.click(usdc)
   expect(picker.getByRole('textbox')).toBe(search)
   fireEvent.keyDown(search, { key: 'Escape' })
@@ -44,6 +44,20 @@ it('opens inside the swap card, explains checks without selecting, and restores 
   fireEvent.keyDown(search, { key: 'Escape' })
   expect(document.activeElement).toBe(sell)
   expect(screen.queryByRole('region', { name: 'You sell' })).toBeNull()
+})
+
+it('links a pasted EURC mint to Circle when the token list is unavailable', async () => {
+  global.fetch = jest.fn().mockRejectedValue(Error('offline'))
+  renderForm()
+  fireEvent.click(screen.getByRole('button', { name: 'Buy token: Select token' }))
+  const mint = 'HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr'
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search tokens' }), { target: { value: mint } })
+  const badge = within(await screen.findByTitle(mint)).getByRole('img', { name: /Official Circle token/ })
+  fireEvent.click(badge)
+  expect(screen.getByRole('tooltip').textContent).toContain('Circle lists this address for EURC on Solana.')
+  expect(screen.getByRole('link', { name: 'View Circle’s token addresses' }).getAttribute('href')).toBe(
+    'https://developers.circle.com/stablecoins/eurc-contract-addresses',
+  )
 })
 
 it('loads the mainnet catalog on demand for both pickers and keeps selections keyed by mint', async () => {
