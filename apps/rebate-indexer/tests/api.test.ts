@@ -15,6 +15,7 @@ vi.mock('../src/db/index.js', () => ({
     return [];
   }, {
     unsafe: async () => [],
+    begin<T>(_mode: string, run: (reader: unknown) => T) { return run(this); },
   }),
   db: {
     select: () => ({

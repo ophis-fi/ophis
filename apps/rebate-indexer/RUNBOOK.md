@@ -57,6 +57,8 @@ independent scanner disagrees with the indexed totals.
 ### 3. DefiLlama endpoint stays at 503
 **Detect:** `/defillama?date=YYYY-MM-DD` returns `DefiLlama settlement history
 backfill in progress` after the main stats recovery.
+For a scoped active-chain request, a response containing `verifiedThrough` uses the last completed scan that certified the requested UTC day. The indexer rechecks the day’s settlement inputs and source coverage before serving it. New wallet enrollments and later orders can therefore wait for the next scan. A change to the day’s inputs requires fresh verification. The oldest applicable coverage must be within 26 hours. Replay clears these records.
+
 1. Inspect the owner queue and every production-fill completeness gate:
    `SELECT count(*) FROM defillama_backfill_wallets;` and
    `SELECT chain_id,count(*) FROM defillama_fills WHERE chain_id IN (1,10,56,100,130,137,4663,8453,9745,42161,43114,57073,59144) AND (NOT fee_verified OR assessed_fee_bps IS NULL OR value_usd IS NULL OR transaction_hash IS NULL OR user_address IS NULL) GROUP BY chain_id;`.

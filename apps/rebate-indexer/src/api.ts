@@ -8,7 +8,7 @@ import { sql, db, schema } from './db/index.js';
 import { getWalletStatus } from './tierer.js';
 import { renderTierPage } from './tier-page.js';
 import { renderStatsPage, CHAIN_ICON, PUBLIC_STATS_CHAIN_IDS, PRODUCTION_CHAIN_IDS, RETIRED_CHAIN_IDS, EXECUTION_FACTS, type PublicStats } from './stats-page.js';
-import { isDefiLlamaBackfillComplete } from './defillamaBackfill.js';
+import { isDefiLlamaBackfillComplete, verifiedDefiLlamaDay, sourceCoversDay } from './defillamaBackfill.js';
 import { computeDefiLlamaDay, computeDefiLlamaDayUsers, computeDefiLlamaSolanaDay, computePublicStats } from './stats.js';
 import { readPublicDataFreshness, type PublicDataFreshness } from './freshness.js';
 import { getIntegratorEarnings } from './earnings.js';
@@ -625,33 +625,29 @@ export async function buildApiServer(): Promise<FastifyInstance> {
     // Keep the scope of existing unqualified EVM requests. Solana has its own finality watermark.
     const evmScope = scope?.filter(id => id !== SOLANA_MAINNET_ID);
     const chainIds = evmScope ?? [...PRODUCTION_CHAIN_IDS];
-    if (chainIds.length && !await isDefiLlamaBackfillComplete(evmScope)) {
-      return reply.code(503).send({ error: 'DefiLlama settlement history backfill in progress' });
-    }
-    if (evmScope?.length) {
-      const { dataSources } = await readPublicDataFreshness(sql, Date.now(), 'current-sources');
-      // Historical days need day-end coverage and a recent successful check,
-      // even when that coverage is too old for the live stats freshness window.
-      if (evmScope.some(id => {
-        const source = dataSources?.find(s => s.chainId === id);
-        return !source || (source.status !== 'fresh' && source.status !== 'stale')
-          || !source.lastSuccessAt
-          || (!RETIRED_CHAIN_IDS.includes(id) && !(Date.parse(source.lastSuccessAt) >= Date.now() - 26 * 60 * 60_000))
-          || !source.coveredThrough
-          || !(Date.parse(source.coveredThrough) >= parsed.getTime() + 86_400_000);
-      })) {
-        return reply.code(503).send({ error: 'DefiLlama chain ingestion incomplete for requested day' });
+    const evm = await sql.begin('isolation level repeatable read read only', async (tx) => {
+      let pending: string | undefined;
+      if (chainIds.length && !await isDefiLlamaBackfillComplete(evmScope, tx)) {
+        pending = 'DefiLlama settlement history backfill in progress';
+      } else if (evmScope?.length) {
+        const { dataSources } = await readPublicDataFreshness(tx, Date.now(), 'current-sources');
+        if (evmScope.some(id => !sourceCoversDay(dataSources?.find(s => s.chainId === id), parsed.getTime() + 86_400_000))) {
+          pending = 'DefiLlama chain ingestion incomplete for requested day';
+        }
       }
-    }
-
-    const chains = chainIds.length ? await computeDefiLlamaDay(
-      sql,
-      date,
-      chainIds,
-      [...SOVEREIGN_CHAIN_IDS],
-      10_000 - COW_TAKE_BPS,
-    ) : [];
-    const protocolUsers = chainIds.length ? await computeDefiLlamaDayUsers(sql, date, chainIds) : 0;
+      let verifiedThrough: string | null = null;
+      if (pending) {
+        if (evmScope?.length && evmScope.every(id => !RETIRED_CHAIN_IDS.includes(id))) {
+          verifiedThrough = await verifiedDefiLlamaDay(tx, evmScope, date);
+        }
+        if (!verifiedThrough) return { error: pending };
+      }
+      const chains = chainIds.length ? await computeDefiLlamaDay(tx, date, chainIds, [...SOVEREIGN_CHAIN_IDS], 10_000 - COW_TAKE_BPS) : [];
+      const protocolUsers = chainIds.length ? await computeDefiLlamaDayUsers(tx, date, chainIds) : 0;
+      return { chains, protocolUsers, verifiedThrough };
+    });
+    if ('error' in evm) return reply.code(503).send({ error: evm.error });
+    const { chains, protocolUsers, verifiedThrough } = evm;
     const additiveTotals = chains.reduce(
       (sum, chain) => ({
         volumeUsd: sum.volumeUsd + chain.volumeUsd,
@@ -688,8 +684,8 @@ export async function buildApiServer(): Promise<FastifyInstance> {
     };
 
     return reply
-      .header('cache-control', 'public, max-age=300')
-      .send({ ok: true, date, ...(scope === undefined ? {} : { chainIds: scope }), totals, chains: solana?.trades ? [...chains, solana] : chains });
+      .header('cache-control', verifiedThrough ? 'no-store' : 'public, max-age=300')
+      .send({ ok: true, date, ...(verifiedThrough ? { verifiedThrough } : {}), ...(scope === undefined ? {} : { chainIds: scope }), totals, chains: solana?.trades ? [...chains, solana] : chains });
   });
 
   // PUBLIC, keyless, per-appCode integrator earnings - the trust surface that lets an
