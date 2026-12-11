@@ -1,4 +1,4 @@
-import type { Sql } from 'postgres';
+import type { ISql, Sql } from 'postgres';
 import { ACTIVE_PRODUCTION_CHAIN_IDS, PRODUCTION_CHAIN_IDS } from './stats-page.js';
 import { DECODER_ETHFLOW_OWNERS, OPHIS_ETHFLOW_OWNER_BY_CHAIN } from './fetcher.js';
 import { settleDecoderChains } from './cow/onchain.js';
@@ -69,13 +69,14 @@ export function assessPublicDataFreshness(
   };
 }
 
-function requiredSources(sql: Sql, chainIds: readonly number[], enrolledThrough: string | null) {
+function requiredSources(sql: ISql, chainIds: readonly number[], enrolledThrough: string | null, includeLaterChecks = false) {
   return sql`
     SELECT c.chain_id, 'wallet' AS source, f.wallet IS NOT NULL AS checked, f.failed, f.last_success_at, f.covered_through
     FROM unnest(${[...chainIds]}::int[]) c(chain_id)
     CROSS JOIN tracked_wallets w
     LEFT JOIN wallet_chain_fetches f ON f.wallet = w.wallet AND f.chain_id = c.chain_id
-    WHERE w.first_seen <= COALESCE(${enrolledThrough}::timestamptz, 'infinity'::timestamptz)
+    WHERE (w.first_seen <= COALESCE(${enrolledThrough}::timestamptz, 'infinity'::timestamptz)
+      OR (${includeLaterChecks} AND f.wallet IS NOT NULL))
       AND ('0x' || encode(w.wallet, 'hex')) <> ALL(${[...DECODER_ETHFLOW_OWNERS]})
     UNION ALL
     SELECT c.chain_id, c.source, f.chain_id IS NOT NULL AS checked, f.failed, f.last_success_at, f.covered_through
@@ -108,9 +109,10 @@ export async function recordCompletedCoverage(sql: Sql, startedAt: string): Prom
 
 /** Read the durable scorer publication heartbeat. */
 export async function readPublicDataFreshness(
-  sql: Sql,
+  sql: ISql,
   nowMs = Date.now(),
   coverage: 'completed-scan' | 'current-sources' = 'completed-scan',
+  historical?: { enrolledThrough: string; dayEnd?: string },
 ): Promise<PublicDataFreshness> {
   const chainIds = coverage === 'current-sources' ? PRODUCTION_CHAIN_IDS : ACTIVE_PRODUCTION_CHAIN_IDS;
   const [row] = await sql<{ refreshed_at: string | null }[]>`
@@ -123,7 +125,7 @@ export async function readPublicDataFreshness(
     last_success_at: string | null; covered_through: string | null; completed_through: string | null; unpriced: number;
     pending_wallets: number; incomplete_sources: string[];
   }[]>`
-    WITH sources AS (${requiredSources(sql, chainIds, null)})
+    WITH sources AS (${requiredSources(sql, chainIds, historical?.enrolledThrough ?? null, !!historical)})
     SELECT a.chain_id, count(c.source)::int AS total, count(*) FILTER (WHERE c.checked)::int AS checked,
       count(*) FILTER (WHERE c.failed)::int AS failed,
       count(*) FILTER (WHERE c.failed AND c.source = 'wallet')::int AS failed_wallets,
@@ -136,7 +138,8 @@ export async function readPublicDataFreshness(
       min(c.last_success_at)::text AS last_success_at,
       CASE WHEN count(*) FILTER (WHERE c.covered_through IS NULL) = 0
         THEN min(c.covered_through)::text END AS covered_through,
-      (SELECT count(*)::int FROM trades t WHERE t.chain_id = a.chain_id AND t.value_usd IS NULL) AS unpriced
+      (SELECT count(*)::int FROM trades t WHERE t.chain_id = a.chain_id AND t.value_usd IS NULL
+        AND (${historical?.dayEnd ?? null}::timestamptz IS NULL OR t.block_timestamp < ${historical?.dayEnd ?? null}::timestamptz)) AS unpriced
     FROM unnest(${[...chainIds]}::int[]) a(chain_id)
     LEFT JOIN sources c ON c.chain_id = a.chain_id
     LEFT JOIN chain_scan_coverage sc ON sc.chain_id = a.chain_id

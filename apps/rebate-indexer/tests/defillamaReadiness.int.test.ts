@@ -250,4 +250,58 @@ describe('DefiLlama readiness', () => {
     } finally { await app.close(); }
   });
 
+  it('keeps verified closed days available across enrollment and new orders, and rejects changed or unproved data', async () => {
+    const scope = [137, 8453];
+    const date = '2026-08-20';
+    for (const id of scope) {
+      await sql`INSERT INTO wallet_chain_fetches (wallet, chain_id, last_success_at, covered_through)
+        SELECT wallet, ${id}, now(), now() FROM tracked_wallets`;
+      await sql`INSERT INTO defillama_fills (chain_id, block_number, log_index, trade_uid, transaction_hash,
+        user_address, settlement_timestamp, sell_token, sell_amount, fee_verified, assessed_fee_bps, value_usd)
+        VALUES (${id}, 42, 0, decode(${UID}, 'hex'), decode(${TX}, 'hex'), decode(${WALLET}, 'hex'),
+          ${AT}, decode(${TOKEN}, 'hex'), 10, true, 1, 25)`;
+    }
+    await sql`INSERT INTO chain_scan_coverage (chain_id, covered_through)
+      SELECT unnest(${scope}::int[]), now() - interval '1 minute'`;
+    const { publishVerifiedDefiLlamaDays } = await import('../src/defillamaBackfill.js');
+    await publishVerifiedDefiLlamaDays();
+    expect(await sql`SELECT chain_id FROM defillama_verified_days WHERE chain_id = ANY(${scope})`).toHaveLength(2);
+    await sql`INSERT INTO tracked_wallets (wallet) VALUES (decode(${'ab'.repeat(20)}, 'hex'))`;
+    const app = await (await import('../src/api.js')).buildApiServer();
+    const request = (day = date, ids = '137,8453') => app.inject({ url: `/defillama?date=${day}&chainIds=${ids}` });
+    try {
+      const verified = await request();
+      expect(verified.headers['cache-control']).toBe('no-store');
+      expect(verified.json()).toMatchObject({ verifiedThrough: expect.any(String),
+        totals: { users: 1, transactions: 2, trades: 2, volumeUsd: 50, feesUsd: 0.005 } });
+      const lagged = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
+      await sql`UPDATE wallet_chain_fetches SET covered_through = ${lagged} WHERE chain_id = 137`;
+      expect((await request()).json().verifiedThrough).toBe(lagged);
+      await sql`UPDATE wallet_chain_fetches SET covered_through = now() - interval '27 hours' WHERE chain_id = 137`;
+      expect((await request()).statusCode).toBe(503);
+      await sql`UPDATE wallet_chain_fetches SET covered_through = now() WHERE chain_id = 137`;
+      await sql`INSERT INTO trades (trade_uid, chain_id, wallet, block_number, block_timestamp, sell_token, buy_token,
+        sell_amount, buy_amount, app_code, fee_verified, value_usd)
+        VALUES (decode(${'f1'.repeat(56)}, 'hex'), 137, decode(${WALLET}, 'hex'), 99, now(), decode(${TOKEN}, 'hex'),
+          decode(${TOKEN}, 'hex'), 1, 1, 'ophis', true, NULL)`;
+      expect((await request()).statusCode).toBe(200);
+      expect((await request('2026-08-19')).json()).toMatchObject({ totals: { trades: 0, volumeUsd: 0 } });
+      expect((await request('2099-01-01')).statusCode).toBe(503);
+      expect((await request(date, '137,56')).statusCode).toBe(503);
+      await sql`UPDATE trades SET block_timestamp = ${AT} WHERE chain_id = 137`;
+      expect((await request()).statusCode).toBe(503);
+      await sql`UPDATE trades SET block_timestamp = now() WHERE chain_id = 137`;
+      await sql`UPDATE defillama_fills SET value_usd = 26 WHERE chain_id = 137`;
+      expect((await request()).statusCode).toBe(503);
+      expect((await request(date, '8453')).statusCode).toBe(200);
+      await sql`UPDATE wallet_chain_fetches SET failed = true WHERE chain_id = 8453`;
+      expect((await request(date, '8453')).statusCode).toBe(503);
+      await sql`UPDATE wallet_chain_fetches SET failed = false WHERE chain_id = 8453`;
+      await sql`UPDATE defillama_verified_days SET covered_through = now() - interval '27 hours' WHERE chain_id = 8453`;
+      expect((await request(date, '8453')).statusCode).toBe(503);
+      await sql`TRUNCATE chain_scan_coverage CASCADE`;
+      expect(await sql`SELECT chain_id FROM defillama_verified_days`).toHaveLength(0);
+    } finally { await app.close(); }
+  });
+
 });

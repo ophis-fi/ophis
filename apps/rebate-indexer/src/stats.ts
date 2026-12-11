@@ -1,5 +1,5 @@
 import { SOLANA_MAINNET_ID } from './affiliate/rates.js';
-import type { Sql } from 'postgres';
+import type { ISql, Sql } from 'postgres';
 import { DECODER_ETHFLOW_OWNERS } from './fetcher.js';
 
 // eth-flow ROUTER contracts (Ophis-dedicated OP/Unichain + canonical CoW prod/barn).
@@ -38,7 +38,7 @@ export interface DefiLlamaChainDay {
 /** Protocol-wide active users. Unlike per-chain counts, wallet distinctness is
  * evaluated across the complete selected chain set and is therefore not additive. */
 export async function computeDefiLlamaDayUsers(
-  sql: Sql,
+  sql: ISql,
   date: string,
   chainIds: number[],
 ): Promise<number> {
@@ -61,7 +61,7 @@ export async function computeDefiLlamaDayUsers(
 
 /** Daily, chain-level accounting for DefiLlama from settled, USD-priced trades. */
 export async function computeDefiLlamaDay(
-  sql: Sql,
+  sql: ISql,
   date: string,
   chainIds: number[],
   sovereignChainIds: number[],

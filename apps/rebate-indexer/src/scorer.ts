@@ -34,6 +34,12 @@ export async function runScorer(): Promise<{ wallet_count: number }> {
     SET refreshed_at = now()
     WHERE singleton = TRUE
   `;
+  try {
+    const { publishVerifiedDefiLlamaDays } = await import('./defillamaBackfill.js');
+    await publishVerifiedDefiLlamaDays();
+  } catch (err) {
+    log.error({ err }, 'DefiLlama publication failed');
+  }
   log.info({ wallet_count: count, ms: Date.now() - t0 }, 'wallets refreshed');
   return { wallet_count: count };
 }
