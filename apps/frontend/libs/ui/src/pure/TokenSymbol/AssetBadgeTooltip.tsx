@@ -1,24 +1,44 @@
 import { ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { Info } from 'react-feather'
-import styled from 'styled-components/macro'
+import styled, { css } from 'styled-components/macro'
 
 import { AssetCheck } from './AssetCheck'
 
 import Popover from '../Popover'
 
-const Badge = styled.span`
+const Badge = styled.span<{ $showLabel?: boolean }>`
   display: inline-flex;
   margin-left: 4px;
   vertical-align: -2px;
   color: #2775ca;
   cursor: help;
 
+  ${({ $showLabel }) =>
+    $showLabel &&
+    css`
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px 2px 3px;
+      border-radius: 999px;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent);
+      vertical-align: middle;
+      white-space: nowrap;
+    `}
+
   &:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 3px;
-    border-radius: 50%;
+    border-radius: ${({ $showLabel }) => ($showLabel ? '999px' : '50%')};
   }
+`
+
+const BadgeName = styled.span`
+  color: var(--cow-color-text, inherit);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
 `
 
 const Description = styled.span`
@@ -33,6 +53,7 @@ interface AssetBadgeTooltipProps {
   label: string
   description: string
   infoOnly?: boolean
+  showLabel?: boolean
 }
 
 const focusable = 'button, a, [role="button"]'
@@ -47,7 +68,7 @@ function describe(owner: Element, id: string): () => void {
   }
 }
 
-export function AssetBadgeTooltip({ label, description, infoOnly }: AssetBadgeTooltipProps): ReactNode {
+export function AssetBadgeTooltip({ label, description, infoOnly, showLabel }: AssetBadgeTooltipProps): ReactNode {
   const [show, setShow] = useState(false)
   const [standalone, setStandalone] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
@@ -120,6 +141,7 @@ export function AssetBadgeTooltip({ label, description, infoOnly }: AssetBadgeTo
       }
     >
       <Badge
+        $showLabel={showLabel}
         ref={ref}
         role={standalone ? 'button' : undefined}
         tabIndex={standalone ? 0 : undefined}
@@ -145,6 +167,7 @@ export function AssetBadgeTooltip({ label, description, infoOnly }: AssetBadgeTo
         ) : (
           <AssetCheck label={`${label}. ${description}`} />
         )}
+        {showLabel && <BadgeName aria-hidden="true">{label}</BadgeName>}
       </Badge>
     </Popover>
   )
