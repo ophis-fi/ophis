@@ -1,10 +1,12 @@
 import { ReactNode } from 'react'
 
+import type { CircleTokenIdentity } from '@cowprotocol/common-const'
+import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import { AssetBadgeTooltip, circleAddressSource } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
 
-import { STOCK_LABELS, isStockIssuer, type Verification } from './verifiedAsset'
+import { STOCK_LABELS, isStockIssuer, publishedStablecoin, type Verification } from './verifiedAsset'
 
 export function SunriseListingBadge({ mint, symbol }: { mint: string; symbol: string }): ReactNode {
   return (
@@ -19,10 +21,10 @@ export function SunriseListingBadge({ mint, symbol }: { mint: string; symbol: st
 
 interface VerifiedAssetBadgeProps {
   verified: Verification | undefined
-  solanaSymbol?: string
+  token: CircleTokenIdentity
 }
 
-export function VerifiedAssetBadge({ verified, solanaSymbol }: VerifiedAssetBadgeProps): ReactNode {
+export function VerifiedAssetBadge({ verified, token }: VerifiedAssetBadgeProps): ReactNode {
   if (!verified || verified === 'circleSymbol' || verified === 'mismatch') return null
   if (isStockIssuer(verified)) {
     const provider = STOCK_LABELS[verified]
@@ -37,9 +39,11 @@ export function VerifiedAssetBadge({ verified, solanaSymbol }: VerifiedAssetBadg
   if (verified === 'native') {
     return <AssetBadgeTooltip label={t`Native currency`} description={t`This currency is used to pay network fees.`} />
   }
+  const symbol = publishedStablecoin(token)?.[2]
+  const solanaSymbol = token.chainId === AdditionalTargetChainId.SOLANA ? symbol : undefined
   const source =
     verified === 'Circle'
-      ? circleAddressSource(solanaSymbol)
+      ? circleAddressSource(symbol)
       : verified === 'Tether'
         ? { href: 'https://tether.to/en/supported-protocols/', label: t`View Tether’s token addresses` }
         : undefined

@@ -46,6 +46,20 @@ it('opens inside the swap card, explains checks without selecting, and restores 
   expect(screen.queryByRole('region', { name: 'You sell' })).toBeNull()
 })
 
+it('links a pasted EURC mint to Circle when the token list is unavailable', async () => {
+  global.fetch = jest.fn().mockRejectedValue(Error('offline'))
+  renderForm()
+  fireEvent.click(screen.getByRole('button', { name: 'Buy token: Select token' }))
+  const mint = 'HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr'
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search tokens' }), { target: { value: mint } })
+  const badge = within(await screen.findByTitle(mint)).getByRole('img', { name: /Official Circle token/ })
+  fireEvent.click(badge)
+  expect(screen.getByRole('tooltip').textContent).toContain('Circle lists this address for EURC on Solana.')
+  expect(screen.getByRole('link', { name: 'View Circle’s token addresses' }).getAttribute('href')).toBe(
+    'https://developers.circle.com/stablecoins/eurc-contract-addresses',
+  )
+})
+
 it('loads the mainnet catalog on demand for both pickers and keeps selections keyed by mint', async () => {
   const tokens = [
     { address: ray, symbol: 'RAY', name: 'Raydium', decimals: 6, logoURI: 'https://untrusted.test/image' },

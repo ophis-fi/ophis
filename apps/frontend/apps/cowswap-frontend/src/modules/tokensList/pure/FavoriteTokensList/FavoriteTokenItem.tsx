@@ -44,7 +44,7 @@ export function FavoriteTokenItem({ token, selectTokenContext }: FavoriteTokenIt
       <TokenLogo token={token} size={24} hideNetworkBadge />
       <span>
         <TokenSymbol token={token} />
-        <VerifiedAssetBadge verified={selectTokenContext.verifyAsset(token)} />
+        <VerifiedAssetBadge verified={selectTokenContext.verifyAsset(token)} token={token} />
       </span>
     </styledEl.TokenButton>
   )

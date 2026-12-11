@@ -93,7 +93,7 @@ export function CurrencySelectButton(props: CurrencySelectButtonProps): ReactNod
                 displayTokenName={displayTokenName}
                 displayChainName={displayChainName}
               />
-              <VerifiedAssetBadge verified={verification} />
+              <VerifiedAssetBadge verified={verification} token={currency} />
             </span>
 
             {displayTokenName && (

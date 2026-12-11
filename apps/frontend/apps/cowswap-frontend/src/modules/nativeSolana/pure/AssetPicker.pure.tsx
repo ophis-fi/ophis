@@ -7,7 +7,7 @@ import { ArrowLeft } from 'react-feather'
 
 import * as styledEl from './SwapForm.styled'
 
-import { nativeAsset, shortMint, unknownAsset, type SolanaAsset } from '../services/assets.service'
+import { nativeAsset, shortMint, solanaAssetIdentity, unknownAsset, type SolanaAsset } from '../services/assets.service'
 
 export function AssetIcon({ asset }: { asset: SolanaAsset }): ReactNode {
   const [failedIcon, setFailedIcon] = useState<string>()
@@ -31,7 +31,7 @@ export function AssetTicker({ asset, verified }: { asset: SolanaAsset; verified?
       {asset.listedOn === 'Sunrise' && !verified ? (
         <SunriseListingBadge mint={asset.mint} symbol={asset.symbol} />
       ) : (
-        <VerifiedAssetBadge verified={verified} solanaSymbol={asset.symbolIsPlaceholder ? undefined : asset.symbol} />
+        <VerifiedAssetBadge verified={verified} token={solanaAssetIdentity(asset)} />
       )}
     </>
   )
