@@ -274,6 +274,12 @@ describe('DefiLlama readiness', () => {
       expect(verified.headers['cache-control']).toBe('no-store');
       expect(verified.json()).toMatchObject({ verifiedThrough: expect.any(String),
         totals: { users: 1, transactions: 2, trades: 2, volumeUsd: 50, feesUsd: 0.005 } });
+      const lagged = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
+      await sql`UPDATE wallet_chain_fetches SET covered_through = ${lagged} WHERE chain_id = 137`;
+      expect((await request()).json().verifiedThrough).toBe(lagged);
+      await sql`UPDATE wallet_chain_fetches SET covered_through = now() - interval '27 hours' WHERE chain_id = 137`;
+      expect((await request()).statusCode).toBe(503);
+      await sql`UPDATE wallet_chain_fetches SET covered_through = now() WHERE chain_id = 137`;
       await sql`INSERT INTO trades (trade_uid, chain_id, wallet, block_number, block_timestamp, sell_token, buy_token,
         sell_amount, buy_amount, app_code, fee_verified, value_usd)
         VALUES (decode(${'f1'.repeat(56)}, 'hex'), 137, decode(${WALLET}, 'hex'), 99, now(), decode(${TOKEN}, 'hex'),

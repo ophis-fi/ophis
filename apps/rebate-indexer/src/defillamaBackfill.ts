@@ -96,7 +96,7 @@ export async function isDefiLlamaBackfillComplete(chainIds?: readonly number[], 
   return reportingIsReady(chainIds, reader);
 }
 
-export function sourceCoversDay(source: PublicDataSource | undefined, dayEnd: number): boolean {
+export function sourceCoversDay(source: PublicDataSource | undefined, dayEnd: number): source is PublicDataSource & { coveredThrough: string } {
   return !!source && (source.status === 'fresh' || source.status === 'stale')
     && !!source.lastSuccessAt && (RETIRED_CHAIN_IDS.includes(source.chainId)
       || Date.parse(source.lastSuccessAt) >= Date.now() - 26 * 60 * 60_000)
@@ -144,5 +144,11 @@ export async function verifiedDefiLlamaDay(reader: ISql, chainIds: number[], dat
   const end = new Date(dayEnd).toISOString();
   if (!await reportingIsReady(chainIds, reader, end)) return null;
   const { dataSources } = await readPublicDataFreshness(reader, Date.now(), 'current-sources', { enrolledThrough: row.cohort, dayEnd: end });
-  return chainIds.every(id => sourceCoversDay(dataSources?.find(s => s.chainId === id), dayEnd)) ? new Date(row.covered).toISOString() : null;
+  let verifiedThrough = Date.parse(row.covered);
+  for (const id of chainIds) {
+    const source = dataSources?.find(s => s.chainId === id);
+    if (!sourceCoversDay(source, dayEnd)) return null;
+    verifiedThrough = Math.min(verifiedThrough, Date.parse(source.coveredThrough));
+  }
+  return verifiedThrough >= Date.now() - 26 * 60 * 60_000 ? new Date(verifiedThrough).toISOString() : null;
 }
