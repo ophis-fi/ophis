@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 
 const focusable = 'button, a, [role="button"]'
 
@@ -100,13 +100,16 @@ export function useAssetBadgePopover(): BadgePopover {
       document.removeEventListener('keydown', keyDown, true)
     }
   }, [show, tooltipId])
-  const closeUnlessInside = (target: EventTarget | null): void => {
+  const closeUnlessInside = useCallback((target: EventTarget | null): void => {
     if (
       target instanceof Node &&
       (panel.current?.contains(target) || ref.current?.closest(focusable)?.contains(target))
     )
       return
     setShow(false)
-  }
-  return { show, standalone, ref, panel, sourceLink, tooltipId, open, leave, closeUnlessInside }
+  }, [])
+  return useMemo(
+    () => ({ show, standalone, ref, panel, sourceLink, tooltipId, open, leave, closeUnlessInside }),
+    [show, standalone, tooltipId, open, leave, closeUnlessInside],
+  )
 }
