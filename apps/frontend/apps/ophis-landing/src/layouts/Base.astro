@@ -10,7 +10,7 @@ export interface Props {
   /** Absolute URL of the social-share image (sized 1280x640 to match the meta dims). */
   image?: string
   /** Alt text for the social-share image. Defaults to a description of the shared
-      /og-image.png; blog posts pass their per-post cover alt so it matches the
+      default social card; blog posts pass their per-post cover alt so it matches the
       actual per-post image. */
   imageAlt?: string
   /** Home page only: also emit the SoftwareApplication + SDK HowTo JSON-LD.
@@ -24,8 +24,8 @@ const {
   description = 'Trade supported stablecoins, Stock Tokens, tokenized stocks, and other onchain assets with MEV-protected intents, or integrate Ophis through MCP, SDK, and API.',
   canonical = 'https://ophis.fi/',
   ogType = 'website',
-  image = 'https://ophis.fi/og-image.png',
-  imageAlt = 'Ophis: an intent-based DEX aggregator. Describe a swap in natural language, a solver network fills it MEV-protected.',
+  image = 'https://ophis.fi/ophis-social-202612.png',
+  imageAlt = 'Ophis: Every swap, settled on your terms. Intent-based DEX aggregator, with Ethereum, Base and Solana symbols.',
   homeSchema = false,
 } = Astro.props
 

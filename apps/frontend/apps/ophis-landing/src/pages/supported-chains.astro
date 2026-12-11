@@ -31,7 +31,23 @@ const FAQS = [
   },
   {
     q: 'Does Ophis support Solana?',
-    a: `Yes, in two ways. A swap that starts and ends on Solana is native: you connect a Solana wallet and the Ophis solver settles the order on Solana. Moving between Solana and another network is a cross-chain route through NEAR Intents, which uses a deposit flow.`,
+    a: `Yes, in two ways. A native Solana swap starts and ends on Solana and is authorized by a Solana wallet. With atomic execution, both transfers settle in one transaction. The Ophis program enforces the accepted minimum. Moving between Solana and another network uses a supported NEAR Intents cross-chain route, with separate funding and delivery.`,
+  },
+  {
+    q: 'What are EVM-compatible chains?',
+    a: `An EVM-compatible chain supports execution in the Ethereum Virtual Machine, so Ethereum-style contracts, addresses and wallet tools can work on it. Each chain has separate balances, contracts, fees and a chain ID. The EVM chains list on this page describes Ophis's supported networks, not every EVM-compatible chain in existence.`,
+  },
+  {
+    q: 'How do Ethereum gas fees compare with Polygon?',
+    a: `Ethereum mainnet charges network fees in ETH; Polygon PoS charges them in POL. Both use the partner-hosted standard Ophis EVM batch-auction fee policy, with a 1 bp Ophis base plus applicable improvement and upstream fees. Solvers pay standard ERC-20 settlement gas; approvals and direct or bridge transactions may still cost wallet gas. Compare the wallet fee estimates in the same currency for the same operation, including any cost of moving your starting balance. There is no fixed gas-cost ratio.`,
+  },
+  {
+    q: 'Arbitrum vs Optimism: which network should I use for a swap?',
+    a: `Arbitrum One and Optimism are Ethereum layer-2 rollups, so wallet transaction costs include execution and Ethereum data costs. For standard Ophis orders, both use a 1 bp Ophis base fee plus capped price-improvement capture. Arbitrum uses partner-hosted batch auctions with separate upstream fees; Optimism uses Ophis-operated settlement without those upstream fees. Compare the net quotes, wallet costs and liquidity for your pair. If your funds are already on one network, include any bridge cost before moving them to the other.`,
+  },
+  {
+    q: 'Solana vs Ethereum: how do swaps differ?',
+    a: `On Solana, a native swap uses a Solana wallet and SOL/SPL assets. With atomic execution, both transfers settle in one transaction and the wallet pays the Ophis fee and network fee in SOL. On Ethereum, standard ERC-20 batch-auction orders use an EVM wallet signature and a solver pays settlement gas, with wallet approvals paid separately when needed. Different token contracts, route liquidity and fees determine the quote. Select either network in the same Ophis app, or request a supported cross-chain route to move between them.`,
   },
   {
     q: 'What does Ophis-operated mean?',
@@ -62,8 +78,8 @@ const itemListLd = {
 ---
 
 <ContentPage
-  title={`Supported chains: ${EVM_CHAIN_COUNT} EVM networks and Solana | Ophis`}
-  description={`Every chain Ophis supports: ${EVM_CHAIN_COUNT} EVM chains with their IDs and settlement mode, native Solana swaps, and the networks reached through NEAR Intents.`}
+  title={`Supported chains: ${EVM_CHAIN_COUNT} EVM chains and Solana | Ophis`}
+  description={`Ophis EVM chains list: ${EVM_CHAIN_COUNT} mainnets, native Solana swaps and supported bridge networks. Compare chain choices, fees and settlement modes.`}
   path="/supported-chains/"
   heading="Supported chains"
   lede={`Ophis settles MEV-protected batch auctions on ${EVM_CHAIN_COUNT} EVM chains, swaps natively on Solana, and supports ${nearNetworkList} through NEAR Intents, including externally funded source swaps. Availability depends on the live assets and quote.`}
@@ -125,7 +141,12 @@ const itemListLd = {
     For Solana, see <a href="/swap/solana/">swapping on Solana</a>.
     For Arc, see <a href="/blog/swap-on-arc/">how to swap on Arc</a>.
     For Stock Token markets, see <a href="/swap/robinhood-chain/">swapping on Robinhood Chain</a>.
-    Token support and executable liquidity must be checked in the live quote.
+    Compare <a href="/blog/crosschain-swap/">cross-chain swap and bridge fees</a> and review
+    <a href="/pricing/">Ophis fees</a>. For network fee mechanics, see
+    <a href="https://ethereum.org/gas/">Ethereum gas</a>,
+    <a href="https://polygon.technology/blog/matic-to-pol-migration-is-99-complete-everything-you-need-to-know">Polygon gas</a> and
+    <a href="https://ethereum.org/developers/docs/scaling/optimistic-rollups/">Ethereum rollup fees</a>.
+    <a href="https://swap.ophis.fi/">Open the Ophis swap app</a> to check token support and executable liquidity.
   </p>
 
   <h2>For agents and integrators</h2>

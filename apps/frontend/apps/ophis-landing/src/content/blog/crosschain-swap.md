@@ -1,11 +1,11 @@
 ---
-title: "Crosschain Swap: A Simple Guide to Swapping With Ophis"
-description: "Learn what a crosschain swap is, how it differs from a bridge, and how to use Ophis to check supported routes, fees, and the amount you could receive."
+title: "Crosschain Swap: How to Compare Bridge Fees and Routes"
+description: "Compare bridge fees and cross-chain swap routes, understand bridging versus swapping, and check the minimum received in the Ophis swap app."
 slug: "crosschain-swap"
 primaryKeyword: "crosschain swap"
 author: "Ophis"
 pubDate: 2026-09-06
-updatedDate: 2026-11-26
+updatedDate: 2026-12-11
 tags: [crosschain-swap, cross-chain, swaps, bridging]
 draft: false
 cover: ./crosschain-swap.cover.webp
@@ -16,7 +16,7 @@ coverAlt: "A glowing token crosses a saffron Ophis route between two separate bl
 
 Perhaps your funds are on one network, but the app you want to use runs on another. Or you want to exchange a token in your wallet for an asset on a different blockchain. A crosschain swap, also written “cross-chain swap,” helps connect those starting and finishing points.
 
-Ophis brings supported cross-chain routes into its swap interface. You select what you have, choose what you want to receive, and review the quote before approving the trade.
+Ophis brings same-chain swaps and supported cross-chain routes into [one swap interface](https://swap.ophis.fi/). Select what you have, choose the token and network you want to receive, and review the quote before authorizing the trade.
 
 ## What does a crosschain swap change?
 
@@ -58,7 +58,7 @@ Using several networks can leave you with small balances in different places. Mo
 
 Ophis connects its swap experience to cross-chain providers including Across, Relay, NEAR Intents and configured Circle routes. The app requests supported routes so you can review the outcome without arranging every step in a separate service.
 
-The app covers 13 EVM blockchains, including Arc. SDK v0.4.3 and the hosted MCP server also cover these chains for ERC-20 orders. The standalone app also supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet and Zcash as NEAR sources and destinations where assets and quotes permit. External-source deposits are a separate flow from SDK/MCP orders. See the [Ophis supported-chain list](https://ophis.fi/supported-chains/).
+The app covers the supported EVM mainnets, including Arc, and native swaps on Solana. The SDK and hosted MCP server build ERC-20 orders for the supported EVM mainnets only. The standalone app also supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet and Zcash as NEAR sources and destinations where assets and quotes permit. External-source deposits are a separate flow from SDK/MCP orders. See the [Ophis supported-chain list](https://ophis.fi/supported-chains/).
 
 Arc has direct Circle routes for configured assets and a separate Ethereum WBTC → Ethereum cirBTC → Arc cirBTC conversion flow, which runs as two separate steps. Exact-input, same-wallet EOA restrictions and recovery details are in [Networks & assets](https://docs.ophis.fi/networks-assets).
 
@@ -66,13 +66,13 @@ If Robinhood Chain is your destination, the [Ophis Robinhood Chain swap guide](h
 
 **Network support does not mean every route is available in both directions.** Your starting network, destination, token pair, and amount all affect whether a quote can be offered. Use the app's available options and live quote to check your particular swap.
 
-**[Check your crosschain swap route on Ophis](https://swap.ophis.fi/#/1/swap/_/_).**
+**[Check your crosschain swap route on Ophis](https://swap.ophis.fi/).**
 
 ## How to make a crosschain swap with Ophis
 
 ### 1. Choose how to fund the swap
 
-Open [the Ophis swap app](https://swap.ophis.fi/#/1/swap/_/_). Confirm which network holds the asset you want to sell. Connect a compatible EVM wallet for batch-auction orders; an externally funded route can use a separate source wallet.
+Open [the Ophis swap app](https://swap.ophis.fi/). Confirm which network holds the asset you want to sell. Connect a compatible EVM wallet for batch-auction orders; an externally funded route can use a separate source wallet.
 
 ### 2. Choose the starting token and network
 
@@ -106,7 +106,7 @@ A low advertised fee is only one part of a swap. Compare the expected final amou
 
 For illustration, if two routes start with the same 100 units and deliver 98.8 or 98.2 units of the same destination asset, the first provides more output. Delivery time and other route conditions may still affect your choice.
 
-Ophis has its own trading fees, and a cross-chain route can add provider and network costs. The [pricing page](https://ophis.fi/pricing/) explains the Ophis fee model; review your route's quote for the specific trade.
+Ophis has its own trading fees, and a cross-chain route can add provider and network costs. The [pricing page](https://ophis.fi/pricing/) explains the Ophis fee model; review your route's quote for the specific trade. The amounts in the example above are illustrative, not live quotes.
 
 ### Any gas needed in your wallet
 
@@ -121,6 +121,29 @@ Check the receiving address, network, and token together. Similar names do not g
 Cross-chain delivery depends on more than the first transaction. Network confirmations, provider processing, and available liquidity can affect the time needed.
 
 Check the status if delivery takes longer than expected. Review the selected provider's recovery or refund process when relevant; do not assume every route handles delays in the same way.
+
+## How do you compare bridge fees across networks?
+
+Ophis's [published bridge fee schedule](https://docs.ophis.fi/fees/#bridge-and-conversion-routes) distinguishes the app fee from provider and network costs:
+
+| Supported route in the app | Fee treatment |
+| --- | --- |
+| NEAR Intents, including external-source deposits | 0.03% (3 bps) Ophis app fee plus provider costs in the quote |
+| Across | 0.10% (10 bps) Ophis app fee plus provider costs in the quote |
+| Relay | 0.03% (3 bps) Ophis app fee plus provider costs in the quote |
+| Direct NEAR deposit or direct Circle bridge | Fees from the selected provider quote |
+
+These are app-fee terms, not total transfer costs or a ranking of providers. For every executable route, compare the same source asset and amount, destination asset and network, expected and minimum output, and any separately charged wallet fees. Different providers may support different routes. The app's live quote determines availability, and gas, price impact and delivery conditions can change the result.
+
+### How do Ethereum bridge fees compare across L2s?
+
+For USDC bridging from Ethereum to Base, Arbitrum or Optimism, all three destination networks are in the configured Circle bridge network set. A supported direct Circle transfer uses the route quote's fees, not Ophis's standard batch-auction fee. These direct routes require an eligible same-wallet EOA and exact-input amount. Other providers have the app-fee terms above where their routes are available.
+
+There is no fixed cheapest L2 destination. Compare the USDC delivered for the same source amount, source approval and transaction costs, and any destination gas you need. The right destination also depends on where you want to use the asset. See [Circle route requirements](https://docs.ophis.fi/networks-assets/#arc-and-circle-bridges) and the [supported-chain list](/supported-chains/).
+
+### Is a bridge aggregator better than manual bridging?
+
+A bridge aggregator can combine the steps of finding a supported bridge and exchanging the destination token in one interface. Manual bridging may require separate bridge and swap quotes or transactions. Compare the amount delivered, separate fees, delivery and recovery steps for the same starting amount and destination. An aggregator is not automatically cheaper, and a provider must support the route before you can use it.
 
 ## Can Ophis swap from or to Bitcoin or Solana?
 
@@ -138,7 +161,7 @@ A swap that starts and ends on Solana is not a crosschain swap. Ophis handles it
 
 A crosschain swap exchanges an asset on one blockchain for an asset on another. It can combine a token exchange with moving value between networks.
 
-### Is a crosschain swap the same as a bridge?
+### What is the difference between bridging and swapping?
 
 A bridge focuses on moving value between networks. A crosschain swap can include a bridge and a token exchange within one coordinated flow. Some services use both terms for overlapping features.
 
@@ -162,4 +185,4 @@ You cannot complete the selected swap without an executable route. Check another
 
 Start with three details: the asset you have, the network it is on, and what you want to receive. Ophis helps you check the available route and review the result before signing.
 
-**[Open Ophis and check your crosschain swap quote](https://swap.ophis.fi/#/1/swap/_/_).**
+**[Open Ophis and check your crosschain swap quote](https://swap.ophis.fi/).**

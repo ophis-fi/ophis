@@ -1,12 +1,17 @@
 ---
 import ContentPage from '../layouts/ContentPage.astro'
 import { canonicalPage } from '../data/canonicalPages'
+import { EVM_CHAINS } from '../data/chains'
 
 const { updated } = canonicalPage('/ai-agent-crypto-swap-api/')
 const FAQS = [
   {
     q: 'Does Ophis provide a crypto swap API for AI agents?',
-    a: 'Yes, through three surfaces. The hosted MCP server covers token resolution, quoting, bounded-order construction, validation, and signed-order submission. The public Intent API parses natural-language swap requests but does not execute them. The @ophis/sdk provides chain-aware helpers for custom integrations.',
+    a: 'Yes. On supported EVM chains, the hosted MCP server covers token resolution, quoting, bounded-order construction, validation, and signed-order submission. The @ophis/sdk provides chain-aware helpers for custom integrations. The public Intent API parses natural-language swap requests but does not execute them. Native Solana market swaps and external-source bridge deposits use the standalone swap app instead.',
+  },
+  {
+    q: 'Which blockchains offer machine-readable APIs or MCP servers an AI agent can call directly?',
+    a: `Blockchains have network APIs such as RPC; MCP is a separate application tool interface. The hosted Ophis MCP server builds wallet-signed EVM orders on ${EVM_CHAINS.map((chain) => chain.name).join(', ')}. Use list_chains to discover supported chain IDs, settlement contracts and orderbook hosts. Native Solana swaps and external-source NEAR deposits use the swap app; the current MCP and SDK do not build those orders.`,
   },
   {
     q: 'Does an Ophis agent integration require an API key?',
@@ -21,7 +26,7 @@ const FAQS = [
 
 <ContentPage
   title="AI agent crypto swap API, MCP server and SDK | Ophis"
-  description="Integrate MEV-protected crypto swaps into an AI agent through the keyless Ophis MCP server, public Intent API, or @ophis/sdk."
+  description="Integrate wallet-signed EVM crypto swaps through the keyless Ophis MCP server or SDK, or parse requests with the public Intent API."
   path="/ai-agent-crypto-swap-api/"
   heading="A bounded swap path for AI agents"
   lede="Parse an instruction, resolve canonical tokens, fetch a quote, build a bounded order, and submit it after local signing. Use MCP for the full tool path, the Intent API for parsing, or the SDK for direct control."
@@ -36,7 +41,7 @@ const FAQS = [
     <tbody>
       <tr>
         <td><a href="https://docs.ophis.fi/ai-agents">Hosted MCP server</a></td>
-        <td>Resolve, quote, build, validate, submit, and inspect chains</td>
+        <td>Resolve, quote, build, validate, submit, and inspect supported EVM chains</td>
         <td>No API key</td>
       </tr>
       <tr>
@@ -46,7 +51,7 @@ const FAQS = [
       </tr>
       <tr>
         <td><a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">@ophis/sdk</a></td>
-        <td>Build a custom chain-aware signing and orderbook flow</td>
+        <td>Build a custom EVM signing and orderbook flow</td>
         <td>No Ophis key</td>
       </tr>
     </tbody>
@@ -64,7 +69,7 @@ const FAQS = [
     discovery, balances, portfolios, gas, charts, and execution-quality estimates.
   </p>
   <p>
-    The safe sequence is explicit: resolve the canonical token, request a quote, build an order with
+    For standard EVM orders, the sequence is explicit: resolve the canonical token, request a quote, build an order with
     the receiver pinned to the owner, validate the settlement domain, sign locally, then submit. The
     signature is the trust boundary.
   </p>
@@ -77,7 +82,7 @@ const FAQS = [
     the SDK, or the per-chain orderbook flow for execution.
   </p>
 
-  <h2>What makes the flow agent-safe?</h2>
+  <h2>What limits does an agent order enforce?</h2>
   <ul>
     <li>The agent signs a typed, bounded order rather than an arbitrary transaction.</li>
     <li>The signed limit defines the worst acceptable execution.</li>
@@ -85,6 +90,13 @@ const FAQS = [
     <li>The SDK resolves non-canonical settlement domains on Ophis-operated chains.</li>
     <li>Ophis never receives or stores the signing key.</li>
   </ul>
+
+  <p>
+    Choosing between exchange automation and wallet-authorized trading?
+    Read the <a href="/learn/api-keys-vs-wallet-signatures/">agentic wallet versus exchange API key comparison</a>
+    and the <a href="/learn/ai-agent-custody/">agent custody guide</a>.
+    For manual trading, use the <a href="https://swap.ophis.fi/">same Ophis swap app</a>.
+  </p>
 
   {FAQS.map((faq) => (
     <section>

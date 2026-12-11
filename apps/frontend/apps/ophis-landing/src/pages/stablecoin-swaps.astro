@@ -5,8 +5,16 @@ import { canonicalPage } from '../data/canonicalPages'
 const { updated } = canonicalPage('/stablecoin-swaps/')
 const FAQS = [
   {
+    q: 'What is the difference between USDC and USDT?',
+    a: 'USDC is issued by Circle affiliates and USDT (USD₮) by Tether. Both are designed to track the US dollar, but each issuer publishes its own reserve information and redemption terms. Their token identifiers are distinct. Check the official contract or mint for the network you plan to use and the quoted swap rate. A DEX swap is a market exchange, not an issuer redemption.',
+  },
+  {
+    q: 'Can I swap USDC for USDT or bridge USDC to another network?',
+    a: 'Use the Ophis swap app to choose USDC and USDT on the same supported network for a token swap, or choose a different destination network for a cross-chain route. Check the exact token contract or mint, available quote, minimum received and separate network fees. The destination token depends on the route you select; not every network pair is supported.',
+  },
+  {
     q: 'Which networks can I use for stablecoin swaps on Ophis?',
-    a: 'Ophis supports same-chain swaps on Base, Avalanche, Ink, Robinhood Chain, and its other supported EVM networks. The token selector and live quote are the source of truth for a specific stablecoin pair because token policy, liquidity, and route availability can change.',
+    a: 'Ophis supports stablecoin swaps on its supported EVM networks, including Base, Avalanche, Ink and Robinhood Chain, and native swaps on Solana. Supported cross-chain routes are available in the same app. The token selector and live quote determine whether a particular stablecoin pair and amount can be traded.',
   },
   {
     q: 'Does Ophis guarantee a stablecoin quote?',
@@ -14,34 +22,39 @@ const FAQS = [
   },
   {
     q: 'What does Ophis charge on stablecoin pairs?',
-    a: 'Under the standard policy, swaps pay a 1 bp Ophis base fee. On stablecoin pairs, Ophis retains 50% of reference-quote improvement, capped at 20 bps of volume. CoW-hosted chains can also apply upstream protocol fees.',
+    a: 'Standard public EVM batch-auction stablecoin orders pay a 1 bp Ophis base fee plus 50% of reference-quote improvement, capped at 20 bps of volume. Partner-hosted chains can also apply upstream fees. Native Solana swaps and bridges have their own fee policies and wallet costs.',
   },
 ]
 ---
 
 <ContentPage
-  title="Stablecoin swaps on Base, Avalanche, Ink and Robinhood | Ophis"
-  description="Compare MEV-protected stablecoin swap routes on Base, Avalanche, Ink, Robinhood Chain, and the other EVM networks supported by Ophis."
+  title="Stablecoin swaps: USDC vs USDT, fees and networks | Ophis"
+  description="Compare USDC and USDT, stablecoin swap fees and supported networks. Check same-chain and cross-chain quotes in the Ophis swap app."
   path="/stablecoin-swaps/"
   heading="Stablecoin swaps across onchain markets"
-  lede="Route supported stablecoin pairs through intent-based, MEV-protected batch auctions on Base, Avalanche, Ink, Robinhood Chain, and the rest of the Ophis network."
+  lede="Choose a supported stablecoin pair and network, compare the quote and review the fees. Use one swap app for supported same-chain exchanges and cross-chain transfers."
   updated={updated}
   faqs={FAQS}
 >
   <p>
     Stablecoin trading is not one market. Liquidity, canonical contracts, and execution quality vary
-    by network. Ophis lets you choose the chain and pair, review a live quote with a hard signed
-    limit, and settle without broadcasting the order into a public mempool.
+    by network. Standard EVM batch-auction orders use an offchain signature with a hard minimum
+    output. Native Solana swaps and cross-chain routes have separate funding and execution rules.
   </p>
 
   <h2>Open a stablecoin market</h2>
-  <ul>
-    <li><a href="https://swap.ophis.fi/#/5042/swap">Swap stablecoins on Arc</a></li>
-    <li><a href="https://swap.ophis.fi/#/8453/swap">Swap stablecoins on Base</a></li>
-    <li><a href="https://swap.ophis.fi/#/43114/swap">Swap stablecoins on Avalanche</a></li>
-    <li><a href="https://swap.ophis.fi/#/57073/swap">Swap stablecoins on Ink</a></li>
-    <li><a href="https://swap.ophis.fi/#/4663/swap">Swap stablecoins on Robinhood Chain</a></li>
-  </ul>
+  <p>
+    <a href="https://swap.ophis.fi/">Open the Ophis swap app</a> and choose supported assets on Arc,
+    Base, Avalanche, Ink, Robinhood Chain, Solana or another supported network.
+    Select different source and destination networks to check a bridge route.
+  </p>
+  <p>
+    For USDC, review <a href="https://www.circle.com/usdc">Circle's USDC information</a> and
+    <a href="https://developers.circle.com/stablecoins/usdc-contract-addresses">official token addresses</a>.
+    For USDT, check <a href="https://tether.to/en/legal/">Tether's terms</a> and
+    <a href="https://tether.to/en/supported-protocols/">supported token contracts</a>.
+    To compare costs, read the <a href="/blog/crosschain-swap/">bridge fee guide</a>.
+  </p>
   <p>
     A network being supported does not mean every token or pair has a route. Select the canonical
     asset in the app and use the live quote as the availability check.
@@ -55,12 +68,12 @@ const FAQS = [
     <a href="https://docs.ophis.fi/networks-assets">current bridge support and restrictions</a>.
   </p>
   <p>
-    You sign the minimum amount you will accept. Solvers compete to fill the order through a batch
+    For a standard EVM stablecoin batch-auction order, you sign the minimum amount you will accept. Solvers compete to fill the order through a batch
     auction, and the order cannot settle below that signed limit. This design mitigates front-running
     and sandwich attacks while allowing a better execution price to flow through to the result.
   </p>
   <p>
-    Stable pairs use Ophis's stable-specific improvement policy: a 1 bp base plus 50% of
+    Standard EVM batch-auction stablecoin pairs use Ophis's stable-specific improvement policy: a 1 bp base plus 50% of
     reference-quote improvement, capped at 20 bps of volume. See the
     <a href="/pricing/">pricing page</a> for the complete hosted-chain and operated-chain policy.
   </p>

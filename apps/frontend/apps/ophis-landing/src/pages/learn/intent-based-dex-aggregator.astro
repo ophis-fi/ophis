@@ -17,11 +17,27 @@ const FAQS = [
   },
   {
     q: 'How is that different from a classic DEX aggregator?',
-    a: `A classic aggregator quotes you a route, then hands you a transaction to submit yourself: you pay gas, the routing calldata is fixed at signing time, and the pending transaction is visible in the public mempool where slippage tolerance can be exploited. With an intent, you only sign the outcome. A solver builds and submits the settlement transaction, pays the gas, and absorbs the execution risk: if the market moves, the solver either fills you at your limit or better, or does not fill you at all.`,
+    a: `A classic aggregator typically quotes a route and returns a transaction for you to submit. If that transaction enters a public mempool, its slippage tolerance can be exposed to ordering attacks. With a standard Ophis ERC-20 intent, you sign the outcome instead. A solver builds and submits the settlement transaction, pays the gas, and absorbs the execution risk: if the market moves, the solver either fills you at your limit or better, or does not fill you at all.`,
+  },
+  {
+    q: 'How do DEX aggregators find the best swap routes?',
+    a: `An aggregator requests quotes from its supported liquidity sources for the selected token pair and amount. It can consider direct, multi-hop or split routes; intent solvers can also source liquidity when building a settlement. Prices, pool depth, fees and available routes change, so no aggregator can promise the best result across every market for every trade.`,
+  },
+  {
+    q: 'How do I compare swap rates across different DEXs?',
+    a: `A useful swap aggregator comparison starts with executable quotes for the same network, token contracts, exact-input amount and destination at approximately the same time. Compare expected output, minimum received, application and provider fees, and separately charged gas or account costs. Do not count fees twice if they are already included in the output. Review price impact, quote expiry and delivery conditions before authorizing.`,
+  },
+  {
+    q: 'How do I compare DEX quotes and execute the best one in the same transaction?',
+    a: `Compare quotes and authorize one executable route with an acceptable minimum output. In an atomic Solana market swap on Ophis, both transfers settle in one transaction. Standard EVM batch-auction orders are signed offchain and settled by a solver; approvals can require a separate transaction. Cross-chain swaps have a separate delivery stage. Ophis does not execute arbitrary external quotes or guarantee the best price across every DEX.`,
+  },
+  {
+    q: 'What is the difference between a decentralized exchange and a centralized exchange?',
+    a: `A centralized exchange typically holds customer balances and executes trades inside its own account system. A decentralized exchange executes swaps through blockchain contracts, with the trader authorizing actions from a wallet. An aggregator requests or coordinates routes across supported liquidity sources. Custody still depends on the specific flow: bridge deposits, native-token orders and escrow have separate funding and recovery rules.`,
   },
   {
     q: 'What is a solver?',
-    a: `A solver is a professional execution party that competes to fill signed intents. In each batch, solvers propose settlements sourcing liquidity from on-chain AMMs, aggregators, and their own inventory; the auction picks the winners by what their settlements deliver to traders. Competition is what turns better routing into better prices for the trader instead of profit for the router.`,
+    a: `A solver is a professional execution party that competes to fill signed intents. In each batch, solvers propose settlements sourcing liquidity from on-chain AMMs, aggregators, and their own inventory; the auction picks the winners by what their settlements deliver to traders. The signed limit constrains successful settlement; the actual result depends on executable liquidity and fees.`,
   },
   {
     q: 'What is batch-auction settlement?',
@@ -40,7 +56,7 @@ const FAQS = [
 
 <ContentPage
   title="What is an intent-based DEX aggregator? | Ophis"
-  description="An intent-based DEX aggregator lets you sign the outcome you want instead of submitting a swap transaction: solvers compete to fill your signed order, batch-settled with MEV protection."
+  description="Compare DEX aggregators, swap rates and executable quotes. Learn how intent-based solvers settle wallet-signed orders within your minimum received."
   path="/learn/intent-based-dex-aggregator/"
   heading="What is an intent-based DEX aggregator?"
   lede="You sign the outcome you want, a solver competition executes it. Here is how intents differ from routers and RFQs, and why batch auctions change the trader's position."
@@ -50,10 +66,10 @@ const FAQS = [
   <p>
     <strong>The short version:</strong> an intent-based DEX aggregator lets you sign what you want
     (sell this token, receive at least that amount) instead of submitting a routed swap transaction
-    yourself. Competing solvers execute the signed order, pay the gas, and cannot fill it below
-    your signed limit. Uniform clearing prices per token pair and offchain submission mitigate
-    common MEV; settlement itself can still be public. Ophis is an intent-based aggregator built on CoW Protocol's
-    batch-auction design, extended for autonomous agents.
+    yourself. For standard Ophis EVM ERC-20 orders, competing solvers submit the settlement and
+    pay its gas; the settlement contract enforces your signed limit. Offchain submission and uniform
+    clearing prices in batch auctions mitigate common MEV, while settlement can still be public.
+    Ophis uses this design for supported EVM orders; native Solana swaps and bridges have distinct execution flows.
   </p>
 
   {FAQS.map((f) => (
@@ -65,7 +81,7 @@ const FAQS = [
 
   <h2>How Ophis implements this</h2>
   <p>
-    Ophis adds a natural-language intent layer (describe the trade, the parser fills the order), a
+    Ophis adds a natural-language intent parser that extracts the trade fields, a
     public <a href="https://docs.ophis.fi/ai-agents">MCP server</a> so autonomous agents can trade
     with their own keys, and the <a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">@ophis/sdk</a>
     safety helpers for building bounded orders. Fees are on the
@@ -73,5 +89,8 @@ const FAQS = [
     <a href="/supported-chains/">supported chains</a>, and the custody and audit detail on the
     <a href="/security/">security page</a>. For the MEV mechanics in depth, read
     <a href="/learn/mev-protected-swaps/">MEV-protected swaps, explained</a>.
+    For a practical Solana example, read <a href="/blog/solana-dex-aggregator/">how to compare Solana swap quotes</a>;
+    for a different destination network, read <a href="/blog/crosschain-swap/">cross-chain swap and bridge fee comparisons</a>.
+    <a href="https://swap.ophis.fi/">Check a live swap quote in Ophis</a>.
   </p>
 </ContentPage>

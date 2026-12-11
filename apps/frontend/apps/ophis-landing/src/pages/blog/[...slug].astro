@@ -36,10 +36,10 @@ const readingMin = Math.max(1, Math.round(words / 200))
 const SITE = 'https://ophis.fi'
 const ogImage = post.data.cover
   ? new URL((await getImage({ src: post.data.cover, width: 1280, height: 640, format: 'jpeg' })).src, SITE).href
-  : `${SITE}/og-image.png`
+  : `${SITE}/ophis-social-202612.png`
 // Per-post og:image:alt: describe the cover when the post has one (falling back to
 // a title-derived line if coverAlt is unset), matching the /blog listing thumbnail
-// pattern. When there is no cover we share the default /og-image.png, so leave
+// pattern. When there is no cover we share the default social card, so leave
 // imageAlt undefined and let Base's default (which describes that image) apply.
 const ogImageAlt = post.data.cover
   ? (post.data.coverAlt ?? `Cover image for ${post.data.title}`)

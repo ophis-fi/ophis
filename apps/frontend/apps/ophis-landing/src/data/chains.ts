@@ -72,12 +72,12 @@ export const NEAR_NETWORK_LIST = new Intl.ListFormat('en', {
 //   - program and fee terms: packages/solana-sdk/src/api.ts (OPHIS_MAINNET_PROGRAM,
 //     and checkedQuoteAppData, which refuses a mainnet quote with other terms);
 //   - wallets and order flow: cowswap-frontend/src/modules/nativeSolana.
-export const SOLANA_SWAP_URL = 'https://swap.ophis.fi/#/solana'
+export const SOLANA_SWAP_URL = 'https://swap.ophis.fi/'
 export const SOLANA_PROGRAM = 'BJZ5yma22Km3fsfrEEdZVGygdrcwoschb6uUNqQWaQ9h'
 /** Venues the Ophis Solana solver prices directly. It can also route through Jupiter. */
-export const SOLANA_VENUE_LIST = 'Raydium, Orca, Meteora, PumpSwap and Manifest'
+export const SOLANA_VENUE_LIST = 'Raydium, Orca, Meteora, Manifest, PumpSwap, Saros and DOOAR'
 /** The stablecoins the fee tiers recognize (mainnetStables in the same api.ts). */
 export const SOLANA_STABLECOIN_LIST = 'USDC, USDT, PYUSD, USDG and EURC'
 /** One wording of the Solana fee schedule for every page that states it. */
 export const SOLANA_FEE_ANSWER =
-  'Ophis charges a base fee of 0.01% (1 bp) when both tokens are recognized stablecoins such as USDC and USDT, or when you swap SOL against one of them, and 0.05% (5 bp) on every other pair. If the swap delivers more than the quoted output after costs and the base fee, Ophis keeps half of the difference, capped at 0.20% of the trade on stablecoin pairs and 0.99% on other pairs, and you keep the rest. On a wallet-paid swap, your wallet pays the Ophis fee in SOL and receives the full buy-token output. The quote shows the estimated and maximum Ophis fee before you sign. Your wallet also pays the Solana network fee and the deposit for any account the order opens.'
+  'For atomic market swaps, Ophis charges a base fee of 0.01% (1 bp) when both tokens are recognized stablecoins such as USDC and USDT, or when you swap SOL against one of them, and 0.05% (5 bp) on every other pair. If the actual swap output exceeds the quote, Ophis charges 50% of the price improvement, capped at 0.20% of the trade when both tokens are recognized stablecoins and 0.99% for all other pairs, including SOL against a stablecoin. Your wallet pays the Ophis fee in SOL, separate from the full buy-token output. The quote shows the estimated and maximum Ophis fee before you sign. Your wallet also pays the Solana network fee. A successful atomic market swap returns temporary storage deposits; a new receiving token account can need a separate SOL deposit that stays in the account until you empty and close it.'
