@@ -31,7 +31,7 @@ const FAQS = [
   },
   {
     q: 'Does Ophis support Solana?',
-    a: `Yes, in two ways. A native Solana market swap starts and ends on Solana and settles both transfers in one transaction authorized by a Solana wallet. The Ophis program enforces the accepted minimum. Moving between Solana and another network uses a supported NEAR Intents cross-chain route, with separate funding and delivery.`,
+    a: `Yes, in two ways. A native Solana swap starts and ends on Solana and is authorized by a Solana wallet. With atomic execution, both transfers settle in one transaction. The Ophis program enforces the accepted minimum. Moving between Solana and another network uses a supported NEAR Intents cross-chain route, with separate funding and delivery.`,
   },
   {
     q: 'What are EVM-compatible chains?',
@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'Solana vs Ethereum: how do swaps differ?',
-    a: `On Solana, a native market swap uses a Solana wallet and SOL/SPL assets; both transfers settle in one transaction and the wallet pays the Ophis fee and network fee in SOL. On Ethereum, standard ERC-20 batch-auction orders use an EVM wallet signature and a solver pays settlement gas, with wallet approvals paid separately when needed. Different token contracts, route liquidity and fees determine the quote. Select either network in the same Ophis app, or request a supported cross-chain route to move between them.`,
+    a: `On Solana, a native swap uses a Solana wallet and SOL/SPL assets. With atomic execution, both transfers settle in one transaction and the wallet pays the Ophis fee and network fee in SOL. On Ethereum, standard ERC-20 batch-auction orders use an EVM wallet signature and a solver pays settlement gas, with wallet approvals paid separately when needed. Different token contracts, route liquidity and fees determine the quote. Select either network in the same Ophis app, or request a supported cross-chain route to move between them.`,
   },
   {
     q: 'What does Ophis-operated mean?',

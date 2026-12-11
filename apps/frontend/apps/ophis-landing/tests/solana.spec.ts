@@ -53,7 +53,11 @@ test('Solana has its own page, and the fee, chain and AI surfaces agree with it'
   expect(howTo.step).toHaveLength(5)
   const faq = ld.find((block) => block['@type'] === 'FAQPage')
   expect(faq['@id']).toBe('https://ophis.fi/swap/solana/#faq')
-  expect(faq.mainEntity.map((entry: { name: string }) => entry.name)).toContain('Can I swap on Solana with Ophis?')
+  const swapAnswer = faq.mainEntity.find((entry: { name: string }) => entry.name === 'Can I swap on Solana with Ophis?')
+  expect(swapAnswer?.acceptedAnswer.text).toContain('With atomic execution')
+  const failureAnswer = faq.mainEntity.find((entry: { name: string }) => entry.name === 'What happens if a Solana market swap fails?')
+  expect(failureAnswer?.acceptedAnswer.text).toContain('Non-atomic orders use a separate order account')
+  expect(failureAnswer?.acceptedAnswer.text).toContain('fulfilled, cancelled or expired and eligible')
   expect(ld.find((block) => block['@type'] === 'WebPage').dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   // A click on the hero button is counted as a trade click, like the EVM swap links.
   await page.evaluate(() => {

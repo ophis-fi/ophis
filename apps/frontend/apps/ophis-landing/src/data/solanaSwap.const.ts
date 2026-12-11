@@ -22,11 +22,11 @@ export const STEPS = [
   },
   {
     name: 'Confirm in your wallet',
-    text: 'Confirm the market swap transaction in your wallet with its minimum received.',
+    text: 'Confirm the swap in your wallet with its minimum received.',
   },
   {
     name: 'Receive your tokens',
-    text: 'Both swap transfers settle in one transaction on Solana. The receipt links to the settlement on Solana Explorer.',
+    text: 'With atomic execution, both swap transfers settle in one transaction on Solana. The receipt links to the settlement on Solana Explorer.',
   },
 ]
 
@@ -41,7 +41,7 @@ export const FEES = [
 export const FAQS = [
   {
     q: 'Can I swap on Solana with Ophis?',
-    a: 'Yes. Ophis swaps SOL and SPL tokens natively on Solana in the swap app at swap.ophis.fi. Choose Solana in the same swap app, connect a Solana wallet, review a quote and confirm the market swap. Both transfers settle in one transaction, with the accepted minimum enforced by the Ophis program.',
+    a: 'Yes. Ophis swaps SOL and SPL tokens natively on Solana in the swap app at swap.ophis.fi. Choose Solana in the same swap app, connect a Solana wallet, review a quote and confirm the market swap. With atomic execution, both transfers settle in one transaction, with the accepted minimum enforced by the Ophis program.',
   },
   {
     q: 'Which Solana DEXes does Ophis route through?',
@@ -54,7 +54,7 @@ export const FAQS = [
   },
   {
     q: 'What happens if a Solana market swap fails?',
-    a: 'If an included transaction fails, both swap transfers revert and your wallet still pays the Solana network fee. Check the transaction status before trying again. Older orders with a separate order account retain cancellation. Once cancelled or expired and eligible, choose Reclaim account rent in the receipt.',
+    a: 'If an atomic swap transaction is included but fails, both swap transfers revert and your wallet still pays the Solana network fee. Check the transaction status before trying again. Non-atomic orders use a separate order account and can be cancelled while open. Once fulfilled, cancelled or expired and eligible, choose Reclaim account rent in the receipt.',
   },
   {
     q: 'Is a Solana swap on Ophis a bridge?',

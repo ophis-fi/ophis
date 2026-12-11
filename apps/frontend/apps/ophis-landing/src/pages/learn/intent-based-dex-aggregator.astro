@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: 'How do I compare DEX quotes and execute the best one in the same transaction?',
-    a: `Compare quotes and authorize one executable route with an acceptable minimum output. Native Solana market swaps on Ophis settle both transfers in one transaction. Standard EVM batch-auction orders are signed offchain and settled by a solver; approvals can require a separate transaction. Cross-chain swaps have a separate delivery stage. Ophis does not execute arbitrary external quotes or guarantee the best price across every DEX.`,
+    a: `Compare quotes and authorize one executable route with an acceptable minimum output. In an atomic Solana market swap on Ophis, both transfers settle in one transaction. Standard EVM batch-auction orders are signed offchain and settled by a solver; approvals can require a separate transaction. Cross-chain swaps have a separate delivery stage. Ophis does not execute arbitrary external quotes or guarantee the best price across every DEX.`,
   },
   {
     q: 'What is the difference between a decentralized exchange and a centralized exchange?',

@@ -93,7 +93,7 @@ const jsonLd = [
         <div class="split-head">
           <p class="eyebrow">How it works</p>
           <h2 class="serif" id="howTitle">How a Solana swap <em>works.</em></h2>
-          <p class="lede">Five steps, and one transaction to confirm in your wallet.</p>
+          <p class="lede">Five steps to review and confirm a Solana swap.</p>
           <a class="cta-primary" href={SOLANA_SWAP_URL}>Start a Solana swap</a>
         </div>
         <ol class="steps">
@@ -114,7 +114,7 @@ const jsonLd = [
       <div class="split-head">
         <p class="eyebrow">Fees</p>
         <h2 class="serif" id="feesTitle">What a Solana swap <em>costs.</em></h2>
-        <p class="lede">A base fee on every swap, and a share of the price improvement only when the swap beats its quote.</p>
+        <p class="lede">Atomic market swaps use a base fee, plus a share of price improvement only when the swap beats its quote.</p>
         <a class="more" href="/pricing/">Fees for every Ophis path <span aria-hidden="true">→</span></a>
       </div>
       <div>
@@ -137,9 +137,8 @@ const jsonLd = [
           </tbody>
         </table>
         <p class="note">
-          The improvement is what the swap delivers above the quoted output, after costs and the base fee. You keep
-          the rest. Your wallet pays the Ophis fee in SOL, separate from the full buy-token output. The quote shows the estimated and maximum Ophis fee before you sign. Your wallet also pays the
-          <a href="https://solana.com/developers/docs/core/fees" rel="noopener">Solana network fee</a>. A successful market swap returns temporary storage deposits; a new receiving token account can need a separate SOL deposit.
+          For atomic market swaps, the capped share of price improvement is calculated using actual swap output relative to the quote. Your wallet pays the Ophis fee in SOL, separate from the full buy-token output. The quote shows the estimated and maximum Ophis fee before you sign. Your wallet also pays the
+          <a href="https://solana.com/developers/docs/core/fees" rel="noopener">Solana network fee</a>. A successful atomic market swap returns temporary storage deposits; a new receiving token account can need a separate SOL deposit.
         </p>
       </div>
     </section>
@@ -157,7 +156,7 @@ const jsonLd = [
         <p class="program-label"><img src="/logos/solana.svg" alt="" width="24" height="24" />Ophis settlement program, Solana mainnet</p>
         <p class="program-id"><code>{SOLANA_PROGRAM}</code></p>
         <p class="program-text">
-          Native Solana market swaps settle through this program. Both transfers settle in one transaction; if an included transaction fails, the transfers revert but the network fee still applies. A Solana swap does not use an EVM orderbook or EIP-712 signing.
+          Native Solana swaps settle through this program. With atomic execution, both transfers settle in one transaction; if an atomic swap transaction is included but fails, the transfers revert but the network fee still applies. A Solana swap does not use an EVM orderbook or EIP-712 signing.
         </p>
         <p class="program-links">
           <a class="more" href={explorerUrl} rel="noopener">View the program on Solana Explorer <span aria-hidden="true">↗</span></a>

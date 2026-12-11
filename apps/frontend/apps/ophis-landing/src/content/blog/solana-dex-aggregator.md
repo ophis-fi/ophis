@@ -29,7 +29,7 @@ Request quotes for the same token addresses, trade size and network at approxima
 | **Token address** | Tickers can be reused. On Solana, the token’s unique identifier is called a mint address. Check it against the issuer’s listing. |
 | **Estimated output** | This is the amount the route expects to deliver at the quoted price. |
 | **Minimum received** | For an exact-input swap, this is the smallest output the quote allows. A lower minimum gives the price more room to move before the trade fails. |
-| **Wallet costs** | Include network fees, any separate application fee and the SOL deposit for a new receiving token account. Do not count temporary storage deposits returned in the swap as fees. |
+| **Wallet costs** | Include network fees, any separate application fee and the SOL deposit for a new receiving token account. Temporary storage deposits returned by a successful atomic swap are not fees. |
 | **Execution conditions** | Check whether the quote is executable for your amount and how long it remains valid. Refresh the quote if the price changes. |
 
 Compare the minimum received and any separately charged wallet fees before signing. A lower advertised swap fee or a higher estimated output alone is not enough to decide which quote offers the better result. [Circle’s official USDC addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) · [Solana network fees](https://solana.com/docs/core/fees)
@@ -40,7 +40,7 @@ The price can move beyond the quote’s limit, the wallet can run short of SOL f
 
 ## When should you use Ophis for Solana swaps?
 
-**When both tokens stay on Solana**, open the [Ophis swap app](https://swap.ophis.fi/), choose Solana, connect a Solana wallet and select the tokens and amount you sell. Review the quoted output, minimum received, estimated and maximum Ophis fee, then confirm the market swap in your wallet. Both swap transfers settle in one transaction, and the Ophis settlement program enforces the minimum received. If an included transaction fails, the swap transfers revert but the network fee still applies. The [Solana swap guide](/swap/solana/) covers the steps and wallets, and the [Solana fee policy](https://docs.ophis.fi/fees/#solana-fee-policy) explains the charges in SOL.
+**When both tokens stay on Solana**, open the [Ophis swap app](https://swap.ophis.fi/), choose Solana, connect a Solana wallet and select the tokens and amount you sell. Review the quoted output, minimum received and displayed fees, then confirm the swap in your wallet. With atomic execution, both swap transfers settle in one transaction, and the Ophis settlement program enforces the minimum received. If an atomic swap transaction is included but fails, the swap transfers revert but the network fee still applies. Non-atomic orders use a separate order account. Cancel an open order or reclaim eligible account rent in the receipt after fulfillment, cancellation or expiry. The [Solana swap guide](/swap/solana/) covers the steps and wallets, and the [Solana fee policy](https://docs.ophis.fi/fees/#solana-fee-policy) explains the charges in SOL.
 
 **When the token you want is on another network**, choose a [cross-chain swap](/blog/crosschain-swap/). You pick the source token and the asset you want on the destination, and NEAR Intents quotes the cross-chain route. From Solana, you fund the quoted deposit with your Solana wallet and provide a Solana refund address. From an Ethereum-compatible network, you follow your source wallet’s prompts and enter the Solana address where you want to receive funds. In both cases, check the minimum received and follow the transfer through delivery. The [Solana bridge guide](/blog/solana-bridge/) walks through both directions. [Ophis cross-chain funding and tracking](https://docs.ophis.fi/networks-assets/#externally-funded-swaps-through-near-intents)
 
@@ -52,7 +52,7 @@ Compare the minimum amount you would receive and any additional wallet costs for
 
 ### How do I swap tokens on Solana without high fees?
 
-Compare the quoted output and minimum received for your exact pair and amount, including the application fee and Solana network costs. Ophis charges a 0.01% base fee on recognized stablecoin pairs and on SOL against a recognized stablecoin, and 0.05% on other pairs, plus a capped share of price improvement. Your wallet pays the Ophis fee in SOL, as well as the network fee. A new receiving token account can need a separate SOL deposit. Review the live quote rather than assuming that any aggregator is always the cheapest.
+Compare the quoted output and minimum received for your exact pair and amount, including the application fee and Solana network costs. For atomic market swaps, Ophis charges a 0.01% base fee on recognized stablecoin pairs and on SOL against a recognized stablecoin, and 0.05% on other pairs, plus a capped share of price improvement. Your wallet pays the Ophis fee in SOL, as well as the network fee. A new receiving token account can need a separate SOL deposit. Review the live quote rather than assuming that any aggregator is always the cheapest.
 
 ### Is Jupiter a DEX or a DEX aggregator?
 
