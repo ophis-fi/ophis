@@ -18,13 +18,13 @@ import FAQSection from '../../components/FAQSection.astro'
 import FinalCTA from '../../components/FinalCTA.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 import { jsonLdSafe } from '../../lib/jsonld'
-import { SOLANA_PROGRAM, SOLANA_SWAP_URL, SOLANA_VENUE_LIST as venues } from '../../data/chains'
+import { SOLANA_PROGRAM, SOLANA_SWAP_URL } from '../../data/chains'
 import { FAQS, FEES, STEPS } from '../../data/solanaSwap.const'
 
 const { updated } = canonicalPage('/swap/solana/')
 const url = 'https://ophis.fi/swap/solana/'
 const title = 'Swap on Solana: SOL and SPL tokens with your wallet | Ophis'
-const description = `Swap SOL and SPL tokens on Solana from your own wallet. Ophis fills across ${venues} at your minimum received or better.`
+const description = 'Swap SOL and SPL tokens on Solana in the Ophis app. Compare executable quotes, review fees and confirm a market swap with your own wallet.'
 const explorerUrl = `https://explorer.solana.com/address/${SOLANA_PROGRAM}`
 const docsUrl = 'https://docs.ophis.fi/networks-assets/#native-solana-swaps'
 
@@ -64,7 +64,7 @@ const jsonLd = [
     '@type': 'HowTo',
     '@id': `${url}#howto`,
     name: 'How to swap on Solana with Ophis',
-    description: 'Swap SOL and SPL tokens on Solana from your own wallet with one order and a minimum received.',
+    description: 'Swap SOL and SPL tokens on Solana from your own wallet in one market swap transaction with a minimum received.',
     tool: [{ '@type': 'HowToTool', name: 'A Solana wallet such as Phantom, Solflare or Backpack' }],
     step: STEPS.map((step, index) => ({
       '@type': 'HowToStep',
@@ -138,9 +138,8 @@ const jsonLd = [
         </table>
         <p class="note">
           The improvement is what the swap delivers above the quoted output, after costs and the base fee. You keep
-          the rest. On a wallet-paid swap, your wallet pays the Ophis fee in SOL and receives the full buy-token output. The quote shows the estimated and maximum Ophis fee before you sign. Your wallet also pays the
-          <a href="https://solana.com/docs/core/fees" rel="noopener">Solana network fee</a> and the deposit for any
-          account the order opens.
+          the rest. Your wallet pays the Ophis fee in SOL, separate from the full buy-token output. The quote shows the estimated and maximum Ophis fee before you sign. Your wallet also pays the
+          <a href="https://solana.com/developers/docs/core/fees" rel="noopener">Solana network fee</a>. A successful market swap returns temporary storage deposits; a new receiving token account can need a separate SOL deposit.
         </p>
       </div>
     </section>
@@ -150,7 +149,7 @@ const jsonLd = [
         <p class="eyebrow">Settlement</p>
         <h2 class="serif" id="programTitle">The Ophis program <em>on&nbsp;Solana.</em></h2>
         <p class="lede">
-          Your order records the amount you sell and the minimum you accept. The program rejects any settlement
+          The swap records the amount you sell and the minimum you accept. The program rejects any settlement
           below that minimum.
         </p>
       </div>
@@ -158,8 +157,7 @@ const jsonLd = [
         <p class="program-label"><img src="/logos/solana.svg" alt="" width="24" height="24" />Ophis settlement program, Solana mainnet</p>
         <p class="program-id"><code>{SOLANA_PROGRAM}</code></p>
         <p class="program-text">
-          Solana orders settle through this program. Ophis operates the program and the solver that fills your
-          order. A Solana swap does not use an EVM orderbook or EIP-712 signing.
+          Native Solana market swaps settle through this program. Both transfers settle in one transaction; if an included transaction fails, the transfers revert but the network fee still applies. A Solana swap does not use an EVM orderbook or EIP-712 signing.
         </p>
         <p class="program-links">
           <a class="more" href={explorerUrl} rel="noopener">View the program on Solana Explorer <span aria-hidden="true">↗</span></a>

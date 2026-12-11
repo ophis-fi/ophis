@@ -19,10 +19,10 @@ const wallets = [
   { name: 'WalletConnect', logo: '/logos/wallets/walletconnect.svg' },
 ]
 const facts = [
-  { title: 'Fees from 0.01%', text: '0.01% on stablecoin pairs and on SOL against a stablecoin. 0.05% on other pairs.' },
-  { title: 'Six sources of liquidity', text: `${venues} priced directly, with Jupiter as a router.` },
+  { title: 'Base fees from 0.01%', text: '0.01% on stablecoin pairs and on SOL against a stablecoin. 0.05% on other pairs.' },
+  { title: 'Multiple liquidity sources', text: `${venues} quoted directly, plus available routes through Jupiter.` },
   { title: 'Your minimum, enforced', text: 'The Ophis program on Solana rejects any settlement below the minimum you accept.' },
-  { title: 'Your wallet, your keys', text: 'Ophis prepares the order and your wallet signs it, in one transaction.' },
+  { title: 'Your wallet, your keys', text: 'Ophis prepares the market swap and your wallet signs the transaction.' },
 ]
 ---
 <div class="top">
@@ -39,8 +39,8 @@ const facts = [
     <p class="eyebrow"><img src="/logos/solana.svg" alt="" width="20" height="20" />Native Solana swaps</p>
     <h1 class="serif" id="heroTitle">Swap on Solana. <br /><em>On your terms.</em></h1>
     <p class="lede">
-      Ophis swaps SOL and SPL tokens natively on Solana. Connect your wallet, review a quote with its
-      minimum received, and place one order. The Ophis solver fills it at that minimum or better.
+      Choose Solana in the Ophis swap app to swap SOL and SPL tokens from your wallet. Review the
+      minimum received and confirm a market swap. Both transfers settle in one transaction.
     </p>
     <div class="ctas">
       <a class="cta-primary" href={SOLANA_SWAP_URL}>Swap on Solana</a>

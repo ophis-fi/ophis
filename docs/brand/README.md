@@ -26,7 +26,8 @@ Source-of-truth files:
 | Logo path data | `apps/frontend/apps/cowswap-frontend/src/ophis/ophiePath.ts` |
 | Logo mark (rendered) | `apps/frontend/apps/cowswap-frontend/src/ophis/components/OphieMark.tsx` |
 | Favicon frames | `apps/frontend/apps/cowswap-frontend/src/assets/animated-favicon/` |
-| OG card | `apps/frontend/apps/cowswap-frontend/public/og-image.png` |
+| Swap OG card | `apps/frontend/apps/cowswap-frontend/public/ophis-swap-social-202612.png` |
+| Landing OG card | `apps/frontend/apps/ophis-landing/public/ophis-social-202612.png` |
 | Ophis components | `apps/frontend/apps/cowswap-frontend/src/ophis/components/` |
 
 Regenerate `sheet.png` from `sheet.html`:

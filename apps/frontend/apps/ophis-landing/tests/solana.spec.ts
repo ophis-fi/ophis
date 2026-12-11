@@ -7,9 +7,9 @@ import { SOLANA_FEE_ANSWER, SOLANA_PROGRAM } from '../src/data/chains'
 test('Solana has its own page, and the fee, chain and AI surfaces agree with it', async ({ page, request }) => {
   await page.goto('/swap/solana')
   const body = page.locator('main')
-  // Three calls to action open the Solana swap: the hero, the steps and the closing band.
-  await expect(body.locator('.hero .cta-primary')).toHaveAttribute('href', 'https://swap.ophis.fi/#/solana')
-  await expect(body.locator('a[href="https://swap.ophis.fi/#/solana"]')).toHaveCount(3)
+  // All three calls to action open the same swap app: the hero, the steps and the closing band.
+  await expect(body.locator('.hero .cta-primary')).toHaveAttribute('href', 'https://swap.ophis.fi/')
+  await expect(body.locator('a[href="https://swap.ophis.fi/"]')).toHaveCount(3)
   await expect(body).toContainText(SOLANA_PROGRAM)
   await expect(body).toContainText(SOLANA_FEE_ANSWER)
   await expect(body.locator('ol > li')).toHaveCount(5)
@@ -44,7 +44,10 @@ test('Solana has its own page, and the fee, chain and AI surfaces agree with it'
   // The two Solana guides and this page link to each other.
   await expect(body.locator('a[href="/blog/solana-dex-aggregator/"]')).toBeVisible()
   await expect(body.locator('a[href="/blog/solana-bridge/"]')).toBeVisible()
-  await expect(page.locator('meta[property="og:image"]')).not.toHaveAttribute('content', 'https://ophis.fi/og-image.png')
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content')
+  expect(image).toBeTruthy()
+  expect(image).not.toBe('https://ophis.fi/ophis-social-202612.png')
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image ?? '')
   const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((block) => JSON.parse(block))
   const howTo = ld.find((block) => block['@type'] === 'HowTo')
   expect(howTo.step).toHaveLength(5)

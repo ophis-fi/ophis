@@ -11,6 +11,10 @@ const { updated } = canonicalPage('/learn/ai-agent-custody/')
 
 const FAQS = [
   {
+    q: 'What is the difference between custodial and non-custodial wallets?',
+    a: `A custodial service controls the keys and authorizes transactions for the customer; access and recovery depend on that service. In a non-custodial wallet, the owner controls the signer and is responsible for permissions and recovery. A wallet signature does not remove smart-contract, token-approval or bridge risks. Standard Ophis signed ERC-20 orders keep funds in the wallet until settlement; deposit and escrow flows have separate rules.`,
+  },
+  {
     q: 'Should an AI agent have its own wallet?',
     a: `Yes, a dedicated one. Give the agent its own signing key, funded per mandate with only what its job needs, and keep it strictly separate from treasury or personal keys. If the agent misbehaves or its host is compromised, the exposure is the mandate, not everything the operator owns.`,
   },
@@ -35,7 +39,7 @@ const FAQS = [
 
 <ContentPage
   title="How should an AI agent hold custody? | Ophis"
-  description="A dedicated funded-per-mandate wallet, bounded orders, signer-enforced policy, optional on-chain enforcement via a smart account, and logging of every signed payload."
+  description="Understand custodial versus non-custodial wallets for AI agents, dedicated signing keys, bounded orders, signer policies and recovery risks."
   path="/learn/ai-agent-custody/"
   heading="How should an AI agent hold custody?"
   lede="Give the agent its own key, fund it per mandate, and bound every signature. The layers that limit what a compromised autonomous trader can lose."
@@ -66,5 +70,6 @@ const FAQS = [
     orders compare with exchange API keys for agents:
     <a href="/learn/api-keys-vs-wallet-signatures/">API keys vs wallet signatures</a>. The custody
     model overall is on the <a href="/security/">security page</a>.
+    <a href="https://swap.ophis.fi/">Review a wallet-authorized swap in Ophis</a>.
   </p>
 </ContentPage>

@@ -13,7 +13,7 @@
 
 ## Native Solana swaps
 
-The swap app swaps SOL and SPL tokens on Solana at https://swap.ophis.fi/#/solana with a Solana wallet: Wallet Standard browser wallets such as Phantom and Solflare, or a mobile wallet by QR code through WalletConnect. Review the quote, then confirm one transaction that places an order with a minimum received. The Ophis solver settles it through the Ophis program on Solana mainnet, `BJZ5yma22Km3fsfrEEdZVGygdrcwoschb6uUNqQWaQ9h`, which rejects any settlement below that minimum. The solver prices Raydium, Orca, Meteora, PumpSwap and Manifest directly and can also route through Jupiter; a quote appears only when a route exists for the pair and amount. Fees: a 1 bp base when both tokens are recognized stablecoins such as USDC and USDT, or when SOL is swapped against one of them, and 5 bps on every other pair, plus 50% of the improvement over the quoted output after costs and the base fee, capped at 20 bps on stablecoin pairs and 99 bps on other pairs. The wallet also pays the Solana network fee and account deposits. An unfilled order stays open until it expires and can be cancelled; its account deposit is then reclaimed in the app. A Solana swap starts and ends on Solana; it is not a bridge. Guide: https://ophis.fi/swap/solana/
+Choose Solana in the same Ophis app at https://swap.ophis.fi/ and connect a Solana wallet: Wallet Standard browser wallets such as Phantom and Solflare, or a mobile wallet through WalletConnect. Review an executable quote and its minimum received, then confirm the market swap. Both transfers settle in one transaction through the Ophis program on Solana mainnet, BJZ5yma22Km3fsfrEEdZVGygdrcwoschb6uUNqQWaQ9h, which enforces the accepted minimum. If an included transaction fails, both transfers revert but the network fee still applies. Direct liquidity sources include Raydium, Orca, Meteora, Manifest, PumpSwap, Saros and DOOAR, with routes through Jupiter when available. Fees: a 1 bp base for two recognized stablecoins or SOL against a recognized stablecoin, and 5 bps on other pairs, plus half of the improvement over the quoted output after costs and the base fee, capped at 20 bps for stablecoin pairs and 99 bps for other pairs. The wallet pays the Ophis fee in SOL, separate from the full buy-token output, and the network fee. A successful market swap returns temporary storage deposits; receiving token accounts can need separate SOL deposits. Older orders with a separate order account retain cancellation and rent recovery. A native Solana swap is not a bridge. Guide: https://ophis.fi/swap/solana/
 
 ## External-source swaps
 
@@ -21,10 +21,15 @@ The standalone app supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X L
 
 ## Routes
 
-- [/](https://swap.ophis.fi/): Trading app. Choose tokens, review a quote and sign an order with your wallet.
-- [/#/solana](https://swap.ophis.fi/#/solana): Native Solana swap. Connect a Solana wallet, choose SOL or an SPL token, review the quote and place one order. Guide: https://ophis.fi/swap/solana/
+- [/](https://swap.ophis.fi/): One trading app for supported EVM and native Solana swaps and cross-chain routes. Choose tokens and networks, review an executable quote and authorize with your wallet.
+- [/#/solana](https://swap.ophis.fi/#/solana): An in-app shortcut to native Solana swaps, not another trading product. Choose SOL or an SPL token, review the quote and confirm a market swap with a Solana wallet. Guide: https://ophis.fi/swap/solana/
 - [Robinhood Chain swaps](https://swap.ophis.fi/robinhood-chain/): Trading entry point, quote checklist, fee and token restrictions; opens chain 4663.
 - [Ophis overview](https://ophis.fi/): Protocol information and integration resources.
+- [Cross-chain swaps and bridge fees](https://ophis.fi/blog/crosschain-swap/): compare supported route costs.
+- [Solana bridge guide](https://ophis.fi/blog/solana-bridge/): ETH, SOL and USDC cross-chain route questions.
+- [DEX quote comparison](https://ophis.fi/learn/intent-based-dex-aggregator/): compare executable quotes and understand settlement.
+- [Stablecoin swaps](https://ophis.fi/stablecoin-swaps/): USDC vs USDT and supported routes.
+- [Agentic wallets vs exchange API keys](https://ophis.fi/learn/api-keys-vs-wallet-signatures/): custody and authorization comparison.
 - [Ophis CLI](https://docs.ophis.fi/cli): quote, swap and bridge by typing commands. Install with `npm install -g @ophis/cli` (Node.js 20 or later), run `ophis connect` to link your wallet, then try `ophis quote 5 USDC ETH`. Base is the default chain. Your keys stay in your wallet.
 - [/#/swap](https://swap.ophis.fi/#/swap): Trade, standard swap UI (token A → token B, subject to an executable quote and solver settlement).
 - [/#/limit](https://swap.ophis.fi/#/limit): Limit orders, sign-once orders that solvers fill when your target price is reachable.

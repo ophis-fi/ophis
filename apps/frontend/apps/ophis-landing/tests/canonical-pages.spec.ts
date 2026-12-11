@@ -69,7 +69,7 @@ const PAGES = [
   {
     route: '/learn/api-keys-vs-wallet-signatures',
     canonical: 'https://ophis.fi/learn/api-keys-vs-wallet-signatures/',
-    h1: 'Agent trading: API keys vs wallet signatures',
+    h1: 'Agentic wallets vs exchange API keys for automated crypto trading',
   },
   {
     route: '/learn/what-is-eip-712',
@@ -150,7 +150,7 @@ test('pricing page includes Arc in the standard capture policy', async ({ page }
   await expect(body).toContainText('Arc uses the same backend market-order policy')
   await expect(body).toContainText('Out-of-market limit orders pay the signed base without this backend improvement fee')
   await expect(body).toContainText('Historical base-only trades retain their original fees')
-  await expect(page.locator('.updated time')).toHaveAttribute('datetime', /2026-11-26/)
+  await expect(page.locator('.updated time')).toHaveAttribute('datetime', /2026-12-11/)
 })
 
 test('acquisition pages are linked from their relevant guides', async ({ page }) => {
@@ -160,6 +160,26 @@ test('acquisition pages are linked from their relevant guides', async ({ page })
   await expect(page.locator('main a[href="/migrate/odos-api/"]')).toBeVisible()
   await page.goto('/supported-chains')
   await expect(page.locator('main a[href="/swap/robinhood-chain/"]')).toBeVisible()
+})
+
+test('search-intent guides answer the target questions and link the unified swap app', async ({ page }) => {
+  const guides = [
+    ['/blog/solana-bridge', 'How do I bridge ETH to Solana?'],
+    ['/blog/crosschain-swap', 'How do you compare bridge fees across networks?'],
+    ['/blog/solana-dex-aggregator', 'How do I swap tokens on Solana without high fees?'],
+    ['/learn/api-keys-vs-wallet-signatures', 'Should I use an agentic wallet or exchange API keys for automated crypto trading?'],
+    ['/learn/intent-based-dex-aggregator', 'How do I compare swap rates across different DEXs?'],
+    ['/learn/ai-agent-custody', 'What is the difference between custodial and non-custodial wallets?'],
+    ['/ai-agent-crypto-swap-api', 'Which blockchains offer machine-readable APIs or MCP servers an AI agent can call directly?'],
+    ['/stablecoin-swaps', 'What is the difference between USDC and USDT?'],
+    ['/supported-chains', 'Arbitrum vs Optimism: which network should I use for a swap?'],
+  ]
+  for (const [route, question] of guides) {
+    await page.goto(route)
+    await expect(page.getByRole('heading', { name: question, exact: true })).toBeVisible()
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ophis.fi${route}/`)
+    await expect(page.locator('main a[href="https://swap.ophis.fi/"]').first()).toBeVisible()
+  }
 })
 
 test('supported-chains lists every chain from the canonical data, sovereigns badged', async ({ page }) => {
@@ -185,7 +205,7 @@ test('supported-chains explains the current SDK, Arc referrals and enrollment', 
   await expect(body).toContainText('register the actual order owner for trade indexing and the USDG trade-rewards campaign.')
   await expect(body).toContainText('Track routed volume by appCode in the earnings report at rebates.ophis.fi/earnings/<appCode>.')
   await expect(body.locator('a[href="https://swap.ophis.fi/#/rewards"]')).toBeVisible()
-  await expect(page.locator('.updated time')).toHaveAttribute('datetime', /2026-11-26/)
+  await expect(page.locator('.updated time')).toHaveAttribute('datetime', /2026-12-11/)
   const ldBlocks = await page.locator('script[type="application/ld+json"]').allTextContents()
   const faq = ldBlocks.map((block) => JSON.parse(block)).find((block) => block['@type'] === 'FAQPage')
   expect(JSON.stringify(faq)).toContain(`SDK v${sdk.version} and hosted MCP include Arc (5042)`)
@@ -195,7 +215,7 @@ test('supported-chains explains the current SDK, Arc referrals and enrollment', 
   expect(guideText).toContain('Arc (5042) is also Ophis-operated and is supported by the published SDK and hosted MCP.')
   expect(guideText).toContain("It remains outside this skill's two-chain execution policy.")
   const sitemap = readFileSync(dist('sitemap.xml'), 'utf8')
-  expect(sitemap).toMatch(/<loc>https:\/\/ophis\.fi\/supported-chains\/<\/loc>\s*<lastmod>2026-11-26/)
+  expect(sitemap).toMatch(/<loc>https:\/\/ophis\.fi\/supported-chains\/<\/loc>\s*<lastmod>2026-12-11/)
 })
 
 test('sitemap lists the canonical pages with trailing-slash URLs', () => {

@@ -12,11 +12,11 @@ const { updated } = canonicalPage('/learn/api-keys-vs-wallet-signatures/')
 const FAQS = [
   {
     q: 'How does an exchange API key work for a trading bot?',
-    a: `A CEX API key is standing authority over an account the exchange custodies. The bot authenticates with the key and the exchange executes on its behalf, within the key's scopes (read, trade, sometimes withdraw). The funds sit with the exchange, and the key works until someone notices and revokes it.`,
+    a: `A CEX API key is standing authority over an account the exchange custodies. The bot authenticates with the key and the exchange executes on its behalf, within the key's scopes (read, trade, sometimes withdraw). The funds sit with the exchange, and the key works within its scopes until it expires or is revoked.`,
   },
   {
     q: 'How do wallet signatures work for an agent?',
-    a: `The agent holds its own key and signs each order individually as an EIP-712 message: sell token, buy token, amount, a hard limit price, an expiry, and the receiver. Funds stay in the agent's wallet until settlement executes on-chain. There is no standing session: every trade is its own explicitly signed decision.`,
+    a: `For standard Ophis EVM ERC-20 orders, the agent's wallet signs an EIP-712 message with the sell token, buy token, amount, minimum output, expiry and receiver. Funds stay in the wallet until settlement. Each signature authorizes a specific order; the key, existing token approvals and any session permissions can authorize other actions.`,
   },
   {
     q: 'Which fails worse when the agent is compromised?',
@@ -27,30 +27,48 @@ const FAQS = [
     a: `An API key is revoked through the exchange. Signed orders have an expiry, but orderbook cancellation can race an in-flight fill; finalized onchain invalidation provides a stronger boundary. Standing token approvals and any wallet-module/session permissions must be reviewed separately.`,
   },
   {
-    q: 'Which should an autonomous agent use?',
-    a: `Choose based on the assets and permissions needed. Wallet signatures give direct authorization over onchain actions, but token issuers can still impose freezing or transfer restrictions and contracts retain their own risks. Exchange APIs may suit fiat rails or exchange-only markets. On Ophis, standard signed ERC-20 orders provide bounded execution with solver-paid settlement gas; approvals and other wallet transactions still cost gas.`,
+    q: 'Should I use an agentic wallet or exchange API keys for automated crypto trading?',
+    a: `For onchain trading, a dedicated agent wallet lets the operator control the funds and signing policy. Exchange API keys may suit exchange-only markets or fiat rails. Compare custody, permitted actions, revocation, contract and issuer risks, and the cumulative funds at risk. Neither model is automatically safer. Ophis builds bounded ERC-20 orders that the wallet signs locally on supported EVM chains; solvers pay standard order settlement gas, but approvals and other wallet transactions can still cost gas.`,
   },
 ]
 ---
 
 <ContentPage
-  title="Agent trading: API keys vs wallet signatures | Ophis"
-  description="Exchange API keys are standing authority over custodied funds; wallet signatures are per-trade bounded capabilities over self-custodied funds. How the two models fail, revoke, and audit."
+  title="Agentic wallets vs exchange API keys for crypto trading | Ophis"
+  description="Compare agentic crypto wallets and exchange API keys for automated trading: custody, per-trade signing, permissions, revocation and onchain execution."
   path="/learn/api-keys-vs-wallet-signatures/"
-  heading="Agent trading: API keys vs wallet signatures"
-  lede="Standing authority over someone else's custody, or a per-trade signature over your own. The failure modes, revocation paths, and audit trails of the two models for autonomous agents."
+  heading="Agentic wallets vs exchange API keys for automated crypto trading"
+  lede="An exchange API key authorizes actions against an exchange account. An agentic wallet uses a signer to authorize onchain actions. Compare both models before choosing how your agent trades."
   updated={updated}
   faqs={FAQS}
 >
   <p>
     <strong>The short version:</strong> an exchange API key is standing authority over an account
-    the exchange custodies; it fails at account scale and works until it is revoked through the
-    exchange. A wallet signature is a per-trade, bounded capability over self-custodied funds that
-    expires by construction, but the wallet's own exposure is whatever its key can sign: the hard
-    ceiling is the funding made available to the key, constraints and turnover caps pace how
-    fast a compromise reaches it, and stopping it means revoking a session key or, for a raw
-    EOA, racing to evacuate. For on-chain assets, signatures keep funds in the agent's own
-    wallet; either model needs signer-enforced policy on top.
+    the exchange custodies; its permissions apply at account scale until the key expires or is
+    revoked through the exchange. With wallet-authorized trading, each signature authorizes an
+    order or transaction. Standard Ophis EVM ERC-20 orders have signed limits and an expiry, but
+    a raw wallet key can sign other actions. Funding limits and signer policies help bound exposure;
+    recurring turnover caps only pace it. Either model needs enforceable permissions and a recovery
+    plan. Deposits, escrow and bridge routes have separate funding and recovery rules.
+  </p>
+
+  <h2>Agentic wallet vs exchange API key: what changes?</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Trade-off</th><th scope="col">Exchange API key</th><th scope="col">Agentic wallet</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Custody</th><td>The exchange holds account funds.</td><td>The operator controls the wallet and signer; deposits and contracts can introduce additional custody or recovery risks.</td></tr>
+      <tr><th scope="row">Authorization</th><td>Standing API permissions within exchange-defined scopes.</td><td>Wallet signatures authorize orders or transactions. A signer policy can restrict approved actions.</td></tr>
+      <tr><th scope="row">Compromise</th><td>Exposure depends on account funds and key scopes, including losses from permitted trades.</td><td>A raw wallet key can authorize more than one order. Exposure depends on funds, existing approvals and enforceable signer or account policies.</td></tr>
+      <tr><th scope="row">Revocation</th><td>Revoke the key through the exchange.</td><td>Order expiry, cancellation and revocable session permissions differ; a raw EOA key itself cannot be revoked.</td></tr>
+      <tr><th scope="row">Market access</th><td>The exchange's listed markets, fees and account rules.</td><td>Supported onchain assets, executable routes, network costs and issuer restrictions.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    For an example of exchange-defined scopes and revocation, see
+    <a href="https://support.kraken.com/articles/organizations-api-keys">Kraken's published API key permissions</a>.
+    For wallet-level signing restrictions, see the <a href="https://docs.ophis.fi/agent-wallet-policies/">Ophis agent wallet policies</a>.
   </p>
 
   {FAQS.map((f) => (
@@ -67,6 +85,8 @@ const FAQS = [
     <a href="/learn/ai-agent-custody/">how an AI agent should hold custody</a>. The end-to-end
     agent flow, including the keyless
     <a href="/learn/mcp-server-for-trading/">MCP server</a>, is at
-    <a href="https://docs.ophis.fi/ai-agents">docs.ophis.fi/ai-agents</a>.
+    <a href="https://docs.ophis.fi/ai-agents">docs.ophis.fi/ai-agents</a>. Compare the
+    <a href="/ai-agent-crypto-swap-api/">Ophis crypto swap API, MCP and SDK</a>, or
+    <a href="https://swap.ophis.fi/">review a wallet-authorized swap in the app</a>.
   </p>
 </ContentPage>

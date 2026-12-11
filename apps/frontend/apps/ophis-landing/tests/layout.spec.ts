@@ -5,6 +5,17 @@ test('Base layout renders Ophis meta + redirect script', async ({ page }) => {
   expect(await page.title()).toContain('Ophis')
   const ogTitle = await page.locator('meta[property="og:title"]').getAttribute('content')
   expect(ogTitle).toContain('Ophis')
+  const image = 'https://ophis.fi/ophis-social-202612.png'
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', image)
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image)
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1280')
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '640')
+  const response = await page.request.get(new URL(image).pathname)
+  expect(response.ok()).toBe(true)
+  const bytes = await response.body()
+  expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1280, 640])
   // redirect script must check localStorage + use the literal swap subdomain
   const html = await page.content()
   expect(html).toContain('ophis_wallet_connected')

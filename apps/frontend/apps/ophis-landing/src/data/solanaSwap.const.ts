@@ -10,7 +10,7 @@ import {
 export const STEPS = [
   {
     name: 'Connect a Solana wallet',
-    text: 'Open the Solana swap and connect a browser wallet that supports the Wallet Standard, such as Phantom, Solflare or Backpack. A mobile wallet can connect by QR code through WalletConnect.',
+    text: 'Open the Ophis swap app, choose Solana and connect a browser wallet that supports the Wallet Standard, such as Phantom, Solflare or Backpack. A mobile wallet can connect by QR code through WalletConnect.',
   },
   {
     name: 'Choose the tokens and the amount',
@@ -22,11 +22,11 @@ export const STEPS = [
   },
   {
     name: 'Confirm in your wallet',
-    text: 'One transaction places your order on Solana with its minimum received. If you sell SOL, the same transaction wraps it.',
+    text: 'Confirm the market swap transaction in your wallet with its minimum received.',
   },
   {
     name: 'Receive your tokens',
-    text: 'The Ophis solver settles the order on Solana. The receipt links to the settlement on Solana Explorer.',
+    text: 'Both swap transfers settle in one transaction on Solana. The receipt links to the settlement on Solana Explorer.',
   },
 ]
 
@@ -41,7 +41,7 @@ export const FEES = [
 export const FAQS = [
   {
     q: 'Can I swap on Solana with Ophis?',
-    a: 'Yes. Ophis swaps SOL and SPL tokens natively on Solana in the swap app at swap.ophis.fi. You connect a Solana wallet, review a quote and place one order, and the Ophis solver settles it on Solana at your minimum received or better.',
+    a: 'Yes. Ophis swaps SOL and SPL tokens natively on Solana in the swap app at swap.ophis.fi. Choose Solana in the same swap app, connect a Solana wallet, review a quote and confirm the market swap. Both transfers settle in one transaction, with the accepted minimum enforced by the Ophis program.',
   },
   {
     q: 'Which Solana DEXes does Ophis route through?',
@@ -50,11 +50,11 @@ export const FAQS = [
   { q: 'What does a Solana swap cost on Ophis?', a: SOLANA_FEE_ANSWER },
   {
     q: 'Which wallets can I use to swap on Solana?',
-    a: 'Browser wallets that support the Wallet Standard connect directly, such as Phantom, Solflare and Backpack. A mobile wallet can connect by QR code through WalletConnect. Your keys stay in your wallet: Ophis prepares the order and your wallet signs it.',
+    a: 'Browser wallets that support the Wallet Standard connect directly, such as Phantom, Solflare and Backpack. A mobile wallet can connect by QR code through WalletConnect. Your keys stay in your wallet: Ophis prepares the swap transaction and your wallet signs it.',
   },
   {
-    q: 'What happens if my Solana order is not filled?',
-    a: 'It stays open until it expires, and you can cancel it in the app. Once it is cancelled or has expired, choose Reclaim account rent and confirm the transaction in your wallet: the deposit paid to open the order account returns to the wallet that paid it. The Ophis program rejects any settlement below your minimum received.',
+    q: 'What happens if a Solana market swap fails?',
+    a: 'If an included transaction fails, both swap transfers revert and your wallet still pays the Solana network fee. Check the transaction status before trying again. Older orders with a separate order account retain cancellation. Once cancelled or expired and eligible, choose Reclaim account rent in the receipt.',
   },
   {
     q: 'Is a Solana swap on Ophis a bridge?',
