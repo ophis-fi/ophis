@@ -21,9 +21,7 @@ it.each([
   verifyAsset.mockReturnValue(issuer)
   const { rerender } = render(<FavoriteTokenItem token={token} selectTokenContext={{ verifyAsset }} />)
   expect(verifyAsset).toHaveBeenCalledWith(token)
-  expect(
-    screen.getByRole('img', { name: label + '. This token address matches the stock listing on this network.' }),
-  ).toBeTruthy()
+  expect(screen.getByRole('img').getAttribute('aria-label')).toContain(label + '.')
   expect(screen.getByText(label)).toBeTruthy()
   verifyAsset.mockReturnValue(undefined)
   rerender(<FavoriteTokenItem token={token} selectTokenContext={{ verifyAsset }} />)

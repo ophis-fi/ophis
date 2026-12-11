@@ -7362,5 +7362,49 @@ msgid "Sunrise stocks could not be loaded."
 msgstr "Не удалось загрузить акции с Sunrise."
 
 #: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
-msgid "This token address matches the stock listing on this network."
-msgstr "Адрес этого токена совпадает с адресом токенизированной акции в каталоге для этой сети."
+msgid "Listed on Sunrise"
+msgstr "В каталоге Sunrise"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Backpack Securities issued this tokenized stock. Sunrise lists this Solana address for {symbol}."
+msgstr "Эту токенизированную акцию выпустила Backpack Securities. Sunrise указывает этот адрес в сети Solana для {symbol}."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "View listing on Sunrise"
+msgstr "Открыть в Sunrise"
+
+#: libs/ui/src/pure/TokenSymbol/CircleBadge.tsx
+msgid "Official Circle token"
+msgstr "Официальный токен Circle"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Official {verified} token"
+msgstr "Официальный токен {verified}"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "{verified} lists this address for {solanaSymbol} on Solana."
+msgstr "{verified} указывает этот адрес в сети Solana для {solanaSymbol}."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Address verified against the token list published by {verified}."
+msgstr "Адрес сверен со списком токенов, опубликованным {verified}."
+
+#: libs/ui/src/pure/TokenSymbol/CircleBadge.tsx
+msgid "View Circle’s token addresses"
+msgstr "Адреса токенов Circle"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "View Tether’s token addresses"
+msgstr "Адреса токенов Tether"
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "Token address verified against the {provider} stock catalog."
+msgstr "Адрес токена сверен с каталогом акций {provider}."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "This address identifies a wrapped xStocks token on this network."
+msgstr "Это адрес обёрнутого токена xStocks в этой сети."
+
+#: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
+msgid "This address identifies a bridged Ondo token on this network."
+msgstr "Это адрес токена Ondo, перенесённого в эту сеть через мост."
