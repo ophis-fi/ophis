@@ -4,8 +4,8 @@ import { Info } from 'react-feather'
 import styled, { css } from 'styled-components/macro'
 
 import { AssetCheck } from './AssetCheck'
-import { useAssetBadgePopover } from './useAssetBadgePopover'
 
+import { useAssetBadgePopover } from '../../hooks/useAssetBadgePopover'
 import Popover from '../Popover'
 
 const Badge = styled.span<{ $showLabel?: boolean }>`
