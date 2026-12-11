@@ -5,7 +5,7 @@ test('Base layout renders Ophis meta + redirect script', async ({ page }) => {
   expect(await page.title()).toContain('Ophis')
   const ogTitle = await page.locator('meta[property="og:title"]').getAttribute('content')
   expect(ogTitle).toContain('Ophis')
-  const image = 'https://ophis.fi/ophis-social-202612.png'
+  const image = 'https://ophis.fi/ophis-social-3d-202612.png'
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', image)
   await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image)
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')

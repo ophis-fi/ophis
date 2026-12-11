@@ -46,7 +46,7 @@ test('Solana has its own page, and the fee, chain and AI surfaces agree with it'
   await expect(body.locator('a[href="/blog/solana-bridge/"]')).toBeVisible()
   const image = await page.locator('meta[property="og:image"]').getAttribute('content')
   expect(image).toBeTruthy()
-  expect(image).not.toBe('https://ophis.fi/ophis-social-202612.png')
+  expect(image).not.toBe('https://ophis.fi/ophis-social-3d-202612.png')
   await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image ?? '')
   const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((block) => JSON.parse(block))
   const howTo = ld.find((block) => block['@type'] === 'HowTo')
