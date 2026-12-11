@@ -129,10 +129,13 @@ The app also uses Relay for supported cross-chain routes, for example Plasma XPL
 
 | Provider label | Source |
 | --- | --- |
+| Sunrise on Solana | Sunrise lists stocks issued by Backpack Securities. Ophis matches each token by its Solana mint address. |
 | Ondo, xStocks, Coinbase, bStocks, Reality | Configured token-list metadata for the chain and contract |
 | bStocks on BNB | Configured CoinGecko lists and naming conventions |
 | Reality/rStock on Arbitrum | Configured CoinGecko lists and naming conventions |
 | Robinhood Stock Tokens | Canonical-registry and corporate-action multiplier checks |
+
+In the Solana token picker, hover over or tap the blue check beside the symbol to see what Ophis matched. On AAPL, **Listed on Sunrise** links to the [AAPL stock listing](https://app.sunrise.xyz/tokens/AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8). On USDC, **Official Circle token** links to [Circle’s USDC addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses), where you can compare the Solana mint.
 
 Check the token contract, issuer disclosures and trading restrictions before swapping. Ophis displays Robinhood Stock Token restrictions and multipliers in the swap form.
 
