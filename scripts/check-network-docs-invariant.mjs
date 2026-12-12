@@ -345,6 +345,17 @@ assert.ok(intentChains, 'Intent API chain allowlist must remain explicit');
 assert.doesNotMatch(intentChains[1], /unichain/i, 'Intent API must not advertise retired Unichain');
 
 const business = read('apps/frontend/apps/cowswap-frontend/public/business/index.html');
+const networkCards = [...business.matchAll(/<li class="chip" data-routes="([^"]+)">\s*<img[^>]+>\s*<span><span class="name">([^<]+)<\/span>/g)];
+const namesForRoute = (route) => networkCards.filter(([, modes]) => modes.split(' ').includes(route)).map(([, , name]) => name);
+const displayNames = { BNB: 'BNB Chain', 'Hyperliquid (Hypercore)': 'Hyperliquid' };
+const nearConfig = read('apps/frontend/apps/cowswap-frontend/src/modules/nearDirect/nearDirect.constants.ts');
+const nearRegistry = nearConfig.match(/export const DIRECT_NEAR_CHAINS:[^\n]+\n([\s\S]+?)\n}/)[1];
+const nearNames = [...nearRegistry.matchAll(/label: '([^']+)'/g)].map(([, name]) => displayNames[name] ?? name);
+const sameChainNames = [...chains.map(([name]) => displayNames[name] ?? name), 'Solana'];
+assert.deepEqual(namesForRoute('same').sort(), sameChainNames.sort(), 'business same-chain coverage drift');
+assert.deepEqual(namesForRoute('near').sort(), nearNames.sort(), 'business NEAR route coverage drift');
+assert.equal(networkCards.length, new Set([...sameChainNames, ...nearNames]).size, 'one business card per supported network');
+
 const businessSchema = JSON.parse(business.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
 const businessFaq = businessSchema['@graph'].find((node) => node['@type'] === 'FAQPage');
 const answerText = (html) => (html.match(/(?<=>)[^<>]+(?=<)/g) ?? []).join('').replace(/\s+/g, ' ').trim();

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ophis for Business | Swap integrations for apps, wallets and agents</title>
-<meta name="description" content="Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes.">
+<meta name="description" content="Swap on EVM, Solana and across chains in the Ophis app. Integrate EVM swaps with the Ophis widget, SDK or hosted MCP server.">
 <link rel="canonical" href="https://business.ophis.fi">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ophis">
 <meta property="og:title" content="Ophis for Business">
-<meta property="og:description" content="Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes.">
+<meta property="og:description" content="Swap on EVM, Solana and across chains in the Ophis app. Integrate EVM swaps with the Ophis widget, SDK or hosted MCP server.">
 <meta property="og:url" content="https://business.ophis.fi">
 <meta property="og:image" content="https://business.ophis.fi/ophis-og.jpg">
 <meta property="og:image:width" content="1920">
@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@ophisfi">
 <meta name="twitter:title" content="Ophis for Business">
-<meta name="twitter:description" content="Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes.">
+<meta name="twitter:description" content="Swap on EVM, Solana and across chains in the Ophis app. Integrate EVM swaps with the Ophis widget, SDK or hosted MCP server.">
 <meta name="twitter:image" content="https://business.ophis.fi/ophis-og.jpg">
 
 <script type="application/ld+json">
@@ -41,21 +41,18 @@
     {
       "@type": "Service",
       "name": "Ophis for Business",
-      "serviceType": "MEV-protected EVM swap integrations for apps, wallets and agents",
+      "serviceType": "Multi-network swaps and EVM integration tools",
       "provider": { "@id": "https://ophis.fi/#organization" },
       "url": "https://business.ophis.fi",
-      "description": "Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes."
+      "description": "Swap on EVM, Solana and across chains in the Ophis app. Integrate EVM swaps with the Ophis widget, SDK or hosted MCP server."
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "How does Ophis price swaps?", "acceptedAnswer": { "@type": "Answer", "text": "Standard EVM batch-auction orders carry a 1 bp base fee plus capped price-improvement fees on eligible orders. CoW-hosted chains add upstream fees. Native Solana swaps and cross-chain routes have separate pricing." } },
-        { "@type": "Question", "name": "Can integrators charge their own fee?", "acceptedAnswer": { "@type": "Answer", "text": "Registered integrators can add up to 90 bps on eligible market orders on CoW-hosted chains. CoW deducts its service fee and distributes earnings weekly in WETH. CoW may void weekly amounts below 0.001 WETH." } },
-        { "@type": "Question", "name": "Can I get a custom rate limit?", "acceptedAnswer": { "@type": "Answer", "text": "The public Intent API allows 30 requests per minute per IP. Contact us with your requirements to discuss access beyond the public limit." } },
-        { "@type": "Question", "name": "How do I integrate?", "acceptedAnswer": { "@type": "Answer", "text": "Embed the Ophis widget or use the SDK or hosted MCP server for EVM orders. Teams can also use the standalone swap app directly." } },
-        { "@type": "Question", "name": "Which networks can my business access?", "acceptedAnswer": { "@type": "Answer", "text": "Ophis supports batch-auction swaps on 13 EVM networks and native SOL and SPL token swaps in the standalone app. NEAR Intents routes in the app cover supported assets to and from networks including Bitcoin and Solana when a quote is available." } },
-        { "@type": "Question", "name": "What happens if a solver fails or the upstream protocol has an outage?", "acceptedAnswer": { "@type": "Answer", "text": "Another solver may fill the order, or the order may expire unfilled. An unfilled standard signed ERC-20 order incurs no settlement fee. Approvals and other wallet transactions can still cost gas. Native-token deposits follow separate refund rules." } },
-        { "@type": "Question", "name": "Where can I review service terms?", "acceptedAnswer": { "@type": "Answer", "text": "Review the Ophis Terms for eligibility and the operator's role. Contact us for formal service arrangements." } }
+        { "@type": "Question", "name": "Who controls the wallet?", "acceptedAnswer": { "@type": "Answer", "text": "Traders and agents keep their signing keys. Tokens in a standard signed ERC-20 order stay in the wallet until settlement." } },
+        { "@type": "Question", "name": "What happens if an order expires?", "acceptedAnswer": { "@type": "Answer", "text": "An unfilled standard signed ERC-20 order incurs no settlement fee. Approvals can still cost gas. Deposit routes follow separate refund rules." } },
+        { "@type": "Question", "name": "Is an API key required?", "acceptedAnswer": { "@type": "Answer", "text": "The hosted MCP server and public Intent API are keyless. The Intent API allows 30 requests per minute per IP." } },
+        { "@type": "Question", "name": "Where can I review service terms?", "acceptedAnswer": { "@type": "Answer", "text": "Review the Ophis Terms for eligibility and the operator's role." } }
       ]
     }
   ]
@@ -65,207 +62,208 @@
 <link rel="icon" type="image/svg+xml" href="/ophis-icon.svg">
 
 <style>
-:focus-visible { outline: 2px solid #5d2a1a; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/geist-sans-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
-  --cosmic: #ffffff;
-  --cosmic-2: #fafafb;
+  --ink: #17191c;
+  --muted: #565b64;
+  --peach: #fbe1d1;
+  --accent: #5d2a1a;
   --panel: #fafafb;
-  --panel-2: #f2f2f3;
-  --sunset: #17191c;
-  --sunset-soft: #5d2a1a;
-  --violet: #5d2a1a;
-  --green: #217346;
-  --cream: #17191c;
-  --hairline: #e8e8ea;
-  --hairline-strong: #d9d9dc;
-  --muted: #5b5f68;
-  --muted-2: #5b5f68;
+  --line: #e2e3e7;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 body {
   margin: 0;
-  background: var(--cosmic);
-  color: var(--cream);
-  font-family: 'Neue Haas Unica Pro', system-ui, sans-serif;
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: 16px;
-  line-height: 1.62;
+  background: #fff;
+  color: var(--ink);
+  font: 16px/1.5 Geist, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
 }
-main, header.bar, footer.site { position: relative; z-index: 1; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+a { color: inherit; text-decoration: none; }
+p { margin: 0; }
+h1, h2, h3, h4 { margin: 0; font-weight: 550; letter-spacing: -.035em; line-height: 1.12; }
+h2 { font-size: clamp(29px, 4vw, 42px); }
+h3 { font-size: 19px; }
+img { display: block; }
+.sr-only, .skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link:focus {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  z-index: 51;
+  padding: 10px 14px;
+  color: var(--ink);
+  background: #fff;
+}
 
-a { color: var(--sunset); text-decoration: none; }
-main p a { text-decoration: underline; text-underline-offset: 3px; }
-a:hover, a:focus-visible { color: var(--sunset-soft); }
-h1, h2, h3, h4 { font-family: Georgia, serif; font-weight: 400; letter-spacing: -0.02em; margin: 0; }
-.mono { font-family: ui-monospace, ui-monospace, SFMono-Regular, monospace; letter-spacing: 0.04em; }
-
-.skip-link { position: absolute; left: -9999px; top: 0; background: var(--sunset); color: var(--cosmic); padding: 8px 16px; font-weight: 600; z-index: 100; border-radius: 0 0 8px 0; }
-.skip-link:focus { left: 0; }
-
-/* ───── NAV ───── */
 header.bar {
-  position: sticky; top: 0; z-index: 50;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 36px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--hairline);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px max(24px, calc((100% - 1140px) / 2));
+  color: #fff;
+  background: var(--ink);
+  border-bottom: 1px solid #34363c;
 }
-.bar .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--cream); font-weight: 600; font-size: 21px; letter-spacing: -0.02em; }
-.bar .brand img { width: 26px; height: 26px; }
-.bar .brand span { color: var(--sunset); }
-.bar nav { display: inline-flex; align-items: center; gap: 24px; }
-.bar nav a { color: var(--muted); font-size: 13.5px; transition: color 140ms ease; }
-.bar nav a:hover { color: var(--cream); }
-.bar .cta { padding: 9px 18px; border-radius: 12px; background: var(--sunset); color: var(--cosmic); font-weight: 600; font-size: 13.5px; transition: filter 140ms ease, transform 140ms ease; }
-.bar .cta:hover { filter: brightness(1.07); color: var(--cosmic); transform: translateY(-1px); }
-@media (max-width: 820px) { header.bar { padding: 14px 18px; } .bar nav { display: none; } }
+.bar .brand, .foot-brand .mark { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; white-space: nowrap; }
+.bar .brand span { color: var(--peach); }
+.bar nav { display: flex; gap: clamp(12px, 2.4vw, 28px); color: #dedfe3; font-size: 14px; }
+.bar nav a, .bar .cta { padding: 8px 0; }
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--peach); }
+.bar .cta { padding-inline: 14px; border-radius: 8px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 700px) {
+  header.bar { flex-wrap: wrap; padding: 10px 16px 3px; gap: 4px 12px; }
+  .bar nav { order: 1; width: 100%; justify-content: space-between; font-size: 13px; }
+}
 
-/* ───── COMMON ───── */
-section { padding: 104px 24px; }
+section { padding: 29px 24px; }
 .wrap { max-width: 1140px; margin: 0 auto; }
-h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; margin-bottom: 18px; max-width: 18ch; }
-.lede { max-width: 680px; font-size: 17px; line-height: 1.62; color: var(--muted); }
-.divider { width: 100%; max-width: 1140px; margin: 0 auto; border-top: 1px solid var(--hairline); }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin-bottom: 18px; }
+.section-head a, .resource-links a, .partner-fee a, .body a { text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
+.section-note { margin-top: 13px; color: var(--muted); font-size: 14px; }
 
-/* ───── MOTION (CSS-only; the host CSP forbids inline JS) ───── */
-/* Hero entrance only. We deliberately do NOT use an opacity-based scroll reveal:
-   with no inline JS allowed, the only pure-CSS option (animation-timeline: view())
-   leaves below-fold content at opacity 0 until it scrolls into the viewport, which
-   is fragile and can hide content. The page reads as a strong static layout; the
-   .reveal class is kept as a harmless hook only. */
-@media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise 760ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .d1 { animation-delay: 90ms; } .d2 { animation-delay: 180ms; } .d3 { animation-delay: 270ms; }
-  @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-  /* Below-fold blocks: a subtle one-shot lift via scroll timeline, TRANSFORM ONLY
-     (never opacity), so content is always visible with or without support. */
-  @supports (animation-timeline: view()) {
-    .reveal { animation: liftin linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-    @keyframes liftin { from { transform: translateY(16px); } to { transform: none; } }
-  }
+.hero { padding: clamp(36px, 5vw, 68px) 24px; color: #fff; background: var(--ink); }
+.hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(26px, 5vw, 70px); align-items: center; }
+.hero h1 { font-size: clamp(42px, 6.4vw, 80px); letter-spacing: -.06em; line-height: 1.01; max-width: 12ch; }
+.hero h1 em { font-style: normal; color: var(--peach); }
+.hero .sub { margin: 17px 0 23px; max-width: 38ch; font-size: clamp(16px, 2vw, 19px); color: #d3d4d8; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; padding: 11px 16px; min-height: 44px; border: 1px solid transparent; border-radius: 8px; font-weight: 600; font-size: 14px; }
+.btn.primary { background: var(--ink); color: #fff; }
+.hero .btn.primary { background: #fff; color: var(--ink); }
+.btn.ghost { border-color: #676a71; color: #fff; }
+.btn:hover { box-shadow: inset 0 0 0 1px currentColor; }
+
+.network-map {
+  display: grid;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid #3c3e45;
+  border-radius: 18px;
+  background: radial-gradient(circle, #44464b 1px, transparent 1px) 0 0 / 18px 18px, #202226;
+}
+.network-map:hover { border-color: var(--peach); }
+.map-count { display: flex; align-items: baseline; gap: 10px; color: var(--peach); font-size: 47px; font-weight: 600; letter-spacing: -.06em; line-height: 1; }
+.map-count small, .map-link { color: #e7e7ea; letter-spacing: 0; font-weight: 500; font-size: 14px; }
+.map-routes { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.map-routes::before { content: ''; position: absolute; inset: 50% 12px auto; border-top: 1px solid #707179; }
+.map-stack, .map-hub { position: relative; }
+.map-stack { display: grid; gap: 8px; }
+.map-node { display: flex; align-items: center; gap: 7px; padding: 7px 8px; background: #2a2d32; border: 1px solid #4a4b52; border-radius: 8px; font-size: 13px; }
+.map-node img, .chip img { border-radius: 50%; flex: none; }
+.map-hub { display: grid; place-items: center; padding: 11px; border-radius: 14px; background: var(--peach); }
+.map-link { display: flex; justify-content: space-between; }
+@media (max-width: 760px) { .hero-grid { grid-template-columns: 1fr; } }
+@media (max-width: 420px) {
+  section, .hero { padding-inline: 16px; }
+  .network-map { padding: 14px; gap: 14px; }
+  .map-routes { gap: 8px; }
+  .map-node { gap: 5px; padding: 6px; font-size: 12px; }
+  .map-node img { width: 19px; height: 19px; }
+  .map-hub { padding: 8px; }
+  .map-hub img { width: 25px; height: 25px; }
 }
 
-/* ───── HERO ───── */
-.hero { padding: 120px 24px 88px; position: relative; }
-.hero h1 { font-size: clamp(42px, 6.4vw, 70px); line-height: 1.02; letter-spacing: -0.03em; margin-bottom: 22px; max-width: 16ch; }
-.hero h1 em { font-style: italic; color: var(--sunset); }
-.hero .sub { max-width: 600px; font-size: 19px; line-height: 1.55; color: var(--muted); margin-bottom: 34px; }
-.ctas { display: inline-flex; gap: 12px; flex-wrap: wrap; }
-.btn {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 14px 24px; border-radius: 12px; font-weight: 600; font-size: 15px;
-  transition: filter 140ms ease, transform 140ms ease, background 140ms ease, border-color 140ms ease;
+#partners { padding-block: 26px; }
+#partners h2 { margin-bottom: 12px; color: var(--muted); font-size: 15px; letter-spacing: 0; }
+.partner-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.partner-grid a { display: grid; place-items: center; padding: 14px; min-height: 70px; border: 1px solid var(--line); border-radius: 11px; }
+.partner-grid a:hover { background: var(--panel); }
+.partner-grid img { max-width: min(100%, 150px); max-height: 35px; width: auto; height: auto; }
+.partner-grid .octav { background: var(--ink); color: #fff; outline-color: var(--ink); }
+.partner-grid .octav:hover { background: #2a2d32; }
+@media (max-width: 600px) { .partner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+#chains { padding-top: 16px; }
+.network-panel, .panel, .card { padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.network-tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: #eeeff1; }
+.network-tabs label { position: relative; cursor: pointer; }
+.network-tabs input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.network-tabs span { display: flex; align-items: center; min-height: 38px; padding: 5px 10px; border-radius: 6px; font-size: 13px; font-weight: 550; }
+.network-tabs input:checked + span { background: var(--ink); color: #fff; }
+.network-tabs input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chains { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 14px 0 0; list-style: none; }
+.chip { display: flex; align-items: center; min-height: 50px; padding: 8px 9px; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 9px; font-size: 14px; line-height: 1.2; }
+.chip small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.chip .name { overflow-wrap: anywhere; }
+.network-panel:has(#net-same:checked) .chip:not([data-routes~="same"]),
+.network-panel:has(#net-near:checked) .chip:not([data-routes~="near"]) { display: none; }
+@media (max-width: 1050px) { .chains { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 630px) { .chains { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) {
+  .network-panel, .panel, .card { padding: 13px; }
+  .network-tabs span { padding-inline: 7px; font-size: 12px; }
+  .chip { font-size: 13px; }
 }
-.btn.primary { background: var(--sunset); color: var(--cosmic); }
-.btn.primary:hover { filter: brightness(1.07); transform: translateY(-2px); color: var(--cosmic); }
-.btn.ghost { background: transparent; border: 1px solid var(--hairline-strong); color: var(--cream); }
-.btn.ghost:hover { background: var(--panel); color: var(--cream); transform: translateY(-2px); border-color: var(--sunset); }
 
-/* Credential strip */
-.cred { margin-top: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); border-radius: 18px; overflow: hidden; }
-.cred .c { padding: 22px 24px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
-.cred .num { font-size: 27px; line-height: 1; color: var(--cream); letter-spacing: -0.02em; font-weight: 600; }
-.cred .num b { color: var(--sunset); font-weight: 600; }
-.cred .lab { font-family: ui-monospace; font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted-2); }
-@media (max-width: 720px) { .cred { grid-template-columns: 1fr; } }
+.econ { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; }
+.fee-amount { white-space: nowrap; font-size: 25px; font-weight: 650; letter-spacing: -.045em; }
+.base-fee { display: flex; align-items: baseline; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.base-fee strong { font-size: 33px; }
+.base-fee span { color: var(--muted); font-size: 14px; }
+.fee-chart { margin: 13px 0 0; }
+.fee-chart figcaption, .fee-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 600; }
+.fee-chart small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.fee-row { margin-top: 9px; }
+.fee-label small { display: block; }
+.fee-track { height: 10px; margin-top: 5px; background: #e8e4e3; border-radius: 4px; overflow: hidden; }
+.fee-track span { display: block; width: var(--cap); height: 100%; background: var(--accent); }
+.fee-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.partner-fee { display: flex; flex-direction: column; gap: 12px; justify-content: center; background: var(--peach); border-color: #edd2c1; }
+.partner-rate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.partner-rate .fee-amount { font-size: clamp(38px, 5vw, 60px); color: var(--accent); line-height: 1; }
+.partner-fee p { color: #48372f; font-size: 15px; }
+@media (max-width: 760px) { .econ { grid-template-columns: 1fr; } }
 
-/* ───── GRIDS / CARDS ───── */
-.grid { display: grid; gap: 16px; margin-top: 44px; }
+.grid { display: grid; gap: 12px; }
 .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 900px) { .cols-3, .cols-4 { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 600px) { .cols-3, .cols-4, .cols-2 { grid-template-columns: 1fr; } }
+.integrate-card:hover { border-color: var(--accent); }
+.integrate-card h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.integrate-card p { color: var(--muted); font-size: 14px; }
+.resource-links { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 13px; }
+@media (max-width: 640px) { .cols-3 { grid-template-columns: 1fr; } }
 
-.card {
-  position: relative; padding: 26px 24px 28px; border: 1px solid var(--hairline); border-radius: 18px;
-  background: var(--panel); display: flex; flex-direction: column; gap: 11px;
-  transition: border-color 200ms ease, transform 200ms ease, background 200ms ease;
-}
-.card::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; background: linear-gradient(90deg, var(--sunset), transparent); opacity: 0; transition: opacity 220ms ease; }
-.card:hover { border-color: var(--hairline-strong); transform: translateY(-3px); background: var(--panel-2); }
-.card:hover::before { opacity: 0.9; }
-.card h3 { font-size: 19px; color: var(--cream); margin: 0 0 2px; letter-spacing: -0.01em; }
-.card p { margin: 0; font-size: 14px; line-height: 1.62; color: var(--muted); }
+.faq-list { max-width: 850px; margin-top: 12px; border-top: 1px solid var(--line); }
+details { border-bottom: 1px solid var(--line); }
+details summary { padding: 13px 0; cursor: pointer; font-weight: 550; }
+details .body { padding-bottom: 13px; color: var(--muted); font-size: 15px; }
+.cta-banner { display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; padding: 22px; background: var(--peach); border-radius: 14px; }
+.cta-banner h2 { font-size: clamp(25px, 3vw, 34px); }
+.cta-banner p { margin-top: 5px; color: #48372f; font-size: 15px; }
 
-/* ───── ECONOMICS SHOWCASE ───── */
-.econ { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; margin-top: 44px; }
-@media (max-width: 880px) { .econ { grid-template-columns: 1fr; } }
-.panel { border: 1px solid var(--hairline); border-radius: 20px; background: var(--panel); padding: 30px; }
-.panel .ttl { font-family: ui-monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); margin-bottom: 22px; }
-.panel p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.panel p + p, .feerow + p { margin-top: 12px; }
-.feerow { display: flex; align-items: baseline; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
-.feerow:last-of-type { border-bottom: 0; }
-.feerow .big { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; min-width: 3.6ch; }
-.feerow .big.take { color: var(--sunset); }
-.feerow .big.cap { color: var(--violet); }
-.feerow .txt { font-size: 14px; color: var(--muted); line-height: 1.5; }
-.feerow .txt b { color: var(--cream); font-weight: 600; }
-
-
-/* ───── CHAIN GRID ───── */
-.chain-label { font-size: 15px; color: var(--muted); margin-top: 36px; }
-.chains { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-@media (max-width: 900px) { .chains { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 600px) { .chains { grid-template-columns: repeat(2, 1fr); } }
-.chip { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border: 1px solid var(--hairline); border-radius: 13px; background: var(--panel); font-size: 14px; transition: border-color 180ms ease, transform 180ms ease; }
-.chip:hover { border-color: var(--hairline-strong); transform: translateY(-2px); }
-.chip .name { color: var(--cream); }
-.chip img { width: 22px; height: 22px; border-radius: 50%; background: var(--hairline); }
-
-@media (max-width: 360px) { .chains { grid-template-columns: 1fr; } }
-
-/* ───── TABLE ───── */
-table.api { width: 100%; border-collapse: collapse; font-size: 14px; }
-table.api th, table.api td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--hairline); }
-table.api th { font-family: ui-monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); font-weight: 500; }
-table.api tr:last-child td { border-bottom: 0; }
-code { font-family: ui-monospace; font-size: 13px; background: var(--panel-2); padding: 2px 7px; border-radius: 5px; color: var(--cream); }
-.table-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 16px; background: var(--panel); margin-top: 44px; }
-
-/* ───── FAQ ───── */
-details { border: 1px solid var(--hairline); border-radius: 14px; background: var(--panel); margin-bottom: 10px; overflow: hidden; transition: border-color 180ms ease; }
-details[open] { border-color: var(--hairline-strong); }
-details summary { cursor: pointer; padding: 18px 22px; list-style: none; font-size: 17px; font-weight: 500; color: var(--cream); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-details summary::after { content: '+'; color: var(--sunset); font-size: 24px; line-height: 1; transition: transform 200ms ease; }
-details[open] summary::after { content: '+'; transform: rotate(45deg); }
-details summary::-webkit-details-marker { display: none; }
-details .body { padding: 0 22px 20px; color: var(--muted); font-size: 14px; line-height: 1.65; }
-details .body p { margin: 8px 0; }
-
-/* ───── CTA BANNER ───── */
-.cta-banner {
-  max-width: 1140px; margin: 0 auto; padding: 40px 36px; border: 1px solid var(--hairline-strong); border-radius: 22px;
-  background: #fbe1d1;
-  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
-}
-.cta-banner h3 { font-size: 23px; margin: 0; letter-spacing: -0.01em; }
-.cta-banner p { margin: 6px 0 0; color: var(--muted); font-size: 14px; max-width: 52ch; }
-
-/* ───── FOOTER ───── */
-footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px solid var(--hairline); }
-.foot-grid { max-width: 1140px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 36px; }
-@media (max-width: 900px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 540px) { .foot-grid { grid-template-columns: 1fr; } }
-.foot-grid h4 { font-family: ui-monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); margin-bottom: 16px; font-weight: 500; }
-.foot-grid ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 11px; }
-.foot-grid a { color: var(--muted); font-size: 14px; }
-.foot-grid a:hover { color: var(--cream); }
-.foot-brand .mark { display: inline-flex; align-items: center; gap: 10px; color: var(--cream); font-weight: 600; font-size: 21px; margin-bottom: 12px; }
-.foot-brand .mark img { width: 26px; height: 26px; }
-.foot-brand .mark span { color: var(--sunset); }
-.foot-brand p { max-width: 280px; font-size: 13px; line-height: 1.55; color: var(--muted-2); margin: 4px 0 0; }
-.foot-bottom { max-width: 1140px; margin: 36px auto 0; padding-top: 24px; border-top: 1px solid var(--hairline); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted-2); }
-.foot-bottom a { color: var(--muted-2); }
-.foot-bottom a:hover { color: var(--cream); }
+footer.site { padding: 30px 24px 20px; background: var(--panel); border-top: 1px solid var(--line); }
+.foot-grid { max-width: 1140px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 18px; }
+.foot-grid h4 { font-size: 14px; margin-bottom: 9px; letter-spacing: 0; }
+.foot-grid ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; }
+.foot-grid a, .foot-bottom a { color: var(--muted); font-size: 13px; }
+.foot-grid a:hover, .foot-bottom a:hover { color: var(--ink); text-decoration: underline; }
+.foot-brand .mark { color: var(--ink); font-size: 16px; }
+.foot-brand img { width: 24px; height: 24px; }
+.foot-bottom { max-width: 1140px; margin: 18px auto 0; padding-top: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.foot-bottom img { width: 116px; max-width: 100%; }
+@media (max-width: 640px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -274,466 +272,271 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 
 <header class="bar">
   <a class="brand" href="https://ophis.fi" aria-label="Ophis, home">
-    <img src="/ophis-icon-mono-dark.svg" alt="" aria-hidden="true">
-    ophis<span>.</span>
+    <img src="/ophis-icon-inverse.svg" alt="" width="24" height="24"> Ophis <span>for Business</span>
   </a>
-  <nav>
-    <a href="#why">Why</a>
-    <a href="#economics">Partners</a>
-    <a href="#chains">Chains</a>
-    <a href="#integration">Integration</a>
-    <a href="#api">API</a>
-    <a href="#engagement">Engagement</a>
-    <a href="#faq">FAQ</a>
+  <nav aria-label="Business">
+    <a href="#chains">Networks</a>
+    <a href="#economics">Pricing</a>
+    <a href="#integration">Integrate</a>
+    <a href="#partners">Partners</a>
   </nav>
-  <a class="cta" href="https://swap.ophis.fi/#/contact">Talk to us →</a>
+  <a class="cta" href="https://swap.ophis.fi/#/contact">Talk to us</a>
 </header>
 
 <main id="main">
-
-<!-- ───────── HERO ───────── -->
-<section class="hero">
-  <div class="wrap">
-    <h1 class="rise">Intent-based swaps for <em>your business</em>.</h1>
-    <p class="sub rise d1">
-      Integrate MEV-protected batch-auction swaps across 13 EVM networks with the Ophis widget,
-      SDK or hosted MCP server. The standalone app also supports native Solana swaps and cross-chain routes.
-    </p>
-    <div class="ctas rise d2">
-      <a class="btn primary" href="https://swap.ophis.fi/#/contact">Talk to us →</a>
-      <a class="btn ghost" href="https://docs.ophis.fi/partners/">Partner terms</a>
+<section class="hero" id="why">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Swaps for <em>your business.</em></h1>
+      <p class="sub">Trade on EVM, Solana and across chains in one app. Add intent-based EVM swaps to your product.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://swap.ophis.fi/#/contact">Talk to us</a>
+        <a class="btn ghost" href="#integration">Explore integrations</a>
+      </div>
     </div>
 
-    <div class="cred rise d3">
-      <div class="c">
-        <span class="num"><b>13</b></span>
-        <span class="lab">EVM trading networks</span>
-      </div>
-      <div class="c">
-        <span class="num"><b>Solana</b></span>
-        <span class="lab">Native swaps in the app</span>
-      </div>
-      <div class="c">
-        <span class="num"><b>1 bp</b></span>
-        <span class="lab">Standard EVM batch-auction base fee</span>
-      </div>
+    <a class="network-map" href="#chains">
+      <span class="map-count">22 <small>networks in the app</small></span>
+      <span class="map-routes" aria-hidden="true">
+        <span class="map-stack">
+          <span class="map-node"><img src="/logos/token-sol.svg" alt="" width="24" height="24"> Solana</span>
+          <span class="map-node"><img src="/logos/chain-ethereum.png" alt="" width="24" height="24"> Ethereum</span>
+        </span>
+        <span class="map-hub"><img src="/ophis-icon-mono-dark.svg" alt="" width="32" height="32"></span>
+        <span class="map-stack">
+          <span class="map-node"><img src="/logos/token-btc.svg" alt="" width="24" height="24"> Bitcoin</span>
+          <span class="map-node"><img src="/logos/chain-base.png" alt="" width="24" height="24"> Base</span>
+        </span>
+      </span>
+      <span class="map-link">Explore networks <span aria-hidden="true">↘</span></span>
+    </a>
+  </div>
+</section>
+
+<section id="partners">
+  <div class="wrap">
+    <h2>Partners</h2>
+    <div class="partner-grid">
+      <a href="https://lagoon.finance/"><img src="/business/logos/lagoon.png" alt="Lagoon" width="384" height="62"></a>
+      <a href="https://9summits.io/"><img src="/business/logos/9summits.png" alt="9Summits" width="384" height="87"></a>
+      <a href="https://www.mtpelerin.com/bridge-wallet"><img src="/business/logos/mt-pelerin.png" alt="Mt Pelerin" width="384" height="138"></a>
+      <a class="octav" href="https://octav.fi/"><img src="/logos/octav.svg" alt="Octav" width="996" height="181"></a>
     </div>
   </div>
 </section>
 
-<div class="divider"></div>
-
-<!-- ───────── WHY OPHIS ───────── -->
-<section id="why">
-  <div class="wrap">
-    <h2 class="reveal">Swaps built around signed orders.</h2>
-    <div class="grid cols-3 reveal">
-      <div class="card">
-        <h3>Reach more networks</h3>
-        <p>
-          Access supported stablecoins, tokenized assets and other tokens. Check the live quote for your
-          pair and network.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Set your execution limits</h3>
-        <p>
-          On EVM batch auctions, solvers compete to fill your order within the price limit you sign.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Review the costs</h3>
-        <p>
-          Use the <a href="https://ophis.fi/pricing/">published pricing</a> and live quotes to review the
-          fees for your route.
-        </p>
-      </div>
+<section id="chains">
+  <div class="wrap network-panel">
+    <div class="section-head">
+      <h2>Supported networks</h2>
+      <a href="https://ophis.fi/supported-chains/">Network details <span aria-hidden="true">↗</span></a>
     </div>
+    <fieldset class="network-tabs">
+      <legend class="sr-only">Filter networks</legend>
+      <label><input id="net-all" type="radio" name="network-view" checked><span>All networks</span></label>
+      <label><input id="net-same" type="radio" name="network-view"><span>Same-chain</span></label>
+      <label><input id="net-near" type="radio" name="network-view"><span>NEAR Intents</span></label>
+    </fieldset>
+    <ul class="chains">
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-ethereum.png" alt="" width="24" height="24">
+          <span><span class="name">Ethereum</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/token-sol.svg" alt="" width="24" height="24">
+          <span><span class="name">Solana</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-base.png" alt="" width="24" height="24">
+          <span><span class="name">Base</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-arbitrum.jpg" alt="" width="24" height="24">
+          <span><span class="name">Arbitrum</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-optimism.png" alt="" width="24" height="24">
+          <span><span class="name">Optimism</span></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/logos/token-btc.svg" alt="" width="24" height="24">
+          <span><span class="name">Bitcoin</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-polygon.png" alt="" width="24" height="24">
+          <span><span class="name">Polygon</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-bnb.png" alt="" width="24" height="24">
+          <span><span class="name">BNB Chain</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-avalanche.png" alt="" width="24" height="24">
+          <span><span class="name">Avalanche</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-gnosis.png" alt="" width="24" height="24">
+          <span><span class="name">Gnosis</span></span>
+        </li>
+        <li class="chip" data-routes="same">
+          <img src="/logos/chain-linea.jpg" alt="" width="24" height="24">
+          <span><span class="name">Linea</span></span>
+        </li>
+        <li class="chip" data-routes="same">
+          <img src="/logos/chain-ink.svg?v=1" alt="" width="24" height="24">
+          <span><span class="name">Ink</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-plasma.svg?v=1" alt="" width="24" height="24">
+          <span><span class="name">Plasma</span></span>
+        </li>
+        <li class="chip" data-routes="same near">
+          <img src="/logos/chain-robinhood.svg?v=3" alt="" width="24" height="24">
+          <span><span class="name">Robinhood Chain</span></span>
+        </li>
+        <li class="chip" data-routes="same">
+          <img src="/logos/chain-arc-network.svg" alt="" width="24" height="24">
+          <span><span class="name">Arc</span></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/business/logos/chain-monad.png" alt="" width="24" height="24">
+          <span><span class="name">Monad</span></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/business/logos/chain-hyperliquid.svg" alt="" width="24" height="24">
+          <span><span class="name">Hyperliquid</span><small>Hypercore spot</small></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/business/logos/chain-xlayer.png" alt="" width="24" height="24">
+          <span><span class="name">X Layer</span></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/logos/token-sui.svg" alt="" width="24" height="24">
+          <span><span class="name">Sui</span></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/logos/token-trx.svg" alt="" width="24" height="24">
+          <span><span class="name">Tron</span></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/logos/token-strk.png" alt="" width="24" height="24">
+          <span><span class="name">Starknet</span></span>
+        </li>
+        <li class="chip" data-routes="near">
+          <img src="/logos/token-zec.svg" alt="" width="24" height="24">
+          <span><span class="name">Zcash</span></span>
+        </li>
+    </ul>
+    <p class="section-note">Same-chain swaps include EVM and native Solana. Cross-chain availability depends on the asset, direction and live quote.</p>
   </div>
 </section>
 
-<div class="divider"></div>
-
-<!-- ───────── ECONOMICS ───────── -->
 <section id="economics">
   <div class="wrap">
-    <h2 class="reveal">Published fees and integrator earnings.</h2>
-    <p class="lede reveal">
-      CoW-hosted chains apply CoW Protocol fees in addition to the Ophis batch-auction fees.
-      See <a href="https://ophis.fi/pricing/">pricing by settlement path</a> for native Solana fees,
-      bridge costs and gas.
-    </p>
-
-    <div class="econ reveal">
+    <div class="section-head">
+      <h2>Swap fees</h2>
+      <a href="https://ophis.fi/pricing/">Full pricing <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="econ">
       <div class="panel">
-        <div class="ttl">Standard EVM batch-auction fees</div>
-        <div class="feerow">
-          <span class="big take">1 bp</span>
-          <span class="txt"><b>Base fee</b> on supported EVM orderbooks.</span>
+        <div class="base-fee">
+          <strong class="fee-amount">1&nbsp;bp</strong><span>Standard EVM batch-auction base fee</span>
         </div>
-        <div class="feerow">
-          <span class="big cap">99 bps</span>
-          <span class="txt"><b>Volatile-pair cap.</b> Ophis keeps 80% of reference-quote improvement on
-          eligible volatile pairs, capped at 99 bps of trade volume.</span>
-        </div>
-        <div class="feerow">
-          <span class="big cap">20 bps</span>
-          <span class="txt"><b>Stablecoin-pair cap.</b> Ophis keeps 50% of reference-quote improvement on
-          eligible stablecoin pairs, capped at 20 bps of trade volume.</span>
-        </div>
-        <p>
-          On Optimism, Robinhood Chain and Arc, the improvement fee applies only to in-market orders.
-        </p>
+        <figure class="fee-chart">
+          <figcaption>Price-improvement caps <small>Basis points of trade volume</small></figcaption>
+          <div class="fee-row">
+            <div class="fee-label"><span>Stablecoins <small>50% of eligible improvement</small></span><strong class="fee-amount">20&nbsp;bps</strong></div>
+            <div class="fee-track" aria-hidden="true"><span style="--cap: 20%"></span></div>
+          </div>
+          <div class="fee-row">
+            <div class="fee-label"><span>Volatile pairs <small>80% of eligible improvement</small></span><strong class="fee-amount">99&nbsp;bps</strong></div>
+            <div class="fee-track" aria-hidden="true"><span style="--cap: 99%"></span></div>
+          </div>
+          <div class="fee-scale" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 bps</span></div>
+        </figure>
+        <p class="section-note">On Ophis-operated networks, improvement capture applies only to in-market orders. See full pricing for upstream fees, Solana and bridge routes.</p>
       </div>
-      <div class="panel">
-        <div class="ttl">Integrator fees and referrals</div>
-        <p>
-          Registered integrators can add a fee of <strong>up to 90 bps</strong> on eligible market
-          orders on CoW-hosted chains.
-        </p>
-        <p>
-          CoW deducts its service fee and distributes earnings weekly in WETH.
-          CoW may void weekly amounts below 0.001 WETH.
-        </p>
-        <p>
-          Create a referral code in your <a href="https://swap.ophis.fi/#/profile">Ophis profile</a>.
-          The <a href="https://docs.ophis.fi/partners/#verifying-your-earnings-get-earningsappcode">integrator earnings report</a>
-          shows routed volume and fees by registered code.
-        </p>
+      <div class="panel partner-fee">
+        <h3>Integrator fees</h3>
+        <div class="partner-rate"><span>Up to</span> <strong class="fee-amount">90&nbsp;bps</strong></div>
+        <p>Registered integrators can charge on eligible hosted market orders.</p>
+        <p>Weekly payouts in WETH are subject to the provider’s service fee and a 0.001 WETH minimum.</p>
+        <a href="https://docs.ophis.fi/partners/">Partner terms <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </div>
 </section>
 
-<div class="divider"></div>
-
-<!-- ───────── CHAIN COVERAGE ───────── -->
-<section id="chains">
-  <div class="wrap">
-    <h2 class="reveal">Supported networks.</h2>
-    <p class="lede reveal">
-      Ophis uses its own EVM orderbooks on Optimism, Robinhood Chain and Arc. The other ten
-      EVM networks use CoW-hosted orderbooks. See the
-      <a href="https://ophis.fi/supported-chains/">chain and settlement guide</a>.
-    </p>
-
-    <h3 class="chain-label">13 EVM batch-auction networks</h3>
-    <div class="chains reveal">
-      <!-- Chain logos are decorative: the chain name is in the adjacent .name text, so
-           the image is marked aria-hidden + empty alt to avoid screen readers announcing
-           a redundant "<chain> logo <chain>". -->
-      <div class="chip"><img src="/logos/chain-ethereum.png" alt="" aria-hidden="true"><span class="name">Ethereum</span></div>
-      <div class="chip"><img src="/logos/chain-arbitrum.jpg" alt="" aria-hidden="true"><span class="name">Arbitrum</span></div>
-      <div class="chip"><img src="/logos/chain-optimism.png" alt="" aria-hidden="true"><span class="name">Optimism</span></div>
-      <div class="chip"><img src="/logos/chain-base.png" alt="" aria-hidden="true"><span class="name">Base</span></div>
-      <div class="chip"><img src="/logos/chain-polygon.png" alt="" aria-hidden="true"><span class="name">Polygon</span></div>
-      <div class="chip"><img src="/logos/chain-bnb.png" alt="" aria-hidden="true"><span class="name">BNB Chain</span></div>
-      <div class="chip"><img src="/logos/chain-avalanche.png" alt="" aria-hidden="true"><span class="name">Avalanche</span></div>
-      <div class="chip"><img src="/logos/chain-gnosis.png" alt="" aria-hidden="true"><span class="name">Gnosis</span></div>
-      <div class="chip"><img src="/logos/chain-linea.jpg" alt="" aria-hidden="true"><span class="name">Linea</span></div>
-      <div class="chip"><img src="/logos/chain-ink.svg?v=1" alt="" aria-hidden="true"><span class="name">Ink</span></div>
-      <div class="chip"><img src="/logos/chain-plasma.svg?v=1" alt="" aria-hidden="true"><span class="name">Plasma</span></div>
-      <div class="chip"><img src="/logos/chain-robinhood.svg?v=3" alt="" aria-hidden="true"><span class="name">Robinhood Chain</span></div>
-      <div class="chip"><img src="/logos/chain-arc-network.svg" alt="" aria-hidden="true"><span class="name">Arc</span></div>
-    </div>
-    <h3 class="chain-label">Native Solana swaps</h3>
-    <p>
-      Connect a Solana wallet in the standalone app to swap supported SOL and SPL tokens.
-      These orders settle through the Ophis program on Solana.
-      See <a href="https://ophis.fi/swap/solana/">how native Solana swaps work</a>.
-    </p>
-
-    <h3 class="chain-label">NEAR Intents cross-chain routes</h3>
-    <p>
-      The standalone app supports these networks as cross-chain sources and destinations.
-      Availability depends on the asset, direction and live quote. Externally funded routes
-      use a deposit address and a source-chain refund address.
-    </p>
-    <div class="chains reveal">
-      <div class="chip"><span class="name">Bitcoin</span></div>
-      <div class="chip"><span class="name">Solana</span></div>
-      <div class="chip"><span class="name">Monad</span></div>
-      <div class="chip"><span class="name">Hyperliquid (Hypercore spot)</span></div>
-      <div class="chip"><span class="name">X Layer</span></div>
-      <div class="chip"><span class="name">Sui</span></div>
-      <div class="chip"><span class="name">Tron</span></div>
-      <div class="chip"><span class="name">Starknet</span></div>
-      <div class="chip"><span class="name">Zcash</span></div>
-    </div>
-    <p style="margin-top: 20px; font-size: 13px; color: var(--muted-2);">
-      Sepolia testnet is available for EVM integration testing.
-    </p>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ───────── INTEGRATION PATHS ───────── -->
 <section id="integration">
   <div class="wrap">
-    <h2 class="reveal">Integrate Ophis swaps.</h2>
-    <div class="grid cols-3 reveal">
-      <div class="card">
-        <h3>Embed the swap widget</h3>
-        <p>
-          Add EVM swaps to your interface with the <a href="https://docs.ophis.fi/widget/">Ophis widget</a>.
-          Use a registered <code>appCode</code> to track routed volume.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Build with the SDK or MCP</h3>
-        <p>
-          Use <a href="https://docs.ophis.fi/partners/"><code>@ophis/sdk</code></a> or the
-          <a href="https://docs.ophis.fi/ai-agents/#connect-your-mcp-client">hosted MCP server</a>
-          to get quotes and build orders on supported EVM orderbooks. The trader or agent signs
-          locally before the order is submitted.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Open the standalone app</h3>
-        <p>
-          Use <a href="https://swap.ophis.fi/">the Ophis app</a> for EVM swaps, native Solana swaps
-          and cross-chain routes, including externally funded deposits.
-        </p>
-      </div>
+    <div class="section-head">
+      <h2>Integrate Ophis</h2>
+      <a href="https://docs.ophis.fi/">Read the docs <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="grid cols-3">
+      <a class="card integrate-card" href="https://docs.ophis.fi/widget/">
+        <h3>Widget <span aria-hidden="true">↗</span></h3>
+        <p>Embed EVM swaps in your interface.</p>
+      </a>
+      <a class="card integrate-card" href="https://docs.ophis.fi/partners/">
+        <h3>SDK <span aria-hidden="true">↗</span></h3>
+        <p>Quote, build and submit signed EVM orders.</p>
+      </a>
+      <a class="card integrate-card" href="https://docs.ophis.fi/ai-agents/#connect-your-mcp-client">
+        <h3>Hosted MCP <span aria-hidden="true">↗</span></h3>
+        <p>Connect an agent to the EVM swap tools.</p>
+      </a>
+    </div>
+    <div class="resource-links">
+      <a id="api" href="https://docs.ophis.fi/intent-api/">Public Intent API</a>
+      <a id="audits" href="https://ophis.fi/security/">Security and audits</a>
     </div>
   </div>
 </section>
 
-<!-- ───────── CTA MID ───────── -->
-<section style="padding: 0 24px;">
-  <div class="cta-banner reveal">
-    <div>
-      <h3>Plan your integration</h3>
-      <p>Share your chains, expected volume and integration needs. Review fee caps and live quotes before routing trades.</p>
-    </div>
-    <a class="btn primary" href="https://swap.ophis.fi/#/contact">Discuss partner access →</a>
-  </div>
-</section>
-
-<!-- ───────── API OVERVIEW ───────── -->
-<section id="api">
-  <div class="wrap">
-    <h2 class="reveal">Public Intent API and hosted MCP.</h2>
-    <p class="lede reveal">The public Intent API and hosted MCP server are free to call and require no API key.</p>
-
-    <div class="table-wrap reveal" tabindex="0" role="region" aria-label="Public endpoints">
-      <table class="api">
-        <thead>
-          <tr><th scope="col">Endpoint</th><th scope="col">Purpose</th><th scope="col">Access</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><a href="https://docs.ophis.fi/intent-api/"><code>POST /api/intent</code></a> on <code>ophis.fi</code></td>
-            <td>Parse swap requests into structured fields.</td>
-            <td>30 requests per minute per IP. See the reference for allowed browser origins.</td>
-          </tr>
-          <tr>
-            <td><a href="https://docs.ophis.fi/ai-agents/#connect-your-mcp-client"><code>mcp.ophis.fi/mcp</code></a></td>
-            <td>Get quotes, build EVM orders and submit signed orders.</td>
-            <td>Streamable HTTP.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ───────── SECURITY POSTURE ───────── -->
-<section id="audits">
-  <div class="wrap">
-    <h2 class="reveal">Security and review posture.</h2>
-    <p class="lede reveal">
-      EVM batches settle through CoW Protocol contracts or Ophis deployments derived from them.
-      Settlement enforces the order's signed price limit and receiver.
-      Offchain orders and batch auctions mitigate common forms of front-running and sandwiching.
-      See <a href="https://ophis.fi/security/">security and service limits</a>.
-    </p>
-
-    <div class="grid cols-3 reveal">
-      <div class="card">
-        <h3>Upstream contract audits</h3>
-        <p>
-          <a href="https://github.com/cowprotocol/contracts/tree/main/audits">CoW Protocol's audit reports</a>
-          cover the upstream contract versions and code named in each report.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Ophis reviews</h3>
-        <p>
-          Ophis has reviewed fork-specific changes internally with open-source security tools.
-          The <a href="https://docs.ophis.fi/audits/">security documentation</a> links to the reviews
-          and describes their scope.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Security disclosures</h3>
-        <p>
-          Report vulnerabilities privately through the <a
-          href="https://docs.ophis.fi/audits/#reporting-a-vulnerability">disclosure process</a>.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ───────── ACCESS & ENGAGEMENT ───────── -->
-<section id="engagement">
-  <div class="wrap">
-    <h2 class="reveal">Access and integration support.</h2>
-    <div class="grid cols-4 reveal">
-      <div class="card">
-        <h3>Public access</h3>
-        <p>Use the swap app, public Intent API and hosted MCP server on a best-effort basis.</p>
-      </div>
-      <div class="card">
-        <h3>Integration support</h3>
-        <p>
-          Tell us which networks you want to support, your expected volume and how you plan to integrate.
-        </p>
-      </div>
-      <div class="card">
-        <h3>OTC routing inquiries</h3>
-        <p>
-          Contact us about OTC routing requirements. Availability, execution scope and reporting are set in
-          a separate agreement.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Formal service terms</h3>
-        <p>
-          Contact us for operator details or to discuss access and terms for a private integration.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ───────── OPERATIONAL BOUNDARIES ───────── -->
-<section id="boundaries">
-  <div class="wrap">
-    <h2 class="reveal">Wallet control and deposits.</h2>
-    <div class="grid cols-2 reveal">
-      <div class="card">
-        <h3>Standard signed EVM orders</h3>
-        <p>
-          Signing keys stay with the trader or agent. Tokens in a standard signed ERC-20 order stay in the
-          wallet until settlement.
-        </p>
-      </div>
-      <div class="card">
-        <h3>Onchain transactions and deposits</h3>
-        <p>
-          Native-token orders and bridge routes can require onchain transactions or deposits.
-          Review the quote, wallet authorizations and recovery rules before sending funds.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ───────── FAQ ───────── -->
 <section id="faq">
   <div class="wrap">
-    <h2 class="reveal">Questions from trading desks and integrators.</h2>
-    <div class="reveal" style="max-width: 840px; margin-top: 36px;">
+    <h2>FAQ</h2>
+    <div id="boundaries" class="faq-list">
       <details>
-        <summary>How does Ophis price swaps?</summary>
+        <summary>Who controls the wallet?</summary>
         <div class="body">
-          <p>
-            Standard EVM batch-auction orders carry a 1 bp base fee plus capped price-improvement fees on
-            eligible orders. CoW-hosted chains add upstream fees. Native Solana swaps and cross-chain routes
-            have <a href="https://ophis.fi/pricing/">separate pricing</a>.
-          </p>
+          <p>Traders and agents keep their signing keys. Tokens in a standard signed ERC-20 order stay in the wallet until settlement.</p>
         </div>
       </details>
-
       <details>
-        <summary>Can integrators charge their own fee?</summary>
+        <summary>What happens if an order expires?</summary>
         <div class="body">
-          <p>
-            Registered integrators can add up to 90 bps on eligible market orders on CoW-hosted chains. CoW
-            deducts its service fee and distributes earnings weekly in WETH. CoW may void weekly amounts
-            below 0.001 WETH.
-          </p>
+          <p>An unfilled standard signed ERC-20 order incurs no settlement fee. Approvals can still cost gas. Deposit routes follow separate refund rules.</p>
         </div>
       </details>
-
       <details>
-        <summary>Can I get a custom rate limit?</summary>
+        <summary>Is an API key required?</summary>
         <div class="body">
-          <p>
-            The public Intent API allows 30 requests per minute per IP. Contact us with your requirements to
-            discuss access beyond the public limit.
-          </p>
+          <p>The hosted MCP server and public Intent API are keyless. The Intent API allows 30 requests per minute per IP.</p>
         </div>
       </details>
-
-      <details>
-        <summary>How do I integrate?</summary>
-        <div class="body">
-          <p>
-            Embed the Ophis widget or use the SDK or hosted MCP server for EVM orders. Teams can also use
-            the <a href="https://swap.ophis.fi/">standalone swap app</a> directly.
-          </p>
-        </div>
-      </details>
-
-      <details>
-        <summary>Which networks can my business access?</summary>
-        <div class="body">
-          <p>
-            Ophis supports batch-auction swaps on 13 EVM networks and native SOL and SPL token swaps in the
-            standalone app. NEAR Intents routes in the app cover supported assets to and from networks
-            including Bitcoin and Solana when a quote is available.
-          </p>
-        </div>
-      </details>
-
-      <details>
-        <summary>What happens if a solver fails or the upstream protocol has an outage?</summary>
-        <div class="body">
-          <p>
-            Another solver may fill the order, or the order may expire unfilled. An unfilled standard signed
-            ERC-20 order incurs no settlement fee. Approvals and other wallet transactions can still cost
-            gas. Native-token deposits follow separate refund rules.
-          </p>
-        </div>
-      </details>
-
       <details>
         <summary>Where can I review service terms?</summary>
         <div class="body">
-          <p>
-            Review the <a href="https://swap.ophis.fi/#/legal">Ophis Terms</a> for eligibility and the
-            operator's role. Contact us for formal service arrangements.
-          </p>
+          <p>Review the <a href="https://swap.ophis.fi/#/legal">Ophis Terms</a> for eligibility and the operator's role.</p>
         </div>
       </details>
     </div>
   </div>
 </section>
 
-<!-- ───────── FINAL CTA ───────── -->
-<section style="padding: 64px 24px 104px;">
-  <div class="wrap" style="text-align: center;">
-    <h2 class="reveal" style="margin: 0 auto;">Start the conversation.</h2>
-    <p class="lede reveal" style="margin: 18px auto 30px;">
-      Tell us your chains, expected volume and integration needs. We can discuss published pricing
-      and an appropriate integration path.
-    </p>
-    <a class="btn primary reveal" href="https://swap.ophis.fi/#/contact">Contact us →</a>
+<section id="engagement">
+  <div class="wrap">
+    <div class="cta-banner">
+      <div>
+        <h2>Bring swaps to your product.</h2>
+        <p>Talk to us about networks, integration and partner access.</p>
+      </div>
+      <a class="btn primary" href="https://swap.ophis.fi/#/contact">Talk to us</a>
+    </div>
   </div>
 </section>
-
 </main>
 
 <!-- ───────── FOOTER ───────── -->
@@ -742,12 +545,8 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
     <div class="foot-brand">
       <a class="mark" href="https://ophis.fi">
         <img src="/ophis-icon-mono-dark.svg" alt="" aria-hidden="true">
-        ophis<span>.</span>
+        Ophis
       </a>
-      <p>
-        Intent-based token swaps with published fees and security limits. For
-        material-volume traders and integrators.
-      </p>
     </div>
 
     <div>
