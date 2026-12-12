@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ophis for Business: multi-chain swaps for desks &amp; platforms</title>
-<meta name="description" content="Offer token swaps across 13 EVM networks, with nine more source and destination networks in the Ophis app. Explore integration, referral attribution and published pricing.">
+<title>Ophis for Business | Swap integrations for apps, wallets and agents</title>
+<meta name="description" content="Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes.">
 <link rel="canonical" href="https://business.ophis.fi">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ophis">
 <meta property="og:title" content="Ophis for Business">
-<meta property="og:description" content="Bring multi-chain swaps to your desk or app. Explore 13 EVM trading networks, nine additional app networks and referral attribution.">
+<meta property="og:description" content="Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes.">
 <meta property="og:url" content="https://business.ophis.fi">
 <meta property="og:image" content="https://business.ophis.fi/ophis-og.jpg">
 <meta property="og:image:width" content="1920">
@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@ophisfi">
 <meta name="twitter:title" content="Ophis for Business">
-<meta name="twitter:description" content="Multi-chain swaps for desks and platforms: 13 EVM trading networks, nine additional app networks and referral attribution.">
+<meta name="twitter:description" content="Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes.">
 <meta name="twitter:image" content="https://business.ophis.fi/ophis-og.jpg">
 
 <script type="application/ld+json">
@@ -41,22 +41,21 @@
     {
       "@type": "Service",
       "name": "Ophis for Business",
-      "serviceType": "Multi-chain token swaps for desks, treasuries, and integrators",
+      "serviceType": "MEV-protected EVM swap integrations for apps, wallets and agents",
       "provider": { "@id": "https://ophis.fi/#organization" },
       "url": "https://business.ophis.fi",
-      "areaServed": "Worldwide",
-      "description": "Ophis offers token swaps across 13 EVM trading networks through its app, widget and SDK. Its standalone app also supports nine additional source and destination networks where assets and quotes permit. Create a referral code, share your link and track referred wallets and volume. Orders carry a 1 bp base fee plus capped price-improvement capture."
+      "description": "Integrate EVM batch-auction swaps with the Ophis widget, SDK or hosted MCP server. Use the standalone app for native Solana swaps and cross-chain routes."
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "Is Ophis a regulated financial-services entity?", "acceptedAnswer": { "@type": "Answer", "text": "No. Ophis is operated independently and provides a non-custodial software interface to permissionless on-chain protocols. It does not take custody of funds, execute discretionary trades, or hold a regulated financial-services license. Full operator and entity details are provided on request for formal contractual arrangements." } },
-        { "@type": "Question", "name": "How does Ophis price its service for partners?", "acceptedAnswer": { "@type": "Answer", "text": "Supported chains charge a 1 bp base plus 80% of reference-quote improvement on volatile pairs, capped at 99 bps of volume, or 50% on stable pairs, capped at 20 bps. CoW-hosted integrations additionally pay CoW Protocol fees upstream." } },
-        { "@type": "Question", "name": "Can I get a custom rate limit?", "acceptedAnswer": { "@type": "Answer", "text": "The public Intent API allows 30 requests per minute per IP. Contact us with your throughput and integration requirements; no public API-key tier is available." } },
-        { "@type": "Question", "name": "How do I integrate with Ophis?", "acceptedAnswer": { "@type": "Answer", "text": "Embed the Ophis widget, build EVM orders with the Ophis SDK, or point operators at swap.ophis.fi for direct use. Additional app networks are separate from widget and SDK order building. Documentation is at docs.ophis.fi." } },
-        { "@type": "Question", "name": "Which networks can my business access?", "acceptedAnswer": { "@type": "Answer", "text": "The widget and SDK build orders on 13 EVM networks. The standalone app additionally supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore spot), X Layer, Sui, Tron, Starknet and Zcash as sources and destinations where assets and quotes permit. These additional routes are separate app flows." } },
-        { "@type": "Question", "name": "What happens if a solver fails or the upstream protocol has an outage?", "acceptedAnswer": { "@type": "Answer", "text": "Solver competition handles single-solver failures automatically: the order is settled by whichever solver wins the batch. If the underlying CoW Protocol orderbook is degraded, Ophis surfaces an explicit error instead of routing through a degraded venue. Unsettled orders incur no Ophis or CoW settlement fee, though network gas may still apply to token approvals or other wallet actions you signed first." } },
-        { "@type": "Question", "name": "Do you have references or case studies?", "acceptedAnswer": { "@type": "Answer", "text": "Specific partner integrations are listed only after a signed agreement exists." } }
+        { "@type": "Question", "name": "How does Ophis price swaps?", "acceptedAnswer": { "@type": "Answer", "text": "Standard EVM batch-auction orders carry a 1 bp base fee plus capped price-improvement fees on eligible orders. CoW-hosted chains add upstream fees. Native Solana swaps and cross-chain routes have separate pricing." } },
+        { "@type": "Question", "name": "Can integrators charge their own fee?", "acceptedAnswer": { "@type": "Answer", "text": "Registered integrators can add up to 90 bps on eligible market orders on CoW-hosted chains. CoW deducts its service fee and distributes earnings weekly in WETH. CoW may void weekly amounts below 0.001 WETH." } },
+        { "@type": "Question", "name": "Can I get a custom rate limit?", "acceptedAnswer": { "@type": "Answer", "text": "The public Intent API allows 30 requests per minute per IP. Contact us with your requirements to discuss access beyond the public limit." } },
+        { "@type": "Question", "name": "How do I integrate?", "acceptedAnswer": { "@type": "Answer", "text": "Embed the Ophis widget or use the SDK or hosted MCP server for EVM orders. Teams can also use the standalone swap app directly." } },
+        { "@type": "Question", "name": "Which networks can my business access?", "acceptedAnswer": { "@type": "Answer", "text": "Ophis supports batch-auction swaps on 13 EVM networks and native SOL and SPL token swaps in the standalone app. NEAR Intents routes in the app cover supported assets to and from networks including Bitcoin and Solana when a quote is available." } },
+        { "@type": "Question", "name": "What happens if a solver fails or the upstream protocol has an outage?", "acceptedAnswer": { "@type": "Answer", "text": "Another solver may fill the order, or the order may expire unfilled. An unfilled standard signed ERC-20 order incurs no settlement fee. Approvals and other wallet transactions can still cost gas. Native-token deposits follow separate refund rules." } },
+        { "@type": "Question", "name": "Where can I review service terms?", "acceptedAnswer": { "@type": "Answer", "text": "Review the Ophis Terms for eligibility and the operator's role. Contact us for formal service arrangements." } }
       ]
     }
   ]
@@ -131,12 +130,6 @@ header.bar {
 /* ───── COMMON ───── */
 section { padding: 104px 24px; }
 .wrap { max-width: 1140px; margin: 0 auto; }
-.eyebrow {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-family: ui-monospace; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
-  color: var(--sunset); margin-bottom: 18px;
-}
-.eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--sunset); opacity: 0.7; }
 h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; margin-bottom: 18px; max-width: 18ch; }
 .lede { max-width: 680px; font-size: 17px; line-height: 1.62; color: var(--muted); }
 .divider { width: 100%; max-width: 1140px; margin: 0 auto; border-top: 1px solid var(--hairline); }
@@ -199,21 +192,16 @@ h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; margin-bottom: 18px
 .card::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; background: linear-gradient(90deg, var(--sunset), transparent); opacity: 0; transition: opacity 220ms ease; }
 .card:hover { border-color: var(--hairline-strong); transform: translateY(-3px); background: var(--panel-2); }
 .card:hover::before { opacity: 0.9; }
-.card .idx { font-family: ui-monospace; font-size: 12px; color: var(--sunset); letter-spacing: 0.1em; }
 .card h3 { font-size: 19px; color: var(--cream); margin: 0 0 2px; letter-spacing: -0.01em; }
 .card p { margin: 0; font-size: 14px; line-height: 1.62; color: var(--muted); }
-.card .foot { margin-top: auto; padding-top: 10px; }
-.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 12px; border: 1px solid; font-family: ui-monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
-.badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-.badge.live { border-color: rgba(109, 207, 161, 0.4); color: var(--green); background: rgba(109, 207, 161, 0.06); }
-.badge.planned { border-color: rgba(242, 166, 62, 0.4); color: var(--sunset); background: rgba(242, 166, 62, 0.08); }
-.badge.partner { border-color: rgba(180, 138, 255, 0.45); color: var(--violet); background: rgba(180, 138, 255, 0.06); }
 
 /* ───── ECONOMICS SHOWCASE ───── */
 .econ { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; margin-top: 44px; }
 @media (max-width: 880px) { .econ { grid-template-columns: 1fr; } }
 .panel { border: 1px solid var(--hairline); border-radius: 20px; background: var(--panel); padding: 30px; }
 .panel .ttl { font-family: ui-monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); margin-bottom: 22px; }
+.panel p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.panel p + p, .feerow + p { margin-top: 12px; }
 .feerow { display: flex; align-items: baseline; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
 .feerow:last-of-type { border-bottom: 0; }
 .feerow .big { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; min-width: 3.6ch; }
@@ -306,16 +294,14 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── HERO ───────── -->
 <section class="hero">
   <div class="wrap">
-    <h1 class="rise">Multi-chain swaps for <em>your business</em>.</h1>
+    <h1 class="rise">Intent-based swaps for <em>your business</em>.</h1>
     <p class="sub rise d1">
-      Give customers or operators access to token swaps across 13 EVM networks. Integrate through
-      the widget or SDK, or use the standalone app for additional networks. Plan around published
-      <a href="https://ophis.fi/pricing/">pricing</a>, partner terms and
-      <a href="https://ophis.fi/security/">security limits</a>.
+      Integrate MEV-protected batch-auction swaps across 13 EVM networks with the Ophis widget,
+      SDK or hosted MCP server. The standalone app also supports native Solana swaps and cross-chain routes.
     </p>
     <div class="ctas rise d2">
       <a class="btn primary" href="https://swap.ophis.fi/#/contact">Talk to us →</a>
-      <a class="btn ghost" href="https://docs.ophis.fi">Read the docs</a>
+      <a class="btn ghost" href="https://docs.ophis.fi/partners/">Partner terms</a>
     </div>
 
     <div class="cred rise d3">
@@ -324,12 +310,12 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
         <span class="lab">EVM trading networks</span>
       </div>
       <div class="c">
-        <span class="num">9 <b>more</b></span>
-        <span class="lab">Source and destination networks in the app</span>
+        <span class="num"><b>Solana</b></span>
+        <span class="lab">Native swaps in the app</span>
       </div>
       <div class="c">
         <span class="num"><b>1 bp</b></span>
-        <span class="lab">Base fee, plus capped improvement capture</span>
+        <span class="lab">Standard EVM batch-auction base fee</span>
       </div>
     </div>
   </div>
@@ -340,39 +326,27 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── WHY OPHIS ───────── -->
 <section id="why">
   <div class="wrap">
-    <div class="eyebrow reveal">Why Ophis</div>
-    <h2 class="reveal">Built for reach, control and clear terms.</h2>
-    <p class="lede reveal">
-      Give users more places to trade, choose how Ophis fits your product and model the costs before you integrate.
-    </p>
-
+    <h2 class="reveal">Swaps built around signed orders.</h2>
     <div class="grid cols-3 reveal">
       <div class="card">
-        <span class="idx">01</span>
         <h3>Reach more networks</h3>
         <p>
-          Offer EVM trading through an integration, while the standalone app adds routes to and from
-          networks such as Bitcoin, Solana, Sui, Tron, Starknet and Zcash when quotes are available.
+          Access supported stablecoins, tokenized assets and other tokens. Check the live quote for your
+          pair and network.
         </p>
-        <div class="foot"><span class="badge live">Live</span></div>
       </div>
       <div class="card">
-        <span class="idx">02</span>
-        <h3>Choose your customer flow</h3>
+        <h3>Set your execution limits</h3>
         <p>
-          Embed a swap interface, build EVM orders into your own product, or give operators direct
-          access to the Ophis app. Pick the route that matches your team and users.
+          On EVM batch auctions, solvers compete to fill your order within the price limit you sign.
         </p>
-        <div class="foot"><span class="badge live">Live</span></div>
       </div>
       <div class="card">
-        <span class="idx">03</span>
-        <h3>Model the commercial case</h3>
+        <h3>Review the costs</h3>
         <p>
-          Published fees and live quotes let you assess a use case before committing engineering
-          time. Review the base fee, improvement caps and any upstream charges for each route.
+          Use the <a href="https://ophis.fi/pricing/">published pricing</a> and live quotes to review the
+          fees for your route.
         </p>
-        <div class="foot"><span class="badge live">Live</span></div>
       </div>
     </div>
   </div>
@@ -383,67 +357,48 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── ECONOMICS ───────── -->
 <section id="economics">
   <div class="wrap">
-    <div class="eyebrow reveal">Fees and referrals</div>
-    <h2 class="reveal">Published fees. Track your referrals.</h2>
+    <h2 class="reveal">Published fees and integrator earnings.</h2>
     <p class="lede reveal">
-      Ophis orders carry a 1 bp base fee plus capped price-improvement capture.
-      Create a referral code, share your link and view referred wallets and volume in your profile.
+      CoW-hosted chains apply CoW Protocol fees in addition to the Ophis batch-auction fees.
+      See <a href="https://ophis.fi/pricing/">pricing by settlement path</a> for native Solana fees,
+      bridge costs and gas.
     </p>
-
-    <div class="grid cols-3 reveal">
-      <div class="card">
-        <span class="idx">01</span>
-        <h3>Review the fees</h3>
-        <p>
-          Review the live quote and published fee caps for your route. CoW-hosted chains also apply
-          CoW Protocol fees. Network, liquidity and bridge costs depend on the route.
-        </p>
-        <div class="foot"><span class="badge live">Live</span></div>
-      </div>
-      <div class="card">
-        <span class="idx">02</span>
-        <h3>Track referred flow</h3>
-        <p>
-          Create a referral code in your profile and share your link. New wallets can activate your
-          code. View referred wallet counts and volume in your dashboard.
-        </p>
-        <div class="foot"><span class="badge live">Live</span></div>
-      </div>
-      <div class="card">
-        <span class="idx">03</span>
-        <h3>Discuss your integration</h3>
-        <p>
-          Tell us your audience, target networks and expected volume. We can discuss the widget,
-          SDK and integration support.
-        </p>
-        <div class="foot"><span class="badge partner">Contact us</span></div>
-      </div>
-    </div>
 
     <div class="econ reveal">
       <div class="panel">
-        <div class="ttl">Published rates</div>
+        <div class="ttl">Standard EVM batch-auction fees</div>
         <div class="feerow">
           <span class="big take">1 bp</span>
-          <span class="txt"><b>Base fee</b> on supported orderbook chains, including Arc.</span>
+          <span class="txt"><b>Base fee</b> on supported EVM orderbooks.</span>
         </div>
         <div class="feerow">
           <span class="big cap">99 bps</span>
-          <span class="txt"><b>Volatile capture cap.</b> Ophis captures 80% of reference-quote
-          improvement on volatile pairs, capped at 99 bps of volume.</span>
+          <span class="txt"><b>Volatile-pair cap.</b> Ophis keeps 80% of reference-quote improvement on
+          eligible volatile pairs, capped at 99 bps of trade volume.</span>
         </div>
         <div class="feerow">
           <span class="big cap">20 bps</span>
-          <span class="txt"><b>Stablecoin capture cap.</b> Ophis captures 50% of reference-quote
-          improvement on stable pairs, capped at 20 bps of volume. The base fee is additional.</span>
+          <span class="txt"><b>Stablecoin-pair cap.</b> Ophis keeps 50% of reference-quote improvement on
+          eligible stablecoin pairs, capped at 20 bps of trade volume.</span>
         </div>
+        <p>
+          On Optimism, Robinhood Chain and Arc, the improvement fee applies only to in-market orders.
+        </p>
       </div>
       <div class="panel">
-        <div class="ttl">Referral attribution</div>
+        <div class="ttl">Integrator fees and referrals</div>
         <p>
-          Share your referral link from <a href="https://swap.ophis.fi/#/profile">your profile</a>.
-          Partners can view their code, referred wallets and volume in their dashboard.
-          Arc trades are included in referral indexing.
+          Registered integrators can add a fee of <strong>up to 90 bps</strong> on eligible market
+          orders on CoW-hosted chains.
+        </p>
+        <p>
+          CoW deducts its service fee and distributes earnings weekly in WETH.
+          CoW may void weekly amounts below 0.001 WETH.
+        </p>
+        <p>
+          Create a referral code in your <a href="https://swap.ophis.fi/#/profile">Ophis profile</a>.
+          The <a href="https://docs.ophis.fi/partners/#verifying-your-earnings-get-earningsappcode">integrator earnings report</a>
+          shows routed volume and fees by registered code.
         </p>
       </div>
     </div>
@@ -455,17 +410,14 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── CHAIN COVERAGE ───────── -->
 <section id="chains">
   <div class="wrap">
-    <div class="eyebrow reveal">Chain coverage</div>
-    <h2 class="reveal">Trade across EVM. Reach further in the app.</h2>
+    <h2 class="reveal">Supported networks.</h2>
     <p class="lede reveal">
-      The widget and SDK build orders on 13 EVM networks. The standalone app also supports nine
-      additional source and destination networks, including Hyperliquid's Hypercore spot balances
-      and externally funded swaps. Availability depends on the asset and live quote.
-      External-source routes use a deposit and refund address and are separate from widget,
-      SDK and MCP order building.
+      Ophis uses its own EVM orderbooks on Optimism, Robinhood Chain and Arc. The other ten
+      EVM networks use CoW-hosted orderbooks. See the
+      <a href="https://ophis.fi/supported-chains/">chain and settlement guide</a>.
     </p>
 
-    <h3 class="chain-label">13 EVM trading networks</h3>
+    <h3 class="chain-label">13 EVM batch-auction networks</h3>
     <div class="chains reveal">
       <!-- Chain logos are decorative: the chain name is in the adjacent .name text, so
            the image is marked aria-hidden + empty alt to avoid screen readers announcing
@@ -484,12 +436,24 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
       <div class="chip"><img src="/logos/chain-robinhood.svg?v=3" alt="" aria-hidden="true"><span class="name">Robinhood Chain</span></div>
       <div class="chip"><img src="/logos/chain-arc-network.svg" alt="" aria-hidden="true"><span class="name">Arc</span></div>
     </div>
-    <h3 class="chain-label">9 additional app source and destination networks</h3>
+    <h3 class="chain-label">Native Solana swaps</h3>
+    <p>
+      Connect a Solana wallet in the standalone app to swap supported SOL and SPL tokens.
+      These orders settle through the Ophis program on Solana.
+      See <a href="https://ophis.fi/swap/solana/">how native Solana swaps work</a>.
+    </p>
+
+    <h3 class="chain-label">NEAR Intents cross-chain routes</h3>
+    <p>
+      The standalone app supports these networks as cross-chain sources and destinations.
+      Availability depends on the asset, direction and live quote. Externally funded routes
+      use a deposit address and a source-chain refund address.
+    </p>
     <div class="chains reveal">
       <div class="chip"><span class="name">Bitcoin</span></div>
       <div class="chip"><span class="name">Solana</span></div>
       <div class="chip"><span class="name">Monad</span></div>
-      <div class="chip"><span class="name">Hyperliquid</span></div>
+      <div class="chip"><span class="name">Hyperliquid (Hypercore spot)</span></div>
       <div class="chip"><span class="name">X Layer</span></div>
       <div class="chip"><span class="name">Sui</span></div>
       <div class="chip"><span class="name">Tron</span></div>
@@ -507,39 +471,30 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── INTEGRATION PATHS ───────── -->
 <section id="integration">
   <div class="wrap">
-    <div class="eyebrow reveal">Integration paths</div>
-    <h2 class="reveal">Launch in the way that fits your team.</h2>
-    <p class="lede reveal">
-      Choose an embedded interface, a programmatic integration or direct app access.
-      The widget and SDK build EVM orders; external deposit routes are separate app flows.
-    </p>
-
+    <h2 class="reveal">Integrate Ophis swaps.</h2>
     <div class="grid cols-3 reveal">
       <div class="card">
-        <h3>Add swaps to your interface</h3>
+        <h3>Embed the swap widget</h3>
         <p>
-          Embed the Ophis widget for EVM swaps and use your <code>appCode</code> for attribution.
-          The wrapper uses the Ophis host and theme. See the
-          <a href="https://docs.ophis.fi/widget">widget guide</a>.
+          Add EVM swaps to your interface with the <a href="https://docs.ophis.fi/widget/">Ophis widget</a>.
+          Use a registered <code>appCode</code> to track routed volume.
         </p>
-        <div class="foot"><span class="badge partner">Available</span></div>
       </div>
       <div class="card">
-        <h3>Build your own trading flow</h3>
+        <h3>Build with the SDK or MCP</h3>
         <p>
-          Use <code>@ophis/sdk</code> to quote, build and submit orders across 13 EVM networks.
-          Use v0.4.4 or later for Arc referral tags. Native-token flows require an EthFlow deployment;
-          Arc uses ERC-20 orders. See the <a href="https://docs.ophis.fi/ai-agents">integration guide</a>.
+          Use <a href="https://docs.ophis.fi/partners/"><code>@ophis/sdk</code></a> or the
+          <a href="https://docs.ophis.fi/ai-agents/#connect-your-mcp-client">hosted MCP server</a>
+          to get quotes and build orders on supported EVM orderbooks. The trader or agent signs
+          locally before the order is submitted.
         </p>
-        <div class="foot"><span class="badge live">Live</span></div>
       </div>
       <div class="card">
-        <h3>Start with the app</h3>
+        <h3>Open the standalone app</h3>
         <p>
-          Give operators direct access at <code>swap.ophis.fi</code> with no integration work.
-          The app also exposes additional source and destination networks where live routes exist.
+          Use <a href="https://swap.ophis.fi/">the Ophis app</a> for EVM swaps, native Solana swaps
+          and cross-chain routes, including externally funded deposits.
         </p>
-        <div class="foot"><span class="badge live">Live</span></div>
       </div>
     </div>
   </div>
@@ -559,27 +514,28 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── API OVERVIEW ───────── -->
 <section id="api">
   <div class="wrap">
-    <div class="eyebrow reveal">API overview</div>
-    <h2 class="reveal">Public Intent API.</h2>
-    <p class="lede reveal">
-      Parse a natural-language swap request without an API key. The parser does not quote, sign or execute trades.
-    </p>
+    <h2 class="reveal">Public Intent API and hosted MCP.</h2>
+    <p class="lede reveal">The public Intent API and hosted MCP server are free to call and require no API key.</p>
 
-    <div class="table-wrap reveal" tabindex="0" role="region" aria-label="API endpoints">
+    <div class="table-wrap reveal" tabindex="0" role="region" aria-label="Public endpoints">
       <table class="api">
         <thead>
-          <tr><th>Endpoint</th><th>Method</th><th>Auth</th><th>Rate limit</th><th>Status</th></tr>
+          <tr><th scope="col">Endpoint</th><th scope="col">Purpose</th><th scope="col">Access</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>/api/intent</code></td><td>POST</td><td>None</td><td>30 / min / IP</td><td><span class="badge live">Live</span></td></tr>
-          <tr><td>CoW orderbook API</td><td>HTTP</td><td>None</td><td>Upstream-defined</td><td><span class="badge live">Live</span></td></tr>
+          <tr>
+            <td><a href="https://docs.ophis.fi/intent-api/"><code>POST /api/intent</code></a> on <code>ophis.fi</code></td>
+            <td>Parse swap requests into structured fields.</td>
+            <td>30 requests per minute per IP. See the reference for allowed browser origins.</td>
+          </tr>
+          <tr>
+            <td><a href="https://docs.ophis.fi/ai-agents/#connect-your-mcp-client"><code>mcp.ophis.fi/mcp</code></a></td>
+            <td>Get quotes, build EVM orders and submit signed orders.</td>
+            <td>Streamable HTTP.</td>
+          </tr>
         </tbody>
       </table>
     </div>
-    <p style="margin-top: 18px; color: var(--muted); font-size: 14px;">
-      See the <a href="https://docs.ophis.fi/intent-api">Intent API reference</a> for validation,
-      origin restrictions and errors. Contact us to discuss requirements beyond the public limits.
-    </p>
   </div>
 </section>
 
@@ -588,41 +544,36 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── SECURITY POSTURE ───────── -->
 <section id="audits">
   <div class="wrap">
-    <div class="eyebrow reveal">Security posture</div>
     <h2 class="reveal">Security and review posture.</h2>
     <p class="lede reveal">
-      Batch-auction settlement uses CoW's GPv2 contracts or Ophis deployments derived from them.
-      Upstream audits apply to their stated shared-code scope. Ophis-specific reviews are internal
-      and tool-assisted; their reports do not establish blanket coverage of every release or bridge.
+      EVM batches settle through CoW Protocol contracts or Ophis deployments derived from them.
+      Settlement enforces the order's signed price limit and receiver.
+      Offchain orders and batch auctions mitigate common forms of front-running and sandwiching.
+      See <a href="https://ophis.fi/security/">security and service limits</a>.
     </p>
 
     <div class="grid cols-3 reveal">
       <div class="card">
         <h3>Upstream contract audits</h3>
         <p>
-          Upstream audits cover the CoW contract versions named in those reports, not every
-          Ophis modification or deployment. Reports are public in CoW Protocol's contracts repository
-          (<a href="https://github.com/cowprotocol/contracts/tree/main/audits">github.com/cowprotocol/contracts</a>).
+          <a href="https://github.com/cowprotocol/contracts/tree/main/audits">CoW Protocol's audit reports</a>
+          cover the upstream contract versions and code named in each report.
         </p>
-        <div class="foot"><span class="badge live">Live · upstream</span></div>
       </div>
       <div class="card">
-        <h3>Ophis application reviews</h3>
+        <h3>Ophis reviews</h3>
         <p>
-          Ophis-specific solver wiring, the AllowList authentication contract, and partner-fee
-          handling were reviewed with <strong>Trail of Bits' Slither</strong> static analysis and
-          <strong>Echidna</strong> property fuzzing, <strong>GitHub CodeQL</strong>, and multi-agent
-          code-review passes. Findings and responses are tracked in commit history.
+          Ophis has reviewed fork-specific changes internally with open-source security tools.
+          The <a href="https://docs.ophis.fi/audits/">security documentation</a> links to the reviews
+          and describes their scope.
         </p>
-        <div class="foot"><span class="badge live">Live · internal</span></div>
       </div>
       <div class="card">
         <h3>Security disclosures</h3>
         <p>
-          Report vulnerabilities through the <a href="https://docs.ophis.fi/audits#reporting-a-vulnerability">disclosure process</a>.
-          A public bounty reward is not offered on this page.
+          Report vulnerabilities privately through the <a
+          href="https://docs.ophis.fi/audits/#reporting-a-vulnerability">disclosure process</a>.
         </p>
-        <div class="foot"><span class="badge partner">Contact us</span></div>
       </div>
     </div>
   </div>
@@ -633,46 +584,30 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── ACCESS & ENGAGEMENT ───────── -->
 <section id="engagement">
   <div class="wrap">
-    <div class="eyebrow reveal">Access &amp; engagement</div>
-    <h2 class="reveal">Public, partner, or institutional access.</h2>
-    <p class="lede reveal">
-      Four engagement shapes, from open public access to institutional contracts, each scoped to
-      what it delivers. Where a shape is bespoke, it says so and names the path: contact us.
-    </p>
-
+    <h2 class="reveal">Access and integration support.</h2>
     <div class="grid cols-4 reveal">
       <div class="card">
-        <h3>Public best-effort</h3>
-        <p>
-          Open access to the app and public Intent API, without a formal SLA.
-          RPC outages and upstream protocol issues can affect availability.
-        </p>
-        <div class="foot"><span class="badge live">Live</span></div>
+        <h3>Public access</h3>
+        <p>Use the swap app, public Intent API and hosted MCP server on a best-effort basis.</p>
       </div>
       <div class="card">
         <h3>Integration support</h3>
         <p>
-          Contact us with your use case, target volume and support needs.
-          Any private service terms require a separate agreement.
+          Tell us which networks you want to support, your expected volume and how you plan to integrate.
         </p>
-        <div class="foot"><span class="badge partner">Contact us</span></div>
       </div>
       <div class="card">
-        <h3>OTC routing partnership</h3>
+        <h3>OTC routing inquiries</h3>
         <p>
-          Contact us to discuss OTC routing requirements. Availability, execution scope and reporting
-          require a separate written agreement.
+          Contact us about OTC routing requirements. Availability, execution scope and reporting are set in
+          a separate agreement.
         </p>
-        <div class="foot"><span class="badge partner">Contact us</span></div>
       </div>
       <div class="card">
-        <h3>Contracting path</h3>
+        <h3>Formal service terms</h3>
         <p>
-          The interface is operated independently and is not a regulated financial-services entity.
-          Formal terms, uptime commitments, indemnification, and liability are handled per a written
-          contract; full operator and entity details on request.
+          Contact us for operator details or to discuss access and terms for a private integration.
         </p>
-        <div class="foot"><span class="badge partner">Contact us</span></div>
       </div>
     </div>
   </div>
@@ -683,27 +618,20 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── OPERATIONAL BOUNDARIES ───────── -->
 <section id="boundaries">
   <div class="wrap">
-    <div class="eyebrow reveal">Operational boundaries</div>
-    <h2 class="reveal">What Ophis is, and what it is not.</h2>
-    <p class="lede reveal">
-      The boundaries of the service, stated up front for integration planning.
-    </p>
-
+    <h2 class="reveal">Wallet control and deposits.</h2>
     <div class="grid cols-2 reveal">
       <div class="card">
-        <h3>What Ophis is</h3>
+        <h3>Standard signed EVM orders</h3>
         <p>
-          A non-custodial swap interface across EVM networks, with additional app routes,
-          integration tools and referral attribution for wallets and volume.
-          Operated independently and open-source under GPL-3.0.
+          Signing keys stay with the trader or agent. Tokens in a standard signed ERC-20 order stay in the
+          wallet until settlement.
         </p>
       </div>
       <div class="card">
-        <h3>What Ophis is not</h3>
+        <h3>Onchain transactions and deposits</h3>
         <p>
-          A regulated investment firm, a custodian, a guaranteed-execution venue, an ISO-certified
-          provider, an exchange, or a market maker. Execution depends on solver competition and
-          upstream protocol availability. We do not promise outcomes we cannot enforce on-chain.
+          Native-token orders and bridge routes can require onchain transactions or deposits.
+          Review the quote, wallet authorizations and recovery rules before sending funds.
         </p>
       </div>
     </div>
@@ -715,34 +643,26 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
 <!-- ───────── FAQ ───────── -->
 <section id="faq">
   <div class="wrap">
-    <div class="eyebrow reveal">FAQ</div>
-    <h2 class="reveal">Questions desks ask first.</h2>
-
+    <h2 class="reveal">Questions from trading desks and integrators.</h2>
     <div class="reveal" style="max-width: 840px; margin-top: 36px;">
       <details>
-        <summary>Are you a regulated financial-services entity?</summary>
+        <summary>How does Ophis price swaps?</summary>
         <div class="body">
           <p>
-            No. Ophis is operated independently and provides a non-custodial software interface to
-            permissionless on-chain protocols. It does not take custody of funds, execute
-            discretionary trades, or hold a regulated financial-services license. For formal
-            contractual arrangements, full operator and entity details are provided on request via
-            the contact below.
+            Standard EVM batch-auction orders carry a 1 bp base fee plus capped price-improvement fees on
+            eligible orders. CoW-hosted chains add upstream fees. Native Solana swaps and cross-chain routes
+            have <a href="https://ophis.fi/pricing/">separate pricing</a>.
           </p>
         </div>
       </details>
 
       <details>
-        <summary>How does Ophis price its service, and is execution competitive?</summary>
+        <summary>Can integrators charge their own fee?</summary>
         <div class="body">
           <p>
-            Orders pay a 1 bp base plus capped reference-quote-improvement capture: 80% on volatile
-            pairs, capped at 99 bps of volume; 50% on stable pairs, capped at 20 bps. Hosted chains
-            also apply CoW Protocol fees. Execution and price depend on the live quote.
-          </p>
-          <p>
-            Review the <a href="#economics">published rates</a> and
-            <a href="https://docs.ophis.fi/partners">partner guide</a> before integrating.
+            Registered integrators can add up to 90 bps on eligible market orders on CoW-hosted chains. CoW
+            deducts its service fee and distributes earnings weekly in WETH. CoW may void weekly amounts
+            below 0.001 WETH.
           </p>
         </div>
       </details>
@@ -751,8 +671,8 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
         <summary>Can I get a custom rate limit?</summary>
         <div class="body">
           <p>
-            The public Intent API allows 30 requests per minute per IP. Contact us with your
-            throughput and integration requirements; no public API-key tier is available.
+            The public Intent API allows 30 requests per minute per IP. Contact us with your requirements to
+            discuss access beyond the public limit.
           </p>
         </div>
       </details>
@@ -761,11 +681,8 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
         <summary>How do I integrate?</summary>
         <div class="body">
           <p>
-            Three paths, detailed above: (1) embed the themed widget with your own appCode, (2)
-            build with the dependency-free <code>@ophis/sdk</code> from your bot, agent, or backend,
-            or (3) point operators at
-            <a href="https://swap.ophis.fi">swap.ophis.fi</a> for direct, no-code use. Documentation
-            at <a href="https://docs.ophis.fi">docs.ophis.fi</a>.
+            Embed the Ophis widget or use the SDK or hosted MCP server for EVM orders. Teams can also use
+            the <a href="https://swap.ophis.fi/">standalone swap app</a> directly.
           </p>
         </div>
       </details>
@@ -774,10 +691,9 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
         <summary>Which networks can my business access?</summary>
         <div class="body">
           <p>
-            The widget and SDK build orders on 13 EVM networks. The standalone app additionally
-            supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore spot), X Layer, Sui, Tron,
-            Starknet and Zcash as sources and destinations where assets and quotes permit. These
-            additional routes are separate app flows.
+            Ophis supports batch-auction swaps on 13 EVM networks and native SOL and SPL token swaps in the
+            standalone app. NEAR Intents routes in the app cover supported assets to and from networks
+            including Bitcoin and Solana when a quote is available.
           </p>
         </div>
       </details>
@@ -786,20 +702,19 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
         <summary>What happens if a solver fails or the upstream protocol has an outage?</summary>
         <div class="body">
           <p>
-            Another solver may fill an order, but execution is not guaranteed. Orders can remain
-            open or expire during solver or upstream outages. An unfilled signed ERC-20 order has
-            no settlement fee; approvals and other wallet transactions can still cost gas.
-            Native-token deposits need separate refund handling.
+            Another solver may fill the order, or the order may expire unfilled. An unfilled standard signed
+            ERC-20 order incurs no settlement fee. Approvals and other wallet transactions can still cost
+            gas. Native-token deposits follow separate refund rules.
           </p>
         </div>
       </details>
 
       <details>
-        <summary>Do you have references or case studies?</summary>
+        <summary>Where can I review service terms?</summary>
         <div class="body">
           <p>
-            We list specific partner integrations here only after a signed agreement exists. If you
-            would like to be a named reference partner, mention it in your first email.
+            Review the <a href="https://swap.ophis.fi/#/legal">Ophis Terms</a> for eligibility and the
+            operator's role. Contact us for formal service arrangements.
           </p>
         </div>
       </details>
@@ -867,7 +782,7 @@ footer.site { padding: 64px 24px 36px; background: var(--panel); border-top: 1px
   </div>
 
   <div class="foot-bottom">
-    <span>© Ophis 2026 · Non-custodial, operated independently</span>
+    <span>© Ophis 2026 · Operated independently</span>
     <a href="https://agentlocker.ai/agent/ophis" target="_blank" rel="noopener noreferrer">
       <img src="/business/agentlocker-badge-dark.png" alt="Listed on AgentLocker" width="180" height="58" loading="lazy" style="height:auto;">
     </a>

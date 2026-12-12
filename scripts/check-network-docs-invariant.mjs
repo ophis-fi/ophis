@@ -344,4 +344,17 @@ const intentChains = read('functions/api/intent.ts').match(/const CHAIN_VALUES =
 assert.ok(intentChains, 'Intent API chain allowlist must remain explicit');
 assert.doesNotMatch(intentChains[1], /unichain/i, 'Intent API must not advertise retired Unichain');
 
+const business = read('apps/frontend/apps/cowswap-frontend/public/business/index.html');
+const businessSchema = JSON.parse(business.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+const businessFaq = businessSchema['@graph'].find((node) => node['@type'] === 'FAQPage');
+const answerText = (html) => (html.match(/(?<=>)[^<>]+(?=<)/g) ?? []).join('').replace(/\s+/g, ' ').trim();
+const visibleFaq = [...business.matchAll(/<details>\s*<summary>([^<]+)<\/summary>\s*<div class="body">([\s\S]*?)<\/div>\s*<\/details>/g)]
+  .map(([, question, answer]) => [question.trim(), answerText(answer)]);
+assert.ok(visibleFaq.length, 'business page must display its FAQ');
+assert.deepEqual(
+  businessFaq.mainEntity.map(({ name, acceptedAnswer }) => [name, acceptedAnswer.text]),
+  visibleFaq,
+  'business FAQ structured data must match the answers shown on the page',
+);
+
 console.log(`Network/docs invariants are in sync (${chains.length} app and SDK/MCP mainnet chains; Sepolia is separate).`);
