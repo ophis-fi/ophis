@@ -317,8 +317,8 @@ const BRAND_SECTIONS: ReactNode = (
           <Tr>
             <Td>Social / OG image</Td>
             <Td>
-              <InlineCode>ophis-swap-social-3d-202612.png</InlineCode> @ 1200×630 (Twitter / Open Graph default). Light 3D
-              illustration with the lockup left-aligned.
+              <InlineCode>ophis-social-20261212.png</InlineCode> @ 1200×630 (Twitter / Open Graph default). Ivory and peach 3D
+              illustration with the Ophis lockup.
             </Td>
             <Td>Use a portrait-orientation image (cropped on most platforms).</Td>
           </Tr>
