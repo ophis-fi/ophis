@@ -347,9 +347,9 @@ assert.doesNotMatch(intentChains[1], /unichain/i, 'Intent API must not advertise
 const business = read('apps/frontend/apps/cowswap-frontend/public/business/index.html');
 const businessSchema = JSON.parse(business.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
 const businessFaq = businessSchema['@graph'].find((node) => node['@type'] === 'FAQPage');
-const plainText = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const answerText = (html) => (html.match(/(?<=>)[^<>]+(?=<)/g) ?? []).join('').replace(/\s+/g, ' ').trim();
 const visibleFaq = [...business.matchAll(/<details>\s*<summary>([^<]+)<\/summary>\s*<div class="body">([\s\S]*?)<\/div>\s*<\/details>/g)]
-  .map(([, question, answer]) => [plainText(question), plainText(answer)]);
+  .map(([, question, answer]) => [question.trim(), answerText(answer)]);
 assert.ok(visibleFaq.length, 'business page must display its FAQ');
 assert.deepEqual(
   businessFaq.mainEntity.map(({ name, acceptedAnswer }) => [name, acceptedAnswer.text]),
