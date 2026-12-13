@@ -49,11 +49,12 @@ export function useTenetJournal(): { saved: Job | null; storageError: boolean; t
   const saved = job ?? null
   const [manual, setManual] = useState('')
   const [destination, setDestination] = useState('')
-  const [status, setStatus] = useState<Progress>()
+  const [checked, setChecked] = useState<{ job: Job; status: Progress }>()
+  const status = checked && checked.job === saved ? checked.status : undefined
   useEffect(() => {
     setManual('')
     setDestination('')
-    setStatus(undefined)
+    setChecked(undefined)
   }, [saved])
   useEffect(() => {
     if (!saved) return
@@ -67,7 +68,7 @@ export function useTenetJournal(): { saved: Job | null; storageError: boolean; t
           }) as Progress,
       )
       if (!live) return
-      setStatus(next)
+      setChecked({ job: saved, status: next })
       if (!next.done && !next.amount) timer = setTimeout(poll, 15000)
     }
     void poll()

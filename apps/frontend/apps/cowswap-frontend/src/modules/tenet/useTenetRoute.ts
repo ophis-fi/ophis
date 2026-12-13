@@ -150,6 +150,9 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
         }),
       finish: () =>
         run('Closing tracking…', async () => {
+          const status = tracking.status
+          const settled = saved?.swap && !saved.transfer && status?.amount
+          if (!saved || (!status?.done && !settled)) throw new Error('Wait for a verified transfer or swap outcome.')
           saveJob(null)
         }),
       params: bridgeWidgetParams(active, busy),
