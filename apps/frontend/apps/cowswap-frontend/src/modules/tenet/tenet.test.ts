@@ -1,6 +1,6 @@
+import { TENET_NETWORKS } from 'entities/tenet'
 import { createPublicClient, custom, maxUint64, pad, zeroAddress, type PublicClient } from 'viem'
 
-import { TENET_NETWORKS } from './tenet.const'
 import { quoteTenet } from './tenet.service'
 
 const [arb, polygon] = TENET_NETWORKS
@@ -13,7 +13,7 @@ const request = { input, output, recipient, amount } as const
 type TestClient = PublicClient & { getChainId: jest.Mock; getBlockNumber: jest.Mock; readContract: jest.Mock }
 
 function client(
-  local: (typeof TENET_NETWORKS)[number],
+  local: typeof arb | typeof polygon,
   asset: 'USDT0' | 'XAUT0',
   overrides: Record<string, unknown> = {},
 ): TestClient {
@@ -140,5 +140,21 @@ it('keeps the original selection across RPC reads at the uint64 boundary', async
 it('rejects a mismatched source peer before requesting a fee', async () => {
   const source = client(arb, 'USDT0', { peers: pad(polygon.XAUT0.oft) })
   await expect(quoteTenet(request, source, client(polygon, 'USDT0'))).rejects.toThrow('deployment')
+  expect(source.readContract).not.toHaveBeenCalledWith(expect.objectContaining({ functionName: 'quoteSend' }))
+})
+
+it.each([0n, 123n, 2n ** 128n - 1n])('binds destination gas %s to the same recipient in both quotes', async (drop) => {
+  const source = client(arb, 'USDT0')
+  await quoteTenet({ ...request, drop }, source, client(polygon, 'USDT0'))
+  const extraOptions = drop ? '0x000301003102' + drop.toString(16).padStart(32, '0') + pad(recipient).slice(2) : '0x'
+  for (const functionName of ['quoteOFT', 'quoteSend']) {
+    const call = source.readContract.mock.calls.find(([read]) => read.functionName === functionName)
+    expect(call?.[0].args[0]).toMatchObject({ to: pad(recipient), extraOptions })
+  }
+})
+
+it.each([-1n, 2n ** 128n])('refuses invalid native drops before quoting fees', async (drop) => {
+  const source = client(arb, 'USDT0')
+  await expect(quoteTenet({ ...request, drop }, source, client(polygon, 'USDT0'))).rejects.toThrow('destination gas')
   expect(source.readContract).not.toHaveBeenCalledWith(expect.objectContaining({ functionName: 'quoteSend' }))
 })

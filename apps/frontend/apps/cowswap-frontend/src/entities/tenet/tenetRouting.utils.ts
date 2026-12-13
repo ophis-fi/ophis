@@ -1,0 +1,54 @@
+import { TokenWithLogo, USDC, isCircleToken } from '@cowprotocol/common-const'
+import { isIframe } from '@cowprotocol/common-utils'
+import { areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { type BuyTokensParams } from '@cowprotocol/sdk-bridging'
+
+import { TENET_ENABLED } from 'common/constants/featureFlags'
+
+import { TENET_ASSETS, TENET_NETWORKS, type Network, type TenetAsset } from './tenet.const'
+
+export function tenetChains(): number[] {
+  return TENET_ENABLED && !isIframe() ? TENET_NETWORKS.map((n) => n.chainId) : []
+}
+
+export interface TenetPair {
+  source: number
+  destination: number
+  asset: TenetAsset
+  swap: boolean
+}
+
+function supportsSwap(network: Network, address: string): boolean {
+  const usdc = USDC[network.chainId as SupportedChainId]
+  return (
+    (usdc?.decimals === 6 && isCircleToken(usdc) && areAddressesEqual(usdc.address, address)) ||
+    TENET_ASSETS.some((name) => areAddressesEqual(network[name]?.token, address))
+  )
+}
+
+export function tenetPairs(source: number, destination: number, sell?: string): TenetPair[] {
+  if (source === destination || !tenetChains().includes(source)) return []
+  const from: Network | undefined = TENET_NETWORKS.find((n) => n.chainId === source)
+  const to: Network | undefined = TENET_NETWORKS.find((n) => n.chainId === destination)
+  if (!from || !to) return []
+  return TENET_ASSETS.flatMap((asset) => {
+    if (!from[asset] || !to[asset]) return []
+    const swap = !!sell && !areAddressesEqual(sell, from[asset].token)
+    if (swap && sell && !supportsSwap(from, sell)) return []
+    return [{ source, destination, asset, swap }]
+  })
+}
+
+export function tenetBuyTokens(params?: BuyTokensParams): TokenWithLogo[] {
+  if (!params?.sellChainId || !params.buyChainId) return []
+  const { sellChainId, buyChainId, sellTokenAddress } = params
+  const to: Network | undefined = TENET_NETWORKS.find((n) => n.chainId === buyChainId)
+  return tenetPairs(sellChainId, buyChainId, sellTokenAddress).flatMap(({ asset }) => {
+    const address = to?.[asset]?.token
+    const symbol = buyChainId === 1 && asset !== 'USAT' ? asset.slice(0, -1) : asset
+    const logo = asset === 'USAT' ? undefined : asset === 'USDT0' ? '/logos/token-usdt.png' : '/logos/token-xaut.png'
+    return address
+      ? [TokenWithLogo.fromToken({ chainId: buyChainId, address, decimals: 6, symbol, name: asset }, logo)]
+      : []
+  })
+}
