@@ -97,7 +97,11 @@ export async function progress(job: Job, manual?: string, destination?: string):
       done: true,
       text: 'A different transaction used this nonce. Check wallet activity before starting another transfer.',
     }
-  return deliveryStatus(job, sent(job, receipt), destination)
+  const guid = sent(job, receipt)
+  return deliveryStatus(job, guid, destination).catch(() => ({
+    guid,
+    text: 'Source confirmed. Destination receipt not verified. Check the destination transaction hash or retry later.',
+  }))
 }
 async function swapProgress(job: Job, manual?: string): Promise<Progress> {
   const amount = await settled(job, manual)
