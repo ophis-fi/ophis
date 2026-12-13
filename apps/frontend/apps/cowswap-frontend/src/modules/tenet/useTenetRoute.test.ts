@@ -4,7 +4,7 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { act, renderHook } from '@testing-library/react'
 import { TENET_NETWORKS } from 'entities/tenet'
 
-import { type Job } from './tenetState'
+import { saveJob, type Job } from './tenetState'
 import { review, submit } from './tenetWallet.service'
 import { useTenetJournal } from './useTenetJournal'
 import { useTenetRoute } from './useTenetRoute'
@@ -35,7 +35,7 @@ jest.mock('modules/cctp', () => ({
   bridgeWidgetParams: () => ({}),
 }))
 jest.mock('./useTenetJournal', () => ({ useTenetJournal: jest.fn().mockReturnValue({ saved: null, tracking: {} }) }))
-jest.mock('./tenetState', () => ({ locked: (_: unknown, run: () => Promise<void>) => run() }))
+jest.mock('./tenetState', () => ({ saveJob: jest.fn(), locked: (_: unknown, run: () => Promise<void>) => run() }))
 jest.mock('./tenetSwap.service', () => ({ quoteSwap: jest.fn() }))
 jest.mock('./tenetWallet.service', () => ({ review: jest.fn(), submit: jest.fn() }))
 
@@ -108,6 +108,37 @@ it('resumes a settled swap without a form pair only on the standalone page for i
   expect(review).toHaveBeenCalledTimes(1)
   expect(submit).not.toHaveBeenCalled()
 })
+
+it.each([
+  { transfer: true, done: false, amount: undefined, clear: false },
+  { transfer: false, done: false, amount: undefined, clear: false },
+  { transfer: true, done: false, amount: 1250n, clear: false },
+  { transfer: true, done: true, amount: undefined, clear: true },
+  { transfer: false, done: false, amount: 1250n, clear: true },
+])(
+  'only clears a verified terminal job or an explicitly retained swap fill (transfer $transfer, done $done, amount $amount)',
+  async ({ transfer, done, amount, clear }) => {
+    const saved: Job = {
+      source: 42161,
+      destination: 137,
+      asset: 'USDT0',
+      amount: '1000',
+      owner,
+      drop: '0',
+      swap: { uid: '0x' + '31'.repeat(56), sell: arb.XAUT0.token, sellAmount: '2', minimum: '1000' },
+      transfer: transfer ? { fee: '7', nonce: 1 } : undefined,
+    }
+    jest.mocked(useTenetJournal).mockReturnValue({
+      saved,
+      storageError: false,
+      tracking: { status: { text: 'Checking', done, amount }, setManual: jest.fn(), setDestination: jest.fn() },
+    })
+    const { result } = renderHook(() => useTenetRoute(selection))
+    await act(() => result.current.finish())
+    if (clear) expect(saveJob).toHaveBeenCalledWith(null)
+    else expect(saveJob).not.toHaveBeenCalled()
+  },
+)
 
 it('blocks a custom recipient for new transfers', async () => {
   const { result } = renderHook(() => useTenetRoute({ ...selection, recipient: arb.XAUT0.token }))
