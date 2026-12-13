@@ -1,8 +1,7 @@
-import { isRejectRequestProviderError } from '@cowprotocol/common-utils'
 import { COW_PROTOCOL_VAULT_RELAYER_ADDRESS, type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { deployment, tenetNetwork } from 'entities/tenet'
-import { encodeFunctionData, erc20Abi, numberToHex, type Hex, type WalletClient } from 'viem'
+import { BaseError, encodeFunctionData, erc20Abi, numberToHex, type Hex, type WalletClient } from 'viem'
 
 import { assertWallet, bridgeCall, client, delivery, type Call } from './tenetClient.service'
 import { saveJob, txHash, type Job } from './tenetState'
@@ -110,7 +109,7 @@ export async function submit(
   saved: Job | null,
   current: () => void,
 ): Promise<void> {
-  const { job, swap, call, approval, fee } = prior
+  const { job, swap, call, approval } = prior
   const { source, owner } = job
   await assertWallet(wallet, job)
   const next = await review(job, swap)
@@ -125,7 +124,25 @@ export async function submit(
   const nonce = await rpc.getTransactionCount({ address: owner, blockTag: 'pending' })
   await assertWallet(wallet, job)
   check()
-  const transfer = { fee: fee.toString(), nonce }
+  await broadcast(wallet, job, call, nonce, !!approval, saved)
+}
+
+function rejected(error: unknown): boolean {
+  const declined = (e: unknown): boolean => !!e && typeof e === 'object' && 'code' in e && e.code === 4001
+  return declined(error) || (error instanceof BaseError && !!error.walk(declined))
+}
+
+export async function broadcast(
+  wallet: WalletClient,
+  job: Job,
+  call: Call,
+  nonce: number,
+  approval: boolean,
+  saved: Job | null,
+): Promise<void> {
+  const { source, owner } = job
+  const rpc = client(source)
+  const transfer = { fee: call.value.toString(), nonce }
   if (!approval) saveJob({ ...job, transfer })
   const hash = await wallet
     .request(
@@ -145,7 +162,7 @@ export async function submit(
       { retryCount: 0 },
     )
     .catch((error: unknown) => {
-      if (!approval && isRejectRequestProviderError(error)) saveJob(saved)
+      if (!approval && rejected(error)) saveJob(saved)
       throw error
     })
   if (!approval) return saveJob({ ...job, transfer: { ...transfer, hash: txHash.parse(hash) } })

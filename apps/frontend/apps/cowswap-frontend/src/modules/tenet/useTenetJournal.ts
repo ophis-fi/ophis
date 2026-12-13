@@ -1,6 +1,8 @@
+import { useAtomValue } from 'jotai'
+import { atomWithStorage } from 'jotai/utils'
 import { useEffect, useState } from 'react'
 
-import { readJob, type Job } from './tenetState'
+import { readJob, saveJob, TENET_KEY, type Job } from './tenetState'
 import { progress, type Progress } from './tenetStatus.service'
 
 export interface Tracking {
@@ -8,24 +10,34 @@ export interface Tracking {
   setManual(hash: string): void
   setDestination(hash: string): void
 }
-export function useTenetJournal(): { saved: Job | null; storageError: boolean; reload(): void; tracking: Tracking } {
-  const [saved, setSaved] = useState<Job | null>(null)
-  const [storageError, setStorageError] = useState(false)
-  function reload(): void {
-    try {
-      const job = readJob()
-      setSaved((old) => (JSON.stringify(old) === JSON.stringify(job) ? old : job))
-      setStorageError(false)
-    } catch {
-      setStorageError(true)
-    }
-  }
-  useEffect(() => {
-    reload()
-    window.addEventListener('storage', reload)
-    return () => window.removeEventListener('storage', reload)
-  }, [])
-  return { saved, storageError, reload, tracking: useTracking(saved) }
+
+type History = Job | null | undefined
+export const journal = atomWithStorage<History>(
+  TENET_KEY,
+  null,
+  {
+    getItem: () => readJob(),
+    setItem: (_, job) => {
+      if (job !== undefined) saveJob(job)
+    },
+    removeItem: () => saveJob(null),
+    subscribe: (_, update) => {
+      const refresh = (): void => update(readJob())
+      window.addEventListener(TENET_KEY, refresh)
+      window.addEventListener('storage', refresh)
+      return () => {
+        window.removeEventListener(TENET_KEY, refresh)
+        window.removeEventListener('storage', refresh)
+      }
+    },
+  },
+  { getOnInit: true },
+)
+
+export function useTenetJournal(): { saved: Job | null; storageError: boolean; tracking: Tracking } {
+  const job = useAtomValue(journal)
+  const saved = job ?? null
+  return { saved, storageError: job === undefined, tracking: useTracking(saved) }
 }
 function useTracking(saved: Job | null): Tracking {
   const [manual, setManual] = useState('')
