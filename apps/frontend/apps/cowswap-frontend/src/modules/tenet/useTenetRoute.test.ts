@@ -4,11 +4,24 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { act, renderHook } from '@testing-library/react'
 import { TENET_NETWORKS } from 'entities/tenet'
 
+import { type Job } from './tenetState'
 import { review, submit } from './tenetWallet.service'
+import { useTenetJournal } from './useTenetJournal'
 import { useTenetRoute } from './useTenetRoute'
 
 let mockAccount = '0x1111111111111111111111111111111111111111'
-jest.mock('common/constants/featureFlags', () => ({ TENET_ENABLED: true }))
+let mockEnabled = true
+let mockEmbedded = false
+jest.mock('entities/cctp', () => ({ useIsCctpEnabled: () => true }))
+jest.mock('common/constants/featureFlags', () => ({
+  get TENET_ENABLED() {
+    return mockEnabled
+  },
+}))
+jest.mock('@cowprotocol/common-utils', () => ({
+  ...jest.requireActual('@cowprotocol/common-utils'),
+  isIframe: () => mockEmbedded,
+}))
 jest.mock('@cowprotocol/common-hooks', () => ({ useIsBridgingEnabled: () => true }))
 jest.mock('@cowprotocol/wallet', () => ({
   useWalletInfo: () => ({ account: mockAccount }),
@@ -39,8 +52,64 @@ const selection = {
   amount: CurrencyAmount.fromRawAmount(input, '1000'),
 }
 
-it('invalidates reviewed fees on gas and account changes and hands back provider choice', async () => {
+const owner = '0x1111111111111111111111111111111111111111'
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockAccount = owner
+  mockEnabled = true
+  mockEmbedded = false
+  jest.mocked(useTenetJournal).mockReturnValue({
+    saved: null,
+    storageError: false,
+    tracking: { setManual: jest.fn(), setDestination: jest.fn() },
+  })
   jest.mocked(review).mockImplementation(async (job) => ({ job, fee: 2n, base: 2n, time: Date.now(), gas: 1n }))
+})
+
+it('leaves provider routes active when TENET is disabled', async () => {
+  mockEnabled = false
+  const { result } = renderHook(() => useTenetRoute(selection))
+  expect(result.current.active).toBe(false)
+  await act(() => result.current.load())
+  expect(review).not.toHaveBeenCalled()
+})
+
+it('resumes a settled swap without a form pair only on the standalone page for its owner', async () => {
+  const saved: Job = {
+    source: 42161,
+    destination: 137,
+    asset: 'USDT0',
+    amount: '1000',
+    owner,
+    drop: '0',
+    swap: { uid: '0x' + '31'.repeat(56), sell: arb.XAUT0.token, sellAmount: '2', minimum: '1000' },
+  }
+  jest.mocked(useTenetJournal).mockReturnValue({
+    saved,
+    storageError: false,
+    tracking: { status: { text: 'Settled', amount: 1250n }, setManual: jest.fn(), setDestination: jest.fn() },
+  })
+  const { result, rerender } = renderHook(() =>
+    useTenetRoute({ ...selection, input: null, output: null, enabled: false }),
+  )
+  expect(result.current.active).toBe(false)
+  expect(result.current.canResume).toBe(true)
+  await act(() => result.current.load())
+  expect(review).toHaveBeenCalledWith({ ...saved, amount: '1250' })
+  mockEmbedded = true
+  rerender()
+  expect(result.current.canResume).toBe(false)
+  expect(result.current.quote).toBeUndefined()
+  mockEmbedded = false
+  mockAccount = '0x2222222222222222222222222222222222222222'
+  rerender()
+  expect(result.current.canResume).toBe(false)
+  await act(() => result.current.load())
+  expect(review).toHaveBeenCalledTimes(1)
+  expect(submit).not.toHaveBeenCalled()
+})
+
+it('invalidates reviewed fees on gas and account changes and hands back provider choice', async () => {
   const { result, rerender } = renderHook(() => useTenetRoute(selection))
   expect(result.current.active).toBe(true)
   await act(() => result.current.load())

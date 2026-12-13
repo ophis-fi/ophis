@@ -94,14 +94,15 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
   const { saved } = journal
   const [drop, setDrop] = useState('')
   const [declined, setDeclined] = useState('')
-  const active = !!selected.pair && !selected.blocked && declined !== choice
+  const active = available && !!selected.pair && declined !== choice
+  const canResume = !!saved && available && areAddressesEqual(saved.owner, selected.account)
   const key = JSON.stringify([keyBase, active, drop, saved])
   useEffect(() => {
     setDeclined('')
     setDrop('')
   }, [choice])
 
-  const actions = useTenetActions(key, saved, available)
+  const actions = useTenetActions(key, saved, saved ? canResume : active)
   return useMemo(() => {
     const { quote, run, assertCurrent, busy, error, setResult } = actions
     const { account, raw, sell, params, pair, blocked } = selected
@@ -140,7 +141,7 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
       tracking,
       load,
       sign,
-      canResume: !!saved && available && areAddressesEqual(saved.owner, account),
+      canResume,
       ready: !!raw && raw !== '0',
       decline: () => setDeclined(choice),
       switchChain: () =>
@@ -154,5 +155,5 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
       params: bridgeWidgetParams(active, busy),
       output: displayAmount(quote, output, active, saved),
     }
-  }, [actions, selected, active, available, choice, drop, key, output, saved, journal, wallet])
+  }, [actions, selected, active, canResume, choice, drop, key, output, saved, journal, wallet])
 }
