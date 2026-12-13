@@ -1,6 +1,6 @@
 import { useAtomValue } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { readJob, saveJob, TENET_KEY, type Job } from './tenetState'
 import { progress, type Progress } from './tenetStatus.service'
@@ -47,9 +47,6 @@ export const journal = atomWithStorage<History>(
 export function useTenetJournal(): { saved: Job | null; storageError: boolean; tracking: Tracking } {
   const job = useAtomValue(journal)
   const saved = job ?? null
-  return { saved, storageError: job === undefined, tracking: useTracking(saved) }
-}
-function useTracking(saved: Job | null): Tracking {
   const [manual, setManual] = useState('')
   const [destination, setDestination] = useState('')
   const [status, setStatus] = useState<Progress>()
@@ -79,5 +76,8 @@ function useTracking(saved: Job | null): Tracking {
       clearTimeout(timer)
     }
   }, [saved, manual, destination])
-  return { status, setManual, setDestination }
+  return useMemo(
+    () => ({ saved, storageError: job === undefined, tracking: { status, setManual, setDestination } }),
+    [saved, job, status],
+  )
 }

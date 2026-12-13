@@ -10,7 +10,12 @@ export function canUseTenet(enabled: boolean, selection: BridgeSelection, blocke
   return TENET_ENABLED && enabled && selection.enabled && !blocked
 }
 
-export function pairFor({ input, output, enabled, orderKind }: BridgeSelection): TenetPair | undefined {
+export function pairFor({
+  input,
+  output,
+  enabled,
+  orderKind,
+}: Pick<BridgeSelection, 'input' | 'output' | 'enabled' | 'orderKind'>): TenetPair | undefined {
   if (
     !enabled ||
     orderKind !== OrderKind.SELL ||
