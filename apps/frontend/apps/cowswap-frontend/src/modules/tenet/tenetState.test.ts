@@ -1,7 +1,12 @@
 import { locked, readJob, saveJob, type Job } from './tenetState'
 
 const owner = '0x1111111111111111111111111111111111111111'
-const swap = { uid: '0x' + '31'.repeat(56), sell: owner, sellAmount: '20000000', minimum: '1000' }
+const swap: NonNullable<Job['swap']> = {
+  uid: '0x' + '31'.repeat(56),
+  sell: owner,
+  sellAmount: '20000000',
+  minimum: '1000',
+}
 const job: Job = { source: 1, destination: 137, asset: 'XAUT0', owner, amount: '1000', drop: '0', swap }
 const key = 'ophis.tenet.v1'
 const previous = Object.getOwnPropertyDescriptor(navigator, 'locks')

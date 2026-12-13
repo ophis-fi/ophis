@@ -15,7 +15,7 @@ import {
 
 import { TENET_ABI } from './tenet.const'
 import { bridgeCall, client, finalized } from './tenetClient.service'
-import { readJob, saveJob, type Job } from './tenetState'
+import { readJob, saveJob, TENET_KEY, type Job } from './tenetState'
 import { progress, sent, received } from './tenetStatus.service'
 import { broadcast } from './tenetWallet.service'
 import { journal } from './useTenetJournal'
@@ -58,7 +58,13 @@ it('synchronizes the pending nonce, hash and completion to every subscriber', as
   await broadcast(wallet, job, call, 7, false, null)
   expect(updates).toContainEqual({ ...job, transfer })
   expect(store.get(journal)).toEqual({ ...job, transfer: { ...transfer, hash } })
-  saveJob(null)
+  const before = store.get(journal)
+  for (const key of ['other', TENET_KEY]) {
+    window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }))
+    expect(store.get(journal)).toBe(before)
+  }
+  localStorage.removeItem(TENET_KEY)
+  window.dispatchEvent(new StorageEvent('storage', { key: TENET_KEY, storageArea: localStorage }))
   expect(store.get(journal)).toBeNull()
   unsubscribe()
 })
