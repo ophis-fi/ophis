@@ -1,3 +1,4 @@
+import { isIframe } from '@cowprotocol/common-utils'
 import { areAddressesEqual, OrderKind } from '@cowprotocol/cow-sdk'
 
 import { deployment, tenetNetwork, tenetPairs, type TenetPair } from 'entities/tenet'
@@ -6,11 +7,16 @@ import { type BridgeSelection } from 'modules/cctp'
 
 import { TENET_ENABLED } from 'common/constants/featureFlags'
 
-export function canUseTenet(enabled: boolean, selection: BridgeSelection, blocked: string | null): boolean {
-  return TENET_ENABLED && enabled && selection.enabled && !blocked
+export function canUseTenet(enabled: boolean, onSwapPage: boolean, blocked: string | null): boolean {
+  return TENET_ENABLED && enabled && onSwapPage && !isIframe() && !blocked
 }
 
-export function pairFor({ input, output, enabled, orderKind }: BridgeSelection): TenetPair | undefined {
+export function pairFor({
+  input,
+  output,
+  enabled,
+  orderKind,
+}: Pick<BridgeSelection, 'input' | 'output' | 'enabled' | 'orderKind'>): TenetPair | undefined {
   if (
     !enabled ||
     orderKind !== OrderKind.SELL ||
