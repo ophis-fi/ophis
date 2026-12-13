@@ -8,7 +8,7 @@ const swap: NonNullable<Job['swap']> = {
   minimum: '1000',
 }
 const job: Job = { source: 1, destination: 137, asset: 'XAUT0', owner, amount: '1000', drop: '0', swap }
-const key = 'ophis.tenet.v1'
+const key = 'ophisTenet:v0'
 const previous = Object.getOwnPropertyDescriptor(navigator, 'locks')
 
 afterEach(() => {

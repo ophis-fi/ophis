@@ -4,7 +4,7 @@ import { TENET_ASSETS, deployment, tenetNetwork } from 'entities/tenet'
 import { isAddress, maxUint64, zeroAddress, type Hex } from 'viem'
 import { z } from 'zod'
 
-export const TENET_KEY = 'ophis.tenet.v1'
+export const TENET_KEY = 'ophisTenet:v0'
 const key = TENET_KEY
 const address = z
   .string()
