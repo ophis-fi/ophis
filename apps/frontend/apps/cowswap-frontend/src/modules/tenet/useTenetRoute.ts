@@ -94,7 +94,7 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
   const { saved } = journal
   const [drop, setDrop] = useState('')
   const [declined, setDeclined] = useState('')
-  const active = available && !!selected.pair && declined !== choice
+  const active = available && !selected.blocked && !!selected.pair && declined !== choice
   const canResume = !!saved && available && areAddressesEqual(saved.owner, selected.account)
   const key = JSON.stringify([keyBase, active, drop, saved])
   useEffect(() => {

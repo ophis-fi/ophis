@@ -16,13 +16,15 @@ export function useTenetActions(key: string, saved: Job | null, available: boole
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [result, setResult] = useState<{ key: string; quote: Review }>()
-  const current = useRef(key)
+  const pending = useRef(false)
+  const version = useMemo(() => ({ key }), [key])
+  const current = useRef<typeof version | null>(null)
   useLayoutEffect(() => {
-    current.current = key
+    current.current = version
     return () => {
-      current.current = ''
+      current.current = null
     }
-  }, [key])
+  }, [version])
   useEffect(() => {
     setResult(undefined)
     setError('')
@@ -30,23 +32,27 @@ export function useTenetActions(key: string, saved: Job | null, available: boole
   const quote = result?.key === key ? result.quote : undefined
   return useMemo(() => {
     const assertCurrent = (): void => {
-      if (current.current !== key || !available) throw new Error('Review this route again.')
+      if (current.current !== version || !available) throw new Error('Review this route again.')
     }
     const run = async (label: string, action: () => Promise<void>): Promise<void> => {
+      if (pending.current || current.current !== version) return
+      pending.current = true
       setBusy(label)
       setError('')
       setResult(undefined)
       try {
         await locked(saved, action)
       } catch (e) {
+        if (current.current !== version) return
         setError(
           e instanceof Error ? e.message.split('\n')[0].slice(0, 200) : 'Unable to continue. Check wallet activity.',
         )
       } finally {
+        pending.current = false
         setBusy('')
       }
     }
 
     return { busy, error, run, quote, assertCurrent, setResult }
-  }, [key, available, saved, busy, error, quote])
+  }, [version, available, saved, busy, error, quote])
 }
