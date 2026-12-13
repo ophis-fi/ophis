@@ -17,11 +17,11 @@ jest.mock('@cowprotocol/wallet', () => ({
 }))
 jest.mock('modules/tradeQuote', () => ({ useQuoteParams: jest.fn() }))
 jest.mock('modules/cctp', () => ({
-  useBridgeWallet: () => ({}),
+  useBridgeWallet: jest.fn().mockReturnValue({}),
   bridgeBlockedReason: () => null,
   bridgeWidgetParams: () => ({}),
 }))
-jest.mock('./useTenetJournal', () => ({ useTenetJournal: () => ({ saved: null, tracking: {} }) }))
+jest.mock('./useTenetJournal', () => ({ useTenetJournal: jest.fn().mockReturnValue({ saved: null, tracking: {} }) }))
 jest.mock('./tenetState', () => ({ locked: (_: unknown, run: () => Promise<void>) => run() }))
 jest.mock('./tenetSwap.service', () => ({ quoteSwap: jest.fn() }))
 jest.mock('./tenetWallet.service', () => ({ review: jest.fn(), submit: jest.fn() }))
@@ -45,6 +45,9 @@ it('invalidates reviewed fees on gas and account changes and hands back provider
   expect(result.current.active).toBe(true)
   await act(() => result.current.load())
   expect(result.current.output?.quotient.toString()).toBe('1000')
+  const reviewed = result.current
+  rerender()
+  expect(result.current).toBe(reviewed)
   const stale = result.current.sign
   act(() => result.current.setDrop('0.01'))
   expect(result.current.quote).toBeUndefined()
