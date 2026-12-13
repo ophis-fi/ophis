@@ -1,27 +1,61 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 
-import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
-import { type SupportedChainId } from '@cowprotocol/cow-sdk'
-import { CurrencyAmount } from '@cowprotocol/currency'
+import { NATIVE_CURRENCIES, USDC } from '@cowprotocol/common-const'
+import { areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { useWalletChainId } from '@cowprotocol/wallet-provider'
 
-import { tenetNetwork } from 'entities/tenet'
-import { formatEther, formatUnits } from 'viem'
+import { deployment, TENET_ASSETS, tenetNetwork } from 'entities/tenet'
+import { formatEther, formatUnits, type Hex } from 'viem'
 
 import { useToggleWalletModal } from 'legacy/state/application/hooks'
 
 import { BridgeCard, BridgeHashRecovery } from 'modules/cctp'
 import { useUsdAmount } from 'modules/usdAmount'
 
+import { TokenAmountDisplay } from 'common/pure/TokenAmountDisplay'
+
 import { type Review } from './tenetWallet.service'
 import { type TenetRoute } from './useTenetRoute'
 
-type Props = { route: TenetRoute }
+type TenetRouteProps = { route: TenetRoute }
+
+interface TenetAmountProps {
+  chainId: number
+  address: Hex
+  units: string
+}
+
+function TenetAmount({ chainId, address, units }: TenetAmountProps): ReactNode {
+  const amount = useMemo(() => {
+    const network = tenetNetwork(chainId)
+    const asset = TENET_ASSETS.find((name) => areAddressesEqual(network[name]?.token, address))
+    const usdc = USDC[chainId as SupportedChainId]
+    const symbol = asset
+      ? chainId === 1 && asset !== 'USAT'
+        ? asset.slice(0, -1)
+        : asset
+      : usdc && areAddressesEqual(usdc.address, address)
+        ? usdc.symbol
+        : undefined
+    return CurrencyAmount.fromRawAmount(new Token(chainId, address, 6, symbol), units)
+  }, [chainId, address, units])
+  const usdValue = useUsdAmount(amount).value
+  return (
+    <>
+      <TokenAmountDisplay currencyAmount={amount} usdValue={usdValue} displaySymbol hideTokenIcon />
+      <small>
+        Exact amount {amount.toExact()} {amount.currency.symbol} · {address}
+      </small>
+    </>
+  )
+}
 
 function Terms({ quote }: { quote: Review }): ReactNode {
   const { job, swap, approval, fee, base, gas } = quote
   const { chain } = tenetNetwork(job.source)
-  const target = tenetNetwork(job.destination).chain
+  const destination = tenetNetwork(job.destination)
+  const target = destination.chain
   const symbol = chain.nativeCurrency.symbol
   const total = useMemo(
     () => CurrencyAmount.fromRawAmount(NATIVE_CURRENCIES[job.source as SupportedChainId], (gas + fee).toString()),
@@ -33,15 +67,31 @@ function Terms({ quote }: { quote: Review }): ReactNode {
       <p>
         {chain.name} to {target.name} · Deliver to {job.owner}
       </p>
+      <dl>
+        {swap && (
+          <>
+            <dt>Sell on {chain.name}</dt>
+            <dd>
+              <TenetAmount chainId={job.source} address={swap.sell} units={swap.amount.toString()} />
+            </dd>
+          </>
+        )}
+        <dt>
+          {swap ? 'Minimum after swap and bridge' : 'You receive'} on {target.name}
+        </dt>
+        <dd>
+          <TenetAmount
+            chainId={job.destination}
+            address={deployment(destination, job.asset).token}
+            units={job.amount}
+          />
+        </dd>
+      </dl>
       {swap && (
         <p>
-          Sell {formatUnits(swap.amount, 6)} of {swap.sell} on {chain.name}. After settlement, review a fresh bridge fee
-          and sign separately. Your tokens remain in your wallet until then.
+          After settlement, review a fresh bridge fee and sign separately. Your tokens remain in your wallet until then.
         </p>
       )}
-      <p>
-        {swap ? 'Minimum after swap' : 'You receive'} {formatUnits(BigInt(job.amount), 6)} {job.asset}
-      </p>
       <p>
         Delivery fee {formatEther(base)} {symbol}.{' '}
         {job.drop !== '0' && (
@@ -71,7 +121,7 @@ function Terms({ quote }: { quote: Review }): ReactNode {
   )
 }
 
-function Actions({ route }: { route: TenetRoute }): ReactNode {
+function Actions({ route }: TenetRouteProps): ReactNode {
   const { quote, busy, source } = route
   const chainId = useWalletChainId()
   const connect = useToggleWalletModal()
@@ -111,7 +161,7 @@ function Actions({ route }: { route: TenetRoute }): ReactNode {
   )
 }
 
-function Recovery({ route }: Props): ReactNode {
+function Recovery({ route }: TenetRouteProps): ReactNode {
   const { saved, tracking } = route
   const { status } = tracking
   if (!saved) return null
@@ -140,7 +190,7 @@ function Recovery({ route }: Props): ReactNode {
   )
 }
 
-export function TenetDetails({ route }: Props): ReactNode {
+export function TenetDetails({ route }: TenetRouteProps): ReactNode {
   const { pair, saved, storageError, busy } = route
   if (!saved && !route.active) return pair && route.blocked ? <p role="status">{route.blocked}</p> : null
   return (
@@ -179,10 +229,17 @@ export function TenetDetails({ route }: Props): ReactNode {
     </BridgeCard>
   )
 }
-function Resume({ route }: Props): ReactNode {
+function Resume({ route }: TenetRouteProps): ReactNode {
   const { saved, tracking, busy, canResume } = route
   const { status } = tracking
-  useSettledQuote(route)
+  const { load, quote } = route
+  const reviewed = useRef<string | undefined>(undefined)
+  const uid = saved?.swap?.uid
+  useEffect(() => {
+    if (!uid || !canResume || !tracking.status?.amount || busy || quote || reviewed.current === uid) return
+    reviewed.current = uid
+    void load()
+  }, [uid, canResume, tracking.status, load, busy, quote])
   if (!saved) return null
   return (
     <>
@@ -213,16 +270,6 @@ function Resume({ route }: Props): ReactNode {
     </>
   )
 }
-function useSettledQuote({ saved, canResume, tracking, load, busy, quote }: TenetRoute): void {
-  const reviewed = useRef<string | undefined>(undefined)
-  const uid = saved?.swap?.uid
-  useEffect(() => {
-    if (!uid || !canResume || !tracking.status?.amount || busy || quote || reviewed.current === uid) return
-    reviewed.current = uid
-    void load()
-  }, [uid, canResume, tracking.status, load, busy, quote])
-}
-
-export function TenetRecovery({ route }: Props): ReactNode {
+export function TenetRecovery({ route }: TenetRouteProps): ReactNode {
   return route.active ? null : <TenetDetails route={route} />
 }
