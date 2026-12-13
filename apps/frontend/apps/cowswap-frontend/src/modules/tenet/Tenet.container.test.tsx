@@ -17,7 +17,11 @@ jest.mock('@cowprotocol/common-hooks', () => ({
   useMediaQuery: () => false,
 }))
 jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
-jest.mock('modules/cctp', () => ({ BridgeCard: 'section', BridgeHashRecovery: 'div' }))
+jest.mock('modules/trade', () => ({ parameterizeTradeRoute: jest.fn() }))
+jest.mock('modules/cctp', () => ({
+  BridgeCard: 'section',
+  BridgeHashRecovery: jest.requireActual('../cctp/CctpTransfer.pure').CctpHashRecovery,
+}))
 
 const account = '0x1111111111111111111111111111111111111111'
 const pair = { source: 1, destination: 43114, asset: 'USAT' as const, swap: false }
@@ -81,10 +85,33 @@ it('automatically requests a fresh quote once after settlement and requires sepa
   expect(state.finish).toHaveBeenCalled()
 })
 
-it('keeps damaged storage visible without showing a send button', () => {
-  render(<TenetDetails route={{ ...route(), storageError: true }} />)
+it.each([true, false])('keeps damaged storage visible without showing a send button, active %s', (active) => {
+  const state = { ...route(), storageError: true, active }
+  render(active ? <TenetDetails route={state} /> : <TenetRecovery route={state} />)
   expect(screen.getByRole('alert')).toBeTruthy()
   expect(screen.queryByText('Review route and fees')).toBeNull()
+})
+
+it('lets the user replace a manual destination hash or resume automatic tracking', () => {
+  const state = route()
+  state.saved = {
+    source: 1,
+    destination: 43114,
+    asset: 'USAT',
+    owner: account,
+    amount: '15',
+    drop: '0',
+    transfer: { fee: '7', nonce: 1 },
+  }
+  state.tracking.status = { text: 'Waiting for receipt', guid: '0x42' }
+  state.tracking.manualDestination = true
+  render(<TenetDetails route={state} />)
+  fireEvent.change(screen.getByLabelText('Destination transaction hash'), { target: { value: '0x' + '31'.repeat(32) } })
+  fireEvent.click(screen.getByText('Resume transfer'))
+  expect(state.tracking.setDestination).toHaveBeenCalledWith('0x' + '31'.repeat(32))
+  fireEvent.click(screen.getByText(/Clear destination hash/))
+  expect(state.tracking.setDestination).toHaveBeenLastCalledWith('')
+  expect(state.tracking.setManual).not.toHaveBeenCalled()
 })
 
 it.each([true, false])('shows exact reviewed units and only available token prices before signing, swap %s', (swap) => {

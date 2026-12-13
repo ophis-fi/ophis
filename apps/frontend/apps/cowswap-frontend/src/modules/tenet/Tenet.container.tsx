@@ -84,7 +84,8 @@ function Recovery({ route }: TenetRouteProps): ReactNode {
 
 export function TenetDetails({ route }: TenetRouteProps): ReactNode {
   const { pair, saved, storageError, busy } = route
-  if (!saved && !route.active) return pair && route.blocked ? <p role="status">{route.blocked}</p> : null
+  if (!storageError && !saved && !route.active)
+    return pair && route.blocked ? <p role="status">{route.blocked}</p> : null
   return (
     <BridgeCard aria-label="TENET transfer">
       {storageError ? (
@@ -121,6 +122,33 @@ export function TenetDetails({ route }: TenetRouteProps): ReactNode {
     </BridgeCard>
   )
 }
+function RecoveryHash({ route }: TenetRouteProps): ReactNode {
+  const { saved, tracking, busy } = route
+  const { status } = tracking
+  if (!saved) return null
+  return (
+    <>
+      <BridgeHashRecovery
+        key={status?.guid ? status.guid + String(!!tracking.manualDestination) : 'source'}
+        busy={!!busy}
+        label={
+          status?.guid
+            ? 'Destination transaction hash'
+            : saved.transfer
+              ? 'Source or replacement transaction hash'
+              : 'Swap settlement transaction hash'
+        }
+        onResume={status?.guid ? tracking.setDestination : tracking.setManual}
+      />
+      {tracking.manualDestination && (
+        <button type="button" disabled={!!busy} onClick={() => tracking.setDestination('')}>
+          Clear destination hash and retry automatic tracking
+        </button>
+      )}
+    </>
+  )
+}
+
 function Resume({ route }: TenetRouteProps): ReactNode {
   const { saved, tracking, busy, canResume } = route
   const { status } = tracking
@@ -147,17 +175,7 @@ function Resume({ route }: TenetRouteProps): ReactNode {
           {status.amount ? 'Keep tokens here and stop tracking' : 'Finish'}
         </button>
       ) : (
-        <BridgeHashRecovery
-          busy={!!busy}
-          label={
-            status?.guid
-              ? 'Destination transaction hash'
-              : saved.transfer
-                ? 'Source or replacement transaction hash'
-                : 'Swap settlement transaction hash'
-          }
-          onResume={status?.guid ? tracking.setDestination : tracking.setManual}
-        />
+        <RecoveryHash route={route} />
       )}
     </>
   )
