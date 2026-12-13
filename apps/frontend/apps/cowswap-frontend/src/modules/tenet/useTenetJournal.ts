@@ -22,12 +22,22 @@ export const journal = atomWithStorage<History>(
     },
     removeItem: () => saveJob(null),
     subscribe: (_, update) => {
-      const refresh = (): void => update(readJob())
+      let previous = JSON.stringify(readJob())
+      const refresh = (): void => {
+        const job = readJob()
+        const serialized = JSON.stringify(job)
+        if (previous === serialized) return
+        previous = serialized
+        update(job)
+      }
+      const onStorage = (event: StorageEvent): void => {
+        if (event.storageArea === localStorage && (event.key === TENET_KEY || event.key === null)) refresh()
+      }
       window.addEventListener(TENET_KEY, refresh)
-      window.addEventListener('storage', refresh)
+      window.addEventListener('storage', onStorage)
       return () => {
         window.removeEventListener(TENET_KEY, refresh)
-        window.removeEventListener('storage', refresh)
+        window.removeEventListener('storage', onStorage)
       }
     },
   },
