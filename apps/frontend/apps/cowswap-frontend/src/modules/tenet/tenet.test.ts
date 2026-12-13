@@ -1,6 +1,6 @@
+import { TENET_NETWORKS } from 'entities/tenet'
 import { createPublicClient, custom, maxUint64, pad, zeroAddress, type PublicClient } from 'viem'
 
-import { TENET_NETWORKS } from './tenet.const'
 import { quoteTenet } from './tenet.service'
 
 const [arb, polygon] = TENET_NETWORKS
@@ -13,7 +13,7 @@ const request = { input, output, recipient, amount } as const
 type TestClient = PublicClient & { getChainId: jest.Mock; getBlockNumber: jest.Mock; readContract: jest.Mock }
 
 function client(
-  local: (typeof TENET_NETWORKS)[number],
+  local: typeof arb | typeof polygon,
   asset: 'USDT0' | 'XAUT0',
   overrides: Record<string, unknown> = {},
 ): TestClient {
