@@ -1,4 +1,5 @@
-import { COW_PROTOCOL_VAULT_RELAYER_ADDRESS, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { COW_PROTOCOL_VAULT_RELAYER_ADDRESS } from '@cowprotocol/common-utils'
+import { type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { deployment, tenetNetwork } from 'entities/tenet'
 import { BaseError, encodeFunctionData, erc20Abi, numberToHex, type Hex, type WalletClient } from 'viem'
