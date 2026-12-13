@@ -1,4 +1,5 @@
-import { COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS, getQuoteWithoutSigner, OrderKind } from '@cowprotocol/cow-sdk'
+import { COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS } from '@cowprotocol/common-utils'
+import { getQuoteWithoutSigner, OrderKind, type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { orderBookApi } from 'cowSdk'
 import { TENET_NETWORKS } from 'entities/tenet'
@@ -100,6 +101,7 @@ it('derives and saves the signed order UID and buy minimum before an ambiguous s
     result: { orderToSign: order, quoteResponse: { id: 5 }, appDataInfo: { appDataKeccak256: zeroHash } },
   })
   const swap = await quoteSwap(job, sell, params)
+  expect(mock.mock.calls[0][3]).toBe(orderBookApi)
   const signTypedData = jest.fn().mockResolvedValue('0x12')
   const wallet = {
     signTypedData,
@@ -118,4 +120,34 @@ it('derives and saves the signed order UID and buy minimum before an ambiguous s
   saveJob(null)
   order.receiver = zeroAddress
   await expect(quoteSwap(job, sell, params)).rejects.toThrow('terms')
+})
+
+it('signs against the configured Ophis settlement on Optimism', async () => {
+  const orderToSign = {
+    sellToken: sell,
+    buyToken: eth.USDT0.token,
+    receiver: owner,
+    sellAmount: '20000',
+    buyAmount: '1000',
+    feeAmount: '0',
+    kind: OrderKind.SELL,
+    partiallyFillable: false,
+    sellTokenBalance: 'erc20',
+    buyTokenBalance: 'erc20',
+    validTo: Math.floor(Date.now() / 1000) + 300,
+    appData: zeroHash,
+  }
+  const signTypedData = jest.fn().mockRejectedValue(new Error('cancelled'))
+  const wallet = {
+    signTypedData,
+    getChainId: async () => 10,
+    getAddresses: async () => [owner],
+  } as unknown as WalletClient
+  const swap = { sell, amount: 20000n, result: { orderToSign } } as unknown as Parameters<typeof placeSwap>[2]
+  await expect(placeSwap(wallet, { ...job, source: 10 }, swap, jest.fn())).rejects.toThrow('cancelled')
+  expect(signTypedData.mock.calls[0][0].domain).toMatchObject({
+    chainId: 10,
+    verifyingContract: COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS[10 as SupportedChainId],
+  })
+  expect(readJob()).toBeNull()
 })
