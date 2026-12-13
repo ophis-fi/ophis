@@ -31,7 +31,7 @@ jest.mock('@cowprotocol/wallet', () => ({
 jest.mock('modules/tradeQuote', () => ({ useQuoteParams: jest.fn() }))
 jest.mock('modules/cctp', () => ({
   useBridgeWallet: jest.fn().mockReturnValue({}),
-  bridgeBlockedReason: () => null,
+  bridgeBlockedReason: (_smart: boolean, _type: number, recipient?: string) => (recipient ? 'Custom recipient' : null),
   bridgeWidgetParams: () => ({}),
 }))
 jest.mock('./useTenetJournal', () => ({ useTenetJournal: jest.fn().mockReturnValue({ saved: null, tracking: {} }) }))
@@ -90,7 +90,7 @@ it('resumes a settled swap without a form pair only on the standalone page for i
     tracking: { status: { text: 'Settled', amount: 1250n }, setManual: jest.fn(), setDestination: jest.fn() },
   })
   const { result, rerender } = renderHook(() =>
-    useTenetRoute({ ...selection, input: null, output: null, enabled: false }),
+    useTenetRoute({ ...selection, input: null, output: null, enabled: false, recipient: arb.XAUT0.token }),
   )
   expect(result.current.active).toBe(false)
   expect(result.current.canResume).toBe(true)
@@ -107,6 +107,39 @@ it('resumes a settled swap without a form pair only on the standalone page for i
   await act(() => result.current.load())
   expect(review).toHaveBeenCalledTimes(1)
   expect(submit).not.toHaveBeenCalled()
+})
+
+it('blocks a custom recipient for new transfers', async () => {
+  const { result } = renderHook(() => useTenetRoute({ ...selection, recipient: arb.XAUT0.token }))
+  expect(result.current.active).toBe(false)
+  await act(() => result.current.load())
+  expect(review).not.toHaveBeenCalled()
+})
+
+it('keeps the first action busy and discards its error after switching accounts', async () => {
+  let rejectReview!: (error: Error) => void
+  jest.mocked(review).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      rejectReview = reject
+    }),
+  )
+  const { result, rerender } = renderHook(() => useTenetRoute(selection))
+  let pending!: Promise<void>
+  act(() => {
+    pending = result.current.load()
+  })
+  await act(() => result.current.load())
+  expect(review).toHaveBeenCalledTimes(1)
+  expect(result.current.busy).toBeTruthy()
+  mockAccount = '0x2222222222222222222222222222222222222222'
+  rerender()
+  await act(async () => {
+    rejectReview(new Error('Outdated feedback'))
+    await pending
+  })
+  expect(result.current.busy).toBe('')
+  expect(result.current.error).toBe('')
+  expect(result.current.quote).toBeUndefined()
 })
 
 it('invalidates reviewed fees on gas and account changes and hands back provider choice', async () => {
