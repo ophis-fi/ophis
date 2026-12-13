@@ -1,8 +1,7 @@
+import { COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS, isBarnBackendEnv } from '@cowprotocol/common-utils'
 import {
   areAddressesEqual,
-  COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS,
   getQuoteWithoutSigner,
-  OrderBookApi,
   OrderKind,
   OrderSigningUtils,
   PriceQuality,
@@ -29,6 +28,8 @@ import { type QuoteParams } from 'modules/tradeQuote'
 
 import { assertWallet, client, finalized } from './tenetClient.service'
 import { saveJob, txHash, type Job } from './tenetState'
+
+const env = isBarnBackendEnv ? 'staging' : 'prod'
 
 export interface Swap {
   result: QuoteResults
@@ -58,9 +59,9 @@ export async function quoteSwap(job: Job, sell: Hex, params?: QuoteParams): Prom
       slippageBps: slippage,
       partnerFee: req.partnerFee,
     },
-    { chainId, account: owner, appCode: req.appCode, env: 'prod' },
+    { chainId, account: owner, appCode: req.appCode, env },
     { appData: params?.appData, quoteRequest: { priceQuality: PriceQuality.OPTIMAL } },
-    new OrderBookApi({ chainId, env: 'prod' }),
+    orderBookApi,
   )
   const order = result.orderToSign
   if (
@@ -85,7 +86,10 @@ export async function placeSwap(wallet: WalletClient, job: Job, swap: Swap, chec
   const { owner } = job
   const chainId = job.source as SupportedChainId
   const order = swap.result.orderToSign
-  const { name, version } = await OrderSigningUtils.getDomain(chainId)
+  const { name, version } = await OrderSigningUtils.getDomain(chainId, {
+    env,
+    settlementContractOverride: COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS,
+  })
   const domain = { name, version, chainId, verifyingContract: COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS[chainId] }
   const typed = { domain, types: OrderSigningUtils.getEIP712Types(), primaryType: 'Order' as const, message: order }
   const uid = concatHex([hashTypedData(typed), getAddress(owner) as Hex, toHex(order.validTo, { size: 4 })])
@@ -105,7 +109,7 @@ export async function placeSwap(wallet: WalletClient, job: Job, swap: Swap, chec
       appData: swap.result.appDataInfo.fullAppData,
       appDataHash: swap.result.appDataInfo.appDataKeccak256,
     },
-    { chainId, env: 'prod' },
+    { chainId, env },
   )
   if (submitted.toLowerCase() !== uid.toLowerCase())
     throw new Error('Order response changed. Check settlement before retrying.')
@@ -143,7 +147,7 @@ export function fill(job: Job, receipt: TransactionReceipt): bigint {
 export async function settled(job: Job, manual?: string): Promise<bigint | undefined> {
   if (!job.swap) throw new Error('No swap to resume')
   const chainId = job.source as SupportedChainId
-  const trades = manual ? [] : await orderBookApi.getTrades({ orderUid: job.swap.uid }, { chainId, env: 'prod' })
+  const trades = manual ? [] : await orderBookApi.getTrades({ orderUid: job.swap.uid }, { chainId, env })
   const hint = manual || trades[0]?.txHash
   if (!hint) return undefined
   const receipt = await client(chainId).getTransactionReceipt({ hash: txHash.parse(hint) })
