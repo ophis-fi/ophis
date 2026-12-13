@@ -213,6 +213,7 @@ jobs:
           # Paxos PATH (USDG and PAXG burn-and-mint) in the swap box. Needs the CCTP
           # flag above, whose direct wallet-bridge surface it shares. Unset/false
           # hides new transfers; a transfer in flight stays recoverable either way.
+          REACT_APP_TENET_ENABLED: 'true'
           REACT_APP_PAXOS_PATH_ENABLED: ${{ vars.REACT_APP_PAXOS_PATH_ENABLED }}
           REACT_APP_ARC_LOCAL: 'false'
           REACT_APP_ARC_SETTLEMENT: ${{ vars.REACT_APP_ARC_SETTLEMENT }}

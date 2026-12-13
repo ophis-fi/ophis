@@ -19,6 +19,7 @@ import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
 import { NearDirectSwap, NearSwapRecovery, useNearSwapEntry } from 'modules/nearDirect'
 import { PaxosPathSwapDetails, PaxosPathSwapRecovery, usePaxosPathSwapRoute } from 'modules/paxosPath'
 import { useTokenSelectorConsentFlow } from 'modules/rwa'
+import { TenetDetails, TenetRecovery, useTenetRoute } from 'modules/tenet'
 import { AddIntermediateTokenModal, SelectTokenWidget, TokenPickerOptions } from 'modules/tokensList'
 import {
   TradeWidget,
@@ -209,8 +210,8 @@ function StandardSwapWidget({
   }
   const cctp = useCctpSwapRoute(bridgeSelection)
   const paxosPath = usePaxosPathSwapRoute(bridgeSelection)
-  // No pair is served by both: Circle carries no USDG, and its PAXG route ends on Arc, which PATH does not serve.
-  const walletBridge = [cctp, paxosPath].find((route) => route.active)
+  const tenet = useTenetRoute(bridgeSelection)
+  const walletBridge = [cctp, paxosPath, tenet].find((route) => route.active)
   const doTrade = useHandleSwap({ deadline: deadlineState[0] }, widgetActions)
   const nativeFundingAmount = useSwapFundingAmount(true)
   const signedFundingAmount = useSwapFundingAmount()
@@ -362,6 +363,7 @@ function StandardSwapWidget({
         {topContent}
         <CctpSwapRecovery route={cctp} />
         <PaxosPathSwapRecovery route={paxosPath} />
+        <TenetRecovery route={tenet} />
       </>
     ),
     lockScreen: shouldShowLockScreen ? <CrossChainUnlockScreen handleUnlock={handleUnlock} /> : undefined,
@@ -384,6 +386,7 @@ function StandardSwapWidget({
               amount={inputCurrencyAmount?.toExact()}
             />
           )
+        if (tenet.active) return <TenetDetails route={tenet} />
         if (paxosPath.active)
           return (
             <PaxosPathSwapDetails
@@ -456,6 +459,7 @@ function StandardSwapWidget({
         direct,
         cctp,
         paxosPath,
+        tenet,
         inputCurrency,
         outputCurrency,
         inputCurrencyAmount,
@@ -494,6 +498,7 @@ function StandardSwapWidget({
     isTradePriceUpdating: isRateLoading,
     ...cctp.params,
     ...paxosPath.params,
+    ...tenet.params,
     priceImpact,
   }
 
