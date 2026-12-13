@@ -94,7 +94,7 @@ export async function placeSwap(wallet: WalletClient, job: Job, swap: Swap, chec
   const signature = await wallet.signTypedData({ account: owner, ...typed })
   await assertWallet(wallet, job)
   check()
-  saveJob({ ...job, swap: { uid, sell: swap.sell, sellAmount: swap.amount.toString() } })
+  saveJob({ ...job, swap: { uid, sell: swap.sell, sellAmount: swap.amount.toString(), minimum: order.buyAmount } })
   const submitted = await orderBookApi.sendOrder(
     {
       ...order,
@@ -133,7 +133,7 @@ export function fill(job: Job, receipt: TransactionReceipt): bigint {
       areAddressesEqual(trade.sellToken, job.swap.sell),
       areAddressesEqual(trade.buyToken, deployment(tenetNetwork(chainId), job.asset).token),
       trade.sellAmount === BigInt(job.swap.sellAmount),
-      trade.buyAmount >= BigInt(job.amount),
+      trade.buyAmount >= BigInt(job.swap.minimum),
     ].every(Boolean)
   )
     throw new Error('Settlement does not match the saved order.')
