@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
 import { useAccountType, useIsSmartContractWallet, useWalletInfo } from '@cowprotocol/wallet'
 
+import { useIsCctpEnabled } from 'entities/cctp'
 import { type TenetPair } from 'entities/tenet'
 
 import { bridgeBlockedReason, type BridgeSelection } from 'modules/cctp'
@@ -37,7 +38,9 @@ export function useTenetSelection(selection: BridgeSelection): Selection {
   const params = useQuoteParams(pair?.swap ? raw : undefined)
 
   const choice = JSON.stringify([pair, sell, raw, recipient, recipientAddress])
-  const available = canUseTenet(enabled, selection, blocked)
+  // Recovery uses the standalone page and wallet gates even when the form has no active pair.
+  const onSwapPage = useIsCctpEnabled()
+  const available = canUseTenet(enabled, onSwapPage, blocked)
   return useMemo(
     () => ({
       account,
