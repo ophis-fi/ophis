@@ -10,7 +10,7 @@
  */
 import { ReactNode, useState } from 'react'
 
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 
@@ -28,28 +28,37 @@ const RANGES: readonly PriceChartRange[] = ['1H', '1D', '7D', '1M']
 
 export function PriceChart(): ReactNode {
   const tradeState = useDerivedTradeState()
-  const [range, setRange] = useState<PriceChartRange>('1D')
   const currency = tradeState?.inputCurrency ?? tradeState?.outputCurrency
   const tokenAddress = currency?.wrapped?.address
   const quoteCurrency = pairedCurrency(currency, tradeState?.outputCurrency)
   // Take the chain from the CURRENCY, not from useWalletInfo(). The wallet chain
   // lags a URL-driven chain switch (useSetupTradeState.ts:41-44), and a token
   // paired with the wrong chain silently charts a different asset or nothing.
-  const chainId = currency?.chainId
-
-  const { points, isLoading, poolVolume, poolUrl } = usePriceChartData(
-    chainId,
-    tokenAddress,
-    range,
-    quoteCurrency?.wrapped.address,
-  )
-
-  // An empty period must leave other ranges accessible.
   if (!tokenAddress) return null
+  return (
+    <MarketChart chainId={currency?.chainId} tokenAddress={tokenAddress} quoteAddress={quoteCurrency?.wrapped.address}>
+      <PairTitle sell={currency} buy={quoteCurrency} />
+    </MarketChart>
+  )
+}
+
+export function MarketChart({
+  chainId,
+  tokenAddress,
+  quoteAddress,
+  children,
+}: {
+  chainId: SupportedChainId | AdditionalTargetChainId.SOLANA | undefined
+  tokenAddress: string
+  quoteAddress?: string
+  children: ReactNode
+}): ReactNode {
+  const [range, setRange] = useState<PriceChartRange>('1D')
+  const { points, isLoading, poolVolume, poolUrl } = usePriceChartData(chainId, tokenAddress, range, quoteAddress)
 
   const latest = points[points.length - 1]?.value
   const price = new Intl.NumberFormat(undefined, {
-    style: quoteCurrency ? 'decimal' : 'currency',
+    style: quoteAddress ? 'decimal' : 'currency',
     currency: 'USD',
     ...(latest !== undefined && latest < 1
       ? { maximumSignificantDigits: 6 }
@@ -60,7 +69,7 @@ export function PriceChart(): ReactNode {
     <styledEl.Panel aria-labelledby="ophis-price-chart-title">
       <styledEl.ChartCard>
         <styledEl.Head>
-          <PairTitle sell={currency} buy={quoteCurrency} />{' '}
+          <styledEl.Symbol id="ophis-price-chart-title">{children}</styledEl.Symbol>
           <styledEl.Ranges role="group" aria-label="Chart range">
             {RANGES.map((option) => (
               <styledEl.RangeButton
@@ -142,12 +151,12 @@ function PriceHeadline({
 
 function PairTitle({ sell: currency, buy: quoteCurrency }: { sell?: Currency | null; buy?: Currency }): ReactNode {
   return (
-    <styledEl.Symbol id="ophis-price-chart-title">
+    <>
       <styledEl.Logos>
         {currency && <TokenLogo token={currency} size={21} hideNetworkBadge />}
         {quoteCurrency && <TokenLogo token={quoteCurrency} size={21} hideNetworkBadge />}
       </styledEl.Logos>
       <span>{currency?.symbol}</span> / {quoteCurrency?.symbol || 'USD'}
-    </styledEl.Symbol>
+    </>
   )
 }

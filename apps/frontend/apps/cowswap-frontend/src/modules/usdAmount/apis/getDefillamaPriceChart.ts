@@ -1,4 +1,4 @@
-import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { defillamaFetchRateLimited, DEFILLAMA_PLATFORMS } from './getDefillamaUsdPrice'
 
@@ -95,18 +95,20 @@ export function parseDefillamaPriceChart(body: unknown): PricePoint[] {
  * map to `null` in DEFILLAMA_PLATFORMS and short-circuit without a request.
  */
 export async function getDefillamaPriceChart(
-  chainId: SupportedChainId,
+  chainId: SupportedChainId | AdditionalTargetChainId.SOLANA,
   tokenAddress: string,
   range: PriceChartRange,
   signal?: AbortSignal,
   quoteAddress?: string,
 ): Promise<PricePoint[]> {
-  const platform = DEFILLAMA_PLATFORMS[chainId]
+  const solana = chainId === AdditionalTargetChainId.SOLANA
+  const platform = solana ? 'solana' : DEFILLAMA_PLATFORMS[chainId]
   if (!platform) return []
 
   const { span, period } = RANGE_QUERY[range]
-  const key = `${platform}:${getAddressKey(tokenAddress)}`
-  const quoteKey = quoteAddress ? `${platform}:${getAddressKey(quoteAddress)}` : undefined
+  const assetKey = (address: string): string => platform + ':' + (solana ? address : getAddressKey(address))
+  const key = assetKey(tokenAddress)
+  const quoteKey = quoteAddress ? assetKey(quoteAddress) : undefined
   const url = `${CHART_BASE_URL}/${quoteKey ? [key, quoteKey].join(',') : key}?span=${span}&period=${period}`
 
   try {

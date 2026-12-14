@@ -1,4 +1,4 @@
-import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { z } from 'zod'
 
@@ -12,7 +12,7 @@ const poolsSchema = z.object({
   data: z.array(
     z.object({
       attributes: z.object({
-        address: z.string().regex(/^0x[0-9a-f]{40}$/i),
+        address: z.string(),
         volume_usd: z.object({ h24: z.string() }).optional(),
       }),
       relationships: z.object({ base_token: ref, quote_token: ref }),
@@ -58,7 +58,8 @@ export function readCandles(rows: unknown, since: number, now: number): PricePoi
   ].sort((a, b) => a.time - b.time)
 }
 
-function matchesTokens(meta: z.infer<typeof ohlcvSchema>['meta'], sell: string, buy: string): boolean {
+function matchesTokens(meta: z.infer<typeof ohlcvSchema>['meta'], sell: string, buy: string, solana: boolean): boolean {
+  if (solana) return meta.base.address === sell && meta.quote.address === buy
   return areAddressesEqual(meta.base.address, sell) && areAddressesEqual(meta.quote.address, buy)
 }
 
@@ -67,6 +68,10 @@ const periods = {
   '1D': { period: 'aggregate=15&limit=96', duration: 86400 },
 } as const
 
+function networkForChart(chainId: number): string | undefined {
+  return chainId === AdditionalTargetChainId.SOLANA ? 'solana' : GECKO_NETWORK[chainId]
+}
+
 export async function fetchPairPoolChart(
   chainId: number,
   sell: string,
@@ -74,7 +79,9 @@ export async function fetchPairPoolChart(
   range: PriceChartRange,
   signal: AbortSignal,
 ): Promise<PoolChart | null> {
-  const net = GECKO_NETWORK[chainId]
+  const solana = chainId === AdditionalTargetChainId.SOLANA
+  const net = networkForChart(chainId)
+  const key = (address: string): string => (solana ? address : getAddressKey(address))
   if (!net || (range !== '1D' && range !== '1H')) return null
   const root = GECKO_BASE + '/networks/' + net
   try {
@@ -82,9 +89,11 @@ export async function fetchPairPoolChart(
     const { data: pools } = poolsSchema.parse(
       await get(root + '/tokens/' + encodeURIComponent(sell) + '/pools', timeout),
     )
-    const baseId = net + '_' + getAddressKey(sell),
-      quoteId = net + '_' + getAddressKey(buy)
-    const pool = pools.find(({ relationships: r }) => {
+    const baseId = net + '_' + key(sell),
+      quoteId = net + '_' + key(buy)
+    const pool = pools.find(({ attributes, relationships: r }) => {
+      const pattern = solana ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ : /^0x[0-9a-f]{40}$/i
+      if (!pattern.test(attributes.address)) return false
       const a = r.base_token.data.id,
         b = r.quote_token.data.id
       return (a === baseId && b === quoteId) || (a === quoteId && b === baseId)
@@ -99,7 +108,7 @@ export async function fetchPairPoolChart(
       ),
     )
     // The OHLCV response reports the requested token as meta.base even on the quote side of the pool.
-    if (!matchesTokens(candles.meta, sell, buy)) return null
+    if (!matchesTokens(candles.meta, sell, buy, solana)) return null
     const now = Math.floor(Date.now() / 1000)
     const points = readCandles(candles.data.attributes.ohlcv_list, now - duration, now)
     if (points.length < 2) return null
