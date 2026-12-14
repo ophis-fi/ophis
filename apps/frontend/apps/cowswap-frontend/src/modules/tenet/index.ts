@@ -1,3 +1,6 @@
+export { reviewMesh, type MeshQuote } from './mesh.service'
+export { confirmMesh } from './meshWallet.service'
+export { MESH_KEY, readMesh, saveMesh, meshStatus, type SavedMesh } from './meshHistory'
 export { quoteTenet } from './tenet.service'
 export { useTenetRoute } from './useTenetRoute'
 export { TenetDetails, TenetRecovery } from './Tenet.container'

@@ -14,6 +14,7 @@ import { Navigate } from 'react-router'
 import { SOLANA_SWAP_URL } from 'common/constants/routes'
 import { SwapAmountPair } from 'common/pure/CurrencyAmountPreview/SwapAmountPair.pure'
 
+import { MeshBridge } from './MeshBridge.container'
 import { NativeSolanaForm } from './NativeSolanaForm.container'
 import { NativeSolanaOrders } from './NativeSolanaOrders.container'
 
@@ -169,6 +170,7 @@ function NativeSolanaReview({ review, onBack }: { review: ReviewedSwap; onBack()
 export function NativeSolanaWidget(): ReactNode {
   const review = useAtomValue(nativeSolanaReviewAtom)
   const [selected, setSelected] = useState<typeof review>(null)
+  const activeReview = selected && selected === review
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
   const clearError = useSetAtom(nativeSolanaErrorAtom)
   const error = useAtomValue(nativeSolanaErrorAtom)
@@ -181,7 +183,7 @@ export function NativeSolanaWidget(): ReactNode {
   return (
     <styledEl.Stack>
       <NativeSolanaOrders>
-        {selected && selected === review ? (
+        {activeReview ? (
           <NativeSolanaReview
             review={selected}
             onBack={() => {
@@ -199,6 +201,9 @@ export function NativeSolanaWidget(): ReactNode {
           />
         )}
       </NativeSolanaOrders>
+      {!activeReview && !busy && !privateSettlementEnabled && OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && (
+        <MeshBridge />
+      )}
       {busy && (
         <p role="status">
           <Trans>Preparing your trade. Check your wallet for any approval request.</Trans>

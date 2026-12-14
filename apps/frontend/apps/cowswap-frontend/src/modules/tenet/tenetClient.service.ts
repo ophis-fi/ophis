@@ -21,6 +21,7 @@ import { type Job } from './tenetState'
 export function client(id: number): PublicClient {
   const { chain } = tenetNetwork(id)
   const urls = new Set([RPC_URLS[id as SupportedChainId], chain.rpcUrls.default.http[0]])
+  if (id === 1) urls.add('https://ethereum-rpc.publicnode.com')
   return createPublicClient({
     chain,
     transport: fallback(
