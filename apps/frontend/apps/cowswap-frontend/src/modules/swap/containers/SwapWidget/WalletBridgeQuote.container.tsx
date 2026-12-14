@@ -1,0 +1,90 @@
+import { useState, type ReactNode } from 'react'
+
+import { LinkStyledButton } from '@cowprotocol/ui'
+import { useWalletInfo } from '@cowprotocol/wallet'
+
+import { t } from '@lingui/core/macro'
+
+import { useToggleWalletModal } from 'legacy/state/application/hooks'
+
+import { type BridgeSelection } from 'modules/cctp'
+import { TradeFormBlankButton } from 'modules/tradeFormValidation'
+
+import { NewModal } from 'common/pure/NewModal'
+
+import { type useBridgePreview } from './useBridgePreview'
+
+import { SwapQuotePanel } from '../SwapRateDetails/SwapQuotePanel.container'
+
+interface Props {
+  selection: BridgeSelection
+  preview: ReturnType<typeof useBridgePreview>
+  provider: string
+  busy: boolean
+  pending: boolean
+  insufficient: boolean
+  onReview?(): void
+  onCompare?(): void
+  children: ReactNode
+}
+
+export function WalletBridgeQuote(props: Props): ReactNode {
+  const { selection, preview, provider, busy, pending, insufficient, children } = props
+  const { onReview, onCompare } = props
+  const [open, setOpen] = useState(false)
+  const { account } = useWalletInfo()
+  const connect = useToggleWalletModal()
+  const { input, output, amount } = selection
+  const symbol = input?.symbol ?? ''
+  const empty = !amount || amount.equalTo(0)
+  const review = (): void => {
+    setOpen(true)
+    if (!pending) onReview?.()
+  }
+  const label = pending
+    ? t`View transfer`
+    : !account
+      ? t`Connect wallet`
+      : empty
+        ? t`Enter an amount`
+        : insufficient
+          ? t`Insufficient ${symbol} balance`
+          : t`Review swap`
+  return (
+    <>
+      <SwapQuotePanel sell={input} buy={output}>
+        {() => (
+          <div>
+            <p>{t`Bridge via ${provider}`}</p>
+            {preview.loading && <p role="status">{t`Fetching quote…`}</p>}
+            {preview.failed && <p role="status">{t`Quote unavailable. Retry or compare other routes.`}</p>}
+            {preview.output && (
+              <p>
+                {t`You receive (net)`} · {preview.output.toExact()} {output?.symbol}
+              </p>
+            )}
+            {preview.fee && (
+              <p>
+                {t`Bridge fee`} · {preview.fee}
+              </p>
+            )}
+            {onCompare && !pending && !busy && (
+              <LinkStyledButton onClick={onCompare}>{t`Compare other routes`}</LinkStyledButton>
+            )}
+          </div>
+        )}
+      </SwapQuotePanel>
+      <TradeFormBlankButton
+        disabled={busy || (!pending && !!account && (empty || insufficient))}
+        onClick={account || pending ? review : connect}
+      >
+        {label}
+      </TradeFormBlankButton>
+      {open && (
+        <NewModal title={pending ? t`Transfer details` : t`Review swap`} onDismiss={() => setOpen(false)}>
+          {children}
+        </NewModal>
+      )}
+    </>
+  )
+}

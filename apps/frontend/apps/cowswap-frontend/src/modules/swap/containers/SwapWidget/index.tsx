@@ -13,7 +13,7 @@ import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
 import { Field } from 'legacy/state/types'
 import { useHooksEnabledManager } from 'legacy/state/user/hooks'
 
-import { CctpSwapDetails, CctpSwapRecovery, useCctpSwapRoute } from 'modules/cctp'
+import { type BridgeSelection, CctpSwapDetails, CctpSwapRecovery, useCctpSwapRoute } from 'modules/cctp'
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
 import { NearDirectSwap, NearSwapRecovery, useNearSwapEntry } from 'modules/nearDirect'
@@ -43,6 +43,8 @@ import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 import { getBridgeIntermediateTokenAddress } from 'common/utils/getBridgeIntermediateTokenAddress'
 
 import { Container } from './styled'
+import { useBridgePreview } from './useBridgePreview'
+import { WalletBridgeQuote } from './WalletBridgeQuote.container'
 
 import { useHasEnoughWrappedBalanceForSwap } from '../../hooks/useHasEnoughWrappedBalanceForSwap'
 import { useSwapDerivedState } from '../../hooks/useSwapDerivedState'
@@ -55,7 +57,6 @@ import {
 import { useSwapWidgetActions } from '../../hooks/useSwapWidgetActions'
 import { useUpdateSwapRawState } from '../../hooks/useUpdateSwapRawState'
 import { useWholeTokenRoute } from '../../hooks/useWholeTokenRoute'
-import { CrossChainUnlockScreen } from '../../pure/CrossChainUnlockScreen'
 import { BottomBanners } from '../BottomBanners/BottomBanners.container'
 import { SwapConfirmModal } from '../SwapConfirmModal'
 import { SwapRateDetails } from '../SwapRateDetails'
@@ -209,19 +210,23 @@ function StandardSwapWidget({
     orderKind,
     isUnlocked,
   } = useSwapDerivedState()
-  const bridgeSelection = {
-    enabled: !!enableCctp,
+  const [otherRoutes, setOtherRoutes] = useState(false)
+  useEffect(() => setOtherRoutes(false), [inputCurrency, outputCurrency])
+  const bridgeSelection = useSafeMemoObject({
+    enabled: !otherRoutes && !!enableCctp,
     input: inputCurrency,
     output: outputCurrency,
     amount: inputCurrencyAmount,
     recipient,
     recipientAddress,
     orderKind,
-  }
+  })
   const cctp = useCctpSwapRoute(bridgeSelection)
   const paxosPath = usePaxosPathSwapRoute(bridgeSelection)
   const tenet = useTenetRoute(bridgeSelection)
   const walletBridge = [cctp, paxosPath, tenet].find((route) => route.active)
+  const preview = useBridgePreview(bridgeSelection, tenet, cctp, walletBridge)
+  const { value: bridgeFiat } = useUsdAmount(preview.output)
   const doTrade = useHandleSwap({ deadline: deadlineState[0] }, widgetActions)
   const nativeFundingAmount = useSwapFundingAmount(true)
   const signedFundingAmount = useSwapFundingAmount()
@@ -236,16 +241,8 @@ function StandardSwapWidget({
       })
   }, [hasEnoughWrappedBalanceForSwap, signedFundingAmount, nativeFundingAmount])
   const isSmartContractWallet = useIsSmartContractWallet()
-  const { account } = useWalletInfo()
   const isEagerConnectInProgress = useIsEagerConnectInProgress()
-  const [isHydrated, setIsHydrated] = useState(false)
-  const handleUnlock = useCallback(() => updateSwapState({ isUnlocked: true }), [updateSwapState])
   const isPrimaryValidationPassed = useIsTradeFormValidationPassed()
-
-  useEffect(() => {
-    // Hydration guard: defer lock-screen until persisted state (isUnlocked) loads to prevent initial flash.
-    setIsHydrated(true)
-  }, [])
 
   useEffect(() => {
     // Exact-output editing is for same-chain swaps; native bridges remain SELL-only.
@@ -295,10 +292,10 @@ function StandardSwapWidget({
     ? {
         field: Field.OUTPUT,
         currency: outputCurrency,
-        amount: walletBridge.output,
+        amount: preview.output,
         isIndependent: false,
         balance: outputCurrencyBalance,
-        fiatAmount: null,
+        fiatAmount: bridgeFiat,
         receiveAmountInfo: null,
       }
     : {
@@ -346,7 +343,6 @@ function StandardSwapWidget({
 
   const enablePartialApprovalState = useSwapPartialApprovalToggleState()
 
-  const isConnected = Boolean(account)
   const isNetworkUnsupported = useIsProviderNetworkUnsupported()
   const isNetworkDeprecated = useIsProviderNetworkDeprecated()
 
@@ -354,16 +350,7 @@ function StandardSwapWidget({
   // ("Cross-chain swaps are here / Mooove between any chain..."). It's
   // CoW-marketing copy that doesn't belong on Ophis. Tracked in
   // apps/frontend/.ophis-divergences.md.
-  const shouldShowLockScreen = false
-  void [
-    isHydrated,
-    isUnlocked,
-    isNetworkUnsupported,
-    isNetworkDeprecated,
-    isConnected,
-    isSmartContractWallet,
-    isEagerConnectInProgress,
-  ]
+  void [isUnlocked, isNetworkUnsupported, isNetworkDeprecated, isSmartContractWallet, isEagerConnectInProgress]
 
   const slots: TradeWidgetSlots = {
     currencyFields: AssetSwapFields,
@@ -377,7 +364,7 @@ function StandardSwapWidget({
         <SolanaRecovery enabled={tenet.showMeshRecovery} />
       </>
     ),
-    lockScreen: shouldShowLockScreen ? <CrossChainUnlockScreen handleUnlock={handleUnlock} /> : undefined,
+    lockScreen: undefined,
     settingsWidget: (
       <SettingsTab
         recipientToggleState={recipientToggleState}
@@ -388,25 +375,17 @@ function StandardSwapWidget({
     ),
     bottomContent: useCallback(
       (tradeWarnings: ReactNode | null) => {
-        if (cctp.active)
+        if (cctp.active || tenet.active)
           return (
-            <CctpSwapDetails
-              route={cctp}
-              source={inputCurrency?.chainId}
-              destination={outputCurrency?.chainId}
-              amount={inputCurrencyAmount?.toExact()}
+            <BridgeReview
+              selection={bridgeSelection}
+              preview={preview}
+              tenet={tenet}
+              cctp={cctp}
+              balance={inputCurrencyBalance}
+              onCompare={() => setOtherRoutes(true)}
             />
           )
-        if (tenet.mesh) {
-          const { mesh: chain, decline, onReceive, onBusy } = tenet
-          const amount = inputCurrencyAmount?.toExact()
-          return (
-            <Suspense fallback={null}>
-              <MeshBridge route={{ chain, fromSolana: false, amount, onReceive, onBusy, decline }} />
-            </Suspense>
-          )
-        }
-        if (tenet.active) return <TenetDetails route={tenet} />
         if (paxosPath.active)
           return (
             <PaxosPathSwapDetails
@@ -441,6 +420,11 @@ function StandardSwapWidget({
               </InlineBanner>
             )}
             <SwapQuotePanel
+              routeChoice={
+                otherRoutes && (
+                  <LinkStyledButton onClick={() => setOtherRoutes(false)}>{t`Back to direct bridge`}</LinkStyledButton>
+                )
+              }
               sell={inputCurrency}
               buy={outputCurrency}
               quote={visibleQuote}
@@ -477,6 +461,10 @@ function StandardSwapWidget({
       },
       [
         direct,
+        otherRoutes,
+        preview,
+        bridgeSelection,
+        inputCurrencyBalance,
         cctp,
         paxosPath,
         tenet,
@@ -570,5 +558,69 @@ function StandardSwapWidget({
       )}
       <BottomBanners />
     </Container>
+  )
+}
+
+function BridgeReview({
+  selection: bridgeSelection,
+  preview,
+  cctp,
+  tenet,
+  balance: inputCurrencyBalance,
+  onCompare,
+}: {
+  selection: BridgeSelection
+  preview: ReturnType<typeof useBridgePreview>
+  cctp: ReturnType<typeof useCctpSwapRoute>
+  tenet: ReturnType<typeof useTenetRoute>
+  balance: CurrencyInfo['balance']
+  onCompare(): void
+}): ReactNode {
+  const { account } = useWalletInfo()
+  const { input: inputCurrency, output: outputCurrency, amount: inputCurrencyAmount } = bridgeSelection
+  const source = inputCurrency?.chainId
+  const destination = outputCurrency?.chainId
+  const amount = inputCurrencyAmount?.toExact()
+  const { flow, asset } = cctp
+  const pending = cctp.active
+    ? !!(flow.transfer || flow.recoveryError || cctp.btc.pending)
+    : !!(tenet.saved || tenet.storageError)
+  const loadCircle = (): void => {
+    if (source && destination && amount && asset && !cctp.conversion && !cctp.outbound)
+      void flow.loadQuote(source, destination, amount, asset)
+  }
+  return (
+    <WalletBridgeQuote
+      key={JSON.stringify([source, destination, account, amount, asset, tenet.pair])}
+      selection={bridgeSelection}
+      preview={preview}
+      provider={cctp.active ? (cctp.outbound?.provider ?? 'Circle CCTP') : 'TENET'}
+      pending={pending}
+      insufficient={
+        !!inputCurrencyBalance && !!inputCurrencyAmount && inputCurrencyBalance.lessThan(inputCurrencyAmount)
+      }
+      busy={!!(cctp.active ? flow.busy : tenet.busy)}
+      onCompare={!cctp.arcPair && !tenet.mesh ? onCompare : undefined}
+      onReview={cctp.active ? loadCircle : tenet.mesh ? undefined : tenet.load}
+    >
+      {cctp.active ? (
+        <CctpSwapDetails route={cctp} source={source} destination={destination} amount={amount} />
+      ) : tenet.mesh ? (
+        <Suspense fallback={null}>
+          <MeshBridge
+            route={{
+              chain: tenet.mesh,
+              fromSolana: false,
+              amount,
+              onReceive: tenet.onReceive,
+              onBusy: tenet.onBusy,
+              decline: tenet.decline,
+            }}
+          />
+        </Suspense>
+      ) : (
+        <TenetDetails route={tenet} />
+      )}
+    </WalletBridgeQuote>
   )
 }

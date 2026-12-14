@@ -3,15 +3,18 @@ import { useEffect, useMemo, useState } from 'react'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
 
-import { type TenetPair } from 'entities/tenet'
-import { getAddress, parseEther, type Hex } from 'viem'
+import { tenetNetwork, type TenetPair } from 'entities/tenet'
+import { formatEther, getAddress, parseEther, type Hex } from 'viem'
 
 import { bridgeWidgetParams, useBridgeWallet, type BridgeSelection } from 'modules/cctp'
 import { type QuoteParams } from 'modules/tradeQuote'
 
+import { BRIDGE_QUOTE_ACCOUNT } from 'common/constants/bridgeQuoteAccount'
+
+import { delivery } from './tenetClient.service'
 import { meshFor } from './tenetRoute.utils'
 import { saveJob, type Job } from './tenetState'
-import { quoteSwap } from './tenetSwap.service'
+import { quoteSwap, type Swap } from './tenetSwap.service'
 import { review, submit, type Review } from './tenetWallet.service'
 import { useTenetActions, type Actions } from './useTenetActions'
 import { useTenetJournal, type Tracking } from './useTenetJournal'
@@ -37,6 +40,8 @@ export interface TenetRoute extends Pick<Actions, 'busy' | 'error' | 'quote'> {
   decline(): void
   switchChain(): Promise<void>
   finish(): Promise<void>
+  previewKey: string
+  preview(): Promise<{ received: bigint; fee: string }>
   load(): Promise<void>
   sign(): Promise<void>
   params: ReturnType<typeof bridgeWidgetParams>
@@ -54,7 +59,7 @@ function displayAmount(
   return quote && output && active && !saved ? CurrencyAmount.fromRawAmount(output, quote.job.amount) : null
 }
 
-async function start({
+async function prepare({
   pair,
   raw,
   sell,
@@ -68,7 +73,7 @@ async function start({
   account: string
   drop: string
   params?: QuoteParams
-}): Promise<Review> {
+}): Promise<{ job: Job; swap?: Swap }> {
   if (!pair || !raw || !sell) throw new Error('Enter a sell amount.')
   if (drop && !/^(0|[1-9]\d*)(\.\d{1,18})?$/.test(drop))
     throw new Error('Enter a native amount with up to 18 decimals.')
@@ -83,7 +88,7 @@ async function start({
   }
   const swap = pair.swap ? await quoteSwap(job, getAddress(sell) as Hex, params) : undefined
   if (swap) job.amount = swap.result.orderToSign.buyAmount
-  return review(job, swap)
+  return { job, swap }
 }
 
 async function resume(saved: Job, tracking: Tracking, account: string): Promise<Review> {
@@ -93,7 +98,6 @@ async function resume(saved: Job, tracking: Tracking, account: string): Promise<
 }
 
 export function useTenetRoute(selection: BridgeSelection): TenetRoute {
-  const { output, enabled } = selection
   const selected = useTenetSelection(selection)
   const wallet = useBridgeWallet()
   const journal = useTenetJournal()
@@ -115,14 +119,15 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
   return useMemo(() => {
     const { quote, run, assertCurrent, busy, error, setResult } = actions
     const { account, raw, sell, params, pair, blocked } = selected
-    const { tracking, storageError } = journal
+    const prepareRoute = (owner: string): ReturnType<typeof prepare> =>
+      prepare({ pair, raw, sell, account: owner, drop, params })
     const load = (): Promise<void> =>
       run('Checking the route and simulating the next transaction…', async () => {
         assertCurrent()
         if (!account || !wallet) throw new Error('Connect a wallet.')
         const next = saved
-          ? await resume(saved, tracking, account)
-          : await start({ pair, raw, sell, account, drop, params })
+          ? await resume(saved, journal.tracking, account)
+          : await prepareRoute(account).then(({ job, swap }) => review(job, swap))
         assertCurrent()
         setResult({ key, quote: next })
       })
@@ -132,12 +137,11 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
         assertCurrent()
         await submit(wallet, quote, saved, assertCurrent)
       })
-
     const source = saved ? saved.source : pair?.source
     return {
       active,
       mesh,
-      showMeshRecovery: enabled && !mesh,
+      showMeshRecovery: selection.enabled && !mesh,
       onReceive,
       onBusy,
       pair,
@@ -145,13 +149,19 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
       blocked,
       source,
       saved,
-      storageError,
+      storageError: journal.storageError,
       busy,
       error,
       drop,
       setDrop,
       quote,
-      tracking,
+      tracking: journal.tracking,
+      previewKey: key,
+      preview: async () => {
+        const { job } = await prepareRoute(account || BRIDGE_QUOTE_ACCOUNT)
+        const { received, nativeFee } = await delivery(job)
+        return { received, fee: `${formatEther(nativeFee)} ${tenetNetwork(job.source).chain.nativeCurrency.symbol}` }
+      },
       load,
       sign,
       canResume,
@@ -161,15 +171,16 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
         run('Switch networks in your wallet…', async () => {
           if (wallet && source) await wallet.switchChain({ id: source })
         }),
-      finish: () =>
-        run('Closing tracking…', async () => {
-          const status = tracking.status
-          const settled = saved?.swap && !saved.transfer && status?.amount
-          if (!saved || (!status?.done && !settled)) throw new Error('Wait for a verified transfer or swap outcome.')
-          saveJob(null)
-        }),
+      finish: () => run('Closing tracking…', async () => finishTracking(saved, journal.tracking)),
       params: bridgeWidgetParams(active, mesh && locked ? 'Check your wallet…' : busy),
-      output: displayAmount(quote, output, active, saved, mesh ? received : undefined),
+      output: displayAmount(quote, selection.output, active, saved, mesh ? received : undefined),
     }
-  }, [actions, selected, active, canResume, drop, key, output, saved, journal, wallet, mesh, received, enabled, locked])
+  }, [actions, selected, active, canResume, drop, key, selection, saved, journal, wallet, mesh, received, locked])
+}
+
+function finishTracking(saved: Job | null, tracking: Tracking): void {
+  const status = tracking.status
+  const settled = saved?.swap && !saved.transfer && status?.amount
+  if (!saved || (!status?.done && !settled)) throw new Error('Wait for a verified transfer or swap outcome.')
+  saveJob(null)
 }
