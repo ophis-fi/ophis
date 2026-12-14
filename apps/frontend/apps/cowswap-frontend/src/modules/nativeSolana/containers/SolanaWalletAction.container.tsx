@@ -19,12 +19,14 @@ import * as styledEl from '../pure/SwapForm.styled'
 import { shortMint } from '../services/assets.service'
 
 export function SolanaWalletAction({
+  stock,
   canQuote,
   busy,
   reviewReady,
   quoteFailed,
   children,
 }: {
+  stock: boolean
   canQuote: boolean
   busy: boolean
   reviewReady: boolean
@@ -43,16 +45,18 @@ export function SolanaWalletAction({
 
   return (
     <>
-      <styledEl.Line>
-        <styledEl.Helper>
-          <styledEl.Coin src={connection.wallet.icon} alt="" />
-          {connection.wallet.name}
-          <code title={connection.account.address}>{shortMint(connection.account.address)}</code>
-        </styledEl.Helper>
-        <styledEl.SmallButton type="button" disabled={busy} onClick={() => void disconnect()}>
-          <Trans>Disconnect wallet</Trans>
-        </styledEl.SmallButton>
-      </styledEl.Line>
+      {!stock && (
+        <styledEl.Line>
+          <styledEl.Helper>
+            <styledEl.Coin src={connection.wallet.icon} alt="" />
+            {connection.wallet.name}
+            <code title={connection.account.address}>{shortMint(connection.account.address)}</code>
+          </styledEl.Helper>
+          <styledEl.SmallButton type="button" disabled={busy} onClick={() => void disconnect()}>
+            <Trans>Disconnect wallet</Trans>
+          </styledEl.SmallButton>
+        </styledEl.Line>
+      )}
       {children ?? (
         <ButtonPrimary type="submit" disabled={!canQuote || (!reviewReady && !quoteFailed)} aria-live="polite">
           {quoteFailed ? (

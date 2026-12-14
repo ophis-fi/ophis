@@ -2441,10 +2441,6 @@ msgstr "Connecting..."
 msgid "Pre"
 msgstr "Pre"
 
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaTradePanels.container.tsx
-msgid "Enter amount"
-msgstr "Enter amount"
-
 #: apps/cowswap-frontend/src/legacy/components/CowSubsidyModal/constants.ts
 msgid "(v)COW token holders are eligible for a fee discount"
 msgstr "(v)COW token holders are eligible for a fee discount"
@@ -3611,6 +3607,7 @@ msgstr "Keep in mind a solver might already have included the order in a solutio
 msgid "Malformed index rows were dropped and are not shown. On-chain state below remains authoritative and current."
 msgstr "Malformed index rows were dropped and are not shown. On-chain state below remains authoritative and current."
 
+#: apps/cowswap-frontend/src/pages/Profile/Profile.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaWalletAction.container.tsx
 msgid "Disconnect wallet"
 msgstr "Disconnect wallet"
@@ -3722,6 +3719,7 @@ msgstr "Reverse swap direction"
 msgid " Coinbase has not minted supply yet, so quotes return no liquidity until it does."
 msgstr " Coinbase has not minted supply yet, so quotes return no liquidity until it does."
 
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/pure/SolanaReceipt.pure.tsx
 #: apps/cowswap-frontend/src/modules/tokensList/pure/LpTokenLists/index.tsx
 #: apps/cowswap-frontend/src/modules/yield/pure/TargetPoolPreviewInfo.tsx
@@ -6860,6 +6858,8 @@ msgstr "Because you are using a smart contract wallet"
 msgid "Profile"
 msgstr "Profile"
 
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSwapSettings.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
 #: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
 #: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
 #: apps/cowswap-frontend/src/legacy/utils/trade.ts
@@ -7735,17 +7735,13 @@ msgstr "No older orders found."
 msgid "Older orders"
 msgstr "Older orders"
 
-#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
 msgid "Stock details"
 msgstr "Stock details"
 
 #: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
 msgid "Stock details are unavailable."
 msgstr "Stock details are unavailable."
-
-#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
-msgid "Ticker"
-msgstr "Ticker"
 
 #: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
 msgid "Exchange"
@@ -7756,16 +7752,8 @@ msgid "Market cap at previous close"
 msgstr "Market cap at previous close"
 
 #: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
-msgid "Last reported earnings per share"
-msgstr "Last reported earnings per share"
-
-#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
 msgid "Basic shares outstanding"
 msgstr "Basic shares outstanding"
-
-#: src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
-msgid "Latest dividend per share and ex-dividend date"
-msgstr "Latest dividend per share and ex-dividend date"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/pure/AssetPicker.pure.tsx
 msgid "Close token picker"
@@ -7838,3 +7826,32 @@ msgstr "This address identifies a wrapped xStocks token on this network."
 #: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
 msgid "This address identifies a bridged Ondo token on this network."
 msgstr "This address identifies a bridged Ondo token on this network."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Last reported"
+msgstr "Last reported"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "As of"
+msgstr "As of"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Earnings per share"
+msgstr "Earnings per share"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Latest dividend per share"
+msgstr "Latest dividend per share"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStockDetails.container.tsx
+msgid "Ex-dividend date"
+msgstr "Ex-dividend date"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/PriceChart.container.tsx
+msgid "Loading price history…"
+msgstr "Loading price history…"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
+msgid "Chart"
+msgstr "Chart"

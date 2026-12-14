@@ -53,12 +53,12 @@ export function SunrisePriceAction({
               </Trans>
             </form.Helper>
           )}
-          <ButtonPrimary as="a" href="https://app.sunrise.xyz/" target="_blank" rel="noopener noreferrer">
-            <Trans>Open Sunrise to trade</Trans> <ArrowUpRight size={18} aria-hidden="true" />
-          </ButtonPrimary>
           <form.Helper>
             <Trans>Select {symbol} on Sunrise and review the new price there.</Trans>
           </form.Helper>
+          <ButtonPrimary as="a" href="https://app.sunrise.xyz/" target="_blank" rel="noopener noreferrer">
+            <Trans>Open Sunrise to trade</Trans> <ArrowUpRight size={18} aria-hidden="true" />
+          </ButtonPrimary>
         </>
       ) : (
         <ButtonPrimary type="button" disabled={!price.atoms || price.loading} onClick={() => void price.refresh()}>

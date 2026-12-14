@@ -12,23 +12,35 @@ import {
   nativeSolanaReviewAtom,
 } from '../state/trade.atoms'
 
-export function NativeSwapSettings({ disabled }: { disabled: boolean }): ReactNode {
+export function NativeSwapSettings({ disabled, title }: { disabled: boolean; title: boolean }): ReactNode {
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
+  const slippage = (
+    <styledEl.Settings>
+      <Trans>Slippage limit</Trans>
+      <select
+        aria-label="Slippage limit"
+        disabled={disabled}
+        value={form.slippageBps}
+        onChange={(event) => setForm({ ...form, slippageBps: Number(event.target.value) })}
+      >
+        <option value={10}>0.1%</option>
+        <option value={50}>0.5%</option>
+        <option value={100}>1%</option>
+      </select>
+    </styledEl.Settings>
+  )
   return (
     <>
-      <styledEl.Settings>
-        <Trans>Slippage limit</Trans>
-        <select
-          aria-label="Slippage limit"
-          disabled={disabled}
-          value={form.slippageBps}
-          onChange={(event) => setForm({ ...form, slippageBps: Number(event.target.value) })}
-        >
-          <option value={10}>0.1%</option>
-          <option value={50}>0.5%</option>
-          <option value={100}>1%</option>
-        </select>
-      </styledEl.Settings>
+      {title ? (
+        <styledEl.Line>
+          <strong className="swap-title">
+            <Trans>Swap</Trans>
+          </strong>
+          {slippage}
+        </styledEl.Line>
+      ) : (
+        slippage
+      )}
       <SandwichProtectionSetting disabled={disabled} />
     </>
   )

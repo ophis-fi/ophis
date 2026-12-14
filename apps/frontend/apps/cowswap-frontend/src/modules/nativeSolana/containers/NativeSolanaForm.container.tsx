@@ -13,7 +13,7 @@ import { NetworkSelector } from 'modules/networkSelector'
 import { NativeSwapSettings } from './NativeSwapSettings.container'
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
-import { StockLayout } from './StockLayout.container'
+import { StockLayout, type StockLayoutMode } from './StockLayout.container'
 import { SunrisePriceAction } from './SunriseStocks.container'
 import { useMeshTarget } from './useMeshTarget'
 
@@ -86,9 +86,10 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
   const listings = allowStocks ? markets.data : undefined
   const sellStock = listings?.find((market) => market.mint === form.sellMint)
   const buyStock = listings?.find((market) => market.mint === form.buyMint)
-  const fields = { mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
+  const layout: StockLayoutMode = sellStock || buyStock ? (desktop ? 'wide' : 'tabs') : undefined
+  const fields = { layout, mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
   return (
-    <StockLayout desktop={desktop} sell={sellStock} buy={buyStock} assets={assets} picking={!!picker}>
+    <StockLayout layout={layout} sell={sellStock} buy={buyStock} assets={assets} picking={!!picker}>
       <SolanaNetworkHeader busy={busy} />
       <styledEl.Fields
         as="form"
@@ -140,12 +141,14 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
 }
 
 function SolanaSwapFields({
+  layout,
   mesh,
   openPicker,
   canQuote,
   sellStock,
   buyStock,
 }: {
+  layout: StockLayoutMode
   mesh: ReactNode
   openPicker(side: 'sell' | 'buy', trigger: HTMLButtonElement): void
   canQuote: boolean
@@ -162,11 +165,13 @@ function SolanaSwapFields({
     form.sellMint === mainnetUsdc.mint ? buyStock : form.buyMint === mainnetUsdc.mint ? sellStock : undefined
   const sunrise = !review && (!canQuote || quoteError) ? paired : undefined
   const price = useSunrisePreview(sunrise, !!buyStock, form.amount)
+  const inline = layout === 'tabs'
+  const settings = !(mesh || sunrise) && <NativeSwapSettings disabled={busy} title={layout === 'wide'} />
   return (
     <>
-      {!(mesh || sunrise) && <NativeSwapSettings disabled={busy} />}
+      {!inline && settings}
       <AssetSwapFieldsLayout
-        input={<SellPanel open={(event) => openPicker('sell', event.currentTarget)} />}
+        input={<SellPanel settings={inline && settings} open={(event) => openPicker('sell', event.currentTarget)} />}
         output={
           mesh ?? <BuyPanel estimated={price.estimated} open={(event) => openPicker('buy', event.currentTarget)} />
         }
@@ -203,7 +208,13 @@ function SolanaSwapFields({
           )}
         </styledEl.Helper>
       )}
-      <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError}>
+      <SolanaWalletAction
+        stock={!!layout}
+        canQuote={canQuote}
+        busy={busy}
+        reviewReady={!!review}
+        quoteFailed={!!quoteError}
+      >
         {mesh ? (
           false
         ) : sunrise ? (
