@@ -2,6 +2,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 
 import { useMediaQuery } from '@cowprotocol/common-hooks'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import { Trans } from '@lingui/react/macro'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
@@ -11,7 +12,7 @@ import { AssetSwapFieldsLayout } from 'ophis/components/AssetSwap/AssetSwapField
 import { NetworkSelector } from 'modules/networkSelector'
 
 import { NativeSwapSettings } from './NativeSwapSettings.container'
-import { SolanaSwapLayout, type SolanaSwapLayoutMode } from './SolanaSwapLayout.container'
+import { SolanaSwapLayout } from './SolanaSwapLayout.container'
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
 import { SunrisePriceAction } from './SunriseStocks.container'
@@ -84,12 +85,11 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
   const holdings = useAtomValue(walletHoldingsMapAtom)
   const markets = useAtomValue(allowStocks && picker ? sunriseMarketsAtom : cachedSunriseMarketsAtom)
   const listings = allowStocks ? markets.data : undefined
-  const sellStock = listings?.find((market) => market.mint === form.sellMint)
-  const buyStock = listings?.find((market) => market.mint === form.buyMint)
-  const layout: SolanaSwapLayoutMode = sellStock || buyStock ? (desktop ? 'wide' : 'tabs') : undefined
-  const fields = { layout, mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
+  const sellStock = listings?.find((market) => areAddressesEqual(market.mint, form.sellMint))
+  const buyStock = listings?.find((market) => areAddressesEqual(market.mint, form.buyMint))
+  const fields = { desktop, mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
   return (
-    <SolanaSwapLayout layout={layout} sell={sellStock} buy={buyStock} assets={assets} picking={!!picker}>
+    <SolanaSwapLayout desktop={desktop} picking={!!picker}>
       <SolanaNetworkHeader busy={busy} />
       <styledEl.Fields
         as="form"
@@ -141,14 +141,14 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
 }
 
 function SolanaSwapFields({
-  layout,
+  desktop,
   mesh,
   openPicker,
   canQuote,
   sellStock,
   buyStock,
 }: {
-  layout: SolanaSwapLayoutMode
+  desktop: boolean
   mesh: ReactNode
   openPicker(side: 'sell' | 'buy', trigger: HTMLButtonElement): void
   canQuote: boolean
@@ -161,17 +161,19 @@ function SolanaSwapFields({
   const quoteError = useAtomValue(nativeSolanaQuoteErrorAtom)
   const { solShortfall } = useAtomValue(sellAmountStateAtom)
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
-  const paired =
-    form.sellMint === mainnetUsdc.mint ? buyStock : form.buyMint === mainnetUsdc.mint ? sellStock : undefined
+  const paired = areAddressesEqual(form.sellMint, mainnetUsdc.mint)
+    ? buyStock
+    : areAddressesEqual(form.buyMint, mainnetUsdc.mint)
+      ? sellStock
+      : undefined
   const sunrise = !review && (!canQuote || quoteError) ? paired : undefined
   const price = useSunrisePreview(sunrise, !!buyStock, form.amount)
-  const inline = layout === 'tabs'
-  const settings = !(mesh || sunrise) && <NativeSwapSettings disabled={busy} title={layout === 'wide'} />
+  const settings = !(mesh || sunrise) && <NativeSwapSettings disabled={busy} title={desktop} />
   return (
     <>
-      {!inline && settings}
+      {desktop && settings}
       <AssetSwapFieldsLayout
-        input={<SellPanel settings={inline && settings} open={(event) => openPicker('sell', event.currentTarget)} />}
+        input={<SellPanel settings={!desktop && settings} open={(event) => openPicker('sell', event.currentTarget)} />}
         output={
           mesh ?? <BuyPanel estimated={price.estimated} open={(event) => openPicker('buy', event.currentTarget)} />
         }

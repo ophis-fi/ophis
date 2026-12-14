@@ -4,7 +4,7 @@ import { Amount, Caption, Coin, CoinLetter, Helper, Panel, SmallButton, Swap, To
 
 export const Layout = styled.div`
   display: contents;
-  &[data-stock-layout] {
+  &[data-solana-layout] {
     --pro-card-shadow: 0 0 0 1px ${({ theme }) => theme.border};
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -62,7 +62,7 @@ export const Layout = styled.div`
       min-height: 440px;
     }
   }
-  &[data-stock-layout='wide'] {
+  &[data-solana-layout='wide'] {
     grid-template-columns: minmax(0, 1fr) 420px minmax(0, 1fr);
     background: transparent;
     gap: 16px;
@@ -70,7 +70,7 @@ export const Layout = styled.div`
       align-content: stretch;
     }
   }
-  &[data-stock-layout='tabs'] {
+  &[data-solana-layout='tabs'] {
     .swap-title {
       display: none;
     }
@@ -193,7 +193,7 @@ export const Details = styled.aside`
   }
 `
 
-export const Overview = styled.section`
+export const Token = styled.section`
   ${Coin},${CoinLetter} {
     width: 42px;
     height: 42px;
@@ -202,11 +202,25 @@ export const Overview = styled.section`
     font-weight: 600;
     font-size: 19px;
   }
-  div > div:nth-child(3) {
+  > div > small {
+    flex-shrink: 0;
+  }
+  > div > :nth-child(3) {
     margin-left: auto;
     text-align: right;
     max-width: 45%;
   }
+  > div + div {
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+`
+
+export const Overview = styled(Token)`
   > div + div {
     flex-direction: column;
     align-items: flex-start;

@@ -87,6 +87,14 @@ jest.mock('ophis/components/AssetSwap/AssetSwapFields', () => ({
   ),
 }))
 
+jest.mock('ophis/components/PriceChart', () => ({
+  MarketChart: ({ tokenAddress, quoteAddress }: { tokenAddress: string; quoteAddress: string }) => (
+    <aside aria-label="Price chart">
+      {tokenAddress} / {quoteAddress}
+    </aside>
+  ),
+}))
+
 const originalFetch = global.fetch
 afterEach(() => {
   global.fetch = originalFetch

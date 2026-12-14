@@ -8,14 +8,6 @@ import * as sunrise from '../services/sunrise.service'
 import * as native from '../services/trade.service'
 import { nativeSolanaFormAtom } from '../state/trade.atoms'
 
-jest.mock('ophis/components/PriceChart', () => ({
-  MarketChart: ({ tokenAddress, quoteAddress }: { tokenAddress: string; quoteAddress: string }) => (
-    <aside aria-label="Price chart">
-      {tokenAddress} / {quoteAddress}
-    </aside>
-  ),
-}))
-
 const stock = {
   mint: 'SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb',
   name: 'SpaceX - Backpack Securities',
@@ -84,7 +76,7 @@ it('mixes regular tokens and stock listings, deduplicates by mint and preserves 
   expect(screen.getByRole('img', { name: 'Sunrise' }).getAttribute('src')).toBe('/logos/sunrise-lockup-white.svg')
   expect(await screen.findByText('Stock details are unavailable.')).toBeTruthy()
   expect(details).toHaveBeenCalledWith(stock.mint, expect.anything())
-  fireEvent.click(screen.getByRole('button', { name: 'Swap' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Swap form' }))
   expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '12')
   expect(price).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
@@ -92,7 +84,11 @@ it('mixes regular tokens and stock listings, deduplicates by mint and preserves 
   const pickAgain = await openPicker()
   fireEvent.change(pickAgain, { target: { value: other.mint } })
   fireEvent.click(screen.getByTitle(other.mint))
-  expect(screen.queryByLabelText('Stock view')).toBeNull()
+  expect(screen.getByLabelText('Swap views')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+  expect(within(screen.getByLabelText('Token details')).getByText(other.name)).toBeTruthy()
+  expect(screen.queryByLabelText('Stock details')).toBeNull()
+  expect(details).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole('button', { name: 'Get Sunrise price' })).toBeNull()
 })
 
