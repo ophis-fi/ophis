@@ -15,10 +15,6 @@ interface Preview {
   fee: string
 }
 
-function usesCircle(cctp: ReturnType<typeof useCctpSwapRoute>): boolean {
-  return cctp.active && cctp.asset === 'USDC' && !cctp.flow.transfer && !cctp.outbound
-}
-
 function tenetPreview(tenet: ReturnType<typeof useTenetRoute>): typeof tenet.preview | undefined {
   return tenet.active && tenet.pair && !tenet.saved ? tenet.preview : undefined
 }
@@ -33,7 +29,7 @@ export function useBridgePreview(
   const source = input?.chainId
   const destination = output?.chainId
   const raw = amount?.quotient.toString()
-  const circle = usesCircle(cctp)
+  const circle = [cctp.active, cctp.circle, cctp.asset === 'USDC', !cctp.flow.transfer].every(Boolean)
   const preview = tenetPreview(tenet)
   const key = preview ? tenet.previewKey : circle ? JSON.stringify([source, destination, raw]) : ''
   const settled = useDebounce(key, 350)

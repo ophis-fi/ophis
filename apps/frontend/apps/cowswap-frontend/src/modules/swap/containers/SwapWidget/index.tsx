@@ -588,7 +588,7 @@ function BridgeReview({
       ? readMesh() !== null
       : !!(tenet.saved || tenet.storageError)
   const loadCircle = (): void => {
-    if (source && destination && amount && asset && !cctp.conversion && !cctp.outbound)
+    if (source && destination && amount && asset && !cctp.conversion && cctp.circle)
       void flow.loadQuote(source, destination, amount, asset)
   }
   return (
