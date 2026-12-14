@@ -4,7 +4,7 @@ import { type ReactNode, useMemo } from 'react'
 import { Trans } from '@lingui/react/macro'
 
 import { AssetIcon } from '../pure/AssetPicker.pure'
-import * as styledEl from '../pure/StockLayout.styled'
+import * as styledEl from '../pure/SolanaSwapLayout.styled'
 import { sunriseStockAtom } from '../state/sunrise.atoms'
 
 import type { SolanaAsset } from '../services/assets.service'

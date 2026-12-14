@@ -81,6 +81,16 @@ export const SmallButton = styled.button`
   }
 `
 export const TokenButton = styled(SmallButton)`
+  max-width: 100%;
+  > bdi {
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  > svg {
+    flex-shrink: 0;
+  }
   font-size: 16px;
   font-weight: 650;
   min-height: 42px;
@@ -170,6 +180,7 @@ export const Search = styled.input`
   border-radius: 24px;
 `
 export const Option = styled.button`
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 10px;

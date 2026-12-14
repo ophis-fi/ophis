@@ -3608,7 +3608,6 @@ msgid "Malformed index rows were dropped and are not shown. On-chain state below
 msgstr "Malformed index rows were dropped and are not shown. On-chain state below remains authoritative and current."
 
 #: apps/cowswap-frontend/src/pages/Profile/Profile.container.tsx
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaWalletAction.container.tsx
 msgid "Disconnect wallet"
 msgstr "Disconnect wallet"
 
@@ -3719,7 +3718,7 @@ msgstr "Reverse swap direction"
 msgid " Coinbase has not minted supply yet, so quotes return no liquidity until it does."
 msgstr " Coinbase has not minted supply yet, so quotes return no liquidity until it does."
 
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/pure/SolanaReceipt.pure.tsx
 #: apps/cowswap-frontend/src/modules/tokensList/pure/LpTokenLists/index.tsx
 #: apps/cowswap-frontend/src/modules/yield/pure/TargetPoolPreviewInfo.tsx
@@ -6859,7 +6858,7 @@ msgid "Profile"
 msgstr "Profile"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSwapSettings.container.tsx
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 #: apps/cowswap-frontend/src/ophis/mobile/DesktopSwapLayout.pure.tsx
 #: apps/cowswap-frontend/src/ophis/mobile/MobileSwapHeading.pure.tsx
 #: apps/cowswap-frontend/src/legacy/utils/trade.ts
@@ -7735,7 +7734,68 @@ msgstr "No older orders found."
 msgid "Older orders"
 msgstr "Older orders"
 
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/PriceChart.container.tsx
+msgid "Pool candles"
+msgstr "Pool candles"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/ChartStats.pure.tsx
+msgid "Sample high"
+msgstr "Sample high"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/SolanaQuoteCosts.pure.tsx
+msgid "Jito tip paid by your wallet"
+msgstr "Jito tip paid by your wallet"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/PriceChart.container.tsx
+msgid "No price history for this period."
+msgstr "No price history for this period."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/SolanaReceipt.pure.tsx
+msgid "Jito tip"
+msgstr "Jito tip"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/PriceChart.container.tsx
+msgid "DefiLlama · Sampled prices"
+msgstr "DefiLlama · Sampled prices"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/ChartStats.pure.tsx
+msgid "Sample low"
+msgstr "Sample low"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/ChartStats.pure.tsx
+msgid "Period low"
+msgstr "Period low"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/ChartStats.pure.tsx
+msgid "Period high"
+msgstr "Period high"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/ChartStats.pure.tsx
+msgid "24h pool volume"
+msgstr "24h pool volume"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSwapSettings.container.tsx
+msgid "Sandwich protection via Jito ({tip} SOL tip)"
+msgstr "Sandwich protection via Jito ({tip} SOL tip)"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/ChartStats.pure.tsx
+msgid "24h low"
+msgstr "24h low"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaWalletAction.container.tsx
+#: apps/cowswap-frontend/src/modules/wallet/pure/Web3StatusInner/index.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/AssetPicker.pure.tsx
+msgid "Other networks"
+msgstr "Other networks"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/ChartStats.pure.tsx
+msgid "24h high"
+msgstr "24h high"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 msgid "Stock details"
 msgstr "Stock details"
 
@@ -7847,11 +7907,11 @@ msgstr "Latest dividend per share"
 msgid "Ex-dividend date"
 msgstr "Ex-dividend date"
 
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 #: apps/cowswap-frontend/src/ophis/components/PriceChart/PriceChart.container.tsx
 msgid "Loading price history…"
 msgstr "Loading price history…"
 
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/StockLayout.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 msgid "Chart"
 msgstr "Chart"

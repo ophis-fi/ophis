@@ -7,7 +7,7 @@ import { Trans } from '@lingui/react/macro'
 import { SunriseStockDetails } from './SunriseStockDetails.container'
 
 import { AssetIcon } from '../pure/AssetPicker.pure'
-import * as styledEl from '../pure/StockLayout.styled'
+import * as styledEl from '../pure/SolanaSwapLayout.styled'
 import { Swap } from '../pure/SwapForm.styled'
 import { mainnetUsdc, type SolanaAsset } from '../services/assets.service'
 
@@ -15,14 +15,14 @@ const MarketChart = lazy(() =>
   import('ophis/components/PriceChart').then(({ MarketChart }) => ({ default: MarketChart })),
 )
 
-export type StockLayoutMode = 'wide' | 'tabs' | undefined
+export type SolanaSwapLayoutMode = 'wide' | 'tabs' | undefined
 
-interface StockLayoutProps {
+interface SolanaSwapLayoutProps {
   sell?: SolanaAsset
   buy?: SolanaAsset
   assets: SolanaAsset[]
   picking: boolean
-  layout: StockLayoutMode
+  layout: SolanaSwapLayoutMode
   children: ReactNode
 }
 
@@ -46,7 +46,7 @@ function StockChart({ stock }: { stock: SolanaAsset }): ReactNode {
   )
 }
 
-export function StockLayout({ sell, buy, assets, picking, layout, children }: StockLayoutProps): ReactNode {
+export function SolanaSwapLayout({ sell, buy, assets, picking, layout, children }: SolanaSwapLayoutProps): ReactNode {
   const [view, setView] = useState<'chart' | 'swap' | 'details'>('swap')
   const stock = picking ? undefined : (sell ?? buy)
   const wide = layout === 'wide'
