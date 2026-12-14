@@ -298,6 +298,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
           REACT_APP_ARC_ENABLED: 'true'
           REACT_APP_CCTP_ENABLED: 'true'
+          REACT_APP_TENET_ENABLED: 'true'
           REACT_APP_PAXOS_PATH_ENABLED: 'true'
           REACT_APP_ARC_LOCAL: 'false'
           REACT_APP_ARC_SETTLEMENT: '0x1111111111111111111111111111111111111111'

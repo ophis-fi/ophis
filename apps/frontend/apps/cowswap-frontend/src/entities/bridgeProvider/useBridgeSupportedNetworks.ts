@@ -5,6 +5,7 @@ import type { ChainInfo, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { CCTP_NETWORKS, useIsCctpEnabled } from 'entities/cctp'
 import { paxosPathBridgeChainIds } from 'entities/paxosPath'
+import { tenetChains } from 'entities/tenet'
 import useSWR, { SWRResponse } from 'swr'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 import { RETIRED_UNICHAIN_BRIDGE_CHAIN, toBridgeChainInfo } from 'tradingSdk/ophisBridgeChains'
@@ -31,7 +32,7 @@ export function useBridgeSupportedNetworks(): SWRResponse<ChainInfo[]> {
   )
   const data = useMemo(() => {
     if (!cctpEnabled) return response.data
-    const direct = [...CCTP_NETWORKS.map(({ chain }) => chain.id), ...paxosPathBridgeChainIds()]
+    const direct = [...CCTP_NETWORKS.map(({ chain }) => chain.id), ...paxosPathBridgeChainIds(), ...tenetChains()]
     const networks = [...(response.data || []), ...direct.map((id) => toBridgeChainInfo(id))]
     return [...new Map(networks.map((chain) => [chain.id, chain])).values()]
   }, [response.data, cctpEnabled])

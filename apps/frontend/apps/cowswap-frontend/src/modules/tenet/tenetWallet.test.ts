@@ -97,6 +97,37 @@ it('requires both pinned OFT events and rejects a different message, amount or r
   }
 })
 
+it('retains the verified source GUID on the first invalid delivery receipt and accepts a corrected one', async () => {
+  const source = receipt(
+    arb.USDT0.oft,
+    encodeEventTopics({ abi: TENET_ABI, eventName: 'OFTSent', args: { guid, fromAddress: owner } }),
+    encodeAbiParameters(parseAbiParameters('uint32,uint256,uint256'), [30109, amount, amount]),
+  )
+  const target = receipt(
+    polygon.USDT0.oft,
+    encodeEventTopics({ abi: TENET_ABI, eventName: 'OFTReceived', args: { guid, toAddress: owner } }),
+    encodeAbiParameters(parseAbiParameters('uint32,uint256'), [30110, amount]),
+  )
+  const corrected = pad('0x37')
+  const getTransaction = jest
+    .fn()
+    .mockResolvedValue({ from: owner, nonce: 7, to: call.to, input: call.data, value: call.value })
+  const getTransactionReceipt = jest
+    .fn()
+    .mockResolvedValueOnce(source)
+    .mockResolvedValueOnce(source)
+    .mockResolvedValueOnce(source)
+    .mockResolvedValueOnce(target)
+  jest.mocked(client).mockReturnValue({ getTransaction, getTransactionReceipt } as unknown as ReturnType<typeof client>)
+  jest.mocked(finalized).mockResolvedValue(true)
+  const pending = { ...job, transfer: { ...transfer, hash } }
+  const first = await progress(pending, undefined, zeroHash)
+  expect(first.guid).toBe(guid)
+  expect(first.done).toBeUndefined()
+  await expect(progress(pending, undefined, corrected)).resolves.toMatchObject({ guid, done: true, hash: corrected })
+  expect(getTransactionReceipt).toHaveBeenLastCalledWith({ hash: corrected })
+})
+
 it('verifies the replacement nonce and waits for canonical finality', async () => {
   const getTransaction = jest.fn().mockResolvedValue({ from: owner, nonce: 6 })
   const rpc = { getTransaction, getTransactionReceipt: jest.fn().mockResolvedValue({ status: 'success' }) }

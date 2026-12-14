@@ -4,6 +4,7 @@ import { Currency } from '@cowprotocol/currency'
 import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
 
 import { hasPaxosPathRoute } from 'entities/paxosPath'
+import { tenetPairs } from 'entities/tenet'
 
 import { CCTP_ENABLED } from 'common/constants/featureFlags'
 
@@ -24,7 +25,8 @@ export function hasWalletBridgeRoute(source: number, destination: number): boole
   return (
     hasCctpRoute(source, destination) ||
     !!arcOutboundToken(source, destination) ||
-    hasPaxosPathRoute(source, destination)
+    hasPaxosPathRoute(source, destination) ||
+    tenetPairs(source, destination).length > 0
   )
 }
 

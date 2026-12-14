@@ -7,6 +7,7 @@ import { progress, type Progress } from './tenetStatus.service'
 
 export interface Tracking {
   status?: Progress
+  manualDestination?: boolean
   setManual(hash: string): void
   setDestination(hash: string): void
 }
@@ -68,7 +69,11 @@ export function useTenetJournal(): { saved: Job | null; storageError: boolean; t
           }) as Progress,
       )
       if (!live) return
-      setChecked({ job: saved, status: next })
+      setChecked((previous) => {
+        // Keep only the verified source message identity across failed destination lookups.
+        const guid = previous?.job === saved ? previous.status.guid : undefined
+        return { job: saved, status: guid && !next.guid && !next.done ? { ...next, guid } : next }
+      })
       if (!next.done && !next.amount) timer = setTimeout(poll, 15000)
     }
     void poll()
@@ -78,7 +83,11 @@ export function useTenetJournal(): { saved: Job | null; storageError: boolean; t
     }
   }, [saved, manual, destination])
   return useMemo(
-    () => ({ saved, storageError: job === undefined, tracking: { status, setManual, setDestination } }),
-    [saved, job, status],
+    () => ({
+      saved,
+      storageError: job === undefined,
+      tracking: { status, manualDestination: !!destination, setManual, setDestination },
+    }),
+    [saved, job, status, destination],
   )
 }

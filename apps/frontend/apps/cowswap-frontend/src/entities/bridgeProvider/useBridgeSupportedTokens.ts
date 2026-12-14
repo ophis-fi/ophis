@@ -9,6 +9,7 @@ import { useTokensByAddressMapForChain } from '@cowprotocol/tokens'
 
 import { arcOutboundBuyTokens, cctpBuyTokens, useIsCctpEnabled } from 'entities/cctp'
 import { paxosPathBuyTokens } from 'entities/paxosPath'
+import { tenetBuyTokens } from 'entities/tenet'
 import { atomWithQuery } from 'jotai-tanstack-query'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
@@ -19,7 +20,12 @@ export type BridgeSupportedToken = { tokens: TokenWithLogo[]; isRouteAvailable: 
 
 // Destinations of the direct wallet bridges, which no quote provider advertises.
 function walletBridgeBuyTokens(params: BuyTokensParams | undefined): TokenWithLogo[] {
-  return [...cctpBuyTokens(params), ...arcOutboundBuyTokens(params), ...paxosPathBuyTokens(params)]
+  return [
+    ...cctpBuyTokens(params),
+    ...arcOutboundBuyTokens(params),
+    ...paxosPathBuyTokens(params),
+    ...tenetBuyTokens(params),
+  ]
 }
 
 export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
