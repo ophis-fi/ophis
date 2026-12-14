@@ -19,10 +19,10 @@ export function useAutomaticSolanaQuote(): boolean {
   const quoteError = useAtomValue(nativeSolanaQuoteErrorAtom)
   const request = useSetAtom(requestNativeSolanaQuoteAtom)
   const busy = useAtomValue(nativeSolanaBusyAtom)
-  const { valid, exceeds, solShortfall, estimatingTokenOrder } = useAtomValue(sellAmountStateAtom)
+  const { valid, exceeds, solShortfall, estimatingTokenOrder, scaledStock } = useAtomValue(sellAmountStateAtom)
   const canQuote = !!owner && !!form.buyMint && valid && !exceeds && !solShortfall && !estimatingTokenOrder && !busy
   useEffect(() => {
-    if (!canQuote || review || quoteError) return
+    if (!canQuote || scaledStock || review || quoteError) return
     const controller = new AbortController()
     const fetchQuote = (): void => {
       void request(controller.signal)
@@ -37,6 +37,6 @@ export function useAutomaticSolanaQuote(): boolean {
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', fetchQuote)
     }
-  }, [canQuote, form, owner, quoteError, request, review])
+  }, [canQuote, form, owner, quoteError, request, review, scaledStock])
   return canQuote
 }

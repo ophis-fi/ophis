@@ -56,9 +56,9 @@ async function stockMultiplier(mint: string): Promise<number> {
   const state = scales[0]?.state;
   if (
     scales.length !== 1 ||
-    typeof state?.multiplier !== 'string' ||
+    (typeof state?.multiplier !== 'string' && typeof state?.multiplier !== 'number') ||
     state.multiplier !== state.newMultiplier ||
-    !/^[12](?:\.\d+)?$/.test(state.multiplier)
+    !/^[12](?:\.\d+)?$/.test(String(state.multiplier))
   )
     throw Error('Unverified or changing stock multiplier');
   return Number(state.multiplier);

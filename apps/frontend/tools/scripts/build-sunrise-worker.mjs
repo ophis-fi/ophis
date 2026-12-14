@@ -8,6 +8,7 @@ await build({
   configFile: false,
   publicDir: false,
   envFile: false,
+  define: { 'process.env': JSON.stringify({ NODE_ENV: 'production' }) },
   resolve: { conditions: ['react-native', 'module'] },
   build: {
     target: 'es2022',

@@ -245,8 +245,8 @@ it('places the stock/USDC chart and stock details outside the desktop form on ei
   expect(screen.getByLabelText('Price chart').textContent).toBe(stock.mint + ' / ' + mainnetUsdc.mint)
 })
 
-it.each(['rejected', 'contact_support', 'check_receipt'] as const)(
-  'reviews the exact wallet order and handles %s after confirmation',
+it.each(['rejected', 'contact_support', 'check_receipt', 'disconnect'] as const)(
+  'reviews the exact wallet order and handles %s',
   async (status) => {
     const store = setup()
     jest
@@ -282,6 +282,7 @@ it.each(['rejected', 'contact_support', 'check_receipt'] as const)(
     const submit = jest
       .spyOn(trading, 'submitStockTrade')
       .mockImplementation(async (_offer, _connection, _current, remember) => {
+        if (status === 'disconnect') throw Error('Should never sign')
         remember(transaction)
         return { status, transaction, requestId: 'ref-123' }
       })
@@ -307,6 +308,13 @@ it.each(['rejected', 'contact_support', 'check_receipt'] as const)(
     expect(screen.getByText('0.011 SPCX')).toBeTruthy()
     expect(screen.getByText('0.00003 SOL')).toBeTruthy()
     expect(submit).not.toHaveBeenCalled()
+    if (status === 'disconnect') {
+      await act(async () => store.set(solanaConnectionAtom, null))
+      expect(screen.queryByRole('button', { name: 'Confirm in wallet' })).toBeNull()
+      expect(screen.queryByText('0.99 USDC')).toBeNull()
+      expect(submit).not.toHaveBeenCalled()
+      return
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Confirm in wallet' }))
     if (status === 'rejected') expect(await screen.findByText(/Sunrise declined/)).toBeTruthy()
     else {
@@ -319,3 +327,58 @@ it.each(['rejected', 'contact_support', 'check_receipt'] as const)(
     expect(submit).toHaveBeenCalledTimes(1)
   },
 )
+
+it('sells the displayed Sunrise quantity for scaled stock balances and never sends it to native settlement', async () => {
+  const store = setup()
+  const owner = store.get(solanaConnectionAtom)!
+  jest
+    .mocked(sunrise.fetchSunriseMarkets)
+    .mockResolvedValue({ markets: [{ ...stock, decimals: 6 }], defaultMint: stock.mint })
+  const nativeQuote = jest.spyOn(native, 'loadNativeSolanaQuote').mockRejectedValue(Error('Unavailable'))
+  const provider = jest
+    .spyOn(sunrise, 'fetchSunrisePreview')
+    .mockResolvedValue({ fromAmount: '2000000', toAmount: '10000000', refreshAt: Date.now() + 10000 })
+  await openPicker('sell')
+  fireEvent.click(await screen.findByTitle(stock.mint))
+  const refresh = async (uiAmountString?: string): Promise<void> => {
+    await act(async () => {
+      store.get(queryClientAtom).setQueryData(
+        ['solana-wallet-assets', 'mainnet', owner.account.address],
+        [
+          { mint: owner.account.address, atoms: 1000000000n, decimals: 9 },
+          { mint: stock.mint, atoms: 1000000n, decimals: 6, uiAmountString },
+        ],
+      )
+    })
+  }
+  await refresh('2')
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  expect(await screen.findByText('Wallet balance · 2 SPCX')).toBeTruthy()
+  for (const [percent, amount] of [
+    ['25%', '0.5'],
+    ['50%', '1'],
+    ['Max', '2'],
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name: percent }))
+    expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', amount)
+  }
+  await waitFor(() => expect(provider).toHaveBeenCalledWith(stock.mint, 'sell', '2000000', expect.anything()))
+  expect(nativeQuote).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: '50%' }))
+  await openPicker('buy')
+  fireEvent.click(await screen.findByTitle('SOL'))
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  fireEvent.click(screen.getByRole('button', { name: 'Max' }))
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '1')
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  fireEvent.click(screen.getByRole('button', { name: '50%' }))
+  await refresh()
+  expect(await screen.findByText('Wallet balance · 1 SPCX')).toBeTruthy()
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  fireEvent.click(screen.getByRole('button', { name: 'Max' }))
+  await refresh('2')
+  expect(await screen.findByText('Wallet balance · 2 SPCX')).toBeTruthy()
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  expect(nativeQuote).not.toHaveBeenCalled()
+})

@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { ReactNode, useEffect, useRef, useState } from 'react'
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useMediaQuery } from '@cowprotocol/common-hooks'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
@@ -52,6 +52,15 @@ interface FormProps {
 
 export function NativeSolanaForm({ onReview, allowStocks }: FormProps & { allowStocks?: boolean }): ReactNode {
   const wallet = useAtomValue(solanaConnectionAtom)
+  const setForm = useSetAtom(nativeSolanaFormAtom)
+  const { scaledStock } = useAtomValue(sellAmountStateAtom)
+  const priorUnit = useRef(scaledStock)
+  // Picker changes and wallet refreshes can switch between displayed shares and raw units.
+  useLayoutEffect(() => {
+    if (priorUnit.current === scaledStock) return
+    priorUnit.current = scaledStock
+    setForm((form) => (form.amount ? { ...form, amount: '' } : form))
+  }, [scaledStock, setForm])
   return <NativeSolanaTokenForm key={wallet?.account.address} allowStocks={allowStocks} onReview={onReview} />
 }
 
@@ -161,10 +170,10 @@ function SolanaSwapFields({
   const busy = useAtomValue(nativeSolanaBusyAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const quoteError = useAtomValue(nativeSolanaQuoteErrorAtom)
-  const { solShortfall } = useAtomValue(sellAmountStateAtom)
+  const { solShortfall, scaledStock } = useAtomValue(sellAmountStateAtom)
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
   const paired = pairedStock(form, buyStock, sellStock)
-  const sunrise = !canQuote || quoteError ? paired : undefined
+  const sunrise = !canQuote || quoteError || scaledStock ? paired : undefined
   const price = useSunrisePreview(sunrise, !!buyStock, form.amount)
   const { order, setOrder, trade } = useStockOffer(sunrise, !!buyStock, price, canQuote)
   if (order) return <SunriseTrade order={order} close={() => setOrder(undefined)} />

@@ -204,7 +204,10 @@ test('same-origin preparation and submission use a sealed order and only the val
                   extensions: [
                     {
                       extension: 'scaledUiAmountConfig',
-                      state: { multiplier: scale, newMultiplier: '1' },
+                      state: {
+                        multiplier: scale,
+                        newMultiplier: typeof scale === 'number' ? 1 : '1',
+                      },
                     },
                   ],
                 },
@@ -272,6 +275,8 @@ test('same-origin preparation and submission use a sealed order and only the val
   assert.equal((await call('prepare', ask, 'https://elsewhere.test')).status, 403);
   scale = '2';
   assert.equal((await call('prepare', ask)).status, 422);
+  scale = 1;
+  assert.equal((await call('prepare', ask)).status, 200);
   scale = '1';
   const prepared = await call('prepare', ask);
   assert.equal(prepared.status, 200);

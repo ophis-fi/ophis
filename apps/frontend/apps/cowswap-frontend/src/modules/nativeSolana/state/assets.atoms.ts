@@ -23,6 +23,7 @@ import { nativeSolanaContextQuery, nativeSolanaFormAtom, nativeSolanaReviewAtom,
 import {
   balanceEndpoint,
   fetchMainnetCatalog,
+  mainnetUsdc,
   mergeSolanaCatalog,
   nativeAsset,
   networkAssets,
@@ -174,13 +175,30 @@ export const orderSolReserveAtom = atomWithQuery((get) => {
   }
 })
 
+// Sunrise quotes share quantities. The ordinary settlement contract takes raw token units.
+function stockDisplayHolding(holding: OphisWalletHolding | undefined): OphisWalletHolding | undefined {
+  if (!holding?.uiAmountString || holding.decimals !== 6) return undefined
+  try {
+    const atoms = parseOphisSolanaAmount(holding.uiAmountString, holding.decimals)
+    return atoms > holding.atoms && atoms <= 2n * holding.atoms ? { ...holding, atoms } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const inputBalancesAtom = atom((get) => {
-  const { sellMint } = get(nativeSolanaFormAtom)
+  const { sellMint, buyMint } = get(nativeSolanaFormAtom)
   const balances = get(solanaHoldingsAtom)
   const holdings = get(walletHoldingsMapAtom)
   const balanceKnown = !!balances.data && !balances.isError
+  const raw = holdings.get(sellMint)
+  const scaled =
+    areAddressesEqual(buyMint, mainnetUsdc.mint) && get(selectedSolanaAssetsAtom).sell.listedOn === 'Sunrise'
+      ? stockDisplayHolding(raw)
+      : undefined
   return {
-    sale: holdingBalance(holdings.get(sellMint), balanceKnown, sellMint === 'SOL'),
+    scaledStock: !!scaled,
+    sale: holdingBalance(scaled ?? raw, balanceKnown, sellMint === 'SOL'),
     nativeBalance: holdingBalance(holdings.get('SOL'), balanceKnown, true).atoms,
     balanceKnown,
   }
@@ -198,7 +216,7 @@ const currentReserveAtom = atom((get) => {
 
 export const sellAmountStateAtom = atom((get) => {
   const form = get(nativeSolanaFormAtom)
-  const { sale, nativeBalance, balanceKnown } = get(inputBalancesAtom)
+  const { sale, nativeBalance, balanceKnown, scaledStock } = get(inputBalancesAtom)
   const native = form.sellMint === 'SOL'
   const estimate = get(orderSolReserveAtom)
   const review = get(nativeSolanaReviewAtom)
@@ -213,6 +231,7 @@ export const sellAmountStateAtom = atom((get) => {
   return {
     ...amountAvailability(form.amount, sale.precision, sale.atoms, budget.maximumForEnteredAmount),
     ...budget,
+    scaledStock,
     balance: sale.balance,
     precision: sale.precision,
     balanceKnown,

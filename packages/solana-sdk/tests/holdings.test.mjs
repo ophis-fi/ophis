@@ -35,6 +35,11 @@ test('labels require an intact metadata prefix for the exact mint', () => {
 });
 test('wallet holdings and the legacy account inventory use initialized associated accounts', async (t) => {
   const [ata] = await findAssociatedTokenPda({ owner, mint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
+  const [scaledAta] = await findAssociatedTokenPda({
+    owner,
+    mint,
+    tokenProgram: TOKEN_2022_PROGRAM_ADDRESS,
+  });
   const [emptyAta] = await findAssociatedTokenPda({
     owner,
     mint: owner,
@@ -59,7 +64,7 @@ test('wallet holdings and the legacy account inventory use initialized associate
     ) => ({
       pubkey,
       account: {
-        owner: TOKEN_PROGRAM_ADDRESS,
+        owner: pubkey === scaledAta ? TOKEN_2022_PROGRAM_ADDRESS : TOKEN_PROGRAM_ADDRESS,
         lamports: 100,
         executable: false,
         space: 165,
@@ -72,7 +77,7 @@ test('wallet holdings and the legacy account inventory use initialized associate
               owner: authority,
               mint: accountMint,
               state,
-              tokenAmount: { amount, decimals: 6 },
+              tokenAmount: { amount, decimals: 6, uiAmountString: '2' },
             },
           },
         },
@@ -87,7 +92,7 @@ test('wallet holdings and the legacy account inventory use initialized associate
               method === 'getBalance'
                 ? 10
                 : params[1].programId === TOKEN_2022_PROGRAM_ADDRESS
-                  ? []
+                  ? [tokenAccount(scaledAta, 'initialized', mint, '1000000')]
                   : [
                       tokenAccount(ata, 'initialized'),
                       tokenAccount(owner, 'initialized'),
@@ -101,7 +106,8 @@ test('wallet holdings and the legacy account inventory use initialized associate
   await assert.rejects(fetchOphisWalletHoldings(endpoint, 'wrong', owner), /network mismatch/);
   assert.deepEqual(methods, ['getGenesisHash']);
   const holdings = await fetchOphisWalletHoldings(endpoint, genesis, owner);
-  assert.equal(holdings.length, 2);
+  assert.equal(holdings.length, 3);
+  assert.deepEqual(holdings[2], { mint, atoms: 1000000n, decimals: 6, uiAmountString: '2' });
   assert.equal(holdings[0].atoms, 10n);
   assert.deepEqual(holdings[1], { mint, atoms: 9007199254740993n, decimals: 6 });
   const before = methods.length;
