@@ -118,7 +118,8 @@ export async function reviewMesh(input: MeshTransfer): Promise<MeshQuote> {
 export function checkReview(prior: MeshQuote, current: MeshQuote): void {
   const elapsed = Date.now() - prior.time
   const [a, b] = [prior.call, current.call]
-  const same = [a?.data === b?.data, a?.value === b?.value, a?.to === b?.to].every(Boolean)
+  const target = a ? areAddressesEqual(a.to, b?.to) : !b
+  const same = [target, a?.data === b?.data, a?.value === b?.value].every(Boolean)
   const terms = [same, prior.fee === current.fee, prior.approval === current.approval]
   if (elapsed < 0 || elapsed >= 60000 || !terms.every(Boolean))
     throw Error('Quote expired or terms changed. Review again.')

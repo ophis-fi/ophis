@@ -28,6 +28,7 @@ it('pins the exact Solana owner, minimum, refund wallet and fee', () => {
     ],
   })
   const quote = { transfer, time: Date.now(), call, fee: 10n }
+  mesh.checkReview(quote, { ...quote, call: { ...call, to: call.to.toLowerCase() as typeof call.to } })
   for (const patch of [
     { fee: 9n },
     { time: 0 },

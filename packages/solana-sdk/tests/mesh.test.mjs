@@ -92,3 +92,32 @@ test('accepts one exact destination event and rejects a different chain, amount,
   ix.data = encode(payload.replace(guid, 'cc'.repeat(32)));
   await assert.rejects(verifySolanaMesh(t, tx, signature, 1n));
 });
+
+test('awaits consent and durable recovery before submission and never blindly resends', async (t) => {
+  const { relayMesh } = await import('../dist/mesh/solana.js');
+  const { sendSolanaMesh } = await import('../dist/mesh/index.js');
+  await assert.rejects(sendSolanaMesh({ ...transfer, fromSolana: false }), /originate/);
+  assert.throws(() => meshTerms({ ...transfer, evm: [transfer.evm] }));
+  const pending = { signature: 'saved-signature', transaction: 'test' };
+  const steps = [];
+  t.mock.method(globalThis, 'fetch', async () => {
+    steps.push('rpc');
+    return new Response(null, { status: 504 });
+  });
+  const fail = async () => {
+    throw Error('interrupted');
+  };
+  const check = async () => {
+    await Promise.resolve();
+    steps.push('check');
+  };
+  const save = async () => {
+    await Promise.resolve();
+    steps.push('saved');
+  };
+  await assert.rejects(relayMesh(pending, fail, save), /interrupted/);
+  await assert.rejects(relayMesh(pending, check, fail), /interrupted/);
+  assert.deepEqual(steps, ['check']);
+  await assert.rejects(relayMesh(pending, check, save), /Do not send again.*saved-signature/);
+  assert.deepEqual(steps, ['check', 'check', 'saved', 'rpc']);
+});
