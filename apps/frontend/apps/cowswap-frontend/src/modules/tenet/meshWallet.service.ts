@@ -42,28 +42,20 @@ export async function confirmMesh(
     check()
     const pending = { ...job, nonce }
     if (approval === undefined) saveMesh(null, pending)
+    const tx = {
+      from: t.evm,
+      to: call.to,
+      data: call.data,
+      value: numberToHex(call.value),
+      nonce: numberToHex(nonce),
+      chainId: numberToHex(t.chain),
+    }
+    const request = wallet.request({ method: 'eth_sendTransaction', params: [tx] }, { retryCount: 0 })
     const hash = txHash.parse(
-      await wallet
-        .request(
-          {
-            method: 'eth_sendTransaction',
-            params: [
-              {
-                from: t.evm,
-                to: call.to,
-                data: call.data,
-                value: numberToHex(call.value),
-                nonce: numberToHex(nonce),
-                chainId: numberToHex(t.chain),
-              },
-            ],
-          },
-          { retryCount: 0 },
-        )
-        .catch((error: unknown) => {
-          if (approval === undefined && rejected(error)) saveMesh(pending, null)
-          throw error
-        }),
+      await request.catch((error: unknown) => {
+        if (approval === undefined && rejected(error)) saveMesh(pending, null)
+        throw error
+      }),
     )
     if (approval === undefined) return saveMesh(pending, { ...pending, hash })
     const receipt = await rpc.waitForTransactionReceipt({ hash, timeout: 120000 })

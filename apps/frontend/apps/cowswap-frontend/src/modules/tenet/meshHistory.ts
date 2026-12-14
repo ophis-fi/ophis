@@ -9,16 +9,13 @@ import { TENET_ABI } from './tenet.const'
 import { client, finalized } from './tenetClient.service'
 import { txHash } from './tenetState'
 
-export const MESH_KEY = 'ophis:tenet:solana:1'
+export const MESH_KEY = 'ophisTenetSolana:v0'
 const integer = z.string().regex(/^[1-9]\d{0,19}$/)
 const schema = z.object({
   chain: z.union([z.literal(1), z.literal(42161)]),
   fromSolana: z.boolean(),
   solana: z.string().max(44),
-  evm: z
-    .string()
-    .refine(isAddress)
-    .transform((v) => v as Hex),
+  evm: z.custom<Hex>((v) => typeof v === 'string' && isAddress(v)),
   amount: integer,
   fee: integer,
   nonce: z.number().int().nonnegative().optional(),
@@ -27,29 +24,23 @@ const schema = z.object({
 
 export type SavedMesh = z.infer<typeof schema>
 export function transferOf(saved: SavedMesh): MeshTransfer {
-  return {
-    chain: saved.chain,
-    fromSolana: saved.fromSolana,
-    solana: saved.solana,
-    evm: saved.evm,
-    amount: BigInt(saved.amount),
-  }
+  const { chain, fromSolana, solana, evm, amount } = saved
+  return { chain, fromSolana, solana, evm, amount: BigInt(amount) }
+}
+
+function checkedJob(value: unknown): SavedMesh {
+  const job = schema.parse(value)
+  meshTerms(transferOf(job))
+  if (job.fromSolana !== (job.nonce === undefined)) throw Error('Incorrect source chain.')
+  if (job.fromSolana) checkMeshSignature(job.hash ?? '')
+  else if (job.hash !== undefined) txHash.parse(job.hash)
+  return job
 }
 
 export function readMesh(): SavedMesh | null | undefined {
   try {
     const raw = localStorage.getItem(MESH_KEY)
-    if (raw === null) return null
-    const job = schema.parse(JSON.parse(raw))
-    meshTerms(transferOf(job))
-    if (job.fromSolana) {
-      if (!job.hash || job.nonce !== undefined) return undefined
-      checkMeshSignature(job.hash)
-    } else {
-      if (job.nonce === undefined) return undefined
-      if (job.hash) txHash.parse(job.hash)
-    }
-    return job
+    return raw === null ? null : checkedJob(JSON.parse(raw))
   } catch {
     return undefined
   }
@@ -58,7 +49,7 @@ export function readMesh(): SavedMesh | null | undefined {
 export function saveMesh(expected: SavedMesh | null, job: SavedMesh | null): void {
   if (JSON.stringify(readMesh()) !== JSON.stringify(expected ? schema.parse(expected) : null))
     throw Error('Transfer history changed. Reload first.')
-  if (job) localStorage.setItem(MESH_KEY, JSON.stringify(schema.parse(job)))
+  if (job) localStorage.setItem(MESH_KEY, JSON.stringify(checkedJob(job)))
   else localStorage.removeItem(MESH_KEY)
   window.dispatchEvent(new Event(MESH_KEY))
   if (JSON.stringify(readMesh()) !== JSON.stringify(job ? schema.parse(job) : null))
@@ -83,43 +74,25 @@ async function evmReceipt(saved: SavedMesh, raw: string): Promise<Hex> {
   const rpc = client(t.chain)
   const hash = txHash.parse(raw)
   const receipt = await rpc.getTransactionReceipt({ hash })
-  if (receipt.transactionHash !== hash || receipt.status !== 'success' || !(await finalized(t.chain, receipt)))
+  if (
+    ![receipt.transactionHash === hash, receipt.status === 'success', await finalized(t.chain, receipt)].every(Boolean)
+  )
     throw Error('Check transaction success and finality.')
   const logs = receipt.logs.filter((log) => areAddressesEqual(log.address, pool))
-  if (t.fromSolana) {
-    const events = parseEventLogs({ abi: TENET_ABI, eventName: 'OFTReceived', logs })
-    const [log] = events
-    if (
-      log &&
-      [
-        events.length === 1,
-        log.args.srcEid === 30168,
-        areAddressesEqual(log.args.toAddress, t.evm),
-        log.args.amountReceivedLD === received,
-      ].every(Boolean)
-    )
-      return log.args.guid
+  const name = t.fromSolana ? 'OFTReceived' : 'OFTSent'
+  const [event, extra] = parseEventLogs({ abi: TENET_ABI, eventName: name, logs })
+  if (!event || extra || event.args.amountReceivedLD !== received) throw Error('Missing matching transfer event.')
+  if (event.eventName === 'OFTReceived') {
+    const { guid, srcEid, toAddress } = event.args
+    if (srcEid === 30168 && areAddressesEqual(toAddress, t.evm)) return guid
   } else {
     const tx = await rpc.getTransaction({ hash })
     const call = meshCall(t, BigInt(saved.fee))
-    const events = parseEventLogs({ abi: TENET_ABI, eventName: 'OFTSent', logs })
-    const [log] = events
-    if (
-      log &&
-      [
-        events.length === 1,
-        log.args.dstEid === 30168,
-        areAddressesEqual(log.args.fromAddress, t.evm),
-        log.args.amountSentLD === t.amount,
-        log.args.amountReceivedLD === received,
-        areAddressesEqual(tx.from, t.evm),
-        tx.nonce === saved.nonce,
-        areAddressesEqual(tx.to, pool),
-        tx.input === call.data,
-        tx.value === call.value,
-      ].every(Boolean)
-    )
-      return log.args.guid
+    const { guid, dstEid, fromAddress, amountSentLD } = event.args
+    const matches = [dstEid === 30168, areAddressesEqual(fromAddress, t.evm), amountSentLD === t.amount]
+    const sender = [areAddressesEqual(tx.from, t.evm), tx.nonce === saved.nonce]
+    const payload = [areAddressesEqual(tx.to, pool), tx.input === call.data, tx.value === call.value]
+    if ([...matches, ...sender, ...payload].every(Boolean)) return guid
   }
   throw Error('Wrong TENET receipt.')
 }

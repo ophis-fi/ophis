@@ -61,17 +61,8 @@ export async function verifyEvm(t: MeshTransfer): Promise<void> {
     rpc.getCode({ address: t.evm }),
     rpc.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [t.fromSolana ? pool : t.evm] }),
   ])
-  if (
-    ![
-      id === t.chain,
-      areAddressesEqual(token, asset),
-      peer === meshPeer,
-      approval,
-      shared === 6,
-      decimals === 6,
-      bps === 3,
-    ].every(Boolean)
-  )
+  const matches = [id === t.chain, areAddressesEqual(token, asset), peer === meshPeer].every(Boolean)
+  if (![matches, approval, shared === 6, decimals === 6, bps === 3].every(Boolean))
     throw Error('Unexpected TENET pool, fee or peer.')
   if (code && code !== '0x') throw Error('Use a personal EVM wallet without contract code.')
   if (balance < (t.fromSolana ? received : t.amount))
@@ -126,16 +117,9 @@ export async function reviewMesh(input: MeshTransfer): Promise<MeshQuote> {
 
 export function checkReview(prior: MeshQuote, current: MeshQuote): void {
   const elapsed = Date.now() - prior.time
-  if (
-    ![
-      elapsed >= 0,
-      elapsed < 60000,
-      prior.fee === current.fee,
-      prior.approval === current.approval,
-      prior.call?.data === current.call?.data,
-      prior.call?.to === current.call?.to,
-      prior.call?.value === current.call?.value,
-    ].every(Boolean)
-  )
+  const [a, b] = [prior.call, current.call]
+  const same = [a?.data === b?.data, a?.value === b?.value, a?.to === b?.to].every(Boolean)
+  const terms = [same, prior.fee === current.fee, prior.approval === current.approval]
+  if (elapsed < 0 || elapsed >= 60000 || !terms.every(Boolean))
     throw Error('Quote expired or terms changed. Review again.')
 }
