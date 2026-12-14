@@ -12,14 +12,17 @@ import { TradeFormBlankButton } from 'modules/tradeFormValidation'
 
 import { CowModal } from 'common/pure/Modal'
 import { NewModal } from 'common/pure/NewModal'
+import { TokenAmountDisplay, type TokenAmountDisplayProps } from 'common/pure/TokenAmountDisplay'
 
 import { type useBridgePreview } from './useBridgePreview'
 
 import { SwapQuotePanel } from '../SwapRateDetails/SwapQuotePanel.container'
 
+export type BridgePreview = ReturnType<typeof useBridgePreview> & Pick<TokenAmountDisplayProps, 'usdValue'>
+
 interface Props {
   selection: BridgeSelection
-  preview: ReturnType<typeof useBridgePreview>
+  preview: BridgePreview
   provider: string
   busy: boolean
   pending: boolean
@@ -60,11 +63,9 @@ export function WalletBridgeQuote(props: Props): ReactNode {
             <p>{t`Bridge via ${provider}`}</p>
             {preview.loading && <p role="status">{t`Fetching quote…`}</p>}
             {preview.failed && <p role="status">{t`Quote unavailable. Retry or compare other routes.`}</p>}
-            {preview.output && (
-              <p>
-                {t`You receive (net)`} · {preview.output.toExact()} {output?.symbol}
-              </p>
-            )}
+            <TokenAmountDisplay currencyAmount={preview.output} usdValue={preview.usdValue} displaySymbol hideTokenIcon>
+              {t`You receive (net)`} ·
+            </TokenAmountDisplay>
             {preview.fee && (
               <p>
                 {t`Bridge fee`} · {preview.fee}

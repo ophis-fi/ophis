@@ -44,7 +44,7 @@ import { getBridgeIntermediateTokenAddress } from 'common/utils/getBridgeInterme
 
 import { Container } from './styled'
 import { useBridgePreview } from './useBridgePreview'
-import { WalletBridgeQuote } from './WalletBridgeQuote.container'
+import { type BridgePreview, WalletBridgeQuote } from './WalletBridgeQuote.container'
 
 import { useHasEnoughWrappedBalanceForSwap } from '../../hooks/useHasEnoughWrappedBalanceForSwap'
 import { useSwapDerivedState } from '../../hooks/useSwapDerivedState'
@@ -379,7 +379,7 @@ function StandardSwapWidget({
           return (
             <BridgeReview
               selection={bridgeSelection}
-              preview={preview}
+              preview={{ ...preview, usdValue: bridgeFiat }}
               tenet={tenet}
               cctp={cctp}
               balance={inputCurrencyBalance}
@@ -463,6 +463,7 @@ function StandardSwapWidget({
         direct,
         otherRoutes,
         preview,
+        bridgeFiat,
         bridgeSelection,
         inputCurrencyBalance,
         cctp,
@@ -570,7 +571,7 @@ function BridgeReview({
   onCompare,
 }: {
   selection: BridgeSelection
-  preview: ReturnType<typeof useBridgePreview>
+  preview: BridgePreview
   cctp: ReturnType<typeof useCctpSwapRoute>
   tenet: ReturnType<typeof useTenetRoute>
   balance: CurrencyInfo['balance']
