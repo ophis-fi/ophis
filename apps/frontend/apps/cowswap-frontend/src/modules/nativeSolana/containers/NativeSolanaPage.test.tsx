@@ -6,6 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import { NativeSolanaWidget } from './NativeSolanaPage.container'
 
+jest.mock('./MeshBridge.container', () => ({ MeshBridge: () => null }))
 const mockCreate = jest.fn()
 jest.mock(
   '@ophis/solana-sdk',
