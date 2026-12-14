@@ -15,6 +15,8 @@ import {
 } from 'viem'
 import { z } from 'zod'
 
+import { bridgeDelegate } from 'common/utils/bridgeWallet'
+
 import { CCTP_ABI, CCTP_API, FORWARD_HOOK, MESSAGE_TRANSMITTER, QUOTE_LIFETIME_MS, cctpNetwork } from './cctp.const'
 import {
   cctpAsset,
@@ -35,6 +37,7 @@ import {
 } from './cctpx.service'
 
 export interface CctpQuote {
+  delegate?: Address
   swapOrderUid?: string
   asset?: CctpAsset
   expanded?: CctpxQuote
@@ -131,8 +134,11 @@ export async function quoteCctp(
     asset,
   }
   if (asset === 'USDC') {
-    const fees = await circleGet(`/v2/burn/USDC/fees/${from.domain}/${to.domain}?forward=true`)
-    return { ...quote, maxFee: calculateCctpFee(fees, amount).toString() }
+    const [fees, delegate] = await Promise.all([
+      circleGet(`/v2/burn/USDC/fees/${from.domain}/${to.domain}?forward=true`),
+      bridgeDelegate(cctpClient, quote, true),
+    ])
+    return { ...quote, delegate, maxFee: calculateCctpFee(fees, amount).toString() }
   }
   const data = await circleGet(`/v2/quote/cctpx/${cctpAsset(asset).tokenId}/${from.domain}/${to.domain}`, {
     amount: quote.amount,

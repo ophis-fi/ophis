@@ -217,6 +217,11 @@ export function CctpQuoteDetails({
           {formatUnits(BigInt(flow.quote.amount) - BigInt(flow.quote.maxFee), asset.decimals)} {asset.symbol}
         </dd>
       </dl>
+      {flow.quote.delegate && (
+        <p>
+          Your destination wallet delegates control to {flow.quote.delegate}. Continue only if you trust this contract.
+        </p>
+      )}
       <p>Standard transfer. Confirmation can take several minutes. Source network gas is paid separately.</p>
       {!correctChain && <p>Switch your wallet to {cctpNetwork(source).chain.name} to continue.</p>}
       <button

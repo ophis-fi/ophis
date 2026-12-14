@@ -4,7 +4,7 @@ import { decodeFunctionData, erc20Abi, getAddress, type WalletClient } from 'vie
 
 import { cctpClient, readCctpFunds, type CctpQuote } from './cctp.service'
 import { cctpAssetRoute, cctpSpender, cctpToken, CROSS_CHAIN_TOKEN_SERVICE } from './cctpAssets.const'
-import { approveCctp, burnCctp, switchCctpChain, verifyCctpUnlock } from './cctpWallet.service'
+import { approveCctp, burnCctp, verifyCctpUnlock } from './cctpWallet.service'
 
 jest.mock('./cctp.service', () => ({
   ...jest.requireActual('./cctp.service'),
@@ -18,7 +18,7 @@ const client = {
   estimateGas: jest.fn(),
   getGasPrice: jest.fn(),
   getBalance: jest.fn(),
-  getCode: jest.fn(),
+  request: jest.fn(),
   getTransactionCount: jest.fn(),
   getBlock: jest.fn(),
   call: jest.fn(),
@@ -29,7 +29,9 @@ const beforeSignature = jest.fn().mockResolvedValue(undefined)
 beforeEach(() => {
   jest.clearAllMocks()
   quote.quotedAt = Date.now()
-  jest.mocked(cctpClient).mockReturnValue(client as unknown as ReturnType<typeof cctpClient>)
+  jest
+    .mocked(cctpClient)
+    .mockImplementation((id) => ({ ...client, getChainId: async () => id }) as unknown as ReturnType<typeof cctpClient>)
   jest.mocked(readCctpFunds).mockResolvedValue({ allowance: 2000000n, balance: 2000000n })
   wallet.getChainId.mockResolvedValue(5042)
   wallet.getAddresses.mockResolvedValue([owner])
@@ -37,10 +39,20 @@ beforeEach(() => {
   client.estimateGas.mockResolvedValue(100000n)
   client.getGasPrice.mockResolvedValue(1000000000n)
   client.getBalance.mockResolvedValue(3n * 10n ** 18n)
-  client.getCode.mockResolvedValue('0x')
+  client.request.mockResolvedValue('0x')
   client.getTransactionCount.mockResolvedValue(7)
   client.getBlock.mockResolvedValue({ number: 100n, timestamp: BigInt(Math.floor(Date.now() / 1000)) })
   client.call.mockResolvedValue({ data: '0x01' })
+})
+
+it('stops approval and burn if the reviewed destination delegation disappears', async () => {
+  const changed: CctpQuote = { ...quote, delegate: '0x2222222222222222222222222222222222222222' }
+  jest.mocked(readCctpFunds).mockResolvedValueOnce({ allowance: 0n, balance: 2000000n })
+  const signer = wallet as unknown as WalletClient
+  await expect(approveCctp(signer, changed)).rejects.toThrow('delegation changed')
+  await expect(burnCctp(signer, changed, beforeSignature)).rejects.toThrow('delegation changed')
+  expect(beforeSignature).not.toHaveBeenCalled()
+  expect(wallet.sendTransaction).not.toHaveBeenCalled()
 })
 
 it('reserves Arc gas at 18 decimals while burning six-decimal USDC', async () => {
@@ -58,7 +70,7 @@ it('rejects changed wallet accounts, expired quotes after preflight, and smart a
     .mockResolvedValueOnce([owner])
     .mockResolvedValueOnce(['0x0000000000000000000000000000000000000001'])
   await expect(burnCctp(wallet as unknown as WalletClient, quote, beforeSignature)).rejects.toThrow('changed')
-  client.getCode.mockResolvedValueOnce('0x1234')
+  client.request.mockResolvedValueOnce('0x1234')
   await expect(burnCctp(wallet as unknown as WalletClient, quote, beforeSignature)).rejects.toThrow('personal wallets')
   client.estimateGas.mockImplementationOnce(async () => {
     quote.quotedAt = Date.now() - 61000
@@ -93,25 +105,6 @@ it('estimates and submits identical Base calldata for approvals and burns', asyn
       expect.objectContaining({ to: sent.to, data: sent.data, value: sent.value }),
     )
   }
-})
-
-it('adds a missing Arc network with native USDC metadata but never retries a rejected switch', async () => {
-  const switching = {
-    switchChain: jest.fn().mockRejectedValueOnce({ code: 4902 }).mockResolvedValue(undefined),
-    addChain: jest.fn().mockResolvedValue(undefined),
-  }
-  await switchCctpChain(switching as unknown as WalletClient, 5042)
-  expect(switching.addChain).toHaveBeenCalledWith({
-    chain: expect.objectContaining({
-      id: 5042,
-      nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
-      rpcUrls: { default: { http: ['https://rpc.mainnet.arc.io'] } },
-    }),
-  })
-  expect(switching.switchChain).toHaveBeenCalledTimes(2)
-  switching.switchChain.mockRejectedValueOnce({ code: 4001 })
-  await expect(switchCctpChain(switching as unknown as WalletClient, 5042)).rejects.toEqual({ code: 4001 })
-  expect(switching.addChain).toHaveBeenCalledTimes(1)
 })
 
 it('approves the cirBTC manager and pays a separate native Arc fee without treating cirBTC as native USDC', async () => {

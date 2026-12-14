@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
-import { useAccountType, useIsSmartContractWallet, useWalletInfo } from '@cowprotocol/wallet'
+import { useIsSmartContractWallet, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useIsCctpEnabled } from 'entities/cctp'
 import { type TenetPair } from 'entities/tenet'
@@ -9,6 +9,9 @@ import { type TenetPair } from 'entities/tenet'
 import { bridgeBlockedReason, type BridgeSelection } from 'modules/cctp'
 import { useQuoteParams, type QuoteParams } from 'modules/tradeQuote'
 
+import { useBridgeAccountType } from 'common/hooks/useBridgeAccountType'
+
+import { walletRpc } from './tenetClient.service'
 import { pairFor, canUseTenet } from './tenetRoute.utils'
 
 interface Selection {
@@ -26,13 +29,14 @@ export function useTenetSelection(selection: BridgeSelection): Selection {
   const { input, output, enabled: selected, orderKind, amount, recipient, recipientAddress } = selection
   const { account } = useWalletInfo()
   const smart = useIsSmartContractWallet()
-  const accountType = useAccountType()
-  const blocked = bridgeBlockedReason(smart, accountType, recipient, recipientAddress, account)
   const enabled = useIsBridgingEnabled()
   const pair = useMemo(
     () => (enabled ? pairFor({ input, output, enabled: selected, orderKind }) : undefined),
     [enabled, input, output, selected, orderKind],
   )
+  const source = pair?.swap ? undefined : pair?.source
+  const accountType = useBridgeAccountType(smart, source, source ? walletRpc(source) : undefined)
+  const blocked = bridgeBlockedReason(smart, accountType, recipient, recipientAddress, account)
   const raw = amount?.quotient.toString()
   const sell = input?.isToken ? input.address : undefined
   const params = useQuoteParams(pair?.swap ? raw : undefined)

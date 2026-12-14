@@ -18,10 +18,14 @@ import { TENET_ABI } from './tenet.const'
 import { quoteTenet, sendParams, type TenetQuote } from './tenet.service'
 import { type Job } from './tenetState'
 
+export function walletRpc(id: number): string {
+  return id === 1 ? 'https://ethereum-rpc.publicnode.com' : tenetNetwork(id).chain.rpcUrls.default.http[0]
+}
+
 export function client(id: number): PublicClient {
   const { chain } = tenetNetwork(id)
   const urls = new Set([RPC_URLS[id as SupportedChainId], chain.rpcUrls.default.http[0]])
-  if (id === 1) urls.add('https://ethereum-rpc.publicnode.com')
+  urls.add(walletRpc(id))
   return createPublicClient({
     chain,
     transport: fallback(
