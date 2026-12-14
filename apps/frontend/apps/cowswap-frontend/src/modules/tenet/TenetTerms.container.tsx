@@ -59,6 +59,11 @@ export function TenetTerms({ quote }: { quote: Review }): ReactNode {
       <p>
         {chain.name} to {target.name} · Deliver to {job.owner}
       </p>
+      {quote.delegate && (
+        <p>
+          Your wallet on {target.name} delegates control to {quote.delegate}. Continue only if you trust this contract.
+        </p>
+      )}
       <dl>
         {swap && (
           <>

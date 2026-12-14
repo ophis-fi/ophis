@@ -41,6 +41,7 @@ it('only resets nonzero insufficient approvals and refuses stale consent', () =>
   expect(nextApproval(0n, amount, owner)).toEqual({ spender: owner, amount })
   expect(nextApproval(3n, amount, owner)?.amount).toBe(0n)
   expect(nextApproval(amount, amount, owner)).toBeUndefined()
+  expect(() => unchanged(quote, { ...quote, delegate: owner })).toThrow('delegation changed')
   expect(() => unchanged(quote, { ...quote, fee: 400n })).toThrow()
   expect(() => unchanged({ ...quote, time: 0 }, quote)).toThrow()
   expect(() => unchanged(quote, { ...quote, call: undefined })).toThrow()

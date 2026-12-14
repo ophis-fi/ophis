@@ -3,6 +3,8 @@ import { appendOphisBaseBuilderCode } from '@cowprotocol/wallet-provider'
 
 import { BaseError, encodeFunctionData, erc20Abi, type Address, type Hex, type WalletClient } from 'viem'
 
+import { assertBridgeDelegate, bridgeDelegate } from 'common/utils/bridgeWallet'
+
 import { CCTP_ABI, MESSAGE_TRANSMITTER, cctpNetwork } from './cctp.const'
 import {
   assertCctpQuote,
@@ -58,6 +60,11 @@ async function prepareCctpCall(
     throw new Error('Leave enough native currency to pay transaction gas')
 }
 
+async function verifyWalletCode(quote: CctpQuote): Promise<void> {
+  const delegate = await bridgeDelegate(cctpClient, quote, (quote.asset ?? 'USDC') === 'USDC')
+  assertBridgeDelegate(quote.delegate, delegate)
+}
+
 export async function approveCctp(
   wallet: WalletClient,
   quote: CctpQuote,
@@ -78,6 +85,7 @@ export async function approveCctp(
     quote.source,
   )
   await prepareCctpCall(quote, quote.source, to, data, false)
+  await verifyWalletCode(quote)
   if (quote.expanded) assertCctpxQuote(quote.expanded, await cctpClient(quote.source).getBlock())
   assertCctpQuote(quote)
   await assertCctpWallet(wallet, quote.owner, quote.source)
@@ -98,13 +106,8 @@ export async function burnCctp(
   const data = appendOphisBaseBuilderCode(cctpBurnData(quote), quote.source)
   await verifyCctpNetwork(quote.destination, quote.asset, quote.source)
   await verifyCctpUnlock(quote)
-  const codes = await Promise.all(
-    [quote.source, quote.destination].map((id) => cctpClient(id).getCode({ address: quote.owner })),
-  )
-  // A Safe at the source address need not exist or have the same owners elsewhere.
-  if (codes.some((code) => code && code !== '0x'))
-    throw new Error('CCTP currently supports personal wallets without smart-account code only')
   await prepareCctpCall(quote, quote.source, cctpService(quote.asset), data, true)
+  await verifyWalletCode(quote)
   const nonce = await cctpClient(quote.source).getTransactionCount({ address: quote.owner, blockTag: 'pending' })
   if (quote.expanded) assertCctpxQuote(quote.expanded, await cctpClient(quote.source).getBlock())
   // Fee and account must still match after the asynchronous reads/simulation.

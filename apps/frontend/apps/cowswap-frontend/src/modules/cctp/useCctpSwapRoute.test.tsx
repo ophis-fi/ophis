@@ -5,16 +5,20 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { AccountType } from '@cowprotocol/types'
 import { useAccountType, useIsSmartContractWallet } from '@cowprotocol/wallet'
 
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { cctpBuyTokens, WBTC_ETHEREUM } from 'entities/cctp'
+
+import { bridgeCode } from 'common/utils/bridgeWallet'
 
 import { type BtcSwapPending } from './btcSwapState'
 import { type CctpQuote, type CctpTransfer } from './cctp.service'
 import { useCctpSwapRoute } from './useCctpSwapRoute'
 
+let mockChainId: number | undefined
+jest.mock('common/utils/bridgeWallet', () => ({ bridgeCode: jest.fn() }))
 jest.mock('@cowprotocol/common-hooks', () => ({ useIsBridgingEnabled: jest.fn(() => true) }))
 jest.mock('@cowprotocol/wallet', () => ({
-  useWalletInfo: () => ({ account: '0x0000000000000000000000000000000000000001' }),
+  useWalletInfo: () => ({ chainId: mockChainId, account: '0x0000000000000000000000000000000000000001' }),
   useIsSmartContractWallet: jest.fn(() => false),
   useAccountType: jest.fn(),
 }))
@@ -50,9 +54,28 @@ const params = {
 beforeEach(() => {
   mockQuote = null
   mockPending = null
+  mockChainId = undefined
   jest.mocked(useIsBridgingEnabled).mockReturnValue(true)
   jest.mocked(useIsSmartContractWallet).mockReturnValue(false)
   jest.mocked(useAccountType).mockReturnValue(AccountType.EOA)
+})
+
+it('recovers a failed wallet lookup for the selected source and never overrides a smart account', async () => {
+  if (!input) throw new Error('Missing USDC')
+  mockChainId = input.chainId
+  jest.mocked(useAccountType).mockReturnValue(undefined)
+  jest.mocked(bridgeCode).mockResolvedValueOnce('0x')
+  const { result, rerender } = renderHook(() => useCctpSwapRoute(params))
+  expect(result.current.active).toBe(false)
+  await waitFor(() => expect(result.current.active).toBe(true))
+  expect(bridgeCode).toHaveBeenCalledWith(expect.anything(), input.chainId, mockTransfer.owner)
+  mockChainId = 42161
+  rerender()
+  expect(result.current.active).toBe(false)
+  mockChainId = input.chainId
+  jest.mocked(useIsSmartContractWallet).mockReturnValue(true)
+  rerender()
+  expect(result.current.active).toBe(false)
 })
 
 it.each([undefined, AccountType.EIP7702EOA, AccountType.SMART_CONTRACT])(

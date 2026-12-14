@@ -1,4 +1,5 @@
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { appendOphisBaseBuilderCode } from '@cowprotocol/wallet-provider'
 
 import {
   createPublicClient,
@@ -14,6 +15,8 @@ import {
   type Hex,
 } from 'viem'
 import { z } from 'zod'
+
+import { bridgeDelegate } from 'common/utils/bridgeWallet'
 
 import { CCTP_ABI, CCTP_API, FORWARD_HOOK, MESSAGE_TRANSMITTER, QUOTE_LIFETIME_MS, cctpNetwork } from './cctp.const'
 import {
@@ -35,6 +38,7 @@ import {
 } from './cctpx.service'
 
 export interface CctpQuote {
+  delegate?: Address
   swapOrderUid?: string
   asset?: CctpAsset
   expanded?: CctpxQuote
@@ -131,8 +135,11 @@ export async function quoteCctp(
     asset,
   }
   if (asset === 'USDC') {
-    const fees = await circleGet(`/v2/burn/USDC/fees/${from.domain}/${to.domain}?forward=true`)
-    return { ...quote, maxFee: calculateCctpFee(fees, amount).toString() }
+    const [fees, delegate] = await Promise.all([
+      circleGet(`/v2/burn/USDC/fees/${from.domain}/${to.domain}?forward=true`),
+      bridgeDelegate(cctpClient, quote, true),
+    ])
+    return { ...quote, delegate, maxFee: calculateCctpFee(fees, amount).toString() }
   }
   const data = await circleGet(`/v2/quote/cctpx/${cctpAsset(asset).tokenId}/${from.domain}/${to.domain}`, {
     amount: quote.amount,
@@ -172,6 +179,12 @@ export function assertCctpQuote(quote: CctpQuote, now = Date.now()): void {
 
 export function cctpAddressWord(address: string): Hex {
   return pad(getAddress(address) as Hex)
+}
+
+// Recovery accepts legacy calls and the exact attribution appended by Ophis on Base.
+export function matchesCctpData(input: Hex, data: Hex, chainId: number): boolean {
+  const actual = input.toLowerCase()
+  return actual === data.toLowerCase() || actual === appendOphisBaseBuilderCode(data, chainId).toLowerCase()
 }
 
 export function cctpBurnData(quote: CctpQuote): Hex {

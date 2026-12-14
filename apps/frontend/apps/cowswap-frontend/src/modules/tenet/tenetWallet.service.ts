@@ -2,7 +2,9 @@ import { COW_PROTOCOL_VAULT_RELAYER_ADDRESS } from '@cowprotocol/common-utils'
 import { type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { deployment, tenetNetwork } from 'entities/tenet'
-import { BaseError, encodeFunctionData, erc20Abi, numberToHex, type Hex, type WalletClient } from 'viem'
+import { BaseError, encodeFunctionData, erc20Abi, numberToHex, type Address, type Hex, type WalletClient } from 'viem'
+
+import { assertBridgeDelegate, bridgeDelegate } from 'common/utils/bridgeWallet'
 
 import { assertWallet, bridgeCall, client, delivery, type Call } from './tenetClient.service'
 import { saveJob, txHash, type Job } from './tenetState'
@@ -10,6 +12,7 @@ import { placeSwap, type Swap } from './tenetSwap.service'
 
 export interface Review {
   job: Job
+  delegate?: Address
   swap?: Swap
   fee: bigint
   base: bigint
@@ -57,15 +60,18 @@ export async function simulate(job: Pick<Job, 'source' | 'owner'>, call: Call, a
   return gas * price
 }
 
+function tokenOnly(job: Job, swap?: Swap): boolean {
+  return !swap && job.drop === '0' && job.asset === 'USDT0'
+}
+
 export async function review(job: Job, swap?: Swap): Promise<Review> {
-  const { owner, source, destination, asset } = job
-  const [quote, approval, codes, base] = await Promise.all([
+  const { source, asset } = job
+  const [quote, approval, delegate, base] = await Promise.all([
     delivery(job),
     approvalFor(job, swap),
-    Promise.all([source, destination].map((id) => client(id).getCode({ address: owner }))),
+    bridgeDelegate(client, job, tokenOnly(job, swap)),
     job.drop !== '0' ? delivery(job, 0n) : undefined,
   ])
-  if (codes.some((code) => code && code !== '0x')) throw new Error('Use a personal wallet without smart-account code.')
   const { token } = deployment(tenetNetwork(source), asset)
   await verifyUnlock(job)
   const fee = quote.nativeFee
@@ -79,10 +85,11 @@ export async function review(job: Job, swap?: Swap): Promise<Review> {
       ? undefined
       : bridgeCall(job, fee)
   const gas = call ? await simulate(job, call, !!approval) : 0n
-  return { job, swap, fee, base: base?.nativeFee ?? fee, approval, call, gas, time: Date.now() }
+  return { job, delegate, swap, fee, base: base?.nativeFee ?? fee, approval, call, gas, time: Date.now() }
 }
 
 export function unchanged(prior: Review, next: Review): void {
+  assertBridgeDelegate(prior.delegate, next.delegate)
   if (
     ![
       prior.fee === next.fee,
