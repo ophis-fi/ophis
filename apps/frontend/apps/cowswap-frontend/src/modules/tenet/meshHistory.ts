@@ -34,7 +34,7 @@ function checkedJob(value: unknown): SavedMesh {
   if (job.fromSolana !== (job.nonce === undefined)) throw Error('Incorrect source chain.')
   if (job.fromSolana) checkMeshSignature(job.hash ?? '')
   else if (job.hash !== undefined) txHash.parse(job.hash)
-  return job
+  return Object.freeze(job)
 }
 
 export function readMesh(): SavedMesh | null | undefined {
@@ -96,10 +96,12 @@ async function evmReceipt(saved: SavedMesh, raw: string): Promise<Hex> {
   throw Error('Wrong TENET receipt.')
 }
 
+const finalizedSources = new WeakMap<SavedMesh, Hex>()
 export async function meshStatus(job: SavedMesh, manual?: string): Promise<{ guid: Hex; delivered?: string }> {
   if (!job.hash) throw Error('Enter your source transaction hash.')
   const sol = (hash: string): Promise<Hex> => solanaMeshReceipt(transferOf(job), hash, BigInt(job.fee))
-  const guid = await (job.fromSolana ? sol(job.hash) : evmReceipt(job, job.hash))
+  const guid = finalizedSources.get(job) ?? (await (job.fromSolana ? sol(job.hash) : evmReceipt(job, job.hash)))
+  if (Object.isFrozen(job)) finalizedSources.set(job, guid)
   const hash = manual || (await destination(guid).catch(() => undefined))
   if (hash) {
     const found = await (job.fromSolana ? evmReceipt(job, hash) : sol(hash)).catch(() => undefined)

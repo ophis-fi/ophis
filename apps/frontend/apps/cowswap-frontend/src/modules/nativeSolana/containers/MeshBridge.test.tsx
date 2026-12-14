@@ -3,23 +3,19 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MeshBridge } from './MeshBridge.container'
 jest.mock('modules/wallet', () => ({ Web3Status: () => <span>EVM wallet control</span> }))
 const mockStatus = jest.fn()
-const mockWallet = {}
 const mockReview = jest.fn(async (transfer) => ({ transfer, fee: 10n }))
 const mockConfirm = jest.fn()
 jest.mock('common/constants/featureFlags', () => ({ TENET_ENABLED: true }))
-jest.mock('entities/solana', () => ({
-  solanaConnectionAtom: jest
-    .requireActual('jotai')
-    .atom({ account: { address: 'Bmgmw1u58sjif5vHZvURGAw3rh2PFQ2LohZL1bHWDDUF' } }),
-}))
+jest.mock('entities/solana', () => {
+  const account = { address: 'Bmgmw1u58sjif5vHZvURGAw3rh2PFQ2LohZL1bHWDDUF' }
+  return { solanaConnectionAtom: jest.requireActual('jotai').atom({ account }) }
+})
 jest.mock('@cowprotocol/common-utils', () => ({ isIframe: () => false, isInjectedWidget: () => false }))
-jest.mock('@cowprotocol/wallet', () => ({
-  useWalletInfo: () => ({ account: '0x1111111111111111111111111111111111111111' }),
-}))
+jest.mock('@cowprotocol/wallet', () => ({ useWalletInfo: () => ({ account: '0x' + '11'.repeat(20) }) }))
 jest.mock('@cowprotocol/wallet-provider', () => ({ useWalletChainId: () => 42161 }))
 jest.mock('@cowprotocol/ui', () => ({ ButtonPrimary: 'button' }))
 jest.mock('legacy/state/application/hooks', () => ({ useToggleWalletModal: () => jest.fn() }))
-jest.mock('modules/cctp', () => ({ useBridgeWallet: () => mockWallet }))
+jest.mock('modules/cctp', () => ({ useBridgeWallet: jest.fn().mockReturnValue({}) }))
 jest.mock('modules/tenet', () => ({
   readMesh: () => jest.requireMock('modules/tenet').saved,
   saveMesh: (_: unknown, next: unknown) => {
@@ -71,10 +67,8 @@ it('restores a pending send, retries verification, checks manual delivery and cl
     value: { request: (_k: string, _opts: unknown, run: (lock: object) => void) => run({}) },
   })
   try {
-    mockStatus
-      .mockRejectedValueOnce(Error())
-      .mockResolvedValueOnce({ guid: 'guid' })
-      .mockResolvedValueOnce({ guid: 'guid', delivered: 'dest' })
+    mockStatus.mockRejectedValueOnce(Error()).mockResolvedValueOnce({ guid: 'guid' })
+    mockStatus.mockResolvedValueOnce({ guid: 'guid', delivered: 'dest' })
     render(<MeshBridge />)
     fireEvent.click(screen.getByText('Stop tracking'))
     expect(store.saved).toBeTruthy()
