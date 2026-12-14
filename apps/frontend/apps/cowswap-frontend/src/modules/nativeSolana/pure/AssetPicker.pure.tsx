@@ -1,13 +1,7 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
-import {
-  type MeshChain,
-  formatOphisSolanaAmount,
-  SOLANA_NATIVE_ASSET,
-  solanaAddress,
-  type OphisWalletHolding,
-} from '@ophis/solana-sdk'
+import { formatOphisSolanaAmount, SOLANA_NATIVE_ASSET, solanaAddress, type OphisWalletHolding } from '@ophis/solana-sdk'
 import { SunriseListingBadge, VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
 import { ArrowLeft } from 'react-feather'
 
@@ -46,7 +40,7 @@ export function AssetTicker({ asset, verified }: { asset: SolanaAsset; verified?
 const pageSize = 50
 
 interface AssetPickerProps {
-  selectBridge?(chain: MeshChain): void
+  selectBridge?(chain: 1 | 42161): void
   verifyAsset(asset: SolanaAsset): Verification | undefined
   catalogLoading: boolean
   catalogUnavailable: boolean

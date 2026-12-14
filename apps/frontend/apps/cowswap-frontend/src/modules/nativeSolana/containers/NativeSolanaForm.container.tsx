@@ -79,11 +79,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
     url.searchParams.delete('pick')
     window.history.replaceState(window.history.state, '', url)
   }, [])
-  const { mesh, selectBridge, reset, bridge } = useMeshTarget(
-    picker,
-    () => setPicker(null),
-    (e) => openPicker('buy', e.currentTarget),
-  )
+  const { mesh, selectBridge, reset, bridge } = useMeshTarget(picker, setPicker, pickerTrigger)
   const verifyAsset = useAssetVerificationResolver(!!picker && OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet')
   const catalog = useAtomValue(picker ? solanaMainnetCatalogAtom : solanaCachedCatalogAtom)
   const assets = useAtomValue(walletAssetListAtom)
