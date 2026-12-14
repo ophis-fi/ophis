@@ -10,6 +10,9 @@ export const Layout = styled.div`
   grid-template-columns: minmax(0, 440px);
   gap: 16px;
   padding: 8px 0 16px;
+  &:has([data-stock-layout='wide']) {
+    grid-template-columns: minmax(0, 1360px);
+  }
   > * {
     min-width: 0;
   }

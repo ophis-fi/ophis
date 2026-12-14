@@ -1,7 +1,7 @@
 import { useAtom, useAtomValue } from 'jotai'
 import { type MouseEventHandler, ReactNode, useState } from 'react'
 
-import { Trans, useLingui } from '@lingui/react/macro'
+import { Trans } from '@lingui/react/macro'
 import { formatOphisSolanaAmount, requestOphisLocalTestSol, solanaAddress } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
 import { useAssetVerification } from 'entities/verifiedAsset'
@@ -29,6 +29,8 @@ import {
 } from '../state/assets.atoms'
 import { nativeSolanaBusyAtom, nativeSolanaFormAtom, nativeSolanaReviewAtom } from '../state/trade.atoms'
 
+type OpenPicker = MouseEventHandler<HTMLButtonElement>
+
 function TokenSelector({
   asset,
   side,
@@ -36,7 +38,7 @@ function TokenSelector({
 }: {
   asset: SolanaAsset | null
   side: 'sell' | 'buy'
-  open: MouseEventHandler<HTMLButtonElement>
+  open: OpenPicker
 }): ReactNode {
   const busy = useAtomValue(nativeSolanaBusyAtom)
   const verified = useAssetVerification(solanaAssetIdentity(asset))
@@ -58,8 +60,7 @@ function TokenSelector({
   )
 }
 
-export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement> }): ReactNode {
-  const { t } = useLingui()
+export function SellPanel({ open, settings }: { open: OpenPicker; settings?: ReactNode }): ReactNode {
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
   const busy = useAtomValue(nativeSolanaBusyAtom)
   const owner = useAtomValue(solanaConnectionAtom)
@@ -74,14 +75,17 @@ export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement>
   const reservedSol = reserve === undefined ? undefined : formatOphisSolanaAmount(reserve, 9)
   return (
     <styledEl.Panel>
-      <styledEl.Caption>
-        <Trans>You sell</Trans>
-      </styledEl.Caption>
+      <styledEl.Line>
+        <styledEl.Caption>
+          <Trans>You sell</Trans>
+        </styledEl.Caption>
+        {settings}
+      </styledEl.Line>
       <styledEl.Line>
         <styledEl.Amount
           className="token-amount-input"
           aria-label="Amount to sell"
-          placeholder={t`Enter amount`}
+          placeholder="0.00"
           inputMode="decimal"
           value={form.amount}
           disabled={busy}
@@ -153,13 +157,7 @@ export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement>
     </styledEl.Panel>
   )
 }
-export function BuyPanel({
-  open,
-  estimated,
-}: {
-  estimated?: string
-  open: MouseEventHandler<HTMLButtonElement>
-}): ReactNode {
+export function BuyPanel({ open, estimated }: { estimated?: string; open: OpenPicker }): ReactNode {
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
   const busy = useAtomValue(nativeSolanaBusyAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)

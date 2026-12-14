@@ -1,1 +1,1 @@
-export { PriceChart } from './PriceChart.container'
+export { MarketChart, PriceChart } from './PriceChart.container'

@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import type { AdditionalTargetChainId, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { atomWithQuery } from 'jotai-tanstack-query'
 
@@ -17,7 +17,7 @@ export interface PriceChartData {
 }
 
 export function usePriceChartData(
-  chainId: SupportedChainId | undefined,
+  chainId: SupportedChainId | AdditionalTargetChainId.SOLANA | undefined,
   tokenAddress: string | undefined,
   range: PriceChartRange,
   quoteAddress?: string,

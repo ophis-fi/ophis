@@ -1,3 +1,5 @@
+import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
+
 import { fetchPairPoolChart, readCandles } from './pairPoolChart.service'
 it('displays ordered candles from the selected period, with real highs and lows', () => {
   const valid = [120, 10, 12, 9, 11, 50]
@@ -41,6 +43,52 @@ it('accepts candles denominated in the buy token when selling the pool quote tok
     const result = await fetchPairPoolChart(42161, sold, bought, '1H', new AbortController().signal)
     expect(fetcher.mock.calls[1][0]).toContain('token=quote')
     expect(result?.points.map((point) => point.value)).toEqual([11, 12])
+  } finally {
+    fetcher.mockRestore()
+  }
+})
+
+it('requires the exact Solana mint and USDC quote in both the pool and candles', async () => {
+  const sold = 'AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8'
+  const bought = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+  const pool = 'EJreqSHEfEP2JkKJFfKzHF7gqW3W6PwsaZrNTStWRDT7'
+  const now = Math.floor(Date.now() / 1000)
+  const fetcher = jest.spyOn(globalThis, 'fetch')
+  const query = (): ReturnType<typeof fetchPairPoolChart> =>
+    fetchPairPoolChart(AdditionalTargetChainId.SOLANA, sold, bought, '1D', new AbortController().signal)
+  const pools = {
+    data: [
+      {
+        attributes: { address: pool },
+        relationships: {
+          base_token: { data: { id: 'solana_' + sold } },
+          quote_token: { data: { id: 'solana_' + bought } },
+        },
+      },
+    ],
+  }
+  const candles = {
+    meta: { base: { address: sold }, quote: { address: bought } },
+    data: {
+      attributes: {
+        ohlcv_list: [
+          [now - 900, 10, 12, 9, 11],
+          [now, 11, 12, 10, 12],
+        ],
+      },
+    },
+  }
+  try {
+    fetcher.mockImplementation(
+      async (url) => ({ ok: true, json: async () => (String(url).includes('/ohlcv/') ? candles : pools) }) as Response,
+    )
+    expect((await query())?.points.map((p) => p.value)).toEqual([11, 12])
+    expect(fetcher.mock.calls[0][0]).toContain('/solana/tokens/' + sold + '/pools')
+    candles.meta.base.address = sold.toLowerCase()
+    expect(await query()).toBeNull()
+    candles.meta.base.address = sold
+    pools.data[0].relationships.quote_token.data.id = 'solana_' + bought.toLowerCase()
+    expect(await query()).toBeNull()
   } finally {
     fetcher.mockRestore()
   }
