@@ -33,7 +33,7 @@ jest.mock('modules/tradeQuote', () => ({ useQuoteParams: jest.fn() }))
 jest.mock('modules/cctp', () => ({
   useBridgeWallet: jest.fn().mockReturnValue({}),
   bridgeBlockedReason: (_smart: boolean, _type: number, recipient?: string) => (recipient ? 'Custom recipient' : null),
-  bridgeWidgetParams: () => ({}),
+  bridgeWidgetParams: (_active: boolean, busy: string) => ({ inputsDisabled: !!busy }),
 }))
 jest.mock('./useTenetJournal', () => ({ useTenetJournal: jest.fn().mockReturnValue({ saved: null, tracking: {} }) }))
 jest.mock('./tenetState', () => ({ saveJob: jest.fn(), locked: (_: unknown, run: () => Promise<void>) => run() }))
@@ -198,19 +198,19 @@ it('invalidates reviewed fees on gas and account changes and hands back provider
 
 it.each([1, 42161] as const)('uses connected-wallet delivery only for the exact USDT pair on %s', (chainId) => {
   const address = deployment(tenetNetwork(chainId), 'USDT0').token
-  const [sol] = tenetBuyTokens({
-    sellChainId: chainId,
-    buyChainId: AdditionalTargetChainId.SOLANA,
-    sellTokenAddress: address,
-  })
+  const buyChainId = AdditionalTargetChainId.SOLANA
+  const [sol] = tenetBuyTokens({ sellChainId: chainId, buyChainId, sellTokenAddress: address })
   expect(sol.address).toBe(SOLANA_USDT)
   const pair = { ...selection, input: new Token(chainId, address, 6), output: sol, amount: null }
   const { result } = renderHook(() => useTenetRoute(pair))
   expect(result.current.mesh).toBe(chainId)
+  act(() => result.current.onBusy(true))
+  expect(result.current.params.inputsDisabled).toBe(true)
+  act(() => result.current.onBusy(false))
+  expect(result.current.params.inputsDisabled).toBe(false)
   act(() => result.current.decline())
   expect(result.current.active).toBe(false)
   expect(renderHook(() => useTenetRoute({ ...pair, recipient: owner })).result.current.mesh).toBeUndefined()
-  expect(
-    renderHook(() => useTenetRoute({ ...pair, input: new Token(chainId, owner, 6) })).result.current.mesh,
-  ).toBeUndefined()
+  const fake = { ...pair, input: new Token(chainId, owner, 6) }
+  expect(renderHook(() => useTenetRoute(fake)).result.current.mesh).toBeUndefined()
 })

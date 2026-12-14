@@ -22,6 +22,7 @@ export interface TenetRoute extends Pick<Actions, 'busy' | 'error' | 'quote'> {
   mesh?: 1 | 42161
   showMeshRecovery: boolean
   onReceive(amount?: bigint): void
+  onBusy(value: boolean): void
   pair?: TenetPair
   account?: string
   blocked: string | null
@@ -94,23 +95,22 @@ async function resume(saved: Job, tracking: Tracking, account: string): Promise<
 export function useTenetRoute(selection: BridgeSelection): TenetRoute {
   const { output, enabled } = selection
   const selected = useTenetSelection(selection)
-  const { available, keyBase } = selected
   const wallet = useBridgeWallet()
   const journal = useTenetJournal()
   const { saved } = journal
   const [drop, setDrop] = useState('')
   const [declined, setDeclined] = useState('')
+  const [locked, onBusy] = useState(false)
   const [received, onReceive] = useState<bigint>()
-  const eligible = available && !selected.blocked && declined !== selected.choice
+  const eligible = selected.available && !selected.blocked && declined !== selected.choice
   const mesh = eligible ? meshFor(selection) : undefined
   const active = eligible && (!!selected.pair || !!mesh)
-  const canResume = !!saved && available && areAddressesEqual(saved.owner, selected.account)
-  const key = JSON.stringify([keyBase, active, drop, saved])
+  const canResume = !!saved && selected.available && areAddressesEqual(saved.owner, selected.account)
+  const key = JSON.stringify([selected.keyBase, active, drop, saved])
   useEffect(() => {
     setDeclined('')
     setDrop('')
   }, [selected.choice])
-
   const actions = useTenetActions(key, saved, saved ? canResume : active)
   return useMemo(() => {
     const { quote, run, assertCurrent, busy, error, setResult } = actions
@@ -139,6 +139,7 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
       mesh,
       showMeshRecovery: enabled && !mesh,
       onReceive,
+      onBusy,
       pair,
       account,
       blocked,
@@ -167,8 +168,8 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
           if (!saved || (!status?.done && !settled)) throw new Error('Wait for a verified transfer or swap outcome.')
           saveJob(null)
         }),
-      params: bridgeWidgetParams(active, busy),
+      params: bridgeWidgetParams(active, mesh && locked ? 'Check your wallet…' : busy),
       output: displayAmount(quote, output, active, saved, mesh ? received : undefined),
     }
-  }, [actions, selected, active, canResume, drop, key, output, saved, journal, wallet, mesh, received, enabled])
+  }, [actions, selected, active, canResume, drop, key, output, saved, journal, wallet, mesh, received, enabled, locked])
 }

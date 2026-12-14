@@ -397,20 +397,15 @@ function StandardSwapWidget({
               amount={inputCurrencyAmount?.toExact()}
             />
           )
-        if (tenet.mesh)
+        if (tenet.mesh) {
+          const { mesh: chain, decline, onReceive, onBusy } = tenet
+          const amount = inputCurrencyAmount?.toExact()
           return (
             <Suspense fallback={null}>
-              <MeshBridge
-                route={{
-                  chain: tenet.mesh,
-                  fromSolana: false,
-                  amount: inputCurrencyAmount?.toExact(),
-                  onReceive: tenet.onReceive,
-                  decline: tenet.decline,
-                }}
-              />
+              <MeshBridge route={{ chain, fromSolana: false, amount, onReceive, onBusy, decline }} />
             </Suspense>
           )
+        }
         if (tenet.active) return <TenetDetails route={tenet} />
         if (paxosPath.active)
           return (

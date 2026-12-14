@@ -74,9 +74,10 @@ interface Route {
   amount?: string
   fromSolana: boolean
   onReceive(amount?: bigint): void
+  onBusy?(value: boolean): void
   decline?(): void
 }
-function MeshForm({ chain, fromSolana, amount = '', onReceive, decline }: Route): ReactNode {
+function MeshForm({ chain, fromSolana, amount = '', onReceive, onBusy, decline }: Route): ReactNode {
   const store = useStore()
   const connection = useAtomValue(solanaConnectionAtom)
   const { account } = useWalletInfo()
@@ -106,6 +107,7 @@ function MeshForm({ chain, fromSolana, amount = '', onReceive, decline }: Route)
       if (id !== version.current) throw Error('Wallet or transfer changed. Review again.')
     }
     store.set(nativeSolanaBusyAtom, true)
+    onBusy?.(true)
     setError('')
     setQuote(undefined)
     try {
@@ -125,6 +127,7 @@ function MeshForm({ chain, fromSolana, amount = '', onReceive, decline }: Route)
         setError(e instanceof Error ? e.message.split('\n')[0].slice(0, 170) : 'Check wallet activity and try again.')
     } finally {
       store.set(nativeSolanaBusyAtom, false)
+      onBusy?.(false)
     }
   }
   return (

@@ -1,5 +1,3 @@
-import type { ReactElement } from 'react'
-
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { MeshBridge } from './MeshBridge.container'
@@ -35,7 +33,7 @@ jest.mock('./SolanaWalletAction.container', () => ({ SolanaWalletPicker: () => n
 
 it('requires a separate confirmation, never rounds input and invalidates review on edit', async () => {
   const onReceive = jest.fn()
-  const form = (amount: string): ReactElement => (
+  const form = (amount: string): React.ReactElement => (
     <MeshBridge route={{ chain: 42161, fromSolana: false, amount, onReceive }} />
   )
   const { rerender } = render(<MeshBridge />)
