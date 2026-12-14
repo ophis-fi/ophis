@@ -1,5 +1,6 @@
 import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
-import { OrderKind, PriceQuality, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { COW_PROTOCOL_ETH_FLOW_ADDRESS } from '@cowprotocol/common-utils'
+import { EVM_NATIVE_CURRENCY_ADDRESS, OrderKind, PriceQuality, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { doQuotePolling, QuoteUpdateContext } from './doQuotePolling'
 
@@ -38,6 +39,21 @@ it('requests only an optimal Arc quote while preserving fast quotes on other cha
   const ethereum = context(SupportedChainId.MAINNET)
   doQuotePolling(ethereum)
   expect(ethereum.fetchQuote).toHaveBeenCalledTimes(2)
+})
+
+it('saves the fast request for native Gnosis verification only', () => {
+  const chain = SupportedChainId.GNOSIS_CHAIN
+  for (const native of [true, false]) {
+    const input = context(chain)
+    input.quoteParams = {
+      ...input.quoteParams!,
+      sellTokenAddress: native ? EVM_NATIVE_CURRENCY_ADDRESS : input.quoteParams!.sellTokenAddress,
+      ethFlowContractOverride: COW_PROTOCOL_ETH_FLOW_ADDRESS,
+    }
+    doQuotePolling(input)
+    expect(input.fetchQuote).toHaveBeenCalledTimes(native ? 1 : 2)
+    expect(input.fetchQuote).toHaveBeenCalledWith(expect.objectContaining({ priceQuality: PriceQuality.OPTIMAL }))
+  }
 })
 
 it('does not refresh hidden or offline tabs even when forced', () => {

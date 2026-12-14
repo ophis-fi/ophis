@@ -3,8 +3,20 @@ import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
+import { gnosisNativeOwner } from '../utils/gnosisNativeOwner'
+
 export async function getSwapQuote(params: QuoteBridgeRequest, settings: SwapAdvancedSettings): Promise<QuoteAndPost> {
-  const original = (await bridgingSdk.getQuote(params, settings)) as QuoteAndPost
+  let original = (await bridgingSdk.getQuote(params, settings)) as QuoteAndPost
+  const owner = gnosisNativeOwner(params)
+  if (
+    owner &&
+    settings.quoteRequest?.priceQuality === PriceQuality.VERIFIED &&
+    original.quoteResults.quoteResponse.verified !== true
+  ) {
+    // The ETH flow contract owns the settlement order. Keep the wallet as signer and the original recipient.
+    const quoteRequest = { ...settings.quoteRequest, from: owner, receiver: params.receiver || params.account }
+    original = (await bridgingSdk.getQuote(params, { ...settings, quoteRequest })) as QuoteAndPost
+  }
   if (!isWholeTokenSell(params) || settings.quoteRequest?.priceQuality === PriceQuality.FAST) {
     return original
   }

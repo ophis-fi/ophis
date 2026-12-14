@@ -5,6 +5,7 @@ import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 import { AppDataInfo } from '../../appData'
 import { TradeQuoteState } from '../state/tradeQuoteAtom'
 import { TradeQuoteFetchParams } from '../types'
+import { gnosisNativeOwner } from '../utils/gnosisNativeOwner'
 import { isQuoteExpired } from '../utils/quoteDeadline'
 import { quoteUsingSameParameters } from '../utils/quoteUsingSameParameters'
 
@@ -20,6 +21,7 @@ function canUseFastQuote(params: QuoteBridgeRequest | undefined, isConfirmOpen: 
     !isConfirmOpen &&
     !!params &&
     params.sellTokenChainId !== ARC_CHAIN_ID &&
+    !gnosisNativeOwner(params) &&
     params.sellTokenChainId === params.buyTokenChainId
   )
 }
@@ -69,7 +71,7 @@ export function doQuotePolling({
 
   const fetchStartTimestamp = Date.now()
 
-  // Arc's direct solver already returns promptly; a second quote wastes its limited RPC budget.
+  // Reserve the second request for verification on xDAI. Arc already quotes directly.
   if (fastQuote && canUseFastQuote(quoteParams, isConfirmOpen)) {
     fetchQuote({ hasParamsChanged, priceQuality: PriceQuality.FAST, fetchStartTimestamp })
   }

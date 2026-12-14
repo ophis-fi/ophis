@@ -28,8 +28,15 @@ jest.mock('tradingSdk/bridgingSdk', () => ({
   },
 }))
 
-import { onlyResolvesLast } from '@cowprotocol/common-utils'
-import { OrderKind, PriceQuality, SupportedChainId, QuoteAndPost } from '@cowprotocol/cow-sdk'
+import { EURE_GNOSIS_CHAIN } from '@cowprotocol/common-const'
+import { COW_PROTOCOL_ETH_FLOW_ADDRESS, onlyResolvesLast } from '@cowprotocol/common-utils'
+import {
+  EVM_NATIVE_CURRENCY_ADDRESS,
+  OrderKind,
+  PriceQuality,
+  SupportedChainId,
+  QuoteAndPost,
+} from '@cowprotocol/cow-sdk'
 import {
   BridgeProviderError,
   BridgeProviderQuoteError,
@@ -299,6 +306,67 @@ describe('fetchAndProcessQuote', () => {
       } else {
         expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(quoteAndPost, null, fetchParams, params)
         expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
+      }
+    })
+
+    it.each([
+      [false, true],
+      [false, false],
+      [true, false],
+    ])('handles native xDAI verification, first %s, retry %s', async (first, retry) => {
+      const chain = SupportedChainId.GNOSIS_CHAIN
+      const contract = COW_PROTOCOL_ETH_FLOW_ADDRESS[chain]
+      const params: QuoteBridgeRequest = {
+        ...mockQuoteParams,
+        kind: OrderKind.SELL,
+        amount: 990n * 10n ** 18n,
+        sellTokenChainId: chain,
+        buyTokenChainId: chain,
+        sellTokenAddress: EVM_NATIVE_CURRENCY_ADDRESS,
+        buyTokenAddress: EURE_GNOSIS_CHAIN.address,
+        receiver: '0x2222222222222222222222222222222222222222',
+        ethFlowContractOverride: COW_PROTOCOL_ETH_FLOW_ADDRESS,
+      }
+      const result = (verified: boolean): QuoteAndPost =>
+        ({
+          quoteResults: { quoteResponse: { verified } },
+          postSwapOrderFromQuote: jest.fn(),
+        }) as unknown as QuoteAndPost
+      const original = result(first)
+      const second = result(retry)
+      mockBridgingSdk.getQuote.mockResolvedValueOnce(original)
+      if (!first) mockBridgingSdk.getQuote.mockResolvedValueOnce(second)
+      const fetchParams = { ...mockFetchParams, priceQuality: PriceQuality.OPTIMAL }
+      await fetchAndProcessQuote(
+        fetchParams,
+        params,
+        { ...tradeQuotePollingParameters, verifySwapQuote: true },
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+      expect(mockBridgingSdk.getQuote).toHaveBeenCalledTimes(first ? 1 : 2)
+      if (!first)
+        expect(mockBridgingSdk.getQuote).toHaveBeenLastCalledWith(
+          params,
+          expect.objectContaining({
+            quoteRequest: { priceQuality: PriceQuality.VERIFIED, from: contract, receiver: params.receiver },
+          }),
+        )
+      if (first || retry) {
+        expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(
+          first ? original : second,
+          null,
+          fetchParams,
+          params,
+        )
+      } else {
+        expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
+        expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+          expect.objectContaining({ type: QuoteApiErrorCodes.QuoteNotVerified }),
+          chain,
+          params,
+          fetchParams,
+        )
       }
     })
 
