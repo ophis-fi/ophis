@@ -1,8 +1,8 @@
-import { OrderKind } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, OrderKind } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { act, renderHook } from '@testing-library/react'
-import { TENET_NETWORKS } from 'entities/tenet'
+import { TENET_NETWORKS, tenetBuyTokens, tenetNetwork, deployment, SOLANA_USDT } from 'entities/tenet'
 
 import { saveJob, type Job } from './tenetState'
 import { review, submit } from './tenetWallet.service'
@@ -12,6 +12,7 @@ import { useTenetRoute } from './useTenetRoute'
 let mockAccount = '0x1111111111111111111111111111111111111111'
 let mockEnabled = true
 let mockEmbedded = false
+jest.mock('entities/solana', () => ({ OPHIS_SOLANA_CONFIG: { chain: 'solana:mainnet' } }))
 jest.mock('entities/cctp', () => ({ useIsCctpEnabled: () => true }))
 jest.mock('common/constants/featureFlags', () => ({
   get TENET_ENABLED() {
@@ -32,7 +33,7 @@ jest.mock('modules/tradeQuote', () => ({ useQuoteParams: jest.fn() }))
 jest.mock('modules/cctp', () => ({
   useBridgeWallet: jest.fn().mockReturnValue({}),
   bridgeBlockedReason: (_smart: boolean, _type: number, recipient?: string) => (recipient ? 'Custom recipient' : null),
-  bridgeWidgetParams: () => ({}),
+  bridgeWidgetParams: (_active: boolean, busy: string) => ({ inputsDisabled: !!busy }),
 }))
 jest.mock('./useTenetJournal', () => ({ useTenetJournal: jest.fn().mockReturnValue({ saved: null, tracking: {} }) }))
 jest.mock('./tenetState', () => ({ saveJob: jest.fn(), locked: (_: unknown, run: () => Promise<void>) => run() }))
@@ -193,4 +194,23 @@ it('invalidates reviewed fees on gas and account changes and hands back provider
   expect(result.current.quote).toBeUndefined()
   act(() => result.current.decline())
   expect(result.current.active).toBe(false)
+})
+
+it.each([1, 42161] as const)('uses connected-wallet delivery only for the exact USDT pair on %s', (chainId) => {
+  const address = deployment(tenetNetwork(chainId), 'USDT0').token
+  const buyChainId = AdditionalTargetChainId.SOLANA
+  const [sol] = tenetBuyTokens({ sellChainId: chainId, buyChainId, sellTokenAddress: address })
+  expect(sol.address).toBe(SOLANA_USDT)
+  const pair = { ...selection, input: new Token(chainId, address, 6), output: sol, amount: null }
+  const { result } = renderHook(() => useTenetRoute(pair))
+  expect(result.current.mesh).toBe(chainId)
+  act(() => result.current.onBusy(true))
+  expect(result.current.params.inputsDisabled).toBe(true)
+  act(() => result.current.onBusy(false))
+  expect(result.current.params.inputsDisabled).toBe(false)
+  act(() => result.current.decline())
+  expect(result.current.active).toBe(false)
+  expect(renderHook(() => useTenetRoute({ ...pair, recipient: owner })).result.current.mesh).toBeUndefined()
+  const fake = { ...pair, input: new Token(chainId, owner, 6) }
+  expect(renderHook(() => useTenetRoute(fake)).result.current.mesh).toBeUndefined()
 })

@@ -2,3 +2,4 @@ export { NativeSolanaPage, NativeSolanaWidget } from './containers/NativeSolanaP
 export { SolanaWalletPairing } from './containers/SolanaWalletConnect.container'
 export { SolanaWalletPicker } from './containers/SolanaWalletAction.container'
 export { NativeSolanaHistory } from './containers/NativeSolanaHistory.container'
+export { MeshBridge } from './containers/MeshBridge.container'

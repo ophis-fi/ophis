@@ -24,6 +24,8 @@ import { MeshRecovery } from './MeshRecovery.container'
 import { SolanaWalletPicker } from './SolanaWalletAction.container'
 
 import * as styledEl from '../pure/NativeSolana.styled'
+import * as form from '../pure/SwapForm.styled'
+import { nativeSolanaBusyAtom } from '../state/trade.atoms'
 
 function Terms({ quote }: { quote: MeshQuote }): ReactNode {
   const { transfer: t, fee, approval, gas } = quote
@@ -67,21 +69,25 @@ async function quoteOf(store: ReturnType<typeof useStore>, t: MeshQuote['transfe
   }))
   return (await store.get(query).refetch({ throwOnError: true })).data
 }
-function MeshForm(): ReactNode {
+interface Route {
+  chain: MeshChain
+  amount?: string
+  fromSolana: boolean
+  onReceive(amount?: bigint): void
+  onBusy?(value: boolean): void
+  decline?(): void
+}
+function MeshForm({ chain, fromSolana, amount = '', onReceive, onBusy, decline }: Route): ReactNode {
   const store = useStore()
   const connection = useAtomValue(solanaConnectionAtom)
   const { account } = useWalletInfo()
   const actual = useWalletChainId()
   const connect = useToggleWalletModal()
   const wallet = useBridgeWallet()
-  const [chain, setChain] = useState<MeshChain>(42161)
-  const [fromSolana, setFrom] = useState(true)
-  const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<MeshQuote>()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const busy = useAtomValue(nativeSolanaBusyAtom)
   const version = useRef<symbol | null>(null)
-  const pending = useRef(false)
   useLayoutEffect(() => {
     version.current = Symbol()
     setQuote(undefined)
@@ -90,14 +96,18 @@ function MeshForm(): ReactNode {
       version.current = null
     }
   }, [chain, fromSolana, amount, actual, account, connection, wallet])
+  useLayoutEffect(() => {
+    onReceive(quote && meshTerms(quote.transfer).received)
+    return () => onReceive()
+  }, [quote, onReceive])
   const run = async (sign: boolean): Promise<void> => {
-    if (!account || !connection || !wallet || pending.current) return
+    if (!account || !connection || !wallet || store.get(nativeSolanaBusyAtom)) return
     const id = version.current
     const current = (): void => {
       if (id !== version.current) throw Error('Wallet or transfer changed. Review again.')
     }
-    pending.current = true
-    setBusy(true)
+    store.set(nativeSolanaBusyAtom, true)
+    onBusy?.(true)
     setError('')
     setQuote(undefined)
     try {
@@ -116,48 +126,35 @@ function MeshForm(): ReactNode {
       if (id === version.current)
         setError(e instanceof Error ? e.message.split('\n')[0].slice(0, 170) : 'Check wallet activity and try again.')
     } finally {
-      pending.current = false
-      setBusy(false)
+      store.set(nativeSolanaBusyAtom, false)
+      onBusy?.(false)
     }
   }
   return (
     <>
-      <styledEl.Field>
-        Direction
-        <select disabled={busy} value={fromSolana ? 'from' : 'to'} onChange={(e) => setFrom(e.target.value === 'from')}>
-          <option value="from">From Solana</option>
-          <option value="to">To Solana</option>
-        </select>
-      </styledEl.Field>
-      <styledEl.Field>
-        Other network
-        <select disabled={busy} value={chain} onChange={(e) => setChain(e.target.value === '1' ? 1 : 42161)}>
-          <option value={42161}>Arbitrum · USDT0</option>
-          <option value={1}>Ethereum · USDT</option>
-        </select>
-      </styledEl.Field>
-      <styledEl.Field>
-        Amount in {fromSolana || chain === 1 ? 'USDT' : 'USDT0'}
-        <input disabled={busy} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </styledEl.Field>
-      <Web3Status hideConnectButton />
+      {fromSolana && <Web3Status hideConnectButton />}
       {quote && <Terms quote={quote} />}
-      <p>{`Bridge between your connected wallets. Keep ${fromSolana ? 'SOL' : 'ETH'} for fees.`}</p>
+      <small>{`TENET · Between your connected wallets · Fees in ${fromSolana ? 'SOL' : 'ETH'}`}</small>
       {!connection ? (
-        <SolanaWalletPicker />
+        !fromSolana && <SolanaWalletPicker />
       ) : !account ? (
         <ButtonPrimary onClick={connect}>Connect EVM wallet</ButtonPrimary>
       ) : (
         <>
-          <ButtonPrimary disabled={busy || !wallet} onClick={() => void run(!!quote)}>
+          <ButtonPrimary disabled={busy || !wallet || (!amount && actual === chain)} onClick={() => void run(!!quote)}>
             {actionLabel(busy, actual !== chain, chain, quote)}
           </ButtonPrimary>
           {quote && (
-            <button type="button" disabled={busy} onClick={() => void run(false)}>
+            <form.SmallButton type="button" disabled={busy} onClick={() => void run(false)}>
               Refresh quote
-            </button>
+            </form.SmallButton>
           )}
         </>
+      )}
+      {decline && (
+        <form.SmallButton type="button" disabled={busy} onClick={decline}>
+          Use another route
+        </form.SmallButton>
       )}
       {error && <p role="alert">{error}</p>}
     </>
@@ -187,16 +184,14 @@ const historyAtom = atomWithStorage<ReturnType<typeof readMesh>>(
   { getOnInit: true },
 )
 
-export function MeshBridge(): ReactNode {
+export function MeshBridge({ route }: { route?: Route }): ReactNode {
   const saved = useAtomValue(historyAtom)
   if (!TENET_ENABLED || isIframe() || isInjectedWidget()) return null
   if (saved === undefined) return <p role="alert">Cannot read bridge history. Check both wallets before continuing.</p>
+  if (!saved && !route) return null
   return (
-    <styledEl.Card as="details" open={saved !== null}>
-      <summary>Bridge USDT with TENET</summary>
-      <styledEl.Stack>
-        {saved ? <MeshRecovery key={JSON.stringify(saved)} saved={saved} /> : <MeshForm />}
-      </styledEl.Stack>
-    </styledEl.Card>
+    <styledEl.BridgeInfo>
+      {saved ? <MeshRecovery key={JSON.stringify(saved)} saved={saved} /> : route && <MeshForm {...route} />}
+    </styledEl.BridgeInfo>
   )
 }

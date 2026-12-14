@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { MeshBridge } from './MeshBridge.container'
 jest.mock('modules/wallet', () => ({ Web3Status: () => <span>EVM wallet control</span> }))
+jest.mock('../state/trade.atoms', () => ({ nativeSolanaBusyAtom: jest.requireActual('jotai').atom(false) }))
 const mockStatus = jest.fn()
 const mockReview = jest.fn(async (transfer) => ({ transfer, fee: 10n }))
 const mockConfirm = jest.fn()
@@ -31,22 +32,24 @@ jest.mock('modules/tenet', () => ({
 jest.mock('./SolanaWalletAction.container', () => ({ SolanaWalletPicker: () => null }))
 
 it('requires a separate confirmation, never rounds input and invalidates review on edit', async () => {
-  render(<MeshBridge />)
-  fireEvent.click(screen.getByText('Bridge USDT with TENET'))
-  expect(screen.getByText('EVM wallet control')).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Direction'), { target: { value: 'to' } })
-  const amount = screen.getByLabelText(/Amount in USDT0/)
+  const onReceive = jest.fn()
+  const form = (amount: string): React.ReactElement => (
+    <MeshBridge route={{ chain: 42161, fromSolana: false, amount, onReceive }} />
+  )
+  const { rerender } = render(<MeshBridge />)
+  expect(screen.queryByText(/TENET/)).toBeNull()
+  rerender(form('1.0000001'))
   const review = screen.getByText('Review route and fees')
-  fireEvent.change(amount, { target: { value: '1.0000001' } })
   fireEvent.click(review)
   expect(mockReview).not.toHaveBeenCalled()
-  fireEvent.change(amount, { target: { value: '1000' } })
+  rerender(form('1000'))
   fireEvent.click(review)
   await screen.findByText(/Receive 999.7 USDT on Solana/)
   fireEvent.click(screen.getByText('Refresh quote'))
   await screen.findByText(/Receive 999.7 USDT on Solana/)
   expect(mockConfirm).not.toHaveBeenCalled()
-  fireEvent.change(amount, { target: { value: '1' } })
+  expect(onReceive).toHaveBeenCalledWith(999700000n)
+  rerender(form('1'))
   expect(screen.queryByText('Confirm USDT bridge')).toBeNull()
   fireEvent.click(screen.getByText('Review route and fees'))
   fireEvent.click(await screen.findByText('Confirm USDT bridge'))

@@ -157,7 +157,10 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
 
   const hasRecipientInUrl = !!tradeStateFromUrl?.recipient
   const withRecipient =
-    !isWrapOrUnwrap && (showRecipient || hasRecipientInUrl || !!recipient || isNonEvmRecipientChain(buyToken?.chainId))
+    !isWrapOrUnwrap &&
+    (hasRecipientInUrl ||
+      !!recipient ||
+      (!params.connectedRecipient && (showRecipient || isNonEvmRecipientChain(buyToken?.chainId))))
   const maxBalance =
     account &&
     sellToken &&

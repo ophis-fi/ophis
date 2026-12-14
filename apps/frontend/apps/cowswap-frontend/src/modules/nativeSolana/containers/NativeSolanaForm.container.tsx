@@ -12,6 +12,7 @@ import { NativeSwapSettings } from './NativeSwapSettings.container'
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
 import { SunrisePriceAction, SunriseStockInfo } from './SunriseStocks.container'
+import { useMeshTarget } from './useMeshTarget'
 
 import { useAutomaticSolanaQuote } from '../hooks/useAutomaticSolanaQuote'
 import { useSunrisePreview } from '../hooks/useSunrisePreview'
@@ -78,6 +79,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
     url.searchParams.delete('pick')
     window.history.replaceState(window.history.state, '', url)
   }, [])
+  const { mesh, selectBridge, reset, bridge } = useMeshTarget(picker, setPicker, pickerTrigger)
   const verifyAsset = useAssetVerificationResolver(!!picker && OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet')
   const catalog = useAtomValue(picker ? solanaMainnetCatalogAtom : solanaCachedCatalogAtom)
   const assets = useAtomValue(walletAssetListAtom)
@@ -86,7 +88,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
   const listings = allowStocks ? markets.data : undefined
   const sellStock = listings?.find((market) => market.mint === form.sellMint)
   const buyStock = listings?.find((market) => market.mint === form.buyMint)
-  const canQuote = useAutomaticSolanaQuote()
+  const fields = { mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
   return (
     <>
       <styledEl.Fields
@@ -94,18 +96,19 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
         aria-label="Solana swap"
         onSubmit={(event) => {
           event.preventDefault()
-          if (picker || !canQuote) return
+          if (picker || mesh || !fields.canQuote) return
           if (review && Date.parse(review.quote.expiration) > Date.now()) onReview(review)
           else clearQuote()
         }}
       >
         <styledEl.Fields hidden={!!picker}>
-          <SolanaSwapFields openPicker={openPicker} canQuote={canQuote} sellStock={sellStock} buyStock={buyStock} />
+          <SolanaSwapFields {...fields} />
         </styledEl.Fields>
         {picker && (
           <>
             <AssetPicker
               side={picker}
+              selectBridge={selectBridge}
               verifyAsset={(asset) => verifyAsset(solanaAssetIdentity(asset))}
               catalogLoading={catalog.isFetching || (!!allowStocks && markets.isFetching)}
               catalogUnavailable={catalog.isError && !catalog.data}
@@ -114,6 +117,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
               other={picker === 'sell' ? form.buyMint : form.sellMint}
               close={() => setPicker(null)}
               select={(asset) => {
+                reset()
                 setForm(
                   picker === 'sell' ? { ...form, sellMint: asset.mint, amount: '' } : { ...form, buyMint: asset.mint },
                 )
@@ -131,17 +135,20 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
           </>
         )}
       </styledEl.Fields>
+      {bridge}
       {!picker && (sellStock || buyStock) && <SunriseStockInfo sell={sellStock} buy={buyStock} connection={owner} />}
     </>
   )
 }
 
 function SolanaSwapFields({
+  mesh,
   openPicker,
   canQuote,
   sellStock,
   buyStock,
 }: {
+  mesh: ReactNode
   openPicker(side: 'sell' | 'buy', trigger: HTMLButtonElement): void
   canQuote: boolean
   sellStock?: SunriseMarket
@@ -159,17 +166,19 @@ function SolanaSwapFields({
   const price = useSunrisePreview(sunrise, !!buyStock, form.amount)
   return (
     <>
-      {!sunrise && <NativeSwapSettings disabled={busy} />}
+      {!(mesh || sunrise) && <NativeSwapSettings disabled={busy} />}
       <AssetSwapFieldsLayout
         input={<SellPanel open={(event) => openPicker('sell', event.currentTarget)} />}
-        output={<BuyPanel estimated={price.estimated} open={(event) => openPicker('buy', event.currentTarget)} />}
+        output={
+          mesh ?? <BuyPanel estimated={price.estimated} open={(event) => openPicker('buy', event.currentTarget)} />
+        }
         reverse={{
           loading: false,
           disabled: !form.buyMint || busy,
           onClick: () => setForm({ ...form, sellMint: form.buyMint, buyMint: form.sellMint, amount: '' }),
         }}
       />
-      {!paired && (buyStock || sellStock) && !(buyStock && sellStock) && (
+      {!paired && Boolean(buyStock) !== Boolean(sellStock) && (
         <styledEl.Helper>
           <Trans>Sunrise quotes this stock in USDC.</Trans>
           <styledEl.SmallButton
@@ -197,7 +206,9 @@ function SolanaSwapFields({
         </styledEl.Helper>
       )}
       <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError}>
-        {sunrise ? (
+        {mesh ? (
+          false
+        ) : sunrise ? (
           <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount && !price.atoms} />
         ) : undefined}
       </SolanaWalletAction>
