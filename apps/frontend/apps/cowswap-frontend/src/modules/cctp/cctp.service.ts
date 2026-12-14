@@ -1,4 +1,5 @@
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { appendOphisBaseBuilderCode } from '@cowprotocol/wallet-provider'
 
 import {
   createPublicClient,
@@ -178,6 +179,12 @@ export function assertCctpQuote(quote: CctpQuote, now = Date.now()): void {
 
 export function cctpAddressWord(address: string): Hex {
   return pad(getAddress(address) as Hex)
+}
+
+// Recovery accepts legacy calls and the exact attribution appended by Ophis on Base.
+export function matchesCctpData(input: Hex, data: Hex, chainId: number): boolean {
+  const actual = input.toLowerCase()
+  return actual === data.toLowerCase() || actual === appendOphisBaseBuilderCode(data, chainId).toLowerCase()
 }
 
 export function cctpBurnData(quote: CctpQuote): Hex {

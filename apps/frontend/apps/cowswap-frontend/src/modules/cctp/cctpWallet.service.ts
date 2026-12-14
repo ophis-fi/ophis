@@ -3,7 +3,7 @@ import { appendOphisBaseBuilderCode } from '@cowprotocol/wallet-provider'
 
 import { BaseError, encodeFunctionData, erc20Abi, type Address, type Hex, type WalletClient } from 'viem'
 
-import { bridgeDelegate } from 'common/utils/bridgeWallet'
+import { assertBridgeDelegate, bridgeDelegate } from 'common/utils/bridgeWallet'
 
 import { CCTP_ABI, MESSAGE_TRANSMITTER, cctpNetwork } from './cctp.const'
 import {
@@ -62,7 +62,7 @@ async function prepareCctpCall(
 
 async function verifyWalletCode(quote: CctpQuote): Promise<void> {
   const delegate = await bridgeDelegate(cctpClient, quote, (quote.asset ?? 'USDC') === 'USDC')
-  if (delegate !== quote.delegate) throw new Error('Destination delegation changed. Refresh the quote.')
+  assertBridgeDelegate(quote.delegate, delegate)
 }
 
 export async function approveCctp(

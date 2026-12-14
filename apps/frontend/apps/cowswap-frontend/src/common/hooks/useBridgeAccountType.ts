@@ -1,13 +1,16 @@
+import { useAtomValue } from 'jotai'
+import { useMemo } from 'react'
+
+import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { AccountType } from '@cowprotocol/types'
 import { useAccountType, useWalletInfo } from '@cowprotocol/wallet'
 
-import useSWR from 'swr'
+import { atomWithQuery } from 'jotai-tanstack-query'
 import { createPublicClient, http } from 'viem'
 
 import { bridgeCode } from 'common/utils/bridgeWallet'
 
-// A failed wallet RPC read must not permanently hide direct routes. Only retry
-// the read, scoped to this source account and chain. Signing rechecks both ends.
+// Only the backup read retries. Signing rechecks both networks.
 export function useBridgeAccountType(
   smart: boolean | undefined,
   source: number | undefined,
@@ -15,16 +18,24 @@ export function useBridgeAccountType(
 ): AccountType | null | undefined {
   const type = useAccountType()
   const { account, chainId } = useWalletInfo()
-  const enabled = !smart && type === undefined && source === chainId
-  const { data, error } = useSWR(
-    enabled && source && account && rpc ? (['directBridgeCode', source, account, rpc] as const) : null,
-    async ([, id, owner, url]) => {
-      const client = createPublicClient({ transport: http(url, { retryCount: 0, timeout: 3500 }) })
-      const code = await bridgeCode(client, id, owner)
-      return code === '0x' ? AccountType.EOA : AccountType.SMART_CONTRACT
-    },
-    { errorRetryCount: 1, errorRetryInterval: 1000, keepPreviousData: false },
+  const owner = !smart && type === undefined && source === chainId ? account : undefined
+  const query = useMemo(
+    () =>
+      atomWithQuery<AccountType>(() => ({
+        queryKey: ['directBridgeCode', source, getAddressKey(owner ?? ''), rpc],
+        enabled: Boolean(owner && source && rpc),
+        retry: 1,
+        retryDelay: 1000,
+        queryFn: async () => {
+          if (!owner || !source || !rpc) throw new Error('Missing source wallet')
+          const client = createPublicClient({ transport: http(rpc, { retryCount: 0, timeout: 3500 }) })
+          const code = await bridgeCode(client, source, owner)
+          return code === '0x' ? AccountType.EOA : AccountType.SMART_CONTRACT
+        },
+      })),
+    [source, owner, rpc],
   )
-  if (!enabled) return type
+  const { data, error } = useAtomValue(query)
+  if (!owner) return type
   return error ? null : data
 }

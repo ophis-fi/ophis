@@ -12,7 +12,7 @@ import {
 import { parseBtcSwap, type BtcSwapPending } from './btcSwapState'
 import { getBtcSwapStatus } from './btcSwapStatus.service'
 import { CCTP_ABI, MESSAGE_TRANSMITTER } from './cctp.const'
-import { cctpClient, type CctpQuote, type CctpTransfer } from './cctp.service'
+import { cctpClient, matchesCctpData, type CctpQuote, type CctpTransfer } from './cctp.service'
 import { CCTP_STORAGE_KEY, cctpStorage, cctpTransferSchema } from './cctpState'
 import {
   cctpReceipt,
@@ -187,7 +187,7 @@ function assertClaimTransaction(tx: Transaction, transfer: CctpTransfer, data: H
     !areAddressesEqual(tx.from, transfer.owner) ||
     !areAddressesEqual(tx.to, MESSAGE_TRANSMITTER) ||
     tx.nonce !== transfer.claimNonce ||
-    tx.input.toLowerCase() !== data.toLowerCase() ||
+    !matchesCctpData(tx.input, data, transfer.destination) ||
     tx.value !== 0n
   )
     throw new Error('Transaction does not match the saved claim')

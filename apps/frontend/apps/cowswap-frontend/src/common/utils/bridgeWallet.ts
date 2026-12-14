@@ -1,3 +1,5 @@
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import { getAddress, type Address, type PublicClient } from 'viem'
 
 type Reader = Pick<PublicClient, 'getChainId' | 'request'>
@@ -10,6 +12,12 @@ export async function bridgeCode(client: Reader, chain: number, owner: Address):
   if (id !== chain || typeof code !== 'string' || !/^0x(?:[\da-fA-F]{2})*$/.test(code))
     throw new Error('Unable to verify wallet on the selected network.')
   return code.toLowerCase()
+}
+
+export function assertBridgeDelegate(prior?: Address, current?: Address): void {
+  if (!prior && !current) return
+  if (!prior || !current || !areAddressesEqual(prior, current))
+    throw new Error('Destination delegation changed. Review the new quote.')
 }
 
 // Only token delivery to the same EOA can accept an EIP-7702 designation.

@@ -4,7 +4,7 @@ import { type SupportedChainId } from '@cowprotocol/cow-sdk'
 import { deployment, tenetNetwork } from 'entities/tenet'
 import { BaseError, encodeFunctionData, erc20Abi, numberToHex, type Address, type Hex, type WalletClient } from 'viem'
 
-import { bridgeDelegate } from 'common/utils/bridgeWallet'
+import { assertBridgeDelegate, bridgeDelegate } from 'common/utils/bridgeWallet'
 
 import { assertWallet, bridgeCall, client, delivery, type Call } from './tenetClient.service'
 import { saveJob, txHash, type Job } from './tenetState'
@@ -89,7 +89,7 @@ export async function review(job: Job, swap?: Swap): Promise<Review> {
 }
 
 export function unchanged(prior: Review, next: Review): void {
-  if (prior.delegate !== next.delegate) throw new Error('Destination delegation changed. Review the new quote.')
+  assertBridgeDelegate(prior.delegate, next.delegate)
   if (
     ![
       prior.fee === next.fee,
