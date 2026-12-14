@@ -2,23 +2,39 @@
  * Wallet identity and referral attribution. The /affiliate route redirects here;
  * app-wide referral activation is handled by RefCodeCaptureUpdater.
  */
+import { useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode } from 'react'
 
 import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { ExplorerDataType, getExplorerLink } from '@cowprotocol/common-utils'
 import { useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
+import { t } from '@lingui/core/macro'
+import { disconnectSolanaWalletAtom } from 'entities/solana'
 import { Callout, InlineCode, KeyValueList, PageShell, Section, TextLink } from 'ophis/ds'
 
 import { OphisAffiliateDashboard, useAffiliateWallet, affiliateAddressKey } from 'modules/affiliate'
-import { SunriseOrders } from 'modules/nativeSolana'
+import { nativeSolanaBusyAtom, SunriseOrders } from 'modules/nativeSolana'
 
+import { ActionButton } from 'pages/Affiliate/Affiliate.styled'
 import { AffiliateNetworkPicker, ConnectWalletCta } from 'pages/Affiliate/ConnectWalletCta'
 
 import { ProfileActions } from './ProfileActions.pure'
 
 function truncateAddress(addr: string): string {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`
+}
+
+function SolanaDisconnect(): ReactNode {
+  const { isSolana, solana, requestedNetwork } = useAffiliateWallet()
+  const busy = useAtomValue(nativeSolanaBusyAtom)
+  const disconnect = useSetAtom(disconnectSolanaWalletAtom)
+  if (!solana || (!isSolana && requestedNetwork !== 'solana')) return null
+  return (
+    <ActionButton type="button" disabled={busy} onClick={() => void disconnect()}>
+      {t`Disconnect wallet`}
+    </ActionButton>
+  )
 }
 
 export function ProfilePage(): ReactNode {
@@ -84,6 +100,7 @@ export function ProfilePage(): ReactNode {
             <ConnectWalletCta solana={isSolana} />
           </Callout>
         )}
+        <SolanaDisconnect />
       </Section>
 
       {isSolana && <SunriseOrders connection={solana} />}

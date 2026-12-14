@@ -15,12 +15,14 @@ const MarketChart = lazy(() =>
   import('ophis/components/PriceChart').then(({ MarketChart }) => ({ default: MarketChart })),
 )
 
+export type StockLayoutMode = 'wide' | 'tabs' | undefined
+
 interface StockLayoutProps {
   sell?: SolanaAsset
   buy?: SolanaAsset
   assets: SolanaAsset[]
   picking: boolean
-  desktop: boolean
+  layout: StockLayoutMode
   children: ReactNode
 }
 
@@ -44,14 +46,14 @@ function StockChart({ stock }: { stock: SolanaAsset }): ReactNode {
   )
 }
 
-export function StockLayout({ sell, buy, assets, picking, desktop, children }: StockLayoutProps): ReactNode {
+export function StockLayout({ sell, buy, assets, picking, layout, children }: StockLayoutProps): ReactNode {
   const [view, setView] = useState<'chart' | 'swap' | 'details'>('swap')
   const stock = picking ? undefined : (sell ?? buy)
-  const wide = !!stock && desktop
-  const tabs = !!stock && !desktop
+  const wide = layout === 'wide'
+  const tabs = !picking && layout === 'tabs'
   const primary = stock && (assets.find((asset) => areAddressesEqual(asset.mint, stock.mint)) ?? stock)
   return (
-    <styledEl.Layout data-stock-layout={stock ? (wide ? 'wide' : 'tabs') : undefined}>
+    <styledEl.Layout data-stock-layout={picking ? undefined : layout}>
       {tabs && (
         <styledEl.Views role="group" aria-label="Stock view">
           <button type="button" aria-pressed={view === 'chart'} onClick={() => setView('chart')}>

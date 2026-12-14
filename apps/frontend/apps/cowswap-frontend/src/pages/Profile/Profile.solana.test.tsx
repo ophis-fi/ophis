@@ -8,16 +8,22 @@ import { MemoryRouter } from 'react-router'
 import { generateKeyPairSync, sign, verify, webcrypto, type KeyObject } from 'crypto'
 
 import { RefCodeCaptureUpdater } from 'modules/affiliate'
+import { nativeSolanaBusyAtom } from 'modules/nativeSolana'
 
 import { ProfilePage } from './Profile.container'
 
 import { PartnerPage } from '../Partner/Partner.container'
 
 jest.mock('@ophis/solana-sdk', () => ({}), { virtual: true })
-jest.mock('entities/solana', () => ({
-  OPHIS_SOLANA_CONFIG: { chain: 'solana:mainnet' },
-  solanaConnectionAtom: jest.requireActual('jotai').atom(null),
-}))
+jest.mock('entities/solana', () => {
+  const { atom } = jest.requireActual<typeof import('jotai')>('jotai')
+  const connection = atom<SolanaConnection | null>(null)
+  return {
+    OPHIS_SOLANA_CONFIG: { chain: 'solana:mainnet' },
+    solanaConnectionAtom: connection,
+    disconnectSolanaWalletAtom: atom(null, (_get, set) => set(connection, null)),
+  }
+})
 jest.mock('@cowprotocol/wallet', () => ({
   useWalletInfo: () => ({ account: mockEvm, chainId: 1 }),
   useWalletDetails: () => ({ walletName: 'EVM wallet' }),
@@ -27,6 +33,7 @@ jest.mock('@cowprotocol/wallet-provider', () => ({ useWalletProvider: () => unde
 jest.mock('modules/nativeSolana', () => ({
   SunriseOrders: () => <div>Sunrise orders</div>,
   SolanaWalletPicker: () => <button>Connect Solana</button>,
+  nativeSolanaBusyAtom: jest.requireActual('jotai').atom(false),
 }))
 jest.mock('modules/wallet', () => ({ Web3Status: () => null }))
 jest.mock('legacy/state/application/hooks', () => ({ useToggleWalletModal: () => jest.fn() }))
@@ -107,6 +114,16 @@ it('binds the referral and loads the selected Solana profile with both wallets c
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/affiliate/' + mockEvm)))
   expect(screen.queryByRole('textbox', { name: /WETH payout address/ })).toBeNull()
   expect(signMessage).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('button', { name: 'Disconnect wallet' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Solana' }))
+  act(() => store.set(nativeSolanaBusyAtom, true))
+  const disconnect = await screen.findByRole('button', { name: 'Disconnect wallet' })
+  expect(disconnect.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(disconnect)
+  expect(store.get(solanaConnectionAtom)).toBe(connected)
+  act(() => store.set(nativeSolanaBusyAtom, false))
+  fireEvent.click(disconnect)
+  expect(store.get(solanaConnectionAtom)).toBeNull()
 })
 
 it('opens a Solana partner dashboard only after signing with its selected wallet', async () => {
