@@ -58,6 +58,20 @@ export const Layout = styled.div`
       font-size: 16px;
       font-weight: 600;
     }
+    > .solana-quote {
+      overflow-wrap: anywhere;
+      a {
+        color: inherit;
+      }
+      .selected-pair span {
+        min-width: 0;
+      }
+      .selected-pair span > :first-child {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+    }
     > aside {
       min-height: 440px;
     }
@@ -193,7 +207,7 @@ export const Details = styled.aside`
   }
 `
 
-export const Token = styled.section`
+export const Overview = styled.section`
   ${Coin},${CoinLetter} {
     width: 42px;
     height: 42px;
@@ -202,26 +216,13 @@ export const Token = styled.section`
     font-weight: 600;
     font-size: 19px;
   }
-  > div > small {
-    flex-shrink: 0;
-  }
   > div > :nth-child(3) {
     margin-left: auto;
     text-align: right;
     max-width: 45%;
   }
   > div + div {
-    justify-content: space-between;
     font-variant-numeric: tabular-nums;
-  }
-  a {
-    color: inherit;
-    text-underline-offset: 3px;
-  }
-`
-
-export const Overview = styled(Token)`
-  > div + div {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;

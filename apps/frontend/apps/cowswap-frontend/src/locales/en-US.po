@@ -7738,18 +7738,6 @@ msgid "Older orders"
 msgstr "Older orders"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
-msgid "Token details"
-msgstr "Token details"
-
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
-msgid "Mint address"
-msgstr "Mint address"
-
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
-msgid "Decimals"
-msgstr "Decimals"
-
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 msgid "Swap views"
 msgstr "Swap views"
 
@@ -7938,3 +7926,47 @@ msgstr "Loading price history…"
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 msgid "Chart"
 msgstr "Chart"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Route program"
+msgstr "Route program"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Slippage"
+msgstr "Slippage"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Solver unavailable"
+msgstr "Solver unavailable"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Quote route"
+msgstr "Quote route"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Current quote"
+msgstr "Current quote"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Min. received"
+msgstr "Min. received"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Quote #{quoteId}"
+msgstr "Quote #{quoteId}"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Network cost"
+msgstr "Network cost"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "No quote available."
+msgstr "No quote available."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Awaiting a quote for this order."
+msgstr "Awaiting a quote for this order."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Swap route and quote"
+msgstr "Swap route and quote"

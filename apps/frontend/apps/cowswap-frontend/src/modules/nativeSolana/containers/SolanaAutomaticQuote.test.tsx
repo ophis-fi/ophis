@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { fetchOphisWalletHoldings, renderForm, solanaAddress } from './solanaForm.test-utils'
 
@@ -9,6 +9,8 @@ const ray = '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R'
 
 it('automatically prices the latest input, ignores a superseded response and reviews only on Swap', async () => {
   const usdc = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+  const solver = '7'.repeat(43)
+  jest.replaceProperty(process, 'env', { ...process.env, REACT_APP_OPHIS_SOLANA_MARKET_SOLVER: solver })
   const finish: (() => void)[] = []
   const load = jest.spyOn(trade, 'loadNativeSolanaQuote').mockImplementation(
     (_config, connection, form) =>
@@ -19,6 +21,10 @@ it('automatically prices the latest input, ignores a superseded response and rev
             form,
             buy: { decimals: 6 },
             quote: {
+              id: 23,
+              solver,
+              routeProgram: 'whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc',
+              jitoTip: { lamports: '10000' },
               expiration: new Date(Date.now() + 60_000).toISOString(),
               quote: { buyAmount: form.amount === '1' ? '1000000' : '250000' },
             },
@@ -40,6 +46,16 @@ it('automatically prices the latest input, ignores a superseded response and rev
   await act(async () => finish[0]())
   expect(screen.getByText('0.25')).toBeTruthy()
   expect(screen.getByText(/Minimum received/).textContent).toContain('0.24875 USDC')
+  fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+  const panel = within(screen.getByLabelText('Swap route and quote'))
+  expect(panel.getByText('Quote #23')).toBeTruthy()
+  expect(panel.getByText('Orca Whirlpool')).toBeTruthy()
+  expect(panel.getByText(/Ophis ·/)).toBeTruthy()
+  expect(panel.getByTitle(solver).getAttribute('href')).toBe('https://explorer.solana.com/address/' + solver)
+  expect(panel.getByText('0.25 USDC')).toBeTruthy()
+  expect(panel.getByText('0.24875 USDC')).toBeTruthy()
+  expect(panel.getByText('0.00001 SOL')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Swap form' }))
   expect(onReview).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Swap' }))
   expect(onReview).toHaveBeenCalledWith(expect.objectContaining({ form: expect.objectContaining({ amount: '0.25' }) }))
@@ -47,6 +63,10 @@ it('automatically prices the latest input, ignores a superseded response and rev
   fireEvent.change(input, { target: { value: '0.3' } })
   expect(screen.queryByText('0.25')).toBeNull()
   expect((await screen.findByRole('alert')).textContent).toBe('No route')
+  fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+  expect(screen.queryByText('Quote #23')).toBeNull()
+  expect(screen.getByText('No quote available.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Swap form' }))
   fireEvent.click(screen.getByRole('button', { name: 'Refresh quote' }))
   await waitFor(() => expect(load).toHaveBeenCalledTimes(4))
   expect(onReview).toHaveBeenCalledTimes(1)

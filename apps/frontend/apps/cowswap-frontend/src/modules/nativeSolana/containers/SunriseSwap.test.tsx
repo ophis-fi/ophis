@@ -86,7 +86,7 @@ it('mixes regular tokens and stock listings, deduplicates by mint and preserves 
   fireEvent.click(screen.getByTitle(other.mint))
   expect(screen.getByLabelText('Swap views')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Details' }))
-  expect(within(screen.getByLabelText('Token details')).getByText(other.name)).toBeTruthy()
+  expect(within(screen.getByLabelText('Swap route and quote')).getByTitle(other.mint)).toBeTruthy()
   expect(screen.queryByLabelText('Stock details')).toBeNull()
   expect(details).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole('button', { name: 'Get Sunrise price' })).toBeNull()
