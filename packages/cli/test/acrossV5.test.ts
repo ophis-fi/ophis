@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
-  ACROSS_V5_ADAPTER, acrossStoreData, acrossV5FixedAmount, checkAcrossV5Deposit,
+  ACROSS_V5_ADAPTER, acrossV5Request, acrossStoreData, acrossV5FixedAmount, checkAcrossV5Deposit,
   parseAcrossV5Quote, parseAcrossV5Status,
 } from '../../../functions/_shared/acrossV5.ts'
 import { acrossV5BridgeQuote, readAcrossV5Order } from '../../../functions/_shared/acrossV5Client.ts'
@@ -31,6 +31,23 @@ const response = () => ({
     { id: 'approval', kind: 'approve_token', ecosystem: 'evm', chainId: originChainId, tokenAddress: inputToken, spender: ACROSS_V5_ADAPTER, amount },
     { id: 'prefunded-store', kind: 'send_transaction', ecosystem: 'evm', chainId: originChainId, to: ACROSS_V5_ADAPTER, value: '0', data: acrossStoreData(orderId, inputToken, amount) },
   ],
+})
+
+test('binds clients, approval and deposit to the current Across deployment', () => {
+  const adapter = '0xc3c54deb984e847949cb0400e0bada8103e1f069'
+  const retired = '0x794dbdbdbfd3f8a3b887f4513bf5ff29edd04a94'
+  expect(ACROSS_V5_ADAPTER).toBe(adapter)
+  expect(() => acrossV5Request(request)).toThrow()
+  expect(() => acrossV5Request({ ...request, adapter: retired })).toThrow()
+  const current = acrossV5Request({ ...request, adapter })
+  const raw = response()
+  const quote = parseAcrossV5Quote(raw, current, 0)
+  expect(() => checkAcrossV5Deposit({ ...quote, adapter: retired }, current)).toThrow()
+  raw.nextActions[1].to = retired
+  expect(() => parseAcrossV5Quote(raw, current, 0)).toThrow()
+  raw.nextActions[1].to = adapter
+  raw.nextActions[0].spender = retired
+  expect(() => parseAcrossV5Quote(raw, current, 0)).toThrow()
 })
 
 test('prices the fixed debit and keeps the V5 floor and order ID', () => {
