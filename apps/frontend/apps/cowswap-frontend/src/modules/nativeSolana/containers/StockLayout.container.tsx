@@ -1,6 +1,6 @@
 import { lazy, type ReactNode, Suspense, useState } from 'react'
 
-import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import { Trans } from '@lingui/react/macro'
 
@@ -49,7 +49,7 @@ export function StockLayout({ sell, buy, assets, picking, desktop, children }: S
   const stock = picking ? undefined : (sell ?? buy)
   const wide = !!stock && desktop
   const tabs = !!stock && !desktop
-  const primary = stock && (assets.find((asset) => asset.mint === stock.mint) ?? stock)
+  const primary = stock && (assets.find((asset) => areAddressesEqual(asset.mint, stock.mint)) ?? stock)
   return (
     <styledEl.Layout data-stock-layout={stock ? (wide ? 'wide' : 'tabs') : undefined}>
       {tabs && (
@@ -79,7 +79,10 @@ export function StockLayout({ sell, buy, assets, picking, desktop, children }: S
           </header>
           <SunriseStockDetails key={primary.mint} stock={primary} />
           {sell && buy && (
-            <SunriseStockDetails key={buy.mint} stock={assets.find((asset) => asset.mint === buy.mint) ?? buy} />
+            <SunriseStockDetails
+              key={buy.mint}
+              stock={assets.find((asset) => areAddressesEqual(asset.mint, buy.mint)) ?? buy}
+            />
           )}
         </styledEl.Details>
       )}
