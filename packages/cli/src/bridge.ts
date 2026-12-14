@@ -20,7 +20,7 @@ import { toAccount } from 'viem/accounts'
 import { findListedToken } from '@ophis/mcp-server/src/ophis.ts'
 import { ACROSS_EXECUTABLE_SOURCE_IDS, ACROSS_INTEGRATOR_ID, OphisAcrossBridgeProvider } from './across.ts'
 import { cliAcrossV5Deadline, cliAcrossV5Provider, cliAcrossV5Status, type AcrossV5Program } from './acrossV5.ts'
-import { ACROSS_V5_ADAPTER, ACROSS_V5_DEADLINE_MARGIN, ACROSS_V5_STORE, ACROSS_V5_STORED, acrossV5FixedAmount, checkAcrossV5Deposit } from '../../../functions/_shared/acrossV5.ts'
+import { ACROSS_V5_ADAPTER, ACROSS_V5_RECEIPT_ADAPTERS, ACROSS_V5_DEADLINE_MARGIN, ACROSS_V5_STORE, ACROSS_V5_STORED, acrossV5FixedAmount, checkAcrossV5Deposit } from '../../../functions/_shared/acrossV5.ts'
 import { readAcrossV5Order } from '../../../functions/_shared/acrossV5Client.ts'
 import { OPHIS_HOME } from './home.ts'
 import type { Network } from './network.ts'
@@ -981,14 +981,14 @@ export async function bridgeStatus(src: Network, uid: string): Promise<{ status:
   const v5 = readAcrossV5Order(bridging.quoteBody)
   if (v5) {
     if (!same(v5.recipient, owner)) return undefined
-    let pulled = false
+    let pulled: string | undefined
     const deposited = logs.slice(payout + 1).some((log) => {
       const [moved] = parseEventLogs({ abi: erc20Abi, eventName: 'Transfer', logs: [log] })
-      if (moved && same(log.address, token) && same(moved.args.to, ACROSS_V5_ADAPTER)) {
-        pulled = same(moved.args.from, shed) && moved.args.value === BigInt(v5.amount)
+      if (moved && same(log.address, token) && ACROSS_V5_RECEIPT_ADAPTERS.some((adapter) => same(moved.args.to, adapter))) {
+        pulled = same(moved.args.from, shed) && moved.args.value === BigInt(v5.amount) ? moved.args.to : undefined
       }
       const [stored] = parseEventLogs({ abi: STORED_V5, logs: [log] })
-      return pulled && !!stored && same(log.address, ACROSS_V5_ADAPTER) && same(stored.args.witness, v5.orderId) &&
+      return !!pulled && !!stored && same(log.address, pulled) && same(stored.args.witness, v5.orderId) &&
         same(stored.args.token, token) && stored.args.amount === BigInt(v5.amount)
     })
     const bridge = deposited ? await cliAcrossV5Status(v5.orderId) : undefined

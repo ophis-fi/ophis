@@ -1,5 +1,7 @@
 // Shared by the Pages proxy, web app, and CLI. No runtime dependencies.
-export const ACROSS_V5_ADAPTER = '0x794dbdbdbfd3f8a3b887f4513bf5ff29edd04a94'
+// https://docs.across.to/contracts — old deposits remain readable, never fund the retired adapter.
+export const ACROSS_V5_ADAPTER = '0xc3c54deb984e847949cb0400e0bada8103e1f069'
+export const ACROSS_V5_RECEIPT_ADAPTERS = [ACROSS_V5_ADAPTER, '0x794dbdbdbfd3f8a3b887f4513bf5ff29edd04a94'] as const
 export const ACROSS_V5_STORE = 'function store(bytes32 witness,address token,uint256 amount)'
 export const ACROSS_V5_STORED = 'event PrefundingStored(bytes32 indexed witness,address token,uint256 amount)'
 export const ACROSS_V5_ORIGINS = [1, 10, 137, 4663, 5042, 8453, 42161, 57073, 59144]
@@ -24,6 +26,7 @@ export interface AcrossV5Request {
 }
 
 export interface AcrossV5Quote {
+  adapter: string
   orderId: string
   expiresAt: number
   originValidUntil: number
@@ -37,7 +40,9 @@ export interface AcrossV5Quote {
 }
 
 export function acrossV5Request(value: unknown): AcrossV5Request {
-  const q = value as AcrossV5Request | null
+  const q = value as (AcrossV5Request & { adapter?: unknown }) | null
+  // An older client builds its own deposit transaction with a different target.
+  if (!matchesAddress(q?.adapter, ACROSS_V5_ADAPTER)) throw new Error('Refresh the Across client')
   if (
     !q || !ACROSS_V5_ORIGINS.includes(q.originChainId) ||
     !ACROSS_V5_DESTINATIONS.includes(q.destinationChainId) ||
@@ -116,7 +121,7 @@ export function parseAcrossV5Quote(value: unknown, request: AcrossV5Request, app
   ) throw new Error('Unexpected Across deposit actions')
 
   return {
-    orderId, expiresAt: Math.floor(expiresAt), originValidUntil: Math.floor(originValidUntil),
+    adapter: ACROSS_V5_ADAPTER, orderId, expiresAt: Math.floor(expiresAt), originValidUntil: Math.floor(originValidUntil),
     expectedFillTimeMs: Number.isSafeInteger(q.expectedFillTimeMs) && Number(q.expectedFillTimeMs) >= 0 ? q.expectedFillTimeMs : undefined,
     amount: request.amount,
     expectedOutput: destination.amount,
@@ -131,7 +136,7 @@ export const acrossV5FixedAmount = (amount: bigint): bigint => (amount * 9_990n)
 
 export function checkAcrossV5Deposit(quote: AcrossV5Quote, request: AcrossV5Request, now = Date.now() / 1000): void {
   if (
-    !acrossOrderId(quote?.orderId) || quote.amount !== request.amount ||
+    !matchesAddress(quote?.adapter, ACROSS_V5_ADAPTER) || !acrossOrderId(quote?.orderId) || quote.amount !== request.amount ||
     !Number.isSafeInteger(quote.expiresAt) || !Number.isSafeInteger(quote.originValidUntil) ||
     (now > 0 && !(quote.expiresAt > now && quote.originValidUntil > quote.expiresAt)) ||
     ![quote.expectedOutput, quote.minimumOutput, quote.grossOutput, quote.appFee].every(acrossAmount) ||
