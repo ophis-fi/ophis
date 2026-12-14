@@ -1,6 +1,8 @@
 import { useAtomValue } from 'jotai'
 import type { ReactNode } from 'react'
 
+import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
+
 import { Trans } from '@lingui/react/macro'
 import { formatOphisSolanaAmount } from '@ophis/solana-sdk'
 import { Cpu } from 'react-feather'
@@ -13,8 +15,15 @@ import { minimumSolanaBuyAmount } from '../services/trade.service'
 import { nativeSolanaFormAtom, nativeSolanaQuoteErrorAtom, nativeSolanaReviewAtom } from '../state/trade.atoms'
 
 const programs = new Map([
-  ['whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc', 'Orca Whirlpool'],
-  ['JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4', 'Jupiter'],
+  [getAddressKey('LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo'), 'Meteora DLMM'],
+  [getAddressKey('CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C'), 'Raydium CPMM'],
+  [getAddressKey('MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms'), 'Manifest'],
+  [getAddressKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'), 'PumpSwap'],
+  [getAddressKey('SSwapUtytfBdBn1b9NUGG6foMVPtcWgpRU32HToDUZr'), 'Saros'],
+  [getAddressKey('Dooar9JkhdZ7J3LHN3A7YCuoGRUggXhQaG4kijfLGU2j'), 'DOOAR'],
+  [getAddressKey('9W959DqEETiGZocYWCQPaJ6sBmUzgfxXfqGeTEdp3aQP'), 'Orca V2'],
+  [getAddressKey('whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc'), 'Orca Whirlpool'],
+  [getAddressKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'), 'Jupiter'],
 ])
 
 function AccountLink({ address, name }: { address: string; name?: string }): ReactNode {
@@ -65,7 +74,7 @@ export function SolanaQuotePanel({ sell, buy }: { sell: SolanaAsset; buy: Solana
         </div>
         {program && (
           <p>
-            <Trans>Route program</Trans> · <AccountLink address={program} name={programs.get(program)} />
+            <Trans>Route program</Trans> · <AccountLink address={program} name={programs.get(getAddressKey(program))} />
           </p>
         )}
       </section>
@@ -83,7 +92,9 @@ export function SolanaQuotePanel({ sell, buy }: { sell: SolanaAsset; buy: Solana
                 <Cpu size={16} aria-hidden="true" />
               </span>
               <span>
-                {isSolanaMainnet && solver === process.env.REACT_APP_OPHIS_SOLANA_MARKET_SOLVER && 'Ophis · '}
+                {isSolanaMainnet &&
+                  areAddressesEqual(solver, process.env.REACT_APP_OPHIS_SOLANA_MARKET_SOLVER) &&
+                  'Ophis · '}
                 <AccountLink address={solver} />
               </span>
               <div className="bid-amount">

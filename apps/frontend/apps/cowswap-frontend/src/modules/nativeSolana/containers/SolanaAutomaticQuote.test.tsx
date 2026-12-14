@@ -9,6 +9,8 @@ const ray = '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R'
 
 it('automatically prices the latest input, ignores a superseded response and reviews only on Swap', async () => {
   const usdc = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+  const solver = '7'.repeat(43)
+  jest.replaceProperty(process, 'env', { ...process.env, REACT_APP_OPHIS_SOLANA_MARKET_SOLVER: solver })
   const finish: (() => void)[] = []
   const load = jest.spyOn(trade, 'loadNativeSolanaQuote').mockImplementation(
     (_config, connection, form) =>
@@ -20,7 +22,7 @@ it('automatically prices the latest input, ignores a superseded response and rev
             buy: { decimals: 6 },
             quote: {
               id: 23,
-              solver: '7'.repeat(43),
+              solver,
               routeProgram: 'whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc',
               jitoTip: { lamports: '10000' },
               expiration: new Date(Date.now() + 60_000).toISOString(),
@@ -48,9 +50,8 @@ it('automatically prices the latest input, ignores a superseded response and rev
   const panel = within(screen.getByLabelText('Swap route and quote'))
   expect(panel.getByText('Quote #23')).toBeTruthy()
   expect(panel.getByText('Orca Whirlpool')).toBeTruthy()
-  expect(panel.getByTitle('7'.repeat(43)).getAttribute('href')).toBe(
-    'https://explorer.solana.com/address/' + '7'.repeat(43),
-  )
+  expect(panel.getByText(/Ophis ·/)).toBeTruthy()
+  expect(panel.getByTitle(solver).getAttribute('href')).toBe('https://explorer.solana.com/address/' + solver)
   expect(panel.getByText('0.25 USDC')).toBeTruthy()
   expect(panel.getByText('0.24875 USDC')).toBeTruthy()
   expect(panel.getByText('0.00001 SOL')).toBeTruthy()
