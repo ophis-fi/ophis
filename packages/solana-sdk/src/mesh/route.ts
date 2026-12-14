@@ -40,6 +40,8 @@ export const key = getAddressEncoder();
 export const meshPeer = ('0x' + hex.decode(key.encode(store))) as `0x${string}`;
 
 export function meshTerms(t: MeshTransfer) {
+  if (typeof t.solana !== 'string' || typeof t.evm !== 'string')
+    throw Error('Invalid wallet address.');
   const local = address(t.solana);
   if (
     !MESH_POOLS[t.chain] ||
