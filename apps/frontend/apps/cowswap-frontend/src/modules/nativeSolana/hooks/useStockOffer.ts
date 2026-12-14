@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
@@ -44,14 +44,12 @@ export function useStockOffer(
   const [order, setOrder] = useState<StockRequest>()
   const supported = useStockWallet()
   const enabled = supported && canQuote && price.quote?.canTrade && stock?.decimals === 6
-  const trade = enabled
-    ? () =>
-        setOrder({
-          mint: stock.mint,
-          symbol: stock.symbol,
-          direction: buy ? 'buy' : 'sell',
-          amount: String(price.atoms),
-        })
-    : undefined
-  return { order, setOrder, trade }
+  const mint = stock?.mint
+  const symbol = stock?.symbol
+  const amount = String(price.atoms)
+  const trade = useMemo(() => {
+    if (!enabled || !mint || !symbol) return undefined
+    return () => setOrder({ mint, symbol, direction: buy ? 'buy' : 'sell', amount })
+  }, [enabled, mint, symbol, buy, amount])
+  return useMemo(() => ({ order, setOrder, trade }), [order, trade])
 }
