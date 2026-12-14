@@ -14,6 +14,7 @@ import { useToggleWalletModal } from 'legacy/state/application/hooks'
 
 import { useBridgeWallet } from 'modules/cctp'
 import { reviewMesh, confirmMesh, type MeshQuote, MESH_KEY, readMesh } from 'modules/tenet'
+import { Web3Status } from 'modules/wallet'
 
 import { TENET_ENABLED } from 'common/constants/featureFlags'
 
@@ -162,6 +163,7 @@ function MeshForm(): ReactNode {
         </select>
       </styledEl.Field>
       <Amount busy={busy} amount={amount} setAmount={setAmount} asset={fromSolana || chain === 1 ? 'USDT' : 'USDT0'} />
+      <Web3Status hideConnectButton />
       {quote && <Terms quote={quote} />}
       <p>
         Bridge between your connected wallets through TENET. You need {fromSolana ? 'SOL' : 'ETH'} on the source network

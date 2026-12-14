@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import { MeshBridge } from './MeshBridge.container'
 
+jest.mock('modules/wallet', () => ({ Web3Status: () => <span>EVM wallet control</span> }))
+
 const mockWallet = {}
 const mockSol = { account: { address: 'Bmgmw1u58sjif5vHZvURGAw3rh2PFQ2LohZL1bHWDDUF' } }
 const mockReview = jest.fn(async (transfer) => ({ transfer, fee: 10n }))
@@ -28,6 +30,7 @@ jest.mock('./SolanaWalletAction.container', () => ({ SolanaWalletPicker: () => n
 it('requires a separate confirmation, never rounds input and invalidates review on edit', async () => {
   render(<MeshBridge />)
   fireEvent.click(screen.getByText('Bridge USDT with TENET'))
+  expect(screen.getByText('EVM wallet control')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Direction'), { target: { value: 'to' } })
   const amount = screen.getByLabelText(/Amount in USDT0/)
   const review = screen.getByText('Review route and fees')
