@@ -52,42 +52,23 @@ export function MeshRecovery({ saved }: { saved: SavedMesh }): ReactNode {
     setHash('')
   }
   const network = saved.chain === 1 ? 'Ethereum' : 'Arbitrum'
+  const pending = saved.hash ? 'Checking source transaction' : 'Check your wallet for the source transaction'
+  const status = result?.delivered ? 'Delivery verified' : result ? 'Source confirmed. Verifying delivery…' : pending
+  const route = saved.fromSolana ? 'Solana to ' + network : network + ' to Solana'
   return (
     <>
-      <p role="status">
-        {result?.delivered
-          ? 'Delivery verified'
-          : result
-            ? 'Source confirmed. Verifying delivery…'
-            : 'Checking source transaction'}{' '}
-        · {formatUnits(BigInt(saved.amount), 6)} USDT ·{' '}
-        {saved.fromSolana ? 'Solana to ' + network : network + ' to Solana'}
-      </p>
-      <p>
-        Source wallet <code>{saved.fromSolana ? saved.solana : saved.evm}</code>
-      </p>
-      <p>
-        Recipient <code>{saved.fromSolana ? saved.evm : saved.solana}</code>
-      </p>
-      {saved.hash && (
-        <p>
-          Source transaction <code>{saved.hash}</code>
-        </p>
-      )}
-      {result && (
-        <p>
-          Message ID <code>{result.guid}</code>
-        </p>
-      )}
+      <p role="status">{`${status} · ${formatUnits(BigInt(saved.amount), 6)} USDT · ${route}`}</p>
+      <span>Source wallet</span>
+      <code>{saved.fromSolana ? saved.solana : saved.evm}</code>
+      <span>Recipient</span>
+      <code>{saved.fromSolana ? saved.evm : saved.solana}</code>
+      {saved.hash && <code>Source transaction {saved.hash}</code>}
+      {result && <code>Message ID {result.guid}</code>}
       {result?.delivered ? (
-        <p>
-          Destination transaction <code>{result.delivered}</code>
-        </p>
+        <code>Destination transaction {result.delivered}</code>
       ) : (
         <>
-          <p>
-            Do not send again. Tracking resumes here after reload. You can also enter the transaction from your wallet.
-          </p>
+          <p>Do not send again. Tracking resumes after reload. Find the transaction in your wallet.</p>
           <styledEl.Field>
             {result ? 'Destination transaction' : 'Source transaction'}
             <input value={hash} onChange={(e) => setHash(e.target.value)} autoComplete="off" />

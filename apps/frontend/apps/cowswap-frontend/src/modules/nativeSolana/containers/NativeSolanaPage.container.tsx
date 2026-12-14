@@ -170,6 +170,7 @@ function NativeSolanaReview({ review, onBack }: { review: ReviewedSwap; onBack()
 export function NativeSolanaWidget(): ReactNode {
   const review = useAtomValue(nativeSolanaReviewAtom)
   const [selected, setSelected] = useState<typeof review>(null)
+  const activeReview = selected && selected === review
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
   const clearError = useSetAtom(nativeSolanaErrorAtom)
   const error = useAtomValue(nativeSolanaErrorAtom)
@@ -182,7 +183,7 @@ export function NativeSolanaWidget(): ReactNode {
   return (
     <styledEl.Stack>
       <NativeSolanaOrders>
-        {selected && selected === review ? (
+        {activeReview ? (
           <NativeSolanaReview
             review={selected}
             onBack={() => {
@@ -200,7 +201,7 @@ export function NativeSolanaWidget(): ReactNode {
           />
         )}
       </NativeSolanaOrders>
-      {!selected && !busy && !privateSettlementEnabled && OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && (
+      {!activeReview && !busy && !privateSettlementEnabled && OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && (
         <MeshBridge />
       )}
       {busy && (

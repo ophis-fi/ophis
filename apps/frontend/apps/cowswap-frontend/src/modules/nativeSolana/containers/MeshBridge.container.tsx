@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai'
-import { useState, useLayoutEffect, useRef, useEffect, type ReactNode } from 'react'
+import { atomWithStorage } from 'jotai/utils'
+import { useState, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { isIframe, isInjectedWidget } from '@cowprotocol/common-utils'
 import { ButtonPrimary } from '@cowprotocol/ui'
@@ -27,17 +28,14 @@ function Terms({ quote }: { quote: MeshQuote }): ReactNode {
   const { transfer: t, fee, approval, gas } = quote
   const { pool, received } = meshTerms(t)
   const asset = t.chain === 1 ? 'USDT' : 'USDT0'
+  const evm = t.chain === 1 ? 'Ethereum' : 'Arbitrum'
+  const source = t.fromSolana ? 'USDT from Solana' : asset + ' from ' + evm
+  const destination = t.fromSolana ? asset + ' on ' + evm : 'USDT on Solana'
   return (
     <>
-      <p>
-        Send {formatUnits(t.amount, 6)} {t.fromSolana ? 'USDT' : asset} from{' '}
-        {t.fromSolana ? 'Solana' : t.chain === 1 ? 'Ethereum' : 'Arbitrum'}
-      </p>
+      <p>{`Send ${formatUnits(t.amount, 6)} ${source}`}</p>
       <code>{t.fromSolana ? t.solana : t.evm}</code>
-      <p>
-        Receive {formatUnits(received, 6)} {t.fromSolana ? asset : 'USDT'} on{' '}
-        {t.fromSolana ? (t.chain === 1 ? 'Ethereum' : 'Arbitrum') : 'Solana'}
-      </p>
+      <p>{`Receive ${formatUnits(received, 6)} ${destination}`}</p>
       <code>{t.fromSolana ? t.evm : t.solana}</code>
       <p>
         Transfer fee {formatUnits(t.amount - received, 6)} USDT included. Delivery costs{' '}
@@ -45,8 +43,8 @@ function Terms({ quote }: { quote: MeshQuote }): ReactNode {
       </p>
       <p>
         {gas === undefined
-          ? 'Your wallet shows the Solana network fee.'
-          : 'Estimated gas for the next step is ' + formatUnits(gas, 18) + ' ETH.'}
+          ? 'See Solana network fee in wallet.'
+          : `Next step gas estimate ${formatUnits(gas, 18)} ETH.`}
       </p>
       {approval !== undefined && (
         <p>
@@ -65,31 +63,6 @@ function actionLabel(busy: boolean, switching: boolean, chain: MeshChain, quote?
   if (quote.approval === undefined) return 'Confirm USDT bridge'
   return quote.approval === 0n ? 'Reset allowance' : 'Approve exact amount'
 }
-function Amount({
-  amount,
-  setAmount,
-  busy,
-  asset,
-}: {
-  amount: string
-  setAmount: (value: string) => void
-  busy: boolean
-  asset: string
-}): ReactNode {
-  return (
-    <styledEl.Field>
-      Amount in {asset}
-      <input
-        disabled={busy}
-        inputMode="decimal"
-        value={amount}
-        placeholder="0.00"
-        onChange={(e) => setAmount(e.target.value)}
-      />
-    </styledEl.Field>
-  )
-}
-
 function MeshForm(): ReactNode {
   const connection = useAtomValue(solanaConnectionAtom)
   const { account } = useWalletInfo()
@@ -129,13 +102,9 @@ function MeshForm(): ReactNode {
       if (sign && quote) return await confirmMesh(quote, wallet, connection, current)
       if (!/^\d{1,14}(?:\.\d{1,6})?$/.test(amount) || !parseUnits(amount, 6))
         throw Error('Enter a positive amount with up to six decimal places.')
-      const result = await reviewMesh({
-        chain,
-        fromSolana,
-        amount: parseUnits(amount, 6),
-        solana: connection.account.address,
-        evm: getAddress(account) as Hex,
-      })
+      const solana = connection.account.address
+      const evm = getAddress(account) as Hex
+      const result = await reviewMesh({ chain, fromSolana, amount: parseUnits(amount, 6), solana, evm })
       current()
       setQuote(result)
     } catch (e) {
@@ -162,13 +131,13 @@ function MeshForm(): ReactNode {
           <option value={1}>Ethereum · USDT</option>
         </select>
       </styledEl.Field>
-      <Amount busy={busy} amount={amount} setAmount={setAmount} asset={fromSolana || chain === 1 ? 'USDT' : 'USDT0'} />
+      <styledEl.Field>
+        Amount in {fromSolana || chain === 1 ? 'USDT' : 'USDT0'}
+        <input disabled={busy} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      </styledEl.Field>
       <Web3Status hideConnectButton />
       {quote && <Terms quote={quote} />}
-      <p>
-        Bridge between your connected wallets through TENET. You need {fromSolana ? 'SOL' : 'ETH'} on the source network
-        for fees.
-      </p>
+      <p>{`Bridge between your connected wallets. Keep ${fromSolana ? 'SOL' : 'ETH'} for fees.`}</p>
       {!connection ? (
         <SolanaWalletPicker />
       ) : !account ? (
@@ -190,18 +159,31 @@ function MeshForm(): ReactNode {
   )
 }
 
+function readOnly(): never {
+  throw Error('Use saveMesh under the transfer lock.')
+}
+
+const historyAtom = atomWithStorage<ReturnType<typeof readMesh>>(
+  MESH_KEY,
+  null,
+  {
+    getItem: readMesh,
+    setItem: readOnly,
+    removeItem: readOnly,
+    subscribe: (_, update) => {
+      const refresh = (e: Event): void => {
+        if (!(e instanceof StorageEvent) || !e.key || e.key === MESH_KEY) update(readMesh())
+      }
+      const controller = new AbortController()
+      for (const key of [MESH_KEY, 'storage']) window.addEventListener(key, refresh, { signal: controller.signal })
+      return () => controller.abort()
+    },
+  },
+  { getOnInit: true },
+)
+
 export function MeshBridge(): ReactNode {
-  const [saved, setSaved] = useState(readMesh)
-  useEffect(() => {
-    const refresh = (): void => setSaved(readMesh())
-    window.addEventListener(MESH_KEY, refresh)
-    window.addEventListener('storage', refresh)
-    refresh()
-    return () => {
-      window.removeEventListener(MESH_KEY, refresh)
-      window.removeEventListener('storage', refresh)
-    }
-  }, [])
+  const saved = useAtomValue(historyAtom)
   if (!TENET_ENABLED || isIframe() || isInjectedWidget()) return null
   return (
     <styledEl.Card as="details" open={saved !== null}>
@@ -210,7 +192,7 @@ export function MeshBridge(): ReactNode {
         {saved === undefined ? (
           <p role="alert">Transfer history is unreadable. Check both wallets before continuing.</p>
         ) : saved ? (
-          <MeshRecovery key={saved.hash} saved={saved} />
+          <MeshRecovery key={JSON.stringify(saved)} saved={saved} />
         ) : (
           <MeshForm />
         )}
