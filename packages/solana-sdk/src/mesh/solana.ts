@@ -182,3 +182,29 @@ export async function prepareMesh(t: MeshTransfer) {
   await simulate(wire);
   return { fee, wire };
 }
+
+export async function relayMesh(
+  signed: { transaction: string; signature: string },
+  check: () => void | Promise<void>,
+  record: (signature: string) => void | Promise<void>,
+): Promise<void> {
+  await check();
+  await record(signed.signature);
+  try {
+    const returned = await rpc<string>('sendTransaction', [
+      signed.transaction,
+      {
+        encoding: 'base64',
+        skipPreflight: false,
+        preflightCommitment: 'confirmed',
+        maxRetries: 0,
+      },
+    ]);
+    if (returned === signed.signature) return;
+  } catch {
+    // An RPC timeout does not establish whether the signed message landed.
+  }
+  throw Error(
+    'Submission uncertain. Do not send again. Check Solana signature ' + signed.signature,
+  );
+}
