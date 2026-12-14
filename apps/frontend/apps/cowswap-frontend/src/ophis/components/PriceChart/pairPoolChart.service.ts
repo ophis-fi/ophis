@@ -58,8 +58,7 @@ export function readCandles(rows: unknown, since: number, now: number): PricePoi
   ].sort((a, b) => a.time - b.time)
 }
 
-function matchesTokens(meta: z.infer<typeof ohlcvSchema>['meta'], sell: string, buy: string, solana: boolean): boolean {
-  if (solana) return meta.base.address === sell && meta.quote.address === buy
+function matchesTokens(meta: z.infer<typeof ohlcvSchema>['meta'], sell: string, buy: string): boolean {
   return areAddressesEqual(meta.base.address, sell) && areAddressesEqual(meta.quote.address, buy)
 }
 
@@ -108,7 +107,7 @@ export async function fetchPairPoolChart(
       ),
     )
     // The OHLCV response reports the requested token as meta.base even on the quote side of the pool.
-    if (!matchesTokens(candles.meta, sell, buy, solana)) return null
+    if (!matchesTokens(candles.meta, sell, buy)) return null
     const now = Math.floor(Date.now() / 1000)
     const points = readCandles(candles.data.attributes.ohlcv_list, now - duration, now)
     if (points.length < 2) return null
