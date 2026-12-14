@@ -178,10 +178,18 @@ export function supportsOphisProtectedSwap(
 }
 
 export async function signProtectedSwap(input: WalletConnection, original: Uint8Array) {
+  return signCheckedTransaction(input, original, 2);
+}
+
+export async function signCheckedTransaction(
+  input: WalletConnection,
+  original: Uint8Array,
+  signatures: 1 | 2,
+) {
   const account = checkedWalletAccount(input);
   const signing = input.wallet.features['solana:signTransaction'];
   if (!signing || !supportsOphisProtectedSwap(input.wallet, account))
-    throw Error('This wallet cannot sign a protected swap.');
+    throw Error('This wallet does not support signing a versioned transaction.');
   const outputs = await signing.signTransaction({
     transaction: original.slice(),
     account,
@@ -196,11 +204,11 @@ export async function signProtectedSwap(input: WalletConnection, original: Uint8
     throw Error('Wallet returned an invalid protected transaction.');
   const wire = Uint8Array.from(returned);
   if (
-    original[0] !== 2 ||
-    wire[0] !== 2 ||
+    original[0] !== signatures ||
+    wire[0] !== signatures ||
     !original.subarray(65).every((b, i) => b === wire[i + 65])
   )
-    throw Error('The wallet changed the protected swap.');
+    throw Error('The wallet changed the reviewed transaction.');
   const signed = getTransactionDecoder().decode(wire);
   assertIsFullySignedTransaction(signed);
   const signature = Uint8Array.from(wire.subarray(1, 65));
@@ -214,7 +222,7 @@ export async function signProtectedSwap(input: WalletConnection, original: Uint8
   if (
     !(await crypto.subtle.verify('Ed25519', key, signature, Uint8Array.from(signed.messageBytes)))
   )
-    throw Error('Invalid trader signature on the protected swap.');
+    throw Error('Invalid signature on the reviewed transaction.');
   checkedWalletAccount(input);
   return {
     signature: getBase58Decoder().decode(signature),
