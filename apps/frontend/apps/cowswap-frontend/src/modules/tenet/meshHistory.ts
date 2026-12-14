@@ -74,9 +74,8 @@ async function evmReceipt(saved: SavedMesh, raw: string): Promise<Hex> {
   const rpc = client(t.chain)
   const hash = txHash.parse(raw)
   const receipt = await rpc.getTransactionReceipt({ hash })
-  if (
-    ![receipt.transactionHash === hash, receipt.status === 'success', await finalized(t.chain, receipt)].every(Boolean)
-  )
+  const matchesHash = receipt.transactionHash.toLowerCase() === hash.toLowerCase()
+  if (![matchesHash, receipt.status === 'success', await finalized(t.chain, receipt)].every(Boolean))
     throw Error('Check transaction success and finality.')
   const logs = receipt.logs.filter((log) => areAddressesEqual(log.address, pool))
   const name = t.fromSolana ? 'OFTReceived' : 'OFTSent'

@@ -3,7 +3,7 @@ import { type SolanaConnection } from 'entities/solana'
 import { decodeFunctionData, type WalletClient } from 'viem'
 
 import * as mesh from './mesh.service'
-import { MESH_KEY, readMesh, saveMesh } from './meshHistory'
+import { MESH_KEY, meshStatus, readMesh, saveMesh } from './meshHistory'
 import { confirmMesh } from './meshWallet.service'
 import { TENET_ABI } from './tenet.const'
 import * as client from './tenetClient.service'
@@ -29,12 +29,8 @@ it('pins the exact Solana owner, minimum, refund wallet and fee', () => {
   })
   const quote = { transfer, time: Date.now(), call, fee: 10n }
   mesh.checkReview(quote, { ...quote, call: { ...call, to: call.to.toLowerCase() as typeof call.to } })
-  for (const patch of [
-    { fee: 9n },
-    { time: 0 },
-    { approval: 0n },
-    { call: mesh.meshCall({ ...transfer, chain: 1 }, 10n) },
-  ])
+  const callOnEthereum = mesh.meshCall({ ...transfer, chain: 1 }, 10n)
+  for (const patch of [{ fee: 9n }, { time: 0 }, { approval: 0n }, { call: callOnEthereum }])
     expect(() => mesh.checkReview({ ...quote, ...patch }, quote)).toThrow()
 })
 it('restores uncertain sends and prevents history overwrites', () => {
@@ -61,9 +57,10 @@ it('persists before the wallet, clears rejection, retains ambiguous outcomes and
   const hash = '0x' + 'aa'.repeat(32)
   const quote = { transfer, fee: 10n, time: Date.now(), call: mesh.meshCall(transfer, 10n) }
   jest.spyOn(mesh, 'reviewMesh').mockResolvedValue(quote)
-  jest
-    .spyOn(client, 'client')
-    .mockReturnValue({ getTransactionCount: async () => 7 } as unknown as ReturnType<typeof client.client>)
+  const receipt = { transactionHash: hash, status: 'success', logs: [] }
+  const rpc = { getTransactionCount: async () => 7, getTransactionReceipt: async () => receipt }
+  jest.spyOn(client, 'client').mockReturnValue(rpc as unknown as ReturnType<typeof client.client>)
+  jest.spyOn(client, 'finalized').mockResolvedValue(true)
   jest.spyOn(client, 'assertWallet').mockResolvedValue()
   const wallet = { request: jest.fn() }
   const send = (): Promise<void> => confirmMesh(quote, wallet as unknown as WalletClient, sol, jest.fn())
@@ -84,6 +81,10 @@ it('persists before the wallet, clears rejection, retains ambiguous outcomes and
     await send()
     expect(readMesh()?.hash).toBe(hash)
     expect(wallet.request).toHaveBeenCalledTimes(3)
+    const verify = (hex: string): ReturnType<typeof meshStatus> =>
+      meshStatus({ ...readMesh()!, hash: '0x' + hex.repeat(32) })
+    await expect(verify('AA')).rejects.toThrow(/Missing matching transfer event/)
+    await expect(verify('AB')).rejects.toThrow(/Check transaction success/)
   } finally {
     localStorage.removeItem(MESH_KEY)
     jest.restoreAllMocks()
