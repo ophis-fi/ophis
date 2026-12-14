@@ -42,7 +42,7 @@ export function nextApproval(allowance: bigint, amount: bigint, spender: Hex): R
   if (allowance >= amount) return undefined
   return { amount: allowance === 0n ? amount : 0n, spender }
 }
-async function simulate(job: Job, call: Call, approval: boolean): Promise<bigint> {
+export async function simulate(job: Pick<Job, 'source' | 'owner'>, call: Call, approval: boolean): Promise<bigint> {
   const rpc = client(job.source)
   const request = { ...call, account: job.owner }
   const [result, gas, price, balance] = await Promise.all([
@@ -128,7 +128,7 @@ export async function submit(
   await broadcast(wallet, job, call, nonce, !!approval, saved)
 }
 
-function rejected(error: unknown): boolean {
+export function rejected(error: unknown): boolean {
   const declined = (e: unknown): boolean => !!e && typeof e === 'object' && 'code' in e && e.code === 4001
   return declined(error) || (error instanceof BaseError && !!error.walk(declined))
 }
