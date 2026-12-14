@@ -1162,6 +1162,7 @@ msgstr "Active OTC orders"
 msgid "The backend that served this order appears to be behind the network. The order state below was verified on-chain but may not reflect the latest blocks."
 msgstr "The backend that served this order appears to be behind the network. The order state below was verified on-chain but may not reflect the latest blocks."
 
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaPage.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaTradePanels.container.tsx
 #: apps/cowswap-frontend/src/modules/swap/containers/WholeTokenRoute/WholeTokenReview.container.tsx
@@ -2717,6 +2718,7 @@ msgstr "partner fee"
 msgid "Return to Swap"
 msgstr "Return to Swap"
 
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 #: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
 #: apps/cowswap-frontend/src/entities/verifiedAsset/VerifiedAssetBadge.tsx
 msgid "Native currency"
@@ -7016,6 +7018,7 @@ msgstr "Value"
 msgid "Show more orders"
 msgstr "Show more orders"
 
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaPage.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaTradePanels.container.tsx
 #: apps/cowswap-frontend/src/modules/nativeSolana/pure/AssetPicker.pure.tsx
@@ -7733,6 +7736,26 @@ msgstr "No older orders found."
 #: src/modules/nativeSolana/containers/SunriseHistory.container.tsx
 msgid "Older orders"
 msgstr "Older orders"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
+msgid "Token details"
+msgstr "Token details"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
+msgid "Mint address"
+msgstr "Mint address"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
+msgid "Decimals"
+msgstr "Decimals"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
+msgid "Swap views"
+msgstr "Swap views"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaSwapLayout.container.tsx
+msgid "Swap form"
+msgstr "Swap form"
 
 #: apps/cowswap-frontend/src/ophis/components/PriceChart/PriceChart.container.tsx
 msgid "Pool candles"
