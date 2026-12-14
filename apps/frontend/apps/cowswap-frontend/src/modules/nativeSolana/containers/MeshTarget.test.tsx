@@ -18,7 +18,7 @@ it.each(['Ethereum', 'Arbitrum'])('selects %s and exits on a local selection', a
   expect(screen.getByRole('textbox', { name: 'Amount to sell' })).toHaveProperty('value', '7')
   act(() => store.set(nativeSolanaBusyAtom, true))
   expect(screen.getByRole('button', { name: /Buy token:/ })).toHaveProperty('disabled', true)
-  expect(screen.getByText('Disconnect wallet').closest('button')).toHaveProperty('disabled', true)
+  expect(screen.queryByText('Disconnect wallet')).toBeNull()
   act(() => store.set(nativeSolanaBusyAtom, false))
   buy()
   fireEvent.click(await screen.findByTitle('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'))

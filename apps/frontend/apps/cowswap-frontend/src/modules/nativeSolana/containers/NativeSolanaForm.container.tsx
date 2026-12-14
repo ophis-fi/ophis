@@ -11,9 +11,9 @@ import { AssetSwapFieldsLayout } from 'ophis/components/AssetSwap/AssetSwapField
 import { NetworkSelector } from 'modules/networkSelector'
 
 import { NativeSwapSettings } from './NativeSwapSettings.container'
+import { SolanaSwapLayout, type SolanaSwapLayoutMode } from './SolanaSwapLayout.container'
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
-import { StockLayout, type StockLayoutMode } from './StockLayout.container'
 import { SunrisePriceAction } from './SunriseStocks.container'
 import { useMeshTarget } from './useMeshTarget'
 
@@ -86,10 +86,10 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
   const listings = allowStocks ? markets.data : undefined
   const sellStock = listings?.find((market) => market.mint === form.sellMint)
   const buyStock = listings?.find((market) => market.mint === form.buyMint)
-  const layout: StockLayoutMode = sellStock || buyStock ? (desktop ? 'wide' : 'tabs') : undefined
+  const layout: SolanaSwapLayoutMode = sellStock || buyStock ? (desktop ? 'wide' : 'tabs') : undefined
   const fields = { layout, mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
   return (
-    <StockLayout layout={layout} sell={sellStock} buy={buyStock} assets={assets} picking={!!picker}>
+    <SolanaSwapLayout layout={layout} sell={sellStock} buy={buyStock} assets={assets} picking={!!picker}>
       <SolanaNetworkHeader busy={busy} />
       <styledEl.Fields
         as="form"
@@ -136,7 +136,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
         )}
       </styledEl.Fields>
       {bridge}
-    </StockLayout>
+    </SolanaSwapLayout>
   )
 }
 
@@ -148,7 +148,7 @@ function SolanaSwapFields({
   sellStock,
   buyStock,
 }: {
-  layout: StockLayoutMode
+  layout: SolanaSwapLayoutMode
   mesh: ReactNode
   openPicker(side: 'sell' | 'buy', trigger: HTMLButtonElement): void
   canQuote: boolean
@@ -208,13 +208,7 @@ function SolanaSwapFields({
           )}
         </styledEl.Helper>
       )}
-      <SolanaWalletAction
-        stock={!!layout}
-        canQuote={canQuote}
-        busy={busy}
-        reviewReady={!!review}
-        quoteFailed={!!quoteError}
-      >
+      <SolanaWalletAction canQuote={canQuote} reviewReady={!!review} quoteFailed={!!quoteError}>
         {mesh ? (
           false
         ) : sunrise ? (

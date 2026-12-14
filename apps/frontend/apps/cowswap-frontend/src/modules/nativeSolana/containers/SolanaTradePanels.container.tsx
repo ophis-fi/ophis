@@ -11,20 +11,14 @@ import { SellAmountPresets } from 'common/pure/CurrencyInputPanel/SellAmountPres
 
 import { AssetIcon, AssetTicker } from '../pure/AssetPicker.pure'
 import * as styledEl from '../pure/SwapForm.styled'
-import {
-  balanceEndpoint,
-  nativeAsset,
-  solanaAssetIdentity,
-  unknownAsset,
-  type SolanaAsset,
-} from '../services/assets.service'
+import { balanceEndpoint, nativeAsset, solanaAssetIdentity, type SolanaAsset } from '../services/assets.service'
 import { minimumSolanaBuyAmount } from '../services/trade.service'
 import {
   orderSolReserveAtom,
   solanaHoldingsAtom,
   solanaNetworkAssetsAtom,
   sellAmountStateAtom,
-  walletAssetListAtom,
+  selectedSolanaAssetsAtom,
   walletHoldingsMapAtom,
 } from '../state/assets.atoms'
 import { nativeSolanaBusyAtom, nativeSolanaFormAtom, nativeSolanaReviewAtom } from '../state/trade.atoms'
@@ -66,8 +60,7 @@ export function SellPanel({ open, settings }: { open: OpenPicker; settings?: Rea
   const owner = useAtomValue(solanaConnectionAtom)
   const balances = useAtomValue(solanaHoldingsAtom)
   const reserveQuery = useAtomValue(orderSolReserveAtom)
-  const assets = useAtomValue(walletAssetListAtom)
-  const sell = assets.find((asset) => asset.mint === form.sellMint) ?? unknownAsset(form.sellMint)
+  const { sell } = useAtomValue(selectedSolanaAssetsAtom)
   const symbol = sell.symbol
   const { balanceKnown, balance, exceeds, needsSolForFees, solShortfall, spendable, precision, reserve } =
     useAtomValue(sellAmountStateAtom)
@@ -161,9 +154,8 @@ export function BuyPanel({ open, estimated }: { estimated?: string; open: OpenPi
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
   const busy = useAtomValue(nativeSolanaBusyAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
-  const assets = useAtomValue(walletAssetListAtom)
+  const { buy } = useAtomValue(selectedSolanaAssetsAtom)
   const network = useAtomValue(solanaNetworkAssetsAtom).data ?? [nativeAsset]
-  const buy = assets.find((asset) => asset.mint === form.buyMint) ?? (form.buyMint ? unknownAsset(form.buyMint) : null)
   return (
     <styledEl.Panel>
       <styledEl.Caption>

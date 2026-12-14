@@ -1,5 +1,7 @@
 import { atom } from 'jotai'
 
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import {
   type OphisWalletHolding,
   fetchOphisWalletHoldings,
@@ -24,6 +26,8 @@ import {
   mergeSolanaCatalog,
   nativeAsset,
   networkAssets,
+  unknownAsset,
+  type SolanaAsset,
   walletAssets,
   walletHoldingsKey,
   walletMint,
@@ -109,6 +113,15 @@ export const walletAssetListAtom = atom((get) =>
     ),
   ),
 )
+
+export const selectedSolanaAssetsAtom = atom((get) => {
+  const { sellMint, buyMint } = get(nativeSolanaFormAtom)
+  const assets = get(walletAssetListAtom)
+  const resolve = (mint: string): SolanaAsset =>
+    assets.find((asset) => areAddressesEqual(asset.mint, mint)) ?? unknownAsset(mint)
+  return { sell: resolve(sellMint), buy: buyMint ? resolve(buyMint) : null }
+})
+
 export const walletHoldingsMapAtom = atom(
   (get) => new Map(get(solanaHoldingsAtom).data?.map((row) => [walletMint(row.mint), row])),
 )

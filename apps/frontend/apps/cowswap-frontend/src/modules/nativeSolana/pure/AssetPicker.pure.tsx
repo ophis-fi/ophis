@@ -27,7 +27,7 @@ export function AssetIcon({ asset }: { asset: SolanaAsset }): ReactNode {
 export function AssetTicker({ asset, verified }: { asset: SolanaAsset; verified?: Verification }): ReactNode {
   return (
     <>
-      {asset.symbol}
+      <bdi>{asset.symbol}</bdi>
       {asset.listedOn === 'Sunrise' && !verified ? (
         <SunriseListingBadge mint={asset.mint} symbol={asset.symbol} />
       ) : (
