@@ -19,6 +19,7 @@ import { createPortal } from 'react-dom'
 import { Cpu } from 'react-feather'
 
 import { useSolversInfo } from 'common/hooks/useSolversInfo'
+import * as styledEl from 'common/pure/SwapQuotePanel.styled'
 import { mergeSolverData } from 'common/utils/mergeSolverData.utils'
 import { reportedSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 
@@ -26,7 +27,6 @@ import { AuctionRoute } from './AuctionRoute.pure'
 import { QuoteAmount } from './QuoteAmount.container'
 import { readQuoteRoute } from './quoteRoute.utils'
 import { SettledPair } from './settledPair.service'
-import * as styledEl from './SwapQuotePanel.styled'
 import { useSettledPair } from './useSettledPair'
 
 interface PairProps {
