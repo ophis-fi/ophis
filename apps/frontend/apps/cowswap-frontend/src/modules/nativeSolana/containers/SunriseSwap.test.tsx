@@ -5,6 +5,7 @@ import { renderForm, solanaConnectionAtom } from './solanaForm.test-utils'
 
 import { mainnetUsdc } from '../services/assets.service'
 import * as sunrise from '../services/sunrise.service'
+import * as trading from '../services/sunriseTrade.service'
 import * as native from '../services/trade.service'
 import { nativeSolanaFormAtom } from '../state/trade.atoms'
 
@@ -106,11 +107,15 @@ it('prices both directions inside the normal form and keeps an edited amount whe
   const form = within(screen.getByRole('form', { name: 'Solana swap' }))
   fireEvent.change(form.getByLabelText('Amount to sell'), { target: { value: '100' } })
   expect(await form.findByText('0.75')).toBeTruthy()
+  expect(form.getByText('Sunrise price preview')).toBeTruthy()
   expect(form.getByText('Quoted input · 99 USDC')).toBeTruthy()
   expect(price).toHaveBeenLastCalledWith(stock.mint, 'buy', '100000000', expect.anything())
   fireEvent.click(form.getByRole('button', { name: 'Reverse tokens' }))
   expect(form.getByRole('button', { name: 'Sell token: SPCX Sunrise' })).toBeTruthy()
-  expect(form.queryByText('Estimated return')).toBeNull()
+  expect(form.queryByText('Sunrise price preview')).toBeNull()
+  expect(form.getByRole('button', { name: 'Enter an amount' }).hasAttribute('disabled')).toBe(true)
+  expect(form.queryByRole('button', { name: /^(SOL|USDC|USDT|wSOL)$/ })).toBeNull()
+  expect(form.getByRole('button', { name: '25%' }).hasAttribute('disabled')).toBe(true)
   expect(store.get(nativeSolanaFormAtom)).toMatchObject({ sellMint: stock.mint, buyMint: mainnetUsdc.mint, amount: '' })
   price.mockResolvedValue({ fromAmount: '25000000', toAmount: '42500000', refreshAt: Date.now() + 60_000 })
   fireEvent.change(form.getByLabelText('Amount to sell'), { target: { value: '0.25' } })
@@ -145,7 +150,7 @@ it('aborts stale prices and surfaces the provider error for the current amount',
   fireEvent.change(amount, { target: { value: '2' } })
   expect(signal.aborted).toBe(true)
   await act(async () => finish({ fromAmount: '100000000', toAmount: '120000000', refreshAt: Date.now() + 10000 }))
-  expect(screen.queryByText('Estimated return')).toBeNull()
+  expect(screen.queryByText('Sunrise price preview')).toBeNull()
   expect(await screen.findByText('The stock market is closed.')).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
 })
@@ -239,3 +244,78 @@ it('places the stock/USDC chart and stock details outside the desktop form on ei
   fireEvent.click(screen.getByRole('button', { name: 'Reverse tokens' }))
   expect(screen.getByLabelText('Price chart').textContent).toBe(stock.mint + ' / ' + mainnetUsdc.mint)
 })
+
+it.each(['rejected', 'contact_support', 'check_receipt'] as const)(
+  'reviews the exact wallet order and handles %s after confirmation',
+  async (status) => {
+    const store = setup()
+    jest
+      .mocked(sunrise.fetchSunriseMarkets)
+      .mockResolvedValue({ markets: [{ ...stock, decimals: 6 }], defaultMint: stock.mint })
+    const owner = store.get(solanaConnectionAtom)!
+    const connection = {
+      account: { ...owner.account, features: ['solana:signTransaction'] },
+      wallet: {
+        ...owner.wallet,
+        features: { 'solana:signTransaction': { supportedTransactionVersions: [1], signTransaction: jest.fn() } },
+      },
+    } as unknown as typeof owner
+    await act(async () => store.set(solanaConnectionAtom, connection))
+    jest.spyOn(native, 'loadNativeSolanaQuote').mockRejectedValue(Error('No native route'))
+    jest
+      .spyOn(sunrise, 'fetchSunrisePreview')
+      .mockResolvedValue({ canTrade: true, fromAmount: '1000000', toAmount: '12000', refreshAt: Date.now() + 10000 })
+    const prepare = jest.spyOn(trading, 'prepareStockTrade').mockResolvedValue({
+      terms: {
+        trader: owner.account.address,
+        mint: stock.mint,
+        direction: 'buy',
+        fromAmount: '990000',
+        multiplier: 1,
+        toAmount: '11000',
+      },
+      quote: { expiresAt: new Date(Date.now() + 10000).toISOString() },
+      priority: 30000n,
+    } as trading.StockOffer)
+    const transaction = '3'.repeat(88)
+    jest.spyOn(sunrise, 'fetchSunriseOrders').mockRejectedValue(Error('unavailable'))
+    const submit = jest
+      .spyOn(trading, 'submitStockTrade')
+      .mockImplementation(async (_offer, _connection, _current, remember) => {
+        remember(transaction)
+        return { status, transaction, requestId: 'ref-123' }
+      })
+    await openPicker()
+    fireEvent.click(await screen.findByTitle(stock.mint))
+    await act(async () => {
+      store.get(queryClientAtom).setQueryData(
+        ['solana-wallet-assets', 'mainnet', owner.account.address],
+        [
+          { mint: owner.account.address, atoms: 1000000000n, decimals: 9 },
+          { mint: mainnetUsdc.mint, atoms: 5000000n, decimals: 6 },
+        ],
+      )
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+    fireEvent.change(screen.getByLabelText('Amount to sell'), { target: { value: '1' } })
+    const review = await screen.findByRole('button', { name: 'Review Sunrise order' }, { timeout: 2500 })
+    expect(prepare).not.toHaveBeenCalled()
+    expect(screen.queryByText('No native route')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
+    fireEvent.click(review)
+    expect(await screen.findByText('0.99 USDC')).toBeTruthy()
+    expect(screen.getByText('0.011 SPCX')).toBeTruthy()
+    expect(screen.getByText('0.00003 SOL')).toBeTruthy()
+    expect(submit).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm in wallet' }))
+    if (status === 'rejected') expect(await screen.findByText(/Sunrise declined/)).toBeTruthy()
+    else {
+      expect(
+        await screen.findByText(status === 'contact_support' ? 'ref-123' : /Order status is unavailable/),
+      ).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'View on Solana Explorer' }).getAttribute('href')).toContain(transaction)
+      expect(screen.queryByText(/Checking order status/)).toBeNull()
+    }
+    expect(submit).toHaveBeenCalledTimes(1)
+  },
+)

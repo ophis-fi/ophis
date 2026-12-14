@@ -16,9 +16,11 @@ import { SolanaSwapLayout } from './SolanaSwapLayout.container'
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
 import { SunrisePriceAction } from './SunriseStocks.container'
+import { SunriseTrade } from './SunriseTrade.container'
 import { useMeshTarget } from './useMeshTarget'
 
 import { useAutomaticSolanaQuote } from '../hooks/useAutomaticSolanaQuote'
+import { pairedStock, useStockOffer } from '../hooks/useStockOffer'
 import { useSunrisePreview } from '../hooks/useSunrisePreview'
 import { AssetPicker } from '../pure/AssetPicker.pure'
 import * as styledEl from '../pure/SwapForm.styled'
@@ -84,7 +86,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
   const assets = useAtomValue(walletAssetListAtom)
   const holdings = useAtomValue(walletHoldingsMapAtom)
   const markets = useAtomValue(allowStocks && picker ? sunriseMarketsAtom : cachedSunriseMarketsAtom)
-  const listings = allowStocks ? markets.data : undefined
+  const listings = allowStocks && !review ? markets.data : undefined
   const sellStock = listings?.find((market) => areAddressesEqual(market.mint, form.sellMint))
   const buyStock = listings?.find((market) => areAddressesEqual(market.mint, form.buyMint))
   const fields = { desktop, mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
@@ -161,18 +163,17 @@ function SolanaSwapFields({
   const quoteError = useAtomValue(nativeSolanaQuoteErrorAtom)
   const { solShortfall } = useAtomValue(sellAmountStateAtom)
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
-  const paired = areAddressesEqual(form.sellMint, mainnetUsdc.mint)
-    ? buyStock
-    : areAddressesEqual(form.buyMint, mainnetUsdc.mint)
-      ? sellStock
-      : undefined
-  const sunrise = !review && (!canQuote || quoteError) ? paired : undefined
+  const paired = pairedStock(form, buyStock, sellStock)
+  const sunrise = !canQuote || quoteError ? paired : undefined
   const price = useSunrisePreview(sunrise, !!buyStock, form.amount)
+  const { order, setOrder, trade } = useStockOffer(sunrise, !!buyStock, price, canQuote)
+  if (order) return <SunriseTrade order={order} close={() => setOrder(undefined)} />
   const settings = !(mesh || sunrise) && <NativeSwapSettings disabled={busy} title={desktop} />
   return (
     <>
       {desktop && settings}
       <AssetSwapFieldsLayout
+        keepSellFirst
         input={<SellPanel settings={!desktop && settings} open={(event) => openPicker('sell', event.currentTarget)} />}
         output={
           mesh ?? <BuyPanel estimated={price.estimated} open={(event) => openPicker('buy', event.currentTarget)} />
@@ -185,7 +186,7 @@ function SolanaSwapFields({
       />
       {!paired && Boolean(buyStock) !== Boolean(sellStock) && (
         <styledEl.Helper>
-          <Trans>Sunrise quotes this stock in USDC.</Trans>
+          <Trans>Sunrise offers a price preview in USDC.</Trans>
           <styledEl.SmallButton
             type="button"
             disabled={busy}
@@ -200,7 +201,7 @@ function SolanaSwapFields({
         </styledEl.Helper>
       )}
       <LocalTestFunds />
-      {!solShortfall && quoteError && (
+      {!solShortfall && quoteError && !trade && (
         <styledEl.Helper role="alert">
           {quoteError}
           {sunrise && (
@@ -214,7 +215,7 @@ function SolanaSwapFields({
         {mesh ? (
           false
         ) : sunrise ? (
-          <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount && !price.atoms} />
+          <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount} trade={trade} />
         ) : undefined}
       </SolanaWalletAction>
     </>

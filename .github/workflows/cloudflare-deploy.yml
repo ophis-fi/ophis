@@ -292,6 +292,8 @@ jobs:
         # alongside the frontend; copied into the deploy dir before push.
         run: |
           if [ -d functions ]; then
+            (cd apps/frontend && node tools/scripts/build-sunrise-worker.mjs)
+            cp apps/frontend/build/sunrise-worker/sunriseTrade.ts functions/_shared/sunriseTrade.ts
             mkdir -p apps/frontend/build/cowswap/functions
             cp -R functions/. apps/frontend/build/cowswap/functions/
             echo "staged functions:"
@@ -352,6 +354,7 @@ jobs:
           ACROSS_APP_FEE_BPS: ${{ vars.ACROSS_APP_FEE_BPS }}
           GOLDSKY_FEEDS_API_KEY: ${{ secrets.GOLDSKY_FEEDS_API_KEY }}
           SUNRISE_API_KEY: ${{ secrets.SUNRISE_API_KEY }}
+          SUNRISE_APPROVAL_KEY: ${{ secrets.SUNRISE_APPROVAL_KEY }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -363,6 +366,7 @@ jobs:
             printf '%s' "$ACROSS_APP_FEE_BPS" | npm exec -- wrangler pages secret put ACROSS_APP_FEE_BPS --project-name=greg
             test -z "$GOLDSKY_FEEDS_API_KEY" || printf '%s' "$GOLDSKY_FEEDS_API_KEY" | npm exec -- wrangler pages secret put GOLDSKY_FEEDS_API_KEY --project-name=greg
             test -z "$SUNRISE_API_KEY" || printf '%s' "$SUNRISE_API_KEY" | npm exec -- wrangler pages secret put SUNRISE_API_KEY --project-name=greg
+            printf '%s' "${SUNRISE_APPROVAL_KEY:-disabled}" | npm exec -- wrangler pages secret put SUNRISE_APPROVAL_KEY --project-name=greg
           # commit-message + commit-hash are passed explicitly so
           # wrangler does not auto-read git HEAD (which would re-
           # introduce non-ASCII bytes). The msg value comes from the

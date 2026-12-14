@@ -377,3 +377,6 @@ export * from './mesh/index.js';
 export { prepareOphisWalletAtomicSwap } from './atomic.js';
 
 export { sunriseHistoryMessage } from './sunrise-history.js';
+
+export { reviewSunriseTerms, signSunriseStockOrder, type SunriseTerms } from './sunrise-terms.js';
+export { prepareSunriseExecution, type SunriseQuotePacket } from './sunrise.js';

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
-import { renderForm } from './solanaForm.test-utils'
+import { renderForm, selectUsdcToReceive } from './solanaForm.test-utils'
 
 import { mainnetUsdc } from '../services/assets.service'
 import * as sunrise from '../services/sunrise.service'
@@ -28,11 +28,12 @@ it('centers a connected SOL swap between the chart and quote route, tracking bot
   expect(screen.queryByText('Test wallet')).toBeNull()
   expect(screen.queryByText('Disconnect wallet')).toBeNull()
   expect(within(form).getByText('Refresh balance')).toBeTruthy()
-  fireEvent.click(await within(form).findByRole('button', { name: 'USDC' }))
-  expect(within(details).getByTitle(mainnetUsdc.mint).textContent).toBe('USDC')
+  await selectUsdcToReceive()
+  const currentDetails = screen.getByLabelText('Swap route and quote')
+  expect(within(currentDetails).getByTitle(mainnetUsdc.mint).textContent).toBe('USDC')
   fireEvent.click(within(form).getByRole('button', { name: 'Reverse tokens' }))
-  expect(chart.textContent).toBe(mainnetUsdc.mint + ' / ' + WRAPPED_SOL_MINT)
-  expect(details.textContent).toContain('USDC→SOL')
+  expect(screen.getByLabelText('Price chart').textContent).toBe(mainnetUsdc.mint + ' / ' + WRAPPED_SOL_MINT)
+  expect(currentDetails.textContent).toContain('USDC→SOL')
   expect(stock).not.toHaveBeenCalled()
 })
 

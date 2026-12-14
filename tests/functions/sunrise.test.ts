@@ -280,3 +280,41 @@ test('stock details are bound to the selected mint and retain only reported fina
   assert.equal((await req()).status, 502);
   assert.equal((await call('stock', undefined, namespace, '?mint=' + usdc)).status, 400);
 });
+
+test('stock trading requires an enabled same-origin request and preserves wallet refusals', async (t) => {
+  const origin = 'https://swap.ophis.fi';
+  const secret = 'ab'.repeat(32);
+  const trader = '11111111111111111111111111111111';
+  const request = (action: string, key: string, source?: string) =>
+    onRequest({
+      request: new Request(origin + '/api/sunrise/' + action, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(source && { origin: source }) },
+        body: JSON.stringify({ ...ask, trader }),
+      }),
+      params: { action },
+      env: {
+        OPHIS_RELAY_RATE_LIMITER: namespace,
+        SUNRISE_API_KEY: 'test-fixture',
+        SUNRISE_APPROVAL_KEY: key,
+      },
+    } as never);
+  const provider = t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    if (url.endsWith('/v1/quotes')) {
+      assert.equal(JSON.parse(String(options.body)).fromAddress, trader);
+      return Response.json({ success: false, error: { code: 'address_blocked' } }, { status: 403 });
+    }
+    assert.ok(url.includes('/v1/tokens'));
+    return Response.json({ success: true, data: page });
+  });
+  for (const action of ['prepare', 'execute']) {
+    assert.equal((await request(action, '', origin)).status, 404);
+    assert.equal((await request(action, secret)).status, 403);
+    assert.equal((await request(action, secret, 'https://other.invalid')).status, 403);
+  }
+  assert.equal((await request('execute', secret, origin)).status, 400);
+  assert.equal(provider.mock.callCount(), 0);
+  const response = await request('prepare', secret, origin);
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { code: 'address_blocked' });
+});
