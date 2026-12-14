@@ -264,3 +264,39 @@ test('recovery and payout verify the entire intent, program and order PDA on the
   program = fixture.owner;
   await assert.rejects(read(fixture.uid, fixture.orderPda), /Invalid Solana order account/);
 });
+
+test('checks the only signer and every message byte before a mesh transfer can be relayed', async () => {
+  const { signCheckedTransaction } = await import('../dist/wallet.js');
+  const { compileOphisSolanaWalletTransaction } = await import('../dist/transaction.js');
+  const owner = { ...account, features: [...account.features, 'solana:signTransaction'] };
+  const provider = wallet(() => assert.fail('Unexpected broadcast'));
+  provider.accounts = [owner];
+  let mutate = false;
+  provider.features['solana:signTransaction'] = {
+    supportedTransactionVersions: [0],
+    signTransaction: async ({ transaction }) => {
+      if (mutate) transaction[transaction.length - 1] ^= 1;
+      transaction.set(sign(null, transaction.slice(65), privateKey), 1);
+      return [{ signedTransaction: transaction }];
+    },
+  };
+  const wire = compileOphisSolanaWalletTransaction({
+    payer: owner.address,
+    instructions: [{ programAddress: fixture.program, data: Uint8Array.of(1) }],
+    programAddress: fixture.program,
+    expectedGenesisHash: fixture.owner,
+    context: {
+      genesisHash: fixture.owner,
+      programAddress: fixture.program,
+      blockhash: fixture.owner,
+      lastValidBlockHeight: 101n,
+      contextSlot: 50n,
+    },
+  });
+  const input = { wallet: provider, account: owner, chain: 'solana:localnet' };
+  const signed = await signCheckedTransaction(input, wire, 1);
+  assert.equal(signed.signature, getBase58Decoder().decode(sign(null, wire.slice(65), privateKey)));
+  await assert.rejects(signCheckedTransaction(input, wire, 2), /changed/);
+  mutate = true;
+  await assert.rejects(signCheckedTransaction(input, wire, 1), /changed/);
+});
