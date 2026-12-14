@@ -40,7 +40,7 @@ export async function finalized(id: number, receipt: TransactionReceipt): Promis
   )
 }
 
-export async function assertWallet(wallet: WalletClient, job: Job): Promise<void> {
+export async function assertWallet(wallet: WalletClient, job: Pick<Job, 'source' | 'owner'>): Promise<void> {
   const [id, accounts] = await Promise.all([wallet.getChainId(), wallet.getAddresses()])
   if (id !== job.source || !areAddressesEqual(accounts[0], job.owner))
     throw new Error('Wallet or network changed. Review again.')
