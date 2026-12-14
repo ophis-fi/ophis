@@ -63,6 +63,11 @@ it('allows destination gas and provider fallback without signing', () => {
   expect(state.sign).not.toHaveBeenCalled()
 })
 
+it('keeps blocked EVM route warnings visible', () => {
+  render(<TenetRecovery route={{ ...route(), active: false, blocked: 'Choose a personal wallet' }} />)
+  expect(screen.getByRole('status').textContent).toBe('Choose a personal wallet')
+})
+
 it('automatically requests a fresh quote once after settlement and requires separate consent', () => {
   const state = route()
   state.active = false

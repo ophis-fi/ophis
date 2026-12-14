@@ -4,6 +4,7 @@ import { ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { tryParseCurrencyAmount } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
+import { SolanaUsdtBridge } from 'entities/tenet'
 import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
 
 import { Field } from 'legacy/state/types'
@@ -20,6 +21,8 @@ import * as styledEl from './nearDirect.styled'
 import { findNearToken, nearTokenPickerOptions } from './nearSwapAssets.utils'
 import { NearSwapDetails } from './NearSwapDetails.container'
 import { NearSwapSelection } from './useNearSwapEntry'
+
+const fieldSlots = { currencyFields: AssetSwapFields, settingsWidget: null, selectTokenWidget: <></> }
 
 export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection; onExit(): void }): ReactNode {
   useSetTradeQuoteParams({ amount: null })
@@ -87,6 +90,7 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
       </styledEl.ReviewPanel>
     )
 
+  const topContent = !busy && <SolanaUsdtBridge input={selection.input} output={selection.output} />
   return (
     <TradeWidget
       inputCurrencyInfo={{ ...currencyInfo(Field.INPUT, selection.input, inputAmount), balance: fundingBalance }}
@@ -118,7 +122,7 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
         priceImpact: { priceImpact: undefined, loading: false },
       }}
       disableOutput
-      slots={{ currencyFields: AssetSwapFields, settingsWidget: null, selectTokenWidget: <></>, bottomContent }}
+      slots={{ ...fieldSlots, topContent, bottomContent }}
     />
   )
 }

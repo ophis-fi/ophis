@@ -17,6 +17,8 @@ import {
 } from 'entities/solana'
 import { z } from 'zod'
 
+import { SOLANA_USDT_MINT } from 'common/constants/solanaUsdt.const'
+
 export const walletHoldingsKey = (genesis?: string, owner?: string) => ['solana-wallet-assets', genesis, owner] as const
 
 export interface SolanaAsset {
@@ -53,7 +55,7 @@ export const mainnetUsdc = {
 const mainnetAssets: SolanaAsset[] = [
   mainnetUsdc,
   {
-    mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+    mint: SOLANA_USDT_MINT,
     symbol: 'USDT',
     decimals: 6,
     name: 'Tether USD',

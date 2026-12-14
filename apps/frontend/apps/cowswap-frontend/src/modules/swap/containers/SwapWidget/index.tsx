@@ -363,7 +363,7 @@ function StandardSwapWidget({
         {topContent}
         <CctpSwapRecovery route={cctp} />
         <PaxosPathSwapRecovery route={paxosPath} />
-        <TenetRecovery route={tenet} />
+        <TenetRecovery route={tenet} selection={bridgeSelection} />
       </>
     ),
     lockScreen: shouldShowLockScreen ? <CrossChainUnlockScreen handleUnlock={handleUnlock} /> : undefined,

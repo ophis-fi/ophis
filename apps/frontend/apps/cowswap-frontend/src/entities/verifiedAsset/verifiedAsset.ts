@@ -8,6 +8,8 @@ import {
 } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId, getAddressKey, TargetChainId } from '@cowprotocol/cow-sdk'
 
+import { SOLANA_USDT_MINT } from 'common/constants/solanaUsdt.const'
+
 export const STOCK_LABELS = {
   xStocks: 'xStocks',
   wrappedXStocks: 'Wrapped xStocks',
@@ -44,7 +46,7 @@ const stablecoins: readonly [number, string, string, StablecoinIssuer][] = [
   [1, '0xdac17f958d2ee523a2206206994597c13d831ec7', 'USDT', 'Tether'],
   [43114, '0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7', 'USDT', 'Tether'],
   [TRON_CHAIN_ID, 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'USDT', 'Tether'],
-  [solana, 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', 'USDT', 'Tether'],
+  [solana, SOLANA_USDT_MINT, 'USDT', 'Tether'],
   // docs.paxos.com/guides/stablecoin/{pyusd,usdg}/mainnet · paxos.com/terms-and-conditions/stablecoin-terms-conditions
   [1, '0x6c3ea9036406852006290770bedfcaba0e23a0e8', 'PYUSD', 'Paxos'],
   [42161, '0x46850ad61c2b7d64d08c9c754f45254596696984', 'PYUSD', 'Paxos'],

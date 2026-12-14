@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Trans } from '@lingui/react/macro'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
+import { SolanaUsdtBridge } from 'entities/tenet'
 import { useAssetVerificationResolver } from 'entities/verifiedAsset'
 import { AssetSwapFieldsLayout } from 'ophis/components/AssetSwap/AssetSwapFields'
 
@@ -101,6 +102,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
       >
         <styledEl.Fields hidden={!!picker}>
           <SolanaSwapFields openPicker={openPicker} canQuote={canQuote} sellStock={sellStock} buyStock={buyStock} />
+          <SolanaBridgePicker />
         </styledEl.Fields>
         {picker && (
           <>
@@ -134,6 +136,12 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
       {!picker && (sellStock || buyStock) && <SunriseStockInfo sell={sellStock} buy={buyStock} connection={owner} />}
     </>
   )
+}
+
+function SolanaBridgePicker(): ReactNode {
+  const busy = useAtomValue(nativeSolanaBusyAtom)
+  if (busy || privateSettlementEnabled || OPHIS_SOLANA_CONFIG?.chain !== 'solana:mainnet') return null
+  return <SolanaUsdtBridge picker />
 }
 
 function SolanaSwapFields({

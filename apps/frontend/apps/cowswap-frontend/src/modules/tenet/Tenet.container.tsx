@@ -1,12 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
+import { OrderKind } from '@cowprotocol/cow-sdk'
 import { useWalletChainId } from '@cowprotocol/wallet-provider'
 
-import { tenetNetwork } from 'entities/tenet'
+import { SolanaUsdtBridge, tenetNetwork } from 'entities/tenet'
 
 import { useToggleWalletModal } from 'legacy/state/application/hooks'
 
-import { BridgeCard, BridgeHashRecovery } from 'modules/cctp'
+import { BridgeCard, BridgeHashRecovery, type BridgeSelection } from 'modules/cctp'
 
 import { TenetTerms } from './TenetTerms.container'
 import { type TenetRoute } from './useTenetRoute'
@@ -180,6 +181,9 @@ function Resume({ route }: TenetRouteProps): ReactNode {
     </>
   )
 }
-export function TenetRecovery({ route }: TenetRouteProps): ReactNode {
-  return route.active ? null : <TenetDetails route={route} />
+export function TenetRecovery({ route, selection }: TenetRouteProps & { selection?: BridgeSelection }): ReactNode {
+  if (route.active) return null
+  if (route.pair || route.saved || route.storageError) return <TenetDetails route={route} />
+  if (!selection?.enabled || selection.orderKind !== OrderKind.SELL) return null
+  return <SolanaUsdtBridge input={selection.input} output={selection.output} />
 }
