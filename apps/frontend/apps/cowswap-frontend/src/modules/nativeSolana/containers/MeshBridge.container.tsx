@@ -1,4 +1,4 @@
-import { useAtomValue } from 'jotai'
+import { useAtomValue, useStore } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { useState, useLayoutEffect, useRef, type ReactNode } from 'react'
 
@@ -9,6 +9,7 @@ import { useWalletChainId } from '@cowprotocol/wallet-provider'
 
 import { meshTerms, supportsOphisProtectedSwap, type MeshChain } from '@ophis/solana-sdk'
 import { solanaConnectionAtom } from 'entities/solana'
+import { atomWithQuery } from 'jotai-tanstack-query'
 import { formatUnits, getAddress, parseUnits, type Hex } from 'viem'
 
 import { useToggleWalletModal } from 'legacy/state/application/hooks'
@@ -29,6 +30,8 @@ function Terms({ quote }: { quote: MeshQuote }): ReactNode {
   const { pool, received } = meshTerms(t)
   const asset = t.chain === 1 ? 'USDT' : 'USDT0'
   const evm = t.chain === 1 ? 'Ethereum' : 'Arbitrum'
+  const delivery = t.fromSolana ? formatUnits(fee, 9) + ' SOL' : formatUnits(fee, 18) + ' ETH'
+  const cost = gas === undefined ? 'Wallet shows Solana fee.' : `Next step gas estimate ${formatUnits(gas, 18)} ETH.`
   const source = t.fromSolana ? 'USDT from Solana' : asset + ' from ' + evm
   const destination = t.fromSolana ? asset + ' on ' + evm : 'USDT on Solana'
   return (
@@ -37,20 +40,10 @@ function Terms({ quote }: { quote: MeshQuote }): ReactNode {
       <code>{t.fromSolana ? t.solana : t.evm}</code>
       <p>{`Receive ${formatUnits(received, 6)} ${destination}`}</p>
       <code>{t.fromSolana ? t.evm : t.solana}</code>
-      <p>
-        Transfer fee {formatUnits(t.amount - received, 6)} USDT included. Delivery costs{' '}
-        {t.fromSolana ? formatUnits(fee, 9) + ' SOL' : formatUnits(fee, 18) + ' ETH'} extra.
-      </p>
-      <p>
-        {gas === undefined
-          ? 'See Solana network fee in wallet.'
-          : `Next step gas estimate ${formatUnits(gas, 18)} ETH.`}
-      </p>
+      <p>{`Transfer fee ${formatUnits(t.amount - received, 6)} USDT included. Delivery costs ${delivery} extra.`}</p>
+      <p>{cost}</p>
       {approval !== undefined && (
-        <p>
-          Allowance for <code>{pool}</code> will be set to {formatUnits(approval, 6)} {asset}. Review the transfer
-          separately after approval.
-        </p>
+        <code>{`Set allowance for ${pool} to ${formatUnits(approval, 6)} ${asset}. Review before sending.`}</code>
       )}
     </>
   )
@@ -63,7 +56,19 @@ function actionLabel(busy: boolean, switching: boolean, chain: MeshChain, quote?
   if (quote.approval === undefined) return 'Confirm USDT bridge'
   return quote.approval === 0n ? 'Reset allowance' : 'Approve exact amount'
 }
+async function quoteOf(store: ReturnType<typeof useStore>, t: MeshQuote['transfer']): Promise<MeshQuote | undefined> {
+  const query = atomWithQuery<MeshQuote>(() => ({
+    queryKey: [MESH_KEY, t.chain, t.fromSolana, t.solana, t.evm, String(t.amount)],
+    queryFn: () => reviewMesh(t),
+    enabled: false,
+    networkMode: 'always',
+    retry: false,
+    gcTime: 0,
+  }))
+  return (await store.get(query).refetch({ throwOnError: true })).data
+}
 function MeshForm(): ReactNode {
+  const store = useStore()
   const connection = useAtomValue(solanaConnectionAtom)
   const { account } = useWalletInfo()
   const actual = useWalletChainId()
@@ -104,7 +109,7 @@ function MeshForm(): ReactNode {
         throw Error('Enter a positive amount with up to six decimal places.')
       const solana = connection.account.address
       const evm = getAddress(account) as Hex
-      const result = await reviewMesh({ chain, fromSolana, amount: parseUnits(amount, 6), solana, evm })
+      const result = await quoteOf(store, { chain, fromSolana, amount: parseUnits(amount, 6), solana, evm })
       current()
       setQuote(result)
     } catch (e) {
@@ -185,17 +190,12 @@ const historyAtom = atomWithStorage<ReturnType<typeof readMesh>>(
 export function MeshBridge(): ReactNode {
   const saved = useAtomValue(historyAtom)
   if (!TENET_ENABLED || isIframe() || isInjectedWidget()) return null
+  if (saved === undefined) return <p role="alert">Cannot read bridge history. Check both wallets before continuing.</p>
   return (
     <styledEl.Card as="details" open={saved !== null}>
       <summary>Bridge USDT with TENET</summary>
       <styledEl.Stack>
-        {saved === undefined ? (
-          <p role="alert">Transfer history is unreadable. Check both wallets before continuing.</p>
-        ) : saved ? (
-          <MeshRecovery key={JSON.stringify(saved)} saved={saved} />
-        ) : (
-          <MeshForm />
-        )}
+        {saved ? <MeshRecovery key={JSON.stringify(saved)} saved={saved} /> : <MeshForm />}
       </styledEl.Stack>
     </styledEl.Card>
   )

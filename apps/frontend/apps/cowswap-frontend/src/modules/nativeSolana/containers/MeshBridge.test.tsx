@@ -47,6 +47,8 @@ it('requires a separate confirmation, never rounds input and invalidates review 
   fireEvent.change(amount, { target: { value: '1000' } })
   fireEvent.click(review)
   await screen.findByText(/Receive 999.7 USDT on Solana/)
+  fireEvent.click(screen.getByText('Refresh quote'))
+  await screen.findByText(/Receive 999.7 USDT on Solana/)
   expect(mockConfirm).not.toHaveBeenCalled()
   fireEvent.change(amount, { target: { value: '1' } })
   expect(screen.queryByText('Confirm USDT bridge')).toBeNull()

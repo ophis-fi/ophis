@@ -61,10 +61,8 @@ export function MeshRecovery({ saved }: { saved: SavedMesh }): ReactNode {
   return (
     <>
       <p role="status">{`${status} · ${formatUnits(BigInt(saved.amount), 6)} USDT · ${route}`}</p>
-      <span>Source wallet</span>
-      <code>{saved.fromSolana ? saved.solana : saved.evm}</code>
-      <span>Recipient</span>
-      <code>{saved.fromSolana ? saved.evm : saved.solana}</code>
+      <code>Source wallet {saved.fromSolana ? saved.solana : saved.evm}</code>
+      <code>Recipient {saved.fromSolana ? saved.evm : saved.solana}</code>
       {saved.hash && <code>Source transaction {saved.hash}</code>}
       {result && <code>Message ID {result.guid}</code>}
       {delivered ? (
