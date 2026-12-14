@@ -45,9 +45,10 @@ it('saves the fast request for native Gnosis verification only', () => {
   const chain = SupportedChainId.GNOSIS_CHAIN
   for (const native of [true, false]) {
     const input = context(chain)
+    if (!input.quoteParams) throw new Error('Missing test quote')
     input.quoteParams = {
-      ...input.quoteParams!,
-      sellTokenAddress: native ? EVM_NATIVE_CURRENCY_ADDRESS : input.quoteParams!.sellTokenAddress,
+      ...input.quoteParams,
+      sellTokenAddress: native ? EVM_NATIVE_CURRENCY_ADDRESS : input.quoteParams.sellTokenAddress,
       ethFlowContractOverride: COW_PROTOCOL_ETH_FLOW_ADDRESS,
     }
     doQuotePolling(input)

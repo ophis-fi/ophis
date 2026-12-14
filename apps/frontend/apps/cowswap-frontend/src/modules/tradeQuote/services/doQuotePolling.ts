@@ -5,7 +5,7 @@ import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 import { AppDataInfo } from '../../appData'
 import { TradeQuoteState } from '../state/tradeQuoteAtom'
 import { TradeQuoteFetchParams } from '../types'
-import { gnosisNativeOwner } from '../utils/gnosisNativeOwner'
+import { gnosisNativeOwner } from '../utils/gnosisNativeOwner.utils'
 import { isQuoteExpired } from '../utils/quoteDeadline'
 import { quoteUsingSameParameters } from '../utils/quoteUsingSameParameters'
 
