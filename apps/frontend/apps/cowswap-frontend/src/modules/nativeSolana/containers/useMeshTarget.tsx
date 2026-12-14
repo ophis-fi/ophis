@@ -1,5 +1,5 @@
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { type ReactNode, type RefObject, useMemo, useState } from 'react'
+import { type MouseEventHandler, type ReactNode, type RefObject, useMemo, useState } from 'react'
 
 import { isIframe, isInjectedWidget } from '@cowprotocol/common-utils'
 
@@ -49,6 +49,10 @@ export function useMeshTarget(
       setTarget(chain)
       setPicker(null)
     }
+    const open: MouseEventHandler<HTMLButtonElement> = (event) => {
+      triggerRef.current = event.currentTarget
+      setPicker('buy')
+    }
     const route = mesh ? { chain: mesh, fromSolana: true, amount: form.amount, onReceive } : undefined
     const amount = received ? formatOphisSolanaAmount(received, 6) : '—'
     const token = mesh === 1 ? 'USDT · Ethereum' : 'USDT0 · Arbitrum'
@@ -60,15 +64,7 @@ export function useMeshTarget(
           </styledEl.Caption>
           <styledEl.Line>
             <styledEl.AmountText aria-live="polite">{amount}</styledEl.AmountText>
-            <styledEl.TokenButton
-              type="button"
-              aria-label={'Buy token: ' + token}
-              onClick={(e) => {
-                triggerRef.current = e.currentTarget
-                setPicker('buy')
-              }}
-              disabled={busy}
-            >
+            <styledEl.TokenButton type="button" aria-label={'Buy token: ' + token} onClick={open} disabled={busy}>
               <styledEl.Coin alt="" src="/logos/token-usdt.png" />
               {token}
               <ChevronDown size={16} aria-hidden="true" />

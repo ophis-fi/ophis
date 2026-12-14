@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { MeshBridge } from './MeshBridge.container'
 jest.mock('modules/wallet', () => ({ Web3Status: () => <span>EVM wallet control</span> }))
+jest.mock('../state/trade.atoms', () => ({ nativeSolanaBusyAtom: jest.requireActual('jotai').atom(false) }))
 const mockStatus = jest.fn()
 const mockReview = jest.fn(async (transfer) => ({ transfer, fee: 10n }))
 const mockConfirm = jest.fn()

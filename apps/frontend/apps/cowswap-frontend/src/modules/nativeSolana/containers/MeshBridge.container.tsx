@@ -25,6 +25,7 @@ import { SolanaWalletPicker } from './SolanaWalletAction.container'
 
 import * as styledEl from '../pure/NativeSolana.styled'
 import * as form from '../pure/SwapForm.styled'
+import { nativeSolanaBusyAtom } from '../state/trade.atoms'
 
 function Terms({ quote }: { quote: MeshQuote }): ReactNode {
   const { transfer: t, fee, approval, gas } = quote
@@ -84,9 +85,8 @@ function MeshForm({ chain, fromSolana, amount = '', onReceive, decline }: Route)
   const wallet = useBridgeWallet()
   const [quote, setQuote] = useState<MeshQuote>()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const busy = useAtomValue(nativeSolanaBusyAtom)
   const version = useRef<symbol | null>(null)
-  const pending = useRef(false)
   useLayoutEffect(() => {
     version.current = Symbol()
     setQuote(undefined)
@@ -100,13 +100,12 @@ function MeshForm({ chain, fromSolana, amount = '', onReceive, decline }: Route)
     return () => onReceive()
   }, [quote, onReceive])
   const run = async (sign: boolean): Promise<void> => {
-    if (!account || !connection || !wallet || pending.current) return
+    if (!account || !connection || !wallet || store.get(nativeSolanaBusyAtom)) return
     const id = version.current
     const current = (): void => {
       if (id !== version.current) throw Error('Wallet or transfer changed. Review again.')
     }
-    pending.current = true
-    setBusy(true)
+    store.set(nativeSolanaBusyAtom, true)
     setError('')
     setQuote(undefined)
     try {
@@ -125,8 +124,7 @@ function MeshForm({ chain, fromSolana, amount = '', onReceive, decline }: Route)
       if (id === version.current)
         setError(e instanceof Error ? e.message.split('\n')[0].slice(0, 170) : 'Check wallet activity and try again.')
     } finally {
-      pending.current = false
-      setBusy(false)
+      store.set(nativeSolanaBusyAtom, false)
     }
   }
   return (
@@ -135,7 +133,7 @@ function MeshForm({ chain, fromSolana, amount = '', onReceive, decline }: Route)
       {quote && <Terms quote={quote} />}
       <small>{`TENET · Between your connected wallets · Fees in ${fromSolana ? 'SOL' : 'ETH'}`}</small>
       {!connection ? (
-        <SolanaWalletPicker />
+        !fromSolana && <SolanaWalletPicker />
       ) : !account ? (
         <ButtonPrimary onClick={connect}>Connect EVM wallet</ButtonPrimary>
       ) : (

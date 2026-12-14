@@ -205,13 +205,13 @@ function SolanaSwapFields({
           )}
         </styledEl.Helper>
       )}
-      {!mesh && (
-        <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError}>
-          {sunrise ? (
-            <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount && !price.atoms} />
-          ) : undefined}
-        </SolanaWalletAction>
-      )}
+      <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError}>
+        {mesh ? (
+          false
+        ) : sunrise ? (
+          <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount && !price.atoms} />
+        ) : undefined}
+      </SolanaWalletAction>
     </>
   )
 }
