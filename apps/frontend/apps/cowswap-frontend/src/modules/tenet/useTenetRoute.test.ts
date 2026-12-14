@@ -38,6 +38,10 @@ jest.mock('modules/cctp', () => ({
 jest.mock('./useTenetJournal', () => ({ useTenetJournal: jest.fn().mockReturnValue({ saved: null, tracking: {} }) }))
 jest.mock('./tenetState', () => ({ saveJob: jest.fn(), locked: (_: unknown, run: () => Promise<void>) => run() }))
 jest.mock('./tenetSwap.service', () => ({ quoteSwap: jest.fn() }))
+jest.mock('./tenetClient.service', () => ({
+  walletRpc: jest.fn(),
+  delivery: jest.fn().mockResolvedValue({ received: 1000n, nativeFee: 20000000000000n }),
+}))
 jest.mock('./tenetWallet.service', () => ({ review: jest.fn(), submit: jest.fn() }))
 
 const [arb, polygon] = TENET_NETWORKS
@@ -65,6 +69,15 @@ beforeEach(() => {
     tracking: { setManual: jest.fn(), setDestination: jest.fn() },
   })
   jest.mocked(review).mockImplementation(async (job) => ({ job, fee: 2n, base: 2n, time: Date.now(), gas: 1n }))
+})
+
+it('previews delivery before connecting or preparing an approval', async () => {
+  mockAccount = ''
+  const { result } = renderHook(() => useTenetRoute(selection))
+  expect(await result.current.preview()).toEqual({ received: 1000n, fee: '0.00002 ETH' })
+  expect(review).not.toHaveBeenCalled()
+  expect(submit).not.toHaveBeenCalled()
+  expect(result.current.quote).toBeUndefined()
 })
 
 it('leaves provider routes active when TENET is disabled', async () => {

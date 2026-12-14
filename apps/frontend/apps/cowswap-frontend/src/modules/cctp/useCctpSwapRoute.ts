@@ -30,6 +30,7 @@ function useCctpAccountType(
 export function useCctpSwapRoute(selection: CctpSelection): {
   params: Partial<TradeWidgetParams>
   active: boolean
+  circle: boolean
   arcPair: boolean
   outbound?: ReturnType<typeof useBridgeSelection>['outbound']
   asset: ReturnType<typeof cctpRouteAsset>
@@ -59,6 +60,7 @@ export function useCctpSwapRoute(selection: CctpSelection): {
   return {
     params: cctpWidgetParams(active, flow.busy),
     active,
+    circle,
     conversion,
     arcPair,
     outbound,

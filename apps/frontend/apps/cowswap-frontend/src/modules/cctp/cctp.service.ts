@@ -110,6 +110,11 @@ export async function circleGet(path: string, body?: unknown): Promise<unknown> 
   return response.json()
 }
 
+export async function usdcForwardFee(source: number, destination: number, amount: bigint): Promise<bigint> {
+  const path = `/v2/burn/USDC/fees/${cctpNetwork(source).domain}/${cctpNetwork(destination).domain}?forward=true`
+  return calculateCctpFee(await circleGet(path), amount)
+}
+
 export async function quoteCctp(
   source: number,
   destination: number,
@@ -136,10 +141,10 @@ export async function quoteCctp(
   }
   if (asset === 'USDC') {
     const [fees, delegate] = await Promise.all([
-      circleGet(`/v2/burn/USDC/fees/${from.domain}/${to.domain}?forward=true`),
+      usdcForwardFee(source, destination, amount),
       bridgeDelegate(cctpClient, quote, true),
     ])
-    return { ...quote, delegate, maxFee: calculateCctpFee(fees, amount).toString() }
+    return { ...quote, delegate, maxFee: fees.toString() }
   }
   const data = await circleGet(`/v2/quote/cctpx/${cctpAsset(asset).tokenId}/${from.domain}/${to.domain}`, {
     amount: quote.amount,

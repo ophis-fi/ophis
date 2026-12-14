@@ -1,5 +1,6 @@
 import './state/migrations/cctpV2Storage.service'
 
+export { usdcForwardFee } from './cctp.service'
 export { CctpSwapDetails, CctpSwapRecovery } from './Cctp.container'
 export {
   useCctpSwapRoute,
