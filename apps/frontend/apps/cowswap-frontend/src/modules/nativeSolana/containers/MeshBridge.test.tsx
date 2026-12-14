@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { MeshBridge } from './MeshBridge.container'
-
 jest.mock('modules/wallet', () => ({ Web3Status: () => <span>EVM wallet control</span> }))
 const mockStatus = jest.fn()
 const mockWallet = {}
