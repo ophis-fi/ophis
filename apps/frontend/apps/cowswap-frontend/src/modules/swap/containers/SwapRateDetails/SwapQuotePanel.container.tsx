@@ -162,19 +162,27 @@ export function SwapQuotePanel({
   sell,
   buy,
   metrics,
+  routeChoice,
   quote,
   children,
 }: {
   sell?: Currency | null
   buy?: Currency | null
   metrics?: ReactNode
+  routeChoice?: ReactNode
   quote?: QuoteAndPost['quoteResults']['quoteResponse']
   children(feeAccordion: { open: boolean; toggle(): void }): ReactNode
 }): ReactNode {
   const panel = useContext(SwapQuotePanelContext)
   const [open, setOpen] = useState(false)
   const details = children({ open, toggle: () => setOpen((previous) => !previous) })
-  if (!panel) return details
+  if (!panel)
+    return (
+      <>
+        {routeChoice}
+        {details}
+      </>
+    )
   return (
     <>
       {metrics ? details : null}
@@ -190,6 +198,7 @@ export function SwapQuotePanel({
               <p>
                 {sell?.symbol ?? '—'} → {buy?.symbol ?? '—'}
               </p>
+              {routeChoice}
             </section>
           )}
           <section className="breakdown">

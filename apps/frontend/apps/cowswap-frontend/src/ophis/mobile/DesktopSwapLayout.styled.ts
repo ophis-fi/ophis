@@ -28,7 +28,8 @@ export const Layout = styled.div`
       min-height: 0;
     }
     .swap-banners {
-      grid-column: 1 / -1;
+      grid-column: 2;
+      grid-row: 2;
     }
     .swap-banners:empty {
       display: none;
@@ -106,6 +107,9 @@ export const Layout = styled.div`
     &[data-pro]:has(.quote-panel:not(:empty)) {
       max-width: 940px;
       grid-template-columns: 420px minmax(0, 1fr);
+      .swap-banners {
+        grid-column: 1;
+      }
     }
   }
 `
