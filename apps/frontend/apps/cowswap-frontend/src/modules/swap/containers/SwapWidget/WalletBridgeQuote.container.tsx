@@ -10,6 +10,7 @@ import { useToggleWalletModal } from 'legacy/state/application/hooks'
 import { type BridgeSelection } from 'modules/cctp'
 import { TradeFormBlankButton } from 'modules/tradeFormValidation'
 
+import { CowModal } from 'common/pure/Modal'
 import { NewModal } from 'common/pure/NewModal'
 
 import { type useBridgePreview } from './useBridgePreview'
@@ -34,6 +35,7 @@ export function WalletBridgeQuote(props: Props): ReactNode {
   const [open, setOpen] = useState(false)
   const { account } = useWalletInfo()
   const connect = useToggleWalletModal()
+  const close = (): void => setOpen(false)
   const { input, output, amount } = selection
   const symbol = input?.symbol ?? ''
   const empty = !amount || amount.equalTo(0)
@@ -81,9 +83,11 @@ export function WalletBridgeQuote(props: Props): ReactNode {
         {label}
       </TradeFormBlankButton>
       {open && (
-        <NewModal title={pending ? t`Transfer details` : t`Review swap`} onDismiss={() => setOpen(false)}>
-          {children}
-        </NewModal>
+        <CowModal isOpen={open} onDismiss={close} maxWidth={440} maxHeight={90}>
+          <NewModal modalMode title={pending ? t`Transfer details` : t`Review swap`} onDismiss={close}>
+            {children}
+          </NewModal>
+        </CowModal>
       )}
     </>
   )

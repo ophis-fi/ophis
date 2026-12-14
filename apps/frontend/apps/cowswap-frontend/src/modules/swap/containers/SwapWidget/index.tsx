@@ -583,8 +583,10 @@ function BridgeReview({
   const amount = inputCurrencyAmount?.toExact()
   const { flow, asset } = cctp
   const pending = cctp.active
-    ? !!(flow.transfer || flow.recoveryError || cctp.btc.pending)
-    : !!(tenet.saved || tenet.storageError)
+    ? [flow.transfer, flow.recoveryError, cctp.btc.pending].some(Boolean)
+    : tenet.mesh
+      ? readMesh() !== null
+      : !!(tenet.saved || tenet.storageError)
   const loadCircle = (): void => {
     if (source && destination && amount && asset && !cctp.conversion && !cctp.outbound)
       void flow.loadQuote(source, destination, amount, asset)

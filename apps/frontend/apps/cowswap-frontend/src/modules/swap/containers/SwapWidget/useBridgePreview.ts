@@ -60,7 +60,7 @@ export function useBridgePreview(
   return useMemo(() => {
     const result = enabled && !error && settled === key ? data : undefined
     return {
-      output: reviewed ?? (result && output ? CurrencyAmount.fromRawAmount(output, result.received.toString()) : null),
+      output: result && output ? CurrencyAmount.fromRawAmount(output, result.received.toString()) : (reviewed ?? null),
       fee: result?.fee,
       failed: Boolean(error),
       loading: enabled && (isPending || settled !== key),
