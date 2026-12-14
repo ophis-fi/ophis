@@ -7932,7 +7932,6 @@ msgid "Route program"
 msgstr "Route program"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
-#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/ProQuoteFacts.container.tsx
 msgid "Slippage"
 msgstr "Slippage"
 
@@ -7941,7 +7940,6 @@ msgid "Solver unavailable"
 msgstr "Solver unavailable"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
-#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
 msgid "Quote route"
 msgstr "Quote route"
 
@@ -7950,26 +7948,25 @@ msgid "Current quote"
 msgstr "Current quote"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
-#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/ProQuoteFacts.container.tsx
 msgid "Min. received"
 msgstr "Min. received"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
-#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
 msgid "Quote #{quoteId}"
 msgstr "Quote #{quoteId}"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
-#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/ProQuoteFacts.container.tsx
 msgid "Network cost"
 msgstr "Network cost"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
-#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
 msgid "No quote available."
 msgstr "No quote available."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
-#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
 msgid "Awaiting a quote for this order."
 msgstr "Awaiting a quote for this order."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
+msgid "Swap route and quote"
+msgstr "Swap route and quote"

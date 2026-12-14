@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 
-import { Trans } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { formatOphisSolanaAmount } from '@ophis/solana-sdk'
 import { Cpu } from 'react-feather'
 
@@ -54,6 +54,7 @@ function sol(amount?: string | bigint): string {
 }
 
 export function SolanaQuotePanel({ sell, buy }: { sell: SolanaAsset; buy: SolanaAsset | null }): ReactNode {
+  const { t } = useLingui()
   const review = useAtomValue(nativeSolanaReviewAtom)
   const error = useAtomValue(nativeSolanaQuoteErrorAtom)
   const quote = review?.quote
@@ -61,7 +62,7 @@ export function SolanaQuotePanel({ sell, buy }: { sell: SolanaAsset; buy: Solana
   const program = quote?.routeProgram
   const solver = quote?.solver
   return (
-    <styledEl.Panel aria-label="Swap route and quote" className="solana-quote">
+    <styledEl.Panel aria-label={t`Swap route and quote`} className="solana-quote">
       <section>
         <h2>
           <Trans>Quote route</Trans>
@@ -125,6 +126,10 @@ function SolanaQuoteMetrics({ buy }: { buy: SolanaAsset | null }): ReactNode {
   const { slippageBps } = useAtomValue(nativeSolanaFormAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const quote = review?.quote
+  const minimum =
+    review && buy
+      ? formatOphisSolanaAmount(minimumSolanaBuyAmount(review), review.buy.decimals) + ' ' + buy.symbol
+      : '—'
   return (
     <section>
       <dl className="quote-metrics">
@@ -133,11 +138,7 @@ function SolanaQuoteMetrics({ buy }: { buy: SolanaAsset | null }): ReactNode {
             <Trans>Min. received</Trans>
           </dt>
           <dd>
-            <bdi>
-              {review && buy
-                ? formatOphisSolanaAmount(minimumSolanaBuyAmount(review), review.buy.decimals) + ' ' + buy.symbol
-                : '—'}
-            </bdi>
+            <bdi>{minimum}</bdi>
           </dd>
         </div>
         <div>
