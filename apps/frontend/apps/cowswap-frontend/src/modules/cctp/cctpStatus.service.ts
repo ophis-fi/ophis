@@ -11,7 +11,7 @@ import {
 import { z } from 'zod'
 
 import { cctpNetwork } from './cctp.const'
-import { cctpBurnData, cctpClient, circleGet, type CctpTransfer } from './cctp.service'
+import { cctpBurnData, cctpClient, circleGet, matchesCctpData, type CctpTransfer } from './cctp.service'
 import { cctpService } from './cctpAssets.const'
 import { messageInteger, validateCctpMessage, verifyBurnReceipt, verifyMintReceipt } from './cctpMessage.service'
 export { validateCctpMessage, verifyBurnReceipt, verifyMintReceipt } from './cctpMessage.service'
@@ -95,7 +95,7 @@ function assertBurnTransaction(transaction: Transaction, transfer: CctpTransfer)
   if (
     !areAddressesEqual(transaction.from, transfer.owner) ||
     !areAddressesEqual(transaction.to, cctpService(transfer.asset)) ||
-    transaction.input.toLowerCase() !== cctpBurnData(transfer).toLowerCase() ||
+    !matchesCctpData(transaction.input, cctpBurnData(transfer), transfer.source) ||
     transaction.value !== (transfer.expanded ? BigInt(transfer.expanded.feeTotalAmount) : 0n) ||
     transaction.nonce !== transfer.sourceNonce
   )

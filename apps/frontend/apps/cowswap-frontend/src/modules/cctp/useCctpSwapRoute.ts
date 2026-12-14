@@ -1,18 +1,31 @@
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { AccountType } from '@cowprotocol/types'
-import { useAccountType, useIsSmartContractWallet, useWalletInfo } from '@cowprotocol/wallet'
+import { useIsSmartContractWallet, useWalletInfo } from '@cowprotocol/wallet'
 
-import { type cctpRouteAsset } from 'entities/cctp'
+import { cctpNetwork, cctpRouteAsset } from 'entities/cctp'
 
 import { type TradeWidgetParams } from 'modules/trade'
+
+import { useBridgeAccountType } from 'common/hooks/useBridgeAccountType'
 
 import { type BtcSwapPending } from './btcSwapState'
 import { type CctpQuote } from './cctp.service'
 import { type CctpSelection, useBridgeSelection } from './useBridgeSelection'
 import { useBtcCctpSwap } from './useBtcCctpSwap'
 import { useCctpTransfer } from './useCctpTransfer'
+
+function useCctpAccountType(
+  selection: CctpSelection,
+  enabled: boolean,
+  smart: boolean | undefined,
+): AccountType | null | undefined {
+  const { orderKind, input, output } = selection
+  const source =
+    enabled && orderKind === OrderKind.SELL && cctpRouteAsset(input, output) === 'USDC' ? input?.chainId : undefined
+  return useBridgeAccountType(smart, source, source ? cctpNetwork(source).rpc : undefined)
+}
 
 export function useCctpSwapRoute(selection: CctpSelection): {
   params: Partial<TradeWidgetParams>
@@ -29,9 +42,9 @@ export function useCctpSwapRoute(selection: CctpSelection): {
   const { enabled, input, output, amount, recipient, recipientAddress } = selection
   const { account } = useWalletInfo()
   const smartWallet = useIsSmartContractWallet()
-  const accountType = useAccountType()
   const bridgingEnabled = useIsBridgingEnabled()
   const enabledHere = enabled && bridgingEnabled
+  const accountType = useCctpAccountType(selection, enabledHere, smartWallet)
   const blocked = cctpBlockedReason(smartWallet, accountType, recipient, recipientAddress, account)
   const { arcPair, asset, conversion, key, outbound, circle } = useBridgeSelection(selection, enabledHere, blocked, [
     account,
@@ -80,14 +93,18 @@ function cctpOutputAmount(
 // Shared by every direct wallet bridge: the recipient is the connected personal wallet.
 export function cctpBlockedReason(
   smartWallet: boolean | undefined,
-  accountType: AccountType | undefined,
+  accountType: AccountType | null | undefined,
   recipient: string | null | undefined,
   recipientAddress: string | null | undefined,
   account: string | undefined,
 ): string | null {
-  if (account && accountType === undefined) return 'Wallet type is not confirmed. Reconnect your wallet to bridge.'
-  if (smartWallet || (account && accountType !== AccountType.EOA))
-    return 'This bridge requires a personal wallet without smart-account code.'
+  const personalOnly = 'Direct bridging requires a personal wallet without code on the source network.'
+  if (smartWallet) return personalOnly
+  if (account && accountType === undefined)
+    return 'Checking wallet type for direct bridging. Other routes may appear meanwhile.'
+  if (accountType === null)
+    return 'Unable to verify this wallet for direct bridging. Other routes may still be available.'
+  if (account && accountType !== AccountType.EOA) return personalOnly
   if (recipient && !areAddressesEqual(recipientAddress || recipient, account))
     return 'This bridge delivers to your connected wallet. Clear the custom recipient to continue.'
   return null
