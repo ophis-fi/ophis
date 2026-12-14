@@ -2,7 +2,7 @@ import { useAtom, useAtomValue } from 'jotai'
 import { type MouseEventHandler, ReactNode, useState } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
-import { formatOphisSolanaAmount, requestOphisLocalTestSol, solanaAddress } from '@ophis/solana-sdk'
+import { type MeshChain, formatOphisSolanaAmount, requestOphisLocalTestSol, solanaAddress } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
 import { useAssetVerification } from 'entities/verifiedAsset'
 import { ChevronDown } from 'react-feather'
@@ -154,9 +154,13 @@ export function SellPanel({ open }: { open: MouseEventHandler<HTMLButtonElement>
   )
 }
 export function BuyPanel({
+  mesh,
+  received,
   open,
   estimated,
 }: {
+  mesh?: MeshChain
+  received?: string
   estimated?: string
   open: MouseEventHandler<HTMLButtonElement>
 }): ReactNode {
@@ -165,6 +169,24 @@ export function BuyPanel({
   const review = useAtomValue(nativeSolanaReviewAtom)
   const assets = useAtomValue(walletAssetListAtom)
   const network = useAtomValue(solanaNetworkAssetsAtom).data ?? [nativeAsset]
+  if (mesh) {
+    const token = mesh === 1 ? 'USDT · Ethereum' : 'USDT0 · Arbitrum'
+    return (
+      <styledEl.Panel>
+        <styledEl.Caption>
+          <Trans>You receive</Trans>
+        </styledEl.Caption>
+        <styledEl.Line>
+          <styledEl.AmountText aria-live="polite">{received ?? '—'}</styledEl.AmountText>
+          <styledEl.TokenButton type="button" aria-label={'Buy token: ' + token} onClick={open} disabled={busy}>
+            <styledEl.Coin alt="" src="/logos/token-usdt.png" />
+            {token}
+            <ChevronDown size={16} aria-hidden="true" />
+          </styledEl.TokenButton>
+        </styledEl.Line>
+      </styledEl.Panel>
+    )
+  }
   const buy = assets.find((asset) => asset.mint === form.buyMint) ?? (form.buyMint ? unknownAsset(form.buyMint) : null)
   return (
     <styledEl.Panel>

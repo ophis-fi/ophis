@@ -19,7 +19,7 @@ import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
 import { NearDirectSwap, NearSwapRecovery, useNearSwapEntry } from 'modules/nearDirect'
 import { PaxosPathSwapDetails, PaxosPathSwapRecovery, usePaxosPathSwapRoute } from 'modules/paxosPath'
 import { useTokenSelectorConsentFlow } from 'modules/rwa'
-import { TenetDetails, TenetRecovery, useTenetRoute } from 'modules/tenet'
+import { readMesh, TenetDetails, TenetRecovery, useTenetRoute } from 'modules/tenet'
 import { AddIntermediateTokenModal, SelectTokenWidget, TokenPickerOptions } from 'modules/tokensList'
 import {
   TradeWidget,
@@ -76,6 +76,16 @@ export interface SwapWidgetProps {
   enableCctp?: boolean
 }
 
+const MeshBridge = lazy(() => import('modules/nativeSolana').then((module) => ({ default: module.MeshBridge })))
+
+function SolanaRecovery({ enabled }: { enabled: boolean }): ReactNode {
+  if (!enabled || readMesh() === null) return null
+  return (
+    <Suspense fallback={null}>
+      <MeshBridge />
+    </Suspense>
+  )
+}
 const NativeSolanaWidget = lazy(() =>
   import('modules/nativeSolana').then((module) => ({ default: module.NativeSolanaWidget })),
 )
@@ -364,6 +374,7 @@ function StandardSwapWidget({
         <CctpSwapRecovery route={cctp} />
         <PaxosPathSwapRecovery route={paxosPath} />
         <TenetRecovery route={tenet} />
+        <SolanaRecovery enabled={tenet.showMeshRecovery} />
       </>
     ),
     lockScreen: shouldShowLockScreen ? <CrossChainUnlockScreen handleUnlock={handleUnlock} /> : undefined,
@@ -385,6 +396,20 @@ function StandardSwapWidget({
               destination={outputCurrency?.chainId}
               amount={inputCurrencyAmount?.toExact()}
             />
+          )
+        if (tenet.mesh)
+          return (
+            <Suspense fallback={null}>
+              <MeshBridge
+                route={{
+                  chain: tenet.mesh,
+                  fromSolana: false,
+                  amount: inputCurrencyAmount?.toExact(),
+                  onReceive: tenet.onReceive,
+                  decline: tenet.decline,
+                }}
+              />
+            </Suspense>
           )
         if (tenet.active) return <TenetDetails route={tenet} />
         if (paxosPath.active)
@@ -499,6 +524,7 @@ function StandardSwapWidget({
     ...cctp.params,
     ...paxosPath.params,
     ...tenet.params,
+    connectedRecipient: !!tenet.mesh,
     priceImpact,
   }
 

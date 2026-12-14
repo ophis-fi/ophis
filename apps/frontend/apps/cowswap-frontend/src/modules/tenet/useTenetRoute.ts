@@ -9,6 +9,7 @@ import { getAddress, parseEther, type Hex } from 'viem'
 import { bridgeWidgetParams, useBridgeWallet, type BridgeSelection } from 'modules/cctp'
 import { type QuoteParams } from 'modules/tradeQuote'
 
+import { meshFor } from './tenetRoute.utils'
 import { saveJob, type Job } from './tenetState'
 import { quoteSwap } from './tenetSwap.service'
 import { review, submit, type Review } from './tenetWallet.service'
@@ -18,6 +19,9 @@ import { useTenetSelection } from './useTenetSelection'
 
 export interface TenetRoute extends Pick<Actions, 'busy' | 'error' | 'quote'> {
   active: boolean
+  mesh?: 1 | 42161
+  showMeshRecovery: boolean
+  onReceive(amount?: bigint): void
   pair?: TenetPair
   account?: string
   blocked: string | null
@@ -43,7 +47,9 @@ function displayAmount(
   output: BridgeSelection['output'],
   active: boolean,
   saved: Job | null,
+  meshAmount?: bigint,
 ): TenetRoute['output'] {
+  if (meshAmount && output) return CurrencyAmount.fromRawAmount(output, meshAmount.toString())
   return quote && output && active && !saved ? CurrencyAmount.fromRawAmount(output, quote.job.amount) : null
 }
 
@@ -86,21 +92,24 @@ async function resume(saved: Job, tracking: Tracking, account: string): Promise<
 }
 
 export function useTenetRoute(selection: BridgeSelection): TenetRoute {
-  const { output } = selection
+  const { output, enabled } = selection
   const selected = useTenetSelection(selection)
-  const { choice, available, keyBase } = selected
+  const { available, keyBase } = selected
   const wallet = useBridgeWallet()
   const journal = useTenetJournal()
   const { saved } = journal
   const [drop, setDrop] = useState('')
   const [declined, setDeclined] = useState('')
-  const active = available && !selected.blocked && !!selected.pair && declined !== choice
+  const [received, onReceive] = useState<bigint>()
+  const eligible = available && !selected.blocked && declined !== selected.choice
+  const mesh = eligible ? meshFor(selection) : undefined
+  const active = eligible && (!!selected.pair || !!mesh)
   const canResume = !!saved && available && areAddressesEqual(saved.owner, selected.account)
   const key = JSON.stringify([keyBase, active, drop, saved])
   useEffect(() => {
     setDeclined('')
     setDrop('')
-  }, [choice])
+  }, [selected.choice])
 
   const actions = useTenetActions(key, saved, saved ? canResume : active)
   return useMemo(() => {
@@ -127,6 +136,9 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
     const source = saved ? saved.source : pair?.source
     return {
       active,
+      mesh,
+      showMeshRecovery: enabled && !mesh,
+      onReceive,
       pair,
       account,
       blocked,
@@ -143,7 +155,7 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
       sign,
       canResume,
       ready: !!raw && raw !== '0',
-      decline: () => setDeclined(choice),
+      decline: () => setDeclined(selected.choice),
       switchChain: () =>
         run('Switch networks in your wallet…', async () => {
           if (wallet && source) await wallet.switchChain({ id: source })
@@ -156,7 +168,7 @@ export function useTenetRoute(selection: BridgeSelection): TenetRoute {
           saveJob(null)
         }),
       params: bridgeWidgetParams(active, busy),
-      output: displayAmount(quote, output, active, saved),
+      output: displayAmount(quote, output, active, saved, mesh ? received : undefined),
     }
-  }, [actions, selected, active, canResume, choice, drop, key, output, saved, journal, wallet])
+  }, [actions, selected, active, canResume, drop, key, output, saved, journal, wallet, mesh, received, enabled])
 }

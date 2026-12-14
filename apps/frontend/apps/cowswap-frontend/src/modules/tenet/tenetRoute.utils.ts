@@ -1,7 +1,7 @@
 import { isIframe } from '@cowprotocol/common-utils'
-import { areAddressesEqual, OrderKind } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, areAddressesEqual, OrderKind } from '@cowprotocol/cow-sdk'
 
-import { deployment, tenetNetwork, tenetPairs, type TenetPair } from 'entities/tenet'
+import { SOLANA_USDT, meshSource, deployment, tenetNetwork, tenetPairs, type TenetPair } from 'entities/tenet'
 
 import { type BridgeSelection } from 'modules/cctp'
 
@@ -29,4 +29,11 @@ export function pairFor({
   return tenetPairs(input.chainId, output.chainId, input.address).find((pair) =>
     areAddressesEqual(deployment(tenetNetwork(pair.destination), pair.asset).token, output.address),
   )
+}
+
+export function meshFor({ input, output, enabled, orderKind, recipient }: BridgeSelection): 1 | 42161 | undefined {
+  if (!enabled || recipient || orderKind !== OrderKind.SELL || !input?.isToken || !output?.isToken) return
+  if (![input.decimals === 6, output.decimals === 6, output.chainId === AdditionalTargetChainId.SOLANA].every(Boolean))
+    return
+  return output.address === SOLANA_USDT ? meshSource(input.chainId, input.address) : undefined
 }

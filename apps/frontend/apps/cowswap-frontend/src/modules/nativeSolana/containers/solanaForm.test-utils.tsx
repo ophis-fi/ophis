@@ -57,6 +57,14 @@ jest.mock('entities/solana', () => ({
   solanaWalletBusyAtom: jest.requireActual('jotai').atom(false),
   solanaWalletErrorAtom: jest.requireActual('jotai').atom(null),
 }))
+jest.mock('./MeshBridge.container', () => ({
+  MeshBridge: ({ route }: { route?: { chain: number } }) =>
+    route ? <button>Review route {route.chain}</button> : null,
+}))
+jest.mock('common/constants/featureFlags', () => ({
+  ...jest.requireActual('common/constants/featureFlags'),
+  TENET_ENABLED: true,
+}))
 jest.mock('modules/networkSelector', () => ({ NetworkSelector: () => null }))
 jest.mock('./SolanaWalletConnect.container', () => ({ SolanaWalletConnect: () => null }))
 jest.mock('ophis/components/AssetSwap/AssetSwapFields', () => ({

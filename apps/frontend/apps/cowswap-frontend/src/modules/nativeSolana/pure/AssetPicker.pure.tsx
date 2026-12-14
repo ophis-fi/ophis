@@ -1,7 +1,13 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
-import { formatOphisSolanaAmount, SOLANA_NATIVE_ASSET, solanaAddress, type OphisWalletHolding } from '@ophis/solana-sdk'
+import {
+  type MeshChain,
+  formatOphisSolanaAmount,
+  SOLANA_NATIVE_ASSET,
+  solanaAddress,
+  type OphisWalletHolding,
+} from '@ophis/solana-sdk'
 import { SunriseListingBadge, VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
 import { ArrowLeft } from 'react-feather'
 
@@ -40,6 +46,7 @@ export function AssetTicker({ asset, verified }: { asset: SolanaAsset; verified?
 const pageSize = 50
 
 interface AssetPickerProps {
+  selectBridge?(chain: MeshChain): void
   verifyAsset(asset: SolanaAsset): Verification | undefined
   catalogLoading: boolean
   catalogUnavailable: boolean
@@ -129,6 +136,11 @@ export function AssetPicker(props: AssetPickerProps): ReactNode {
     search.current?.focus({ preventScroll: true })
   }, [])
   const filtered = matchingAssets(assets, other, query.trim())
+  const bridges = props.selectBridge
+    ? ([1, 42161] as const).filter((id) =>
+        (id === 1 ? 'usdt ethereum' : 'usdt0 arbitrum').includes(query.trim().toLowerCase()),
+      )
+    : []
   const held: SolanaAsset[] = []
   const others: SolanaAsset[] = []
   for (const asset of filtered) {
@@ -161,6 +173,22 @@ export function AssetPicker(props: AssetPickerProps): ReactNode {
         spellCheck={false}
       />
       <styledEl.TokenList>
+        {bridges.length > 0 && (
+          <section>
+            <styledEl.Caption>
+              <Trans>Other networks</Trans>
+            </styledEl.Caption>
+            {bridges.map((id) => (
+              <styledEl.Option type="button" key={id} onClick={() => props.selectBridge?.(id)}>
+                <styledEl.Coin alt="" src="/logos/token-usdt.png" />
+                <span>
+                  <strong>{id === 1 ? 'USDT' : 'USDT0'}</strong>
+                  <small>{id === 1 ? 'Ethereum' : 'Arbitrum'}</small>
+                </span>
+              </styledEl.Option>
+            ))}
+          </section>
+        )}
         <TokenGroup
           key={'held-' + query}
           label={<Trans>In your wallet</Trans>}
@@ -187,7 +215,7 @@ export function AssetPicker(props: AssetPickerProps): ReactNode {
             <Trans>The full token list is unavailable. You can still paste a mint address.</Trans>
           </p>
         )}
-        {!props.catalogLoading && !filtered.length && (
+        {!props.catalogLoading && !bridges.length && !filtered.length && (
           <p role="status">
             <Trans>No matching token. Try its full mint address.</Trans>
           </p>

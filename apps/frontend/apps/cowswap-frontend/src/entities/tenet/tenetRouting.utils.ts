@@ -1,7 +1,9 @@
 import { TokenWithLogo, USDC, isCircleToken } from '@cowprotocol/common-const'
 import { isIframe } from '@cowprotocol/common-utils'
-import { areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
 import { type BuyTokensParams } from '@cowprotocol/sdk-bridging'
+
+import { OPHIS_SOLANA_CONFIG } from 'entities/solana'
 
 import { TENET_ENABLED } from 'common/constants/featureFlags'
 
@@ -39,9 +41,21 @@ export function tenetPairs(source: number, destination: number, sell?: string): 
   })
 }
 
+export const SOLANA_USDT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+
+export function meshSource(id: number, address?: string): 1 | 42161 | undefined {
+  if ((id !== 1 && id !== 42161) || !address || !tenetChains().includes(id)) return
+  const listing: Network | undefined = TENET_NETWORKS.find((n) => n.chainId === id)
+  return OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && areAddressesEqual(listing?.USDT0?.token, address)
+    ? id
+    : undefined
+}
+
 export function tenetBuyTokens(params?: BuyTokensParams): TokenWithLogo[] {
   if (!params?.sellChainId || !params.buyChainId) return []
   const { sellChainId, buyChainId, sellTokenAddress } = params
+  if (buyChainId === AdditionalTargetChainId.SOLANA && meshSource(sellChainId, sellTokenAddress))
+    return [new TokenWithLogo('/logos/token-usdt.png', buyChainId, SOLANA_USDT, 6, 'USDT', 'Tether USD')]
   const to: Network | undefined = TENET_NETWORKS.find((n) => n.chainId === buyChainId)
   return tenetPairs(sellChainId, buyChainId, sellTokenAddress).flatMap(({ asset }) => {
     const address = to?.[asset]?.token

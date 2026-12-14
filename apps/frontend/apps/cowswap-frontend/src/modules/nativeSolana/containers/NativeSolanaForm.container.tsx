@@ -1,13 +1,20 @@
-import { useAtom, useAtomValue, useSetAtom } from 'jotai'
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 
+import { isIframe, isInjectedWidget } from '@cowprotocol/common-utils'
+
 import { Trans } from '@lingui/react/macro'
+import { formatOphisSolanaAmount, type MeshChain } from '@ophis/solana-sdk'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
+import { SOLANA_USDT } from 'entities/tenet'
 import { useAssetVerificationResolver } from 'entities/verifiedAsset'
 import { AssetSwapFieldsLayout } from 'ophis/components/AssetSwap/AssetSwapFields'
 
 import { NetworkSelector } from 'modules/networkSelector'
 
+import { TENET_ENABLED } from 'common/constants/featureFlags'
+
+import { MeshBridge } from './MeshBridge.container'
 import { NativeSwapSettings } from './NativeSwapSettings.container'
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
@@ -39,6 +46,7 @@ import {
 import type { SunriseMarket } from '../services/sunrise.service'
 import type { NativeSolanaReview } from '../services/trade.service'
 
+const meshTargetAtom = atom<MeshChain | undefined>(undefined)
 interface FormProps {
   onReview(review: NativeSolanaReview): void
 }
@@ -54,12 +62,51 @@ export function NativeSolanaForm({ onReview, allowStocks }: FormProps & { allowS
   )
 }
 
+function useMeshTarget(
+  picker: 'buy' | 'sell' | null,
+  close: () => void,
+): {
+  mesh?: MeshChain
+  received?: string
+  selectBridge?: (chain: MeshChain) => void
+  reset(): void
+  bridge: ReactNode
+} {
+  const [form, setForm] = useAtom(nativeSolanaFormAtom)
+  const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
+  const [target, setTarget] = useAtom(meshTargetAtom)
+  const [received, onReceive] = useState<bigint>()
+  const mainnet =
+    TENET_ENABLED &&
+    !privateSettlementEnabled &&
+    OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' &&
+    !isIframe() &&
+    !isInjectedWidget()
+  const eligible = mainnet && form.sellMint === SOLANA_USDT
+  const mesh = eligible && !form.buyMint ? target : undefined
+  const select = (chain: MeshChain): void => {
+    clearQuote()
+    setForm({ ...form, buyMint: '' })
+    setTarget(chain)
+    close()
+  }
+  const route = mesh ? { chain: mesh, fromSolana: true, amount: form.amount, onReceive } : undefined
+  return {
+    mesh,
+    received: received ? formatOphisSolanaAmount(received, 6) : undefined,
+    selectBridge: eligible && picker === 'buy' ? select : undefined,
+    reset: () => setTarget(undefined),
+    bridge: mainnet && !picker && <MeshBridge route={route} />,
+  }
+}
+
 function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowStocks?: boolean }): ReactNode {
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
   const owner = useAtomValue(solanaConnectionAtom)
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const [picker, setPicker] = useState<'sell' | 'buy' | null>(null)
+  const { mesh, received, selectBridge, reset, bridge } = useMeshTarget(picker, () => setPicker(null))
   const pickerTrigger = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
     if (!picker && pickerTrigger.current) {
@@ -100,12 +147,20 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
         }}
       >
         <styledEl.Fields hidden={!!picker}>
-          <SolanaSwapFields openPicker={openPicker} canQuote={canQuote} sellStock={sellStock} buyStock={buyStock} />
+          <SolanaSwapFields
+            mesh={mesh}
+            received={received}
+            openPicker={openPicker}
+            canQuote={canQuote}
+            sellStock={sellStock}
+            buyStock={buyStock}
+          />
         </styledEl.Fields>
         {picker && (
           <>
             <AssetPicker
               side={picker}
+              selectBridge={selectBridge}
               verifyAsset={(asset) => verifyAsset(solanaAssetIdentity(asset))}
               catalogLoading={catalog.isFetching || (!!allowStocks && markets.isFetching)}
               catalogUnavailable={catalog.isError && !catalog.data}
@@ -114,6 +169,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
               other={picker === 'sell' ? form.buyMint : form.sellMint}
               close={() => setPicker(null)}
               select={(asset) => {
+                reset()
                 setForm(
                   picker === 'sell' ? { ...form, sellMint: asset.mint, amount: '' } : { ...form, buyMint: asset.mint },
                 )
@@ -131,17 +187,22 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
           </>
         )}
       </styledEl.Fields>
+      {bridge}
       {!picker && (sellStock || buyStock) && <SunriseStockInfo sell={sellStock} buy={buyStock} connection={owner} />}
     </>
   )
 }
 
 function SolanaSwapFields({
+  mesh,
+  received,
   openPicker,
   canQuote,
   sellStock,
   buyStock,
 }: {
+  mesh?: MeshChain
+  received?: string
   openPicker(side: 'sell' | 'buy', trigger: HTMLButtonElement): void
   canQuote: boolean
   sellStock?: SunriseMarket
@@ -159,10 +220,17 @@ function SolanaSwapFields({
   const price = useSunrisePreview(sunrise, !!buyStock, form.amount)
   return (
     <>
-      {!sunrise && <NativeSwapSettings disabled={busy} />}
+      {!(mesh || sunrise) && <NativeSwapSettings disabled={busy} />}
       <AssetSwapFieldsLayout
         input={<SellPanel open={(event) => openPicker('sell', event.currentTarget)} />}
-        output={<BuyPanel estimated={price.estimated} open={(event) => openPicker('buy', event.currentTarget)} />}
+        output={
+          <BuyPanel
+            mesh={mesh}
+            estimated={price.estimated}
+            received={received}
+            open={(event) => openPicker('buy', event.currentTarget)}
+          />
+        }
         reverse={{
           loading: false,
           disabled: !form.buyMint || busy,
@@ -196,11 +264,13 @@ function SolanaSwapFields({
           )}
         </styledEl.Helper>
       )}
-      <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError}>
-        {sunrise ? (
-          <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount && !price.atoms} />
-        ) : undefined}
-      </SolanaWalletAction>
+      {!mesh && (
+        <SolanaWalletAction canQuote={canQuote} busy={busy} reviewReady={!!review} quoteFailed={!!quoteError}>
+          {sunrise ? (
+            <SunrisePriceAction price={price} symbol={sunrise.symbol} invalid={!!form.amount && !price.atoms} />
+          ) : undefined}
+        </SolanaWalletAction>
+      )}
     </>
   )
 }

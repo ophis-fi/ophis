@@ -14,7 +14,6 @@ import { Navigate } from 'react-router'
 import { SOLANA_SWAP_URL } from 'common/constants/routes'
 import { SwapAmountPair } from 'common/pure/CurrencyAmountPreview/SwapAmountPair.pure'
 
-import { MeshBridge } from './MeshBridge.container'
 import { NativeSolanaForm } from './NativeSolanaForm.container'
 import { NativeSolanaOrders } from './NativeSolanaOrders.container'
 
@@ -201,9 +200,6 @@ export function NativeSolanaWidget(): ReactNode {
           />
         )}
       </NativeSolanaOrders>
-      {!activeReview && !busy && !privateSettlementEnabled && OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' && (
-        <MeshBridge />
-      )}
       {busy && (
         <p role="status">
           <Trans>Preparing your trade. Check your wallet for any approval request.</Trans>

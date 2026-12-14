@@ -17,6 +17,7 @@ export interface TradeWidgetActions {
 }
 
 export interface TradeWidgetParams {
+  connectedRecipient?: boolean
   externalFunding?: boolean
   inputTokenOptions?: TokenPickerOptions
   outputTokenOptions?: TokenPickerOptions

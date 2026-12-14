@@ -9,6 +9,7 @@ import { formatUnits } from 'viem'
 import { MESH_KEY, meshStatus, saveMesh, type SavedMesh } from 'modules/tenet'
 
 import * as styledEl from '../pure/NativeSolana.styled'
+import * as form from '../pure/SwapForm.styled'
 
 type Receipt = Awaited<ReturnType<typeof meshStatus>>
 function verificationError(failed: boolean, manual: string, result?: Receipt): string {
@@ -84,9 +85,9 @@ export function MeshRecovery({ saved }: { saved: SavedMesh }): ReactNode {
         </>
       )}
       {warning && <p role="alert">{warning}</p>}
-      <button type="button" disabled={!delivered && !checked} onClick={() => void update(null)}>
+      <form.SmallButton type="button" disabled={!delivered && !checked} onClick={() => void update(null)}>
         {delivered ? 'Finish' : 'Stop tracking'}
-      </button>
+      </form.SmallButton>
     </>
   )
 }

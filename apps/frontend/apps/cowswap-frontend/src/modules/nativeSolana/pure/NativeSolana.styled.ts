@@ -6,6 +6,17 @@ export const Stack = styled.div`
   gap: 20px;
   min-width: 0;
 `
+export const BridgeInfo = styled(Stack)`
+  overflow-wrap: anywhere;
+  gap: 10px;
+  code {
+    white-space: normal;
+    font-size: 12px;
+  }
+  p {
+    margin: 0;
+  }
+`
 export const Card = styled.section`
   display: flex;
   flex-direction: column;
