@@ -24,7 +24,10 @@ jest.mock('@cowprotocol/wallet', () => ({
   walletInfoAtom: jest.requireActual('jotai').atom({}),
 }))
 jest.mock('@cowprotocol/wallet-provider', () => ({ useWalletProvider: () => undefined }))
-jest.mock('modules/nativeSolana', () => ({ SolanaWalletPicker: () => <button>Connect Solana</button> }))
+jest.mock('modules/nativeSolana', () => ({
+  SunriseOrders: () => <div>Sunrise orders</div>,
+  SolanaWalletPicker: () => <button>Connect Solana</button>,
+}))
 jest.mock('modules/wallet', () => ({ Web3Status: () => null }))
 jest.mock('legacy/state/application/hooks', () => ({ useToggleWalletModal: () => jest.fn() }))
 
@@ -80,6 +83,7 @@ it('binds the referral and loads the selected Solana profile with both wallets c
     </Provider>,
   )
   await screen.findByRole('button', { name: 'Connect Solana' })
+  expect(screen.getByText('Sunrise orders')).toBeTruthy()
   expect(signMessage).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('link', { name: 'EVM' }))
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/affiliate/' + mockEvm)))

@@ -15,14 +15,10 @@ import type { SolanaConnection } from 'entities/solana'
 
 type QueryAtom<T> = Atom<AtomWithQueryResult<T, Error>>
 
-export function sunriseStockAtom(
-  mint: string,
-  open: boolean,
-): QueryAtom<Awaited<ReturnType<typeof fetchSunriseStock>>> {
+export function sunriseStockAtom(mint: string): QueryAtom<Awaited<ReturnType<typeof fetchSunriseStock>>> {
   return atomWithQuery(() => ({
     queryKey: ['sunrise-stock', mint],
     queryFn: ({ signal }) => fetchSunriseStock(mint, signal),
-    enabled: open,
     staleTime: 60_000,
     retry: false,
   }))

@@ -3,18 +3,18 @@ import type { ReactNode } from 'react'
 import { ButtonPrimary } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
+import { OPHIS_SOLANA_CONFIG } from 'entities/solana'
 import { ArrowUpRight } from 'react-feather'
 
 import { SunriseHistory } from './SunriseHistory.container'
 import { SunriseOrderLookup } from './SunriseOrderLookup.container'
-import { SunriseStockDetails } from './SunriseStockDetails.container'
 
 import { Disclosures } from '../pure/SunriseDisclosures.styled'
 import { SunriseNotice } from '../pure/SunriseNotice.pure'
 import * as form from '../pure/SwapForm.styled'
+import { privateSettlementEnabled } from '../services/privateSettlement.service'
 
 import type { SunrisePrice } from '../hooks/useSunrisePreview'
-import type { SunriseMarket } from '../services/sunrise.service'
 import type { SolanaConnection } from 'entities/solana'
 
 export function SunrisePriceAction({
@@ -69,19 +69,10 @@ export function SunrisePriceAction({
   )
 }
 
-export function SunriseStockInfo({
-  sell,
-  buy,
-  connection,
-}: {
-  sell?: SunriseMarket
-  buy?: SunriseMarket
-  connection?: SolanaConnection | null
-}): ReactNode {
+export function SunriseOrders({ connection }: { connection?: SolanaConnection | null }): ReactNode {
+  if (OPHIS_SOLANA_CONFIG?.chain !== 'solana:mainnet' || privateSettlementEnabled) return null
   return (
     <Disclosures>
-      {sell && <SunriseStockDetails key={sell.mint} mint={sell.mint} symbol={buy && sell.symbol} />}
-      {buy && <SunriseStockDetails key={buy.mint} mint={buy.mint} symbol={sell && buy.symbol} />}
       {connection?.account.features.includes('solana:signMessage') &&
         connection.wallet.features['solana:signMessage'] && (
           <SunriseHistory key={connection.wallet.name + connection.account.address} connection={connection} />

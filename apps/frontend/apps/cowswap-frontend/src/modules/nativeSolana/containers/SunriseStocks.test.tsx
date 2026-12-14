@@ -8,7 +8,9 @@ import { queryClientAtom } from 'jotai-tanstack-query'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
-import { SunriseStockInfo } from './SunriseStocks.container'
+import { SunriseHistory } from './SunriseHistory.container'
+import { SunriseOrderLookup } from './SunriseOrderLookup.container'
+import { SunriseStockDetails } from './SunriseStockDetails.container'
 
 import * as api from '../services/sunrise.service'
 
@@ -19,7 +21,7 @@ jest.mock('@ophis/solana-sdk', () => ({}))
 
 const mint = 'SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb'
 const i18n = setupI18n({ locale: 'en-US', messages: { 'en-US': {} } })
-function open(connection?: SolanaConnection): RenderResult {
+function open(connection?: SolanaConnection, details = false): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const store = createStore()
   store.set(queryClientAtom, client)
@@ -28,7 +30,13 @@ function open(connection?: SolanaConnection): RenderResult {
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={client}>
           <ThemeProvider theme={getCowswapTheme(false)}>
-            <SunriseStockInfo buy={{ mint, symbol: 'SPCX', name: 'SpaceX', decimals: 6 }} connection={connection} />
+            {details ? (
+              <SunriseStockDetails stock={{ mint, symbol: 'SPCX', name: 'SpaceX', decimals: 6 }} />
+            ) : connection ? (
+              <SunriseHistory connection={connection} />
+            ) : (
+              <SunriseOrderLookup />
+            )}
           </ThemeProvider>
         </QueryClientProvider>
       </I18nProvider>
@@ -135,7 +143,7 @@ test('asks once before reading wallet history and preserves the wallet across pa
   expect(history).toHaveBeenLastCalledWith(proof, 'page2', expect.anything())
 })
 
-test('loads financial details on demand and displays the dated reported EPS', async () => {
+test('displays the dated reported EPS and omits missing metrics', async () => {
   const stock = jest.mocked(api.fetchSunriseStock).mockResolvedValue({
     mint,
     ticker: 'SPCX',
@@ -146,11 +154,10 @@ test('loads financial details on demand and displays the dated reported EPS', as
     shares: null,
     dividend: null,
   })
-  open()
-  const details = await screen.findByText('Stock details')
-  expect(stock).not.toHaveBeenCalled()
-  fireEvent.click(details)
+  open(undefined, true)
+  expect(stock).toHaveBeenCalledWith(mint, expect.anything())
   expect(await screen.findByText('Example Exchange')).toBeTruthy()
-  expect(screen.getByText('-0.1 USD · 2026-09-11')).toBeTruthy()
+  expect(screen.getByText('-$0.10')).toBeTruthy()
+  expect(screen.getByText(/2026-09-11/)).toBeTruthy()
   expect(screen.queryByText('Market cap at previous close')).toBeNull()
 })

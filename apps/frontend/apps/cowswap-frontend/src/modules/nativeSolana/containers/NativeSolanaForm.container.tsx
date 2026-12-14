@@ -1,6 +1,8 @@
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 
+import { useMediaQuery } from '@cowprotocol/common-hooks'
+
 import { Trans } from '@lingui/react/macro'
 import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
 import { useAssetVerificationResolver } from 'entities/verifiedAsset'
@@ -11,7 +13,8 @@ import { NetworkSelector } from 'modules/networkSelector'
 import { NativeSwapSettings } from './NativeSwapSettings.container'
 import { BuyPanel, LocalTestFunds, SellPanel } from './SolanaTradePanels.container'
 import { SolanaWalletAction } from './SolanaWalletAction.container'
-import { SunrisePriceAction, SunriseStockInfo } from './SunriseStocks.container'
+import { StockLayout } from './StockLayout.container'
+import { SunrisePriceAction } from './SunriseStocks.container'
 import { useMeshTarget } from './useMeshTarget'
 
 import { useAutomaticSolanaQuote } from '../hooks/useAutomaticSolanaQuote'
@@ -46,18 +49,13 @@ interface FormProps {
 
 export function NativeSolanaForm({ onReview, allowStocks }: FormProps & { allowStocks?: boolean }): ReactNode {
   const wallet = useAtomValue(solanaConnectionAtom)
-  const busy = useAtomValue(nativeSolanaBusyAtom)
-  return (
-    <styledEl.Swap as="section">
-      <SolanaNetworkHeader busy={busy} />
-      <NativeSolanaTokenForm key={wallet?.account.address} allowStocks={allowStocks} onReview={onReview} />
-    </styledEl.Swap>
-  )
+  return <NativeSolanaTokenForm key={wallet?.account.address} allowStocks={allowStocks} onReview={onReview} />
 }
 
 function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowStocks?: boolean }): ReactNode {
   const [form, setForm] = useAtom(nativeSolanaFormAtom)
-  const owner = useAtomValue(solanaConnectionAtom)
+  const busy = useAtomValue(nativeSolanaBusyAtom)
+  const desktop = useMediaQuery('(min-width: 1100px)')
   const clearQuote = useSetAtom(clearNativeSolanaReviewAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const [picker, setPicker] = useState<'sell' | 'buy' | null>(null)
@@ -90,7 +88,8 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
   const buyStock = listings?.find((market) => market.mint === form.buyMint)
   const fields = { mesh, openPicker, canQuote: useAutomaticSolanaQuote(), sellStock, buyStock }
   return (
-    <>
+    <StockLayout desktop={desktop} sell={sellStock} buy={buyStock} assets={assets} picking={!!picker}>
+      <SolanaNetworkHeader busy={busy} />
       <styledEl.Fields
         as="form"
         aria-label="Solana swap"
@@ -136,8 +135,7 @@ function NativeSolanaTokenForm({ onReview, allowStocks }: FormProps & { allowSto
         )}
       </styledEl.Fields>
       {bridge}
-      {!picker && (sellStock || buyStock) && <SunriseStockInfo sell={sellStock} buy={buyStock} connection={owner} />}
-    </>
+    </StockLayout>
   )
 }
 

@@ -11,6 +11,7 @@ import { useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 import { Callout, InlineCode, KeyValueList, PageShell, Section, TextLink } from 'ophis/ds'
 
 import { OphisAffiliateDashboard, useAffiliateWallet, affiliateAddressKey } from 'modules/affiliate'
+import { SunriseOrders } from 'modules/nativeSolana'
 
 import { AffiliateNetworkPicker, ConnectWalletCta } from 'pages/Affiliate/ConnectWalletCta'
 
@@ -85,6 +86,7 @@ export function ProfilePage(): ReactNode {
         )}
       </Section>
 
+      {isSolana && <SunriseOrders connection={solana} />}
       {account && <OphisAffiliateDashboard key={affiliateAddressKey(account)} account={account} />}
 
       <Section id="actions" title="What you can do today">

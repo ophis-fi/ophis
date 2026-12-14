@@ -8,6 +8,14 @@ import * as sunrise from '../services/sunrise.service'
 import * as native from '../services/trade.service'
 import { nativeSolanaFormAtom } from '../state/trade.atoms'
 
+jest.mock('ophis/components/PriceChart', () => ({
+  MarketChart: ({ tokenAddress, quoteAddress }: { tokenAddress: string; quoteAddress: string }) => (
+    <aside aria-label="Price chart">
+      {tokenAddress} / {quoteAddress}
+    </aside>
+  ),
+}))
+
 const stock = {
   mint: 'SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb',
   name: 'SpaceX - Backpack Securities',
@@ -66,14 +74,23 @@ it('mixes regular tokens and stock listings, deduplicates by mint and preserves 
   expect(screen.getByRole('button', { name: 'Buy token: SPCX Sunrise' })).toBe(trigger)
   expect(within(trigger).getByRole('img', stockBadge)).toBeTruthy()
   expect(store.get(nativeSolanaFormAtom)).toMatchObject({ sellMint: 'SOL', buyMint: stock.mint, amount: '12' })
-  expect(screen.getByText('Stock details')).toBeTruthy()
+  expect(screen.queryByText('Check a Sunrise order')).toBeNull()
+  expect(screen.queryByText('My Sunrise orders')).toBeNull()
+  const details = jest.spyOn(sunrise, 'fetchSunriseStock').mockRejectedValue(Error('unavailable'))
+  expect(screen.queryByText('Stock details')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+  expect(screen.getByRole('img', { name: 'Sunrise' }).getAttribute('src')).toBe('/logos/sunrise-lockup-white.svg')
+  expect(await screen.findByText('Stock details are unavailable.')).toBeTruthy()
+  expect(details).toHaveBeenCalledWith(stock.mint, expect.anything())
+  fireEvent.click(screen.getByRole('button', { name: 'Swap' }))
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '12')
   expect(price).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
   expect(store.get(nativeSolanaFormAtom)).toMatchObject({ sellMint: mainnetUsdc.mint, buyMint: stock.mint, amount: '' })
   const pickAgain = await openPicker()
   fireEvent.change(pickAgain, { target: { value: other.mint } })
   fireEvent.click(screen.getByTitle(other.mint))
-  expect(screen.queryByText('Stock details')).toBeNull()
+  expect(screen.queryByLabelText('Stock view')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Get Sunrise price' })).toBeNull()
 })
 
@@ -169,7 +186,11 @@ it('uses the normal Solana quote for a connected wallet before offering a Sunris
   )
   fireEvent.click(screen.getByRole('button', { name: 'Refresh quote' }))
   expect(await screen.findByText('0.975')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Swap' }).hasAttribute('disabled')).toBe(false)
+  expect(
+    within(screen.getByRole('form', { name: 'Solana swap' }))
+      .getByRole('button', { name: 'Swap' })
+      .hasAttribute('disabled'),
+  ).toBe(false)
   expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
 })
 
@@ -187,3 +208,34 @@ it.each(['sunriseAvailable', 'fetchSunriseMarkets'] as const)(
     expect(screen.getAllByTitle(stock.mint)).toHaveLength(1)
   },
 )
+
+it('places the stock/USDC chart and stock details outside the desktop form on either trade side', async () => {
+  const match = window.matchMedia
+  jest
+    .spyOn(window, 'matchMedia')
+    .mockImplementation((query) => ({ ...match(query), matches: query === '(min-width: 1100px)' }))
+  setup()
+  jest.spyOn(sunrise, 'fetchSunriseStock').mockResolvedValue({
+    mint: stock.mint,
+    ticker: stock.symbol,
+    currency: 'USD',
+    exchange: 'Example Exchange',
+    marketCap: 1000000,
+    earnings: null,
+    shares: null,
+    dividend: null,
+  })
+  await openPicker('sell')
+  fireEvent.click(await screen.findByTitle(stock.mint))
+  const form = screen.getByRole('form', { name: 'Solana swap' })
+  const chart = await screen.findByLabelText('Price chart')
+  const details = screen.getByLabelText('Stock details')
+  expect(chart.textContent).toBe(stock.mint + ' / ' + mainnetUsdc.mint)
+  expect(chart.nextElementSibling?.contains(form)).toBe(true)
+  expect(details.previousElementSibling?.contains(form)).toBe(true)
+  expect(await within(details).findByText('Example Exchange')).toBeTruthy()
+  expect(screen.queryByText('Check a Sunrise order')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reverse tokens' }))
+  expect(screen.getByLabelText('Price chart').textContent).toBe(stock.mint + ' / ' + mainnetUsdc.mint)
+})
