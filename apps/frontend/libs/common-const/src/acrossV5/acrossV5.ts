@@ -19,6 +19,7 @@ import { Interface } from '@ethersproject/abi'
 import {
   ACROSS_V5_ADAPTER,
   ACROSS_V5_DESTINATIONS,
+  ACROSS_V5_RECEIPT_ADAPTERS,
   ACROSS_V5_STORE,
   ACROSS_V5_STORED,
   AcrossV5Request,
@@ -195,18 +196,21 @@ async function hasV5Deposit(
     )
   if (i < 0) return false
   const payout = transfer(logs[i].address, shed)
-  const pull = transfer(shed, ACROSS_V5_ADAPTER, saved.amount)
-  return payout >= 0 && pull > payout && isStored(logs[pull + 1], saved, order.buyToken)
+  return ACROSS_V5_RECEIPT_ADAPTERS.some((adapter) => {
+    const pull = transfer(shed, adapter, saved.amount)
+    return payout >= 0 && pull > payout && isStored(logs[pull + 1], saved, order.buyToken, adapter)
+  })
 }
 
 function isStored(
   stored: { address: string; event: ReturnType<Interface['parseLog']> } | undefined,
   saved: AcrossV5Order,
   token: string,
+  adapter: string,
 ): boolean {
   return (
     !!stored &&
-    areAddressesEqual(stored.address, ACROSS_V5_ADAPTER) &&
+    areAddressesEqual(stored.address, adapter) &&
     stored.event.name === 'PrefundingStored' &&
     String(stored.event.args.witness).toLowerCase() === saved.orderId.toLowerCase() &&
     areAddressesEqual(stored.event.args.token, token) &&

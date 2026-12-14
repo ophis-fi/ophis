@@ -1,9 +1,9 @@
-import { acrossAddress, acrossAmount, acrossOrderId, type AcrossV5Quote, type AcrossV5Request } from './acrossV5'
+import { ACROSS_V5_ADAPTER, acrossAddress, acrossAmount, acrossOrderId, type AcrossV5Quote, type AcrossV5Request } from './acrossV5'
 
 export async function acrossV5Api(url: string, path: string, body?: AcrossV5Request): Promise<unknown> {
   const response = await fetch(url + '/' + path, {
     method: body ? 'POST' : 'GET',
-    ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, adapter: ACROSS_V5_ADAPTER }) } : {}),
     signal: AbortSignal.timeout(8_000),
   })
   if (!response.ok) throw new Error('Across bridge is unavailable')

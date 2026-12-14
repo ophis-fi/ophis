@@ -36,6 +36,7 @@ function response(depositData = data): AcrossV5Quote {
   return {
     orderId,
     expiresAt: now + 90,
+    adapter: ACROSS_V5_ADAPTER,
     originValidUntil: now + 400,
     amount: '1000000',
     expectedOutput: '990000',
