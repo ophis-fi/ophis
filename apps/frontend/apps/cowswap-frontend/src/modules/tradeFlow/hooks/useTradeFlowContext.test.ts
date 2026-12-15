@@ -126,26 +126,38 @@ it('derives current contexts without serializing or caching the live wallet grap
   expect(result.current.context).toBeNull()
 })
 
-it('requires a simulated quote before signing on a CoW-hosted chain', () => {
+it.each([true, false])('uses final Gnosis quotes (verified %s) but rejects previews, expiry and errors', (verified) => {
   const previousQuote = mockState.tradeQuote
-  mockInputAmount.currency.chainId = 1
-  mockOutputAmount.currency.chainId = 1
-  mockState.tradeQuote = {
+  const previousChain = mockState.chainId
+  mockState.chainId = 100
+  mockInputAmount.currency.chainId = 100
+  mockOutputAmount.currency.chainId = 100
+  const finalQuote = {
     ...previousQuote,
-    quote: { quoteResults: { quoteResponse: { id: 3, verified: false } } },
+    quote: { quoteResults: { quoteResponse: { id: 3, verified } } },
   }
+  mockState.tradeQuote = finalQuote
 
-  const { result, rerender } = renderHook(() => useTradeFlowContext({ deadline: 1000 }))
+  const { result, rerender } = renderHook(({ deadline }) => useTradeFlowContext({ deadline }), {
+    initialProps: { deadline: 1000 },
+  })
   try {
+    expect(result.current?.orderParams).toMatchObject({ chainId: 100, quoteId: 3 })
+    expect(result.current?.orderParams.outputAmount).toBe(mockOutputAmount)
+    expect(result.current?.tradeQuote).toBe(finalQuote.quote)
+    rerender({ deadline: 0 })
     expect(result.current).toBeNull()
 
-    mockState.tradeQuote = {
-      ...previousQuote,
-      quote: { quoteResults: { quoteResponse: { id: 4, verified: true } } },
-    }
-    rerender()
-    expect(result.current?.orderParams.quoteId).toBe(4)
+    mockState.tradeQuote = { ...finalQuote, fetchParams: { priceQuality: PriceQuality.FAST } }
+    rerender({ deadline: 1000 })
+    expect(result.current).toBeNull()
+
+    const failed = { ...finalQuote, error: new Error('Refresh failed') }
+    mockState.tradeQuote = failed
+    rerender({ deadline: 1000 })
+    expect(result.current).toBeNull()
   } finally {
+    mockState.chainId = previousChain
     mockInputAmount.currency.chainId = 5042
     mockOutputAmount.currency.chainId = 5042
     mockState.tradeQuote = previousQuote

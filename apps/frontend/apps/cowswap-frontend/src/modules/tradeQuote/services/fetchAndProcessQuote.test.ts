@@ -264,6 +264,7 @@ describe('fetchAndProcessQuote', () => {
     it.each([
       [SupportedChainId.MAINNET, true, PriceQuality.VERIFIED],
       [SupportedChainId.MAINNET, false, PriceQuality.VERIFIED],
+      [SupportedChainId.GNOSIS_CHAIN, false, PriceQuality.VERIFIED],
       [10 as SupportedChainId, false, PriceQuality.OPTIMAL],
     ])('uses the final quote policy on chain %s (verified: %s)', async (chainId, verified, expectedQuality) => {
       const params = { ...mockQuoteParams, sellTokenChainId: chainId, buyTokenChainId: chainId }
@@ -288,18 +289,8 @@ describe('fetchAndProcessQuote', () => {
           quoteRequest: { priceQuality: expectedQuality, ...(Number(chainId) === 10 ? { pathViz: true } : {}) },
         }),
       )
-      if (expectedQuality === PriceQuality.VERIFIED && !verified) {
-        expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
-        expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
-          expect.objectContaining({ type: QuoteApiErrorCodes.QuoteNotVerified }),
-          chainId,
-          params,
-          fetchParams,
-        )
-      } else {
-        expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(quoteAndPost, null, fetchParams, params)
-        expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
-      }
+      expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(quoteAndPost, null, fetchParams, params)
+      expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
     })
 
     it('surfaces a verification rejection from the orderbook as a quote error', async () => {
