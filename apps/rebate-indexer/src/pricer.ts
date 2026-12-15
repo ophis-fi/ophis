@@ -141,6 +141,8 @@ const USD_REFERENCE: Readonly<Record<number, { token: `0x${string}`; decimals: n
 // trades are logged + summarised in a Telegram alert so manipulation is visible
 // before the (human-signed) monthly batch. Tune via REBATE_MAX_TRADE_USD. (audit P2-2)
 const DEFAULT_MAX_TRADE_USD = 1_000_000;
+const ETHEREUM_USDT = '0xdac17f958d2ee523a2206206994597c13d831ec7';
+const NATIVE_ASSET = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 
 // Resolve + VALIDATE the cap. A misconfigured env must fail fast rather than
 // silently disable the mitigation: e.g. `usd > NaN` is always false (no clamping)
@@ -187,7 +189,7 @@ async function getRefNativePrice(
 }
 
 /**
- * USD value of a trade via CoW's native_price oracle. native_price(token) returns
+ * USD value of a single token amount via CoW's native_price oracle. native_price(token) returns
  * native-token wei per 1 ATOM of the token, so the chain + token decimals CANCEL out
  * of the ratio against the USD reference:
  *
@@ -217,7 +219,8 @@ export async function priceTrade(
   }
   // Every supported chain (OP included, since the 2026-07-06 oracle fix) serves
   // per-atom native_price, so no decimals correction is applied on any side.
-  const sellPrice = await nativePrice(row.chainId, row.sellToken);
+  // The native sentinel denotes the chain's smallest native unit, worth one wei.
+  const sellPrice = row.sellToken.toLowerCase() === NATIVE_ASSET ? 1 : await nativePrice(row.chainId, row.sellToken);
   const refPrice = await getRefNativePrice(row.chainId, ref.token, refPriceCache);
   // Reject non-finite OR non-positive prices on BOTH sides. A 0/negative native_price
   // is a "couldn't price" signal, not a genuine $0 — fail-safe to value_usd NULL
@@ -229,6 +232,42 @@ export async function priceTrade(
   const usd = (Number(row.sellAmount) * sellPrice) / refPrice / 10 ** ref.decimals;
   if (!Number.isFinite(usd)) throw new Error(`non-finite USD for ${row.tradeUid}`);
   return usd;
+}
+
+/** Only use executed amounts. A live sell quote alone can turn dust into a top-tier trade. */
+export async function priceSettledTrade(
+  row: {
+    tradeUid: `0x${string}`;
+    chainId: number;
+    sellToken: `0x${string}`;
+    sellAmount: bigint;
+    buyToken: `0x${string}`;
+    buyAmount: bigint;
+  },
+  refPriceCache = new Map<number, number>(),
+): Promise<number> {
+  const { chainId, tradeUid, sellToken, sellAmount, buyToken, buyAmount } = row;
+  const ref = USD_REFERENCE[chainId];
+  if (!ref) throw new Error(`no USD reference for chain ${chainId}`);
+  if (sellAmount <= 0n || buyAmount <= 0n) throw new Error('Invalid executed trade amounts');
+
+  // Use the chain's canonical dollar asset on either side before consulting a spot price.
+  const sides = [{ token: sellToken, amount: sellAmount }, { token: buyToken, amount: buyAmount }];
+  const canonical = sides.find(({ token }) => token.toLowerCase() === ref.token);
+  if (canonical) return Number(canonical.amount) / 10 ** ref.decimals;
+  if (chainId === 1) {
+    const usdt = sides.find(({ token }) => token.toLowerCase() === ETHEREUM_USDT);
+    if (usdt) return Number(usdt.amount) / 1e6;
+  }
+
+  // The lower of two valuations bounds the effect of an inflated quote on either side.
+  // If one is unavailable, leave the trade unpriced for the next run.
+  const sold = await priceTrade(row, refPriceCache);
+  const bought = await priceTrade(
+    { tradeUid, chainId, sellToken: buyToken, sellAmount: buyAmount },
+    refPriceCache,
+  );
+  return Math.min(sold, bought);
 }
 
 export async function runPricer(): Promise<{ priced: number; failed: number }> {
@@ -259,8 +298,10 @@ export async function runPricer(): Promise<{ priced: number; failed: number }> {
       chain_id: number;
       sell_token: Buffer;
       sell_amount: string;
+      buy_token: Buffer;
+      buy_amount: string;
     }[]>`
-      SELECT trade_uid, chain_id, sell_token, sell_amount::text
+      SELECT trade_uid, chain_id, sell_token, sell_amount::text, buy_token, buy_amount::text
       FROM trades
       WHERE value_usd IS NULL AND trade_uid > ${cursor}
       ORDER BY trade_uid
@@ -275,9 +316,11 @@ export async function runPricer(): Promise<{ priced: number; failed: number }> {
         chainId: r.chain_id,
         sellToken: `0x${r.sell_token.toString('hex')}` as `0x${string}`,
         sellAmount: BigInt(r.sell_amount),
+        buyToken: `0x${r.buy_token.toString('hex')}` as `0x${string}`,
+        buyAmount: BigInt(r.buy_amount),
       };
       try {
-        let usd = await priceTrade(row, refPriceCache);
+        let usd = await priceSettledTrade(row, refPriceCache);
         if (usd > maxTradeUsd) {
           log.warn(
             { tradeUid: row.tradeUid, chainId: row.chainId, rawUsd: usd, cap: maxTradeUsd },
@@ -287,12 +330,12 @@ export async function runPricer(): Promise<{ priced: number; failed: number }> {
           clamped++;
           usd = maxTradeUsd;
         }
-        await sql`
+        const updated = await sql`
           UPDATE trades
           SET value_usd = ${usd}, priced_at = now()
-          WHERE trade_uid = ${r.trade_uid}
+          WHERE trade_uid = ${r.trade_uid} AND value_usd IS NULL
         `;
-        priced++;
+        priced += updated.count;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         if (/\b403\b|forbidden|deny.?list/i.test(msg)) anyBlocked = true;
