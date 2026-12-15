@@ -106,7 +106,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     tradeQuote.fetchParams?.priceQuality === PriceQuality.OPTIMAL &&
     (sellToken.chainId !== buyToken.chainId ||
       COW_API_UNSUPPORTED_CHAIN_IDS.has(sellToken.chainId) ||
-      (!tradeQuote.error && quote.quoteResults.quoteResponse.verified === true)) &&
+      !tradeQuote.error) &&
     orderKind &&
     settlementContract &&
     uiOrderType &&
