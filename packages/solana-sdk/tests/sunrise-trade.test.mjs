@@ -182,8 +182,15 @@ test('same-origin preparation and submission use a sealed order and only the val
   ).toString('base64');
   let sends = 0;
   let scale = '1';
+  let effective;
+  let slippage = 0;
+  const now = Math.floor(Date.now() / 1000);
   t.mock.method(globalThis, 'fetch', async (u, opts) => {
     if (u === 'https://solana-rpc.publicnode.com') {
+      if (JSON.parse(opts.body).method === 'getBlockTime') {
+        assert.deepEqual(JSON.parse(opts.body).params, [42]);
+        return Response.json({ jsonrpc: '2.0', id: 1, result: now });
+      }
       assert.deepEqual(JSON.parse(opts.body).params, [
         mint,
         { encoding: 'jsonParsed', commitment: 'finalized' },
@@ -192,6 +199,7 @@ test('same-origin preparation and submission use a sealed order and only the val
         jsonrpc: '2.0',
         id: 1,
         result: {
+          context: { slot: 42 },
           value: {
             owner: stockProgram,
             executable: false,
@@ -206,6 +214,7 @@ test('same-origin preparation and submission use a sealed order and only the val
                       extension: 'scaledUiAmountConfig',
                       state: {
                         multiplier: scale,
+                        newMultiplierEffectiveTimestamp: effective,
                         newMultiplier: typeof scale === 'number' ? 1 : '1',
                       },
                     },
@@ -240,7 +249,7 @@ test('same-origin preparation and submission use a sealed order and only the val
         fromAmount: terms.fromAmount,
         fromAddress: trader,
       });
-      return data({ quotes: [quote(tx)] });
+      return data({ quotes: [{ ...quote(tx), slippageBps: slippage }] });
     }
     assert.equal(u, 'https://api.sunrise.xyz/v1/execute');
     sends++;
@@ -275,6 +284,17 @@ test('same-origin preparation and submission use a sealed order and only the val
   assert.equal((await call('prepare', ask, 'https://elsewhere.test')).status, 403);
   scale = '2';
   assert.equal((await call('prepare', ask)).status, 422);
+  effective = now + 300;
+  assert.equal((await call('prepare', ask)).status, 422);
+  effective = now;
+  assert.equal((await call('prepare', ask)).status, 422);
+  effective = now - 300;
+  assert.equal((await call('prepare', ask)).status, 200);
+  slippage = 5;
+  assert.equal((await call('prepare', ask)).status, 422);
+  slippage = undefined;
+  assert.equal((await call('prepare', ask)).status, 200);
+  slippage = 0;
   scale = 1;
   assert.equal((await call('prepare', ask)).status, 200);
   scale = '1';
@@ -291,6 +311,12 @@ test('same-origin preparation and submission use a sealed order and only the val
     assert.equal((await call('execute', { ...send, ...bad })).status, 400);
   }
   assert.equal(sends, 0);
+  const clock = t.mock.method(Date, 'now', () => (now + 60) * 1000);
+  const expired = await call('execute', send);
+  assert.equal(expired.status, 409);
+  assert.deepEqual(await expired.json(), { code: 'quote_expired' });
+  assert.equal(sends, 0);
+  clock.mock.restore();
   const receipt = await call('execute', send);
   assert.equal(receipt.status, 200);
   assert.equal((await receipt.json()).status, 'check_receipt');

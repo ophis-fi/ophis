@@ -39,6 +39,10 @@ export function rememberSunriseTransaction(tx: string): void {
   sessionStorage.setItem(receiptKey, signature.parse(tx))
 }
 
+export function forgetUnsubmittedTransaction(tx: string): void {
+  if (lastSunriseTransaction() === tx) sessionStorage.removeItem(receiptKey)
+}
+
 const order = z.object({
   orderId: z.string().min(1).max(128),
   transaction: signature,

@@ -6,7 +6,7 @@ import {
 } from '@ophis/solana-sdk'
 import { z } from 'zod'
 
-import { rememberSunriseTransaction, sunrise } from './sunrise.service'
+import { forgetUnsubmittedTransaction, rememberSunriseTransaction, sunrise } from './sunrise.service'
 
 import type { SolanaConnection } from 'entities/solana'
 
@@ -75,13 +75,21 @@ export async function submitStockTrade(
     currentTrader,
     remember: rememberSunriseTransaction,
     send: async (body, tx) => {
-      remember(tx)
       const { signedTransaction } = JSON.parse(body)
-      const response = await sunrise('execute', AbortSignal.timeout(35000), {
-        trader: terms.trader,
-        ticket,
-        signedTransaction,
-      })
+      let response: unknown
+      try {
+        response = await sunrise('execute', AbortSignal.timeout(35000), {
+          trader: terms.trader,
+          ticket,
+          signedTransaction,
+        })
+      } catch (error) {
+        // Only a definitive pre-forward expiry can safely skip receipt recovery.
+        if (error instanceof Error && error.message === 'quote_expired') forgetUnsubmittedTransaction(tx)
+        else remember(tx)
+        throw error
+      }
+      remember(tx)
       return submission.extend({ transaction: z.literal(tx) }).parse(response)
     },
   })

@@ -10,6 +10,8 @@ import {
 import { readLimitedBody } from './readLimitedBody.ts';
 import { submitSunriseExecution } from './sunriseExecution.ts';
 
+export { SunriseQuoteExpiredError } from '../../packages/solana-sdk/src/sunrise.ts';
+
 export function tradeEnabled(secret?: string): secret is string {
   return !!secret && /^[0-9a-f]{64}$/.test(secret);
 }
@@ -20,8 +22,7 @@ function approvalKey(secret: string) {
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-// Bind the stock conversion to finalized mint data independent of the quote provider.
-async function stockMultiplier(mint: string): Promise<number> {
+async function finalizedRpc(method: string, params: unknown[]) {
   const response = await fetch('https://solana-rpc.publicnode.com', {
     method: 'POST',
     redirect: 'manual',
@@ -30,18 +31,36 @@ async function stockMultiplier(mint: string): Promise<number> {
     body: JSON.stringify({
       jsonrpc: '2.0',
       id: 1,
-      method: 'getAccountInfo',
-      params: [mint, { encoding: 'jsonParsed', commitment: 'finalized' }],
+      method,
+      params,
     }),
   });
   if (!response.ok) throw Error('Mint unavailable');
   const rpc = JSON.parse(await readLimitedBody(response, 64000));
-  const value = rpc?.result?.value;
+  if (rpc?.id !== 1 || rpc.error || rpc.result == null) throw Error('Invalid RPC result');
+  return rpc.result;
+}
+
+function readScale(value: unknown): number {
+  if (
+    (typeof value !== 'string' && typeof value !== 'number') ||
+    !/^[12](?:\.\d+)?$/.test(String(value)) ||
+    Number(value) > 2
+  )
+    throw Error('Invalid stock multiplier');
+  return Number(value);
+}
+
+// Bind the stock conversion to finalized mint data independent of the quote provider.
+async function stockMultiplier(mint: string): Promise<number> {
+  const { value, context } = await finalizedRpc('getAccountInfo', [
+    mint,
+    { encoding: 'jsonParsed', commitment: 'finalized' },
+  ]);
+
   const parsed = value?.data?.parsed;
   const info = parsed?.info;
   if (
-    rpc?.id !== 1 ||
-    rpc.error ||
     value?.owner !== TOKEN_2022_PROGRAM_ADDRESS ||
     value.executable !== false ||
     parsed?.type !== 'mint' ||
@@ -54,14 +73,24 @@ async function stockMultiplier(mint: string): Promise<number> {
     (e: { extension?: string }) => e?.extension === 'scaledUiAmountConfig',
   );
   const state = scales[0]?.state;
+  if (scales.length !== 1) throw Error('Invalid stock multiplier');
+  const current = readScale(state?.multiplier);
+  const next = readScale(state?.newMultiplier);
+  if (current === next) return current;
+
+  const effective = state.newMultiplierEffectiveTimestamp;
+  if (!Number.isSafeInteger(effective) || !Number.isSafeInteger(context?.slot))
+    throw Error('Unverified multiplier schedule');
+  const blockTime = await finalizedRpc('getBlockTime', [context.slot]);
+  // Reject the transition window, including any quote that may span the update.
+  const now = Math.floor(Date.now() / 1000);
   if (
-    scales.length !== 1 ||
-    (typeof state?.multiplier !== 'string' && typeof state?.multiplier !== 'number') ||
-    state.multiplier !== state.newMultiplier ||
-    !/^[12](?:\.\d+)?$/.test(String(state.multiplier))
+    !Number.isSafeInteger(blockTime) ||
+    Math.abs(now - blockTime) > 120 ||
+    (effective >= Math.min(blockTime, now) - 60 && effective <= Math.max(blockTime, now) + 60)
   )
-    throw Error('Unverified or changing stock multiplier');
-  return Number(state.multiplier);
+    throw Error('Changing stock multiplier');
+  return blockTime >= effective ? next : current;
 }
 
 export async function prepareStockOrder(
@@ -78,7 +107,8 @@ export async function prepareStockOrder(
     typeof unsignedTransaction !== 'string' ||
     typeof expiresAt !== 'string' ||
     routeName !== 'rfq-fill' ||
-    q.slippageBps !== 0
+    // This optional estimate never substitutes for the exact in-packet amount checks.
+    (q.slippageBps !== undefined && q.slippageBps !== 0)
   )
     throw Error('Unsupported RFQ');
   const quote = { quoteId, providerRequestId, unsignedTransaction, expiresAt, routeName };

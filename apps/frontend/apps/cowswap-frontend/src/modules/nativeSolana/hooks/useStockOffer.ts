@@ -1,9 +1,8 @@
-import { useAtomValue } from 'jotai'
 import { useMemo, useState } from 'react'
 
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
-import { OPHIS_SOLANA_CONFIG, solanaConnectionAtom } from 'entities/solana'
+import { useStockWallet } from './useStockWallet'
 
 import { mainnetUsdc } from '../services/assets.service'
 
@@ -19,16 +18,6 @@ export function pairedStock(
   if (areAddressesEqual(form.sellMint, mainnetUsdc.mint)) return buy
   if (areAddressesEqual(form.buyMint, mainnetUsdc.mint)) return sell
   return undefined
-}
-
-function useStockWallet(): boolean {
-  const connection = useAtomValue(solanaConnectionAtom)
-  const signing = connection?.wallet.features?.['solana:signTransaction']
-  return (
-    OPHIS_SOLANA_CONFIG?.chain === 'solana:mainnet' &&
-    !!signing?.supportedTransactionVersions?.includes(1) &&
-    !!connection?.account.features.includes('solana:signTransaction')
-  )
 }
 
 export function useStockOffer(

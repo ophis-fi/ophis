@@ -1,5 +1,5 @@
 import { useAtomValue, useStore } from 'jotai'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ButtonPrimary } from '@cowprotocol/ui'
 
@@ -37,19 +37,20 @@ function StockStatus({ tx, outcome }: { tx: string; outcome?: StockResult }): Re
       {result.data?.map((o) => (
         <SunriseOrderReceipt key={o.orderId} order={o} />
       ))}
-      {!result.data &&
-        (outcome?.status === 'contact_support' ? (
-          <form.Helper role="alert">
-            <Trans>Contact Sunrise support before placing another order.</Trans>{' '}
-            {outcome.requestId && <code>{outcome.requestId}</code>}
-          </form.Helper>
-        ) : result.error ? (
-          <form.Helper role="alert">
-            <Trans>Order status is unavailable. You can check the transaction on Solana Explorer.</Trans>
-          </form.Helper>
-        ) : (
-          <Trans>Checking order status. Confirm the result before placing another order.</Trans>
-        ))}
+      {outcome?.status === 'contact_support' && (
+        <form.Helper role="alert">
+          <Trans>Contact Sunrise support before placing another order.</Trans>{' '}
+          {outcome.requestId && <code>{outcome.requestId}</code>}
+        </form.Helper>
+      )}
+      {result.error && (
+        <form.Helper role="alert">
+          <Trans>Order status is unavailable. You can check the transaction on Solana Explorer.</Trans>
+        </form.Helper>
+      )}
+      {!result.data && !result.error && outcome?.status !== 'contact_support' && (
+        <Trans>Checking order status. Confirm the result before placing another order.</Trans>
+      )}
       <a href={'https://explorer.solana.com/tx/' + encodeURIComponent(tx)} target="_blank" rel="noopener noreferrer">
         <Trans>View on Solana Explorer</Trans>
       </a>
@@ -113,6 +114,53 @@ function ReviewHeader({ tx, busy, close }: { tx: string; busy: boolean; close():
   )
 }
 
+function StockApprovalActions({
+  failed,
+  expired,
+  busy,
+  ready,
+  refresh,
+  sign,
+}: {
+  failed: Error | undefined
+  expired: boolean
+  busy: boolean
+  ready: boolean
+  refresh(): void
+  sign(): Promise<void>
+}): ReactNode {
+  return (
+    <>
+      {failed && (
+        <form.Helper role="alert">
+          <SunriseNotice error={failed} />
+        </form.Helper>
+      )}
+      {expired && !failed && !busy && (
+        <form.Helper role="status">
+          <Trans>Price expired. Request a fresh quote.</Trans>
+        </form.Helper>
+      )}
+      {failed?.message === 'address_blocked' || failed?.message === 'geo_blocked' ? null : (expired || failed) &&
+        !busy ? (
+        <ButtonPrimary type="button" onClick={refresh}>
+          <Trans>Refresh quote</Trans>
+        </ButtonPrimary>
+      ) : (
+        <ButtonPrimary type="button" disabled={!ready || busy} onClick={() => void sign()}>
+          {!ready ? (
+            <Trans>Getting quote…</Trans>
+          ) : busy ? (
+            <Trans>Waiting for wallet</Trans>
+          ) : (
+            <Trans>Confirm in wallet</Trans>
+          )}
+        </ButtonPrimary>
+      )}
+    </>
+  )
+}
+
 export function SunriseTrade({ order, close }: { order: StockRequest; close(): void }): ReactNode {
   const store = useStore()
   const connection = useAtomValue(solanaConnectionAtom)
@@ -148,19 +196,21 @@ export function SunriseTrade({ order, close }: { order: StockRequest; close(): v
     const timer = window.setTimeout(() => setExpired(true), Math.max(0, Date.parse(offer.quote.expiresAt) - Date.now()))
     return () => window.clearTimeout(timer)
   }, [offer])
-  async function sign(): Promise<void> {
+  const refresh = useCallback(() => setAttempt((n) => n + 1), [])
+  const sign = useCallback(async (): Promise<void> => {
     if (!connection || !offer || expired || failed || tx || store.get(nativeSolanaBusyAtom)) return
     const current = (): string | undefined =>
       active.current && store.get(solanaConnectionAtom) === connection ? connection.account.address : undefined
     store.set(nativeSolanaBusyAtom, true)
     try {
       setOutcome(await submitStockTrade(offer, connection, current, setTx))
-    } catch {
-      setFailed(Error('wallet_review_failed'))
+    } catch (error) {
+      if (error instanceof Error && error.message === 'quote_expired') setExpired(true)
+      else setFailed(Error('wallet_review_failed'))
     } finally {
       store.set(nativeSolanaBusyAtom, false)
     }
-  }
+  }, [store, connection, offer, expired, failed, tx])
   return (
     <>
       <ReviewHeader tx={tx} busy={busy} close={close} />
@@ -173,32 +223,14 @@ export function SunriseTrade({ order, close }: { order: StockRequest; close(): v
       ) : (
         <>
           {offer && <OrderAmounts offer={offer} symbol={order.symbol} />}
-          {failed && (
-            <form.Helper role="alert">
-              <SunriseNotice error={failed} />
-            </form.Helper>
-          )}
-          {expired && !failed && !busy && (
-            <form.Helper role="status">
-              <Trans>Price expired. Request a fresh quote.</Trans>
-            </form.Helper>
-          )}
-          {failed?.message === 'address_blocked' || failed?.message === 'geo_blocked' ? null : (expired || failed) &&
-            !busy ? (
-            <ButtonPrimary type="button" onClick={() => setAttempt((n) => n + 1)}>
-              <Trans>Refresh quote</Trans>
-            </ButtonPrimary>
-          ) : (
-            <ButtonPrimary type="button" disabled={!offer || busy} onClick={() => void sign()}>
-              {!offer ? (
-                <Trans>Getting quote…</Trans>
-              ) : busy ? (
-                <Trans>Waiting for wallet</Trans>
-              ) : (
-                <Trans>Confirm in wallet</Trans>
-              )}
-            </ButtonPrimary>
-          )}
+          <StockApprovalActions
+            failed={failed}
+            expired={expired}
+            busy={busy}
+            ready={!!offer}
+            refresh={refresh}
+            sign={sign}
+          />
         </>
       )}
     </>

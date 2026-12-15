@@ -245,7 +245,7 @@ it('places the stock/USDC chart and stock details outside the desktop form on ei
   expect(screen.getByLabelText('Price chart').textContent).toBe(stock.mint + ' / ' + mainnetUsdc.mint)
 })
 
-it.each(['rejected', 'contact_support', 'check_receipt', 'disconnect'] as const)(
+it.each(['rejected', 'contact_support', 'check_receipt', 'disconnect', 'expired', 'refresh-failed'] as const)(
   'reviews the exact wallet order and handles %s',
   async (status) => {
     const store = setup()
@@ -278,13 +278,24 @@ it.each(['rejected', 'contact_support', 'check_receipt', 'disconnect'] as const)
       priority: 30000n,
     } as trading.StockOffer)
     const transaction = '3'.repeat(88)
-    jest.spyOn(sunrise, 'fetchSunriseOrders').mockRejectedValue(Error('unavailable'))
+    const lookup = jest.spyOn(sunrise, 'fetchSunriseOrders').mockRejectedValue(Error('unavailable'))
+    if (status === 'refresh-failed')
+      lookup.mockResolvedValueOnce([
+        {
+          orderId: 'old',
+          transaction,
+          status: 'OPEN',
+          delivered: null,
+          returned: null,
+        },
+      ])
     const submit = jest
       .spyOn(trading, 'submitStockTrade')
       .mockImplementation(async (_offer, _connection, _current, remember) => {
         if (status === 'disconnect') throw Error('Should never sign')
+        if (status === 'expired') throw Error('quote_expired')
         remember(transaction)
-        return { status, transaction, requestId: 'ref-123' }
+        return { status: status === 'refresh-failed' ? 'check_receipt' : status, transaction, requestId: 'ref-123' }
       })
     await openPicker()
     fireEvent.click(await screen.findByTitle(stock.mint))
@@ -316,8 +327,18 @@ it.each(['rejected', 'contact_support', 'check_receipt', 'disconnect'] as const)
       return
     }
     fireEvent.click(screen.getByRole('button', { name: 'Confirm in wallet' }))
-    if (status === 'rejected') expect(await screen.findByText(/Sunrise declined/)).toBeTruthy()
+    if (status === 'expired') {
+      expect(await screen.findByText(/Price expired/)).toBeTruthy()
+      expect(lookup).not.toHaveBeenCalled()
+      expect(screen.queryByText('View on Solana Explorer')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh quote' }))
+      await waitFor(() => expect(prepare).toHaveBeenCalledTimes(2))
+    } else if (status === 'rejected') expect(await screen.findByText(/Sunrise declined/)).toBeTruthy()
     else {
+      if (status === 'refresh-failed') {
+        expect(await screen.findByText(/Open · waiting/)).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Check order' }))
+      }
       expect(
         await screen.findByText(status === 'contact_support' ? 'ref-123' : /Order status is unavailable/),
       ).toBeTruthy()

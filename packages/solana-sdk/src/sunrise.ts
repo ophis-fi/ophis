@@ -14,13 +14,16 @@ import {
 
 import type { OphisSolanaWallet, OphisSolanaWalletAccount } from './wallet.js';
 
+export class SunriseQuoteExpiredError extends Error {}
+
 /** Checks the v1 envelope only. The RFQ instruction terms need independent verification before signing. */
 export function inspectSunriseTransaction(encoded: string, trader: string, expiresAt: string) {
   const payer = address(trader);
   const expiry = Date.parse(expiresAt);
   function checkCurrent(connected: string | undefined): void {
     if (connected !== payer) throw Error('Sunrise wallet changed');
-    if (!Number.isFinite(expiry) || expiry <= Date.now()) throw Error('Sunrise quote expired');
+    if (!Number.isFinite(expiry) || expiry <= Date.now())
+      throw new SunriseQuoteExpiredError('Sunrise quote expired');
   }
   checkCurrent(trader);
   if (typeof encoded !== 'string' || !encoded || encoded.length > 4 * Math.ceil(4096 / 3))

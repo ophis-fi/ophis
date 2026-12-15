@@ -1,7 +1,12 @@
 import { verifiesSunriseHistory } from '../../_shared/sunriseHistory.ts';
 import { readLimitedBody } from '../../_shared/readLimitedBody.ts';
 
-import { tradeEnabled, prepareStockOrder, executeStockOrder } from '../../_shared/sunriseTrade.ts';
+import {
+  tradeEnabled,
+  prepareStockOrder,
+  executeStockOrder,
+  SunriseQuoteExpiredError,
+} from '../../_shared/sunriseTrade.ts';
 
 interface Env {
   SUNRISE_APPROVAL_KEY?: string;
@@ -380,7 +385,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
     if (action === 'execute' && tradeEnabled(secret)) {
       try {
         return json(await executeStockOrder(request, key, secret));
-      } catch {
+      } catch (error) {
+        if (error instanceof SunriseQuoteExpiredError) return json({ code: 'quote_expired' }, 409);
         return json({ code: 'invalid_submission' }, 400);
       }
     }
