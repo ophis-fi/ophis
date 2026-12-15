@@ -51,6 +51,7 @@ it('automatically prices the latest input, ignores a superseded response and rev
   expect(panel.getByText('Quote #23')).toBeTruthy()
   expect(panel.getByText('Orca Whirlpool')).toBeTruthy()
   expect(panel.getByText(/Ophis ·/)).toBeTruthy()
+  expect(panel.getByRole('listitem').querySelector('img')?.getAttribute('src')).toBe('/ophis-icon.svg')
   expect(panel.getByTitle(solver).getAttribute('href')).toBe('https://explorer.solana.com/address/' + solver)
   expect(panel.getByText('0.25 USDC')).toBeTruthy()
   expect(panel.getByText('0.24875 USDC')).toBeTruthy()

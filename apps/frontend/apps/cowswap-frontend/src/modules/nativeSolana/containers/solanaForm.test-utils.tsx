@@ -4,10 +4,12 @@ import type { ReactNode } from 'react'
 import { setupI18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { NativeSolanaForm } from './NativeSolanaForm.container'
+
+import { mainnetUsdc } from '../services/assets.service'
 
 export {
   fetchOphisOrderSolReserve,
@@ -114,4 +116,10 @@ export function renderForm(onReview = jest.fn(), allowStocks = false): ReturnTyp
     </Provider>,
   )
   return store
+}
+
+export async function selectUsdcToReceive(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: 'Buy token: Select token' }))
+  const picker = within(screen.getByRole('region', { name: 'You buy' }))
+  fireEvent.click(await picker.findByTitle(mainnetUsdc.mint))
 }

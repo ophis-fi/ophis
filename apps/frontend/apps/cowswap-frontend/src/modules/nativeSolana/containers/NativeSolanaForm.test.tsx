@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import {
   fetchOphisOrderSolReserve,
   renderForm,
+  selectUsdcToReceive,
   solanaAddress,
   solanaConnectionAtom,
   supportsOphisProtectedSwap,
@@ -72,7 +73,7 @@ it('loads the mainnet catalog on demand for both pickers and keeps selections ke
   ]
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ tokens }) })
   const store = renderForm()
-  await screen.findByRole('button', { name: 'USDC' })
+  await screen.findByText(/Wallet balance ·/)
   expect(global.fetch).not.toHaveBeenCalled()
   expect(
     within(screen.getByRole('button', { name: 'Sell token: SOL' })).getByRole('img', { name: /Native currency/ }),
@@ -158,7 +159,7 @@ it('applies whole-atom presets, reserves live SOL costs and disables them when t
   const max = screen.getByRole('button', { name: 'Max' })
   const quarter = screen.getByRole('button', { name: '25%' })
   expect(max.hasAttribute('disabled')).toBe(true)
-  fireEvent.click(await screen.findByRole('button', { name: 'USDC' }))
+  await selectUsdcToReceive()
   await waitFor(() => expect(max.hasAttribute('disabled')).toBe(false))
   fireEvent.click(max)
   expect(store.get(nativeSolanaFormAtom).amount).toBe('0.000175952')
@@ -190,7 +191,7 @@ it('retries a failed SOL reserve estimate on Refresh balance and keeps manual en
   const store = renderForm()
   const max = screen.getByRole('button', { name: 'Max' })
   const refresh = screen.getByRole('button', { name: 'Refresh balance' })
-  fireEvent.click(await screen.findByRole('button', { name: 'USDC' }))
+  await selectUsdcToReceive()
   await waitFor(() => {
     expect(reserve).toHaveBeenCalledTimes(1)
     expect(refresh.hasAttribute('disabled')).toBe(false)

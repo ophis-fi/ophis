@@ -1,7 +1,15 @@
 import { verifiesSunriseHistory } from '../../_shared/sunriseHistory.ts';
 import { readLimitedBody } from '../../_shared/readLimitedBody.ts';
 
+import {
+  tradeEnabled,
+  prepareStockOrder,
+  executeStockOrder,
+  SunriseQuoteExpiredError,
+} from '../../_shared/sunriseTrade.ts';
+
 interface Env {
+  SUNRISE_APPROVAL_KEY?: string;
   SUNRISE_API_KEY?: string;
   OPHIS_RELAY_RATE_LIMITER?: DurableObjectNamespace;
 }
@@ -311,7 +319,14 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
   const origin = request.headers.get('origin');
   if (origin && origin !== url.origin) return json({ code: 'forbidden' }, 403);
   const action = params.action;
+  const trading = action === 'prepare' || action === 'execute';
+  const secret = env.SUNRISE_APPROVAL_KEY;
+  if (trading && !tradeEnabled(secret)) return json({ code: 'not_found' }, 404);
+  if (trading && origin !== url.origin) return json({ code: 'forbidden' }, 403);
+  if (trading && request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json')
+    return json({ code: 'invalid_request' }, 400);
   if (
+    !trading &&
     action !== 'availability' &&
     action !== 'markets' &&
     action !== 'quote' &&
@@ -320,7 +335,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
     action !== 'history'
   )
     return json({ code: 'not_found' }, 404);
-  if (request.method !== (action === 'quote' || action === 'history' ? 'POST' : 'GET'))
+  if (request.method !== (trading || action === 'quote' || action === 'history' ? 'POST' : 'GET'))
     return json({ code: 'method_not_allowed' }, 405);
   const tx = url.searchParams.get('tx') ?? '';
   const mintParam = url.searchParams.get('mint') ?? '';
@@ -337,19 +352,24 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
   if (action === 'availability') return json({ available: Boolean(key && limiter) });
   if (!key || !limiter) return json({ code: 'unavailable' }, 503);
   let quote: { mint: string; direction: 'buy' | 'sell'; amount: string } | undefined;
-  if (action === 'quote') {
+  let trader: string | undefined;
+  if (action === 'quote' || action === 'prepare') {
     try {
       if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json')
         throw Error();
       const v = record(JSON.parse(await readLimitedBody(request, 300)));
       if (
-        Object.keys(v).length !== 3 ||
+        Object.keys(v).length !== (trading ? 4 : 3) ||
         typeof v.mint !== 'string' ||
         !MINT.test(v.mint) ||
         (v.direction !== 'buy' && v.direction !== 'sell') ||
         !amount(v.amount)
       )
         throw Error();
+      if (trading) {
+        if (typeof v.trader !== 'string' || !MINT.test(v.trader)) throw Error();
+        trader = v.trader;
+      }
       quote = { mint: v.mint, direction: v.direction, amount: v.amount };
     } catch {
       return json({ code: 'invalid_request' }, 400);
@@ -358,10 +378,18 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
   try {
     const ip = request.headers.get('cf-connecting-ip') || 'unknown';
     if (
-      !(await admitted(limiter, action + ':ip:' + ip, !quote)) ||
-      !(await admitted(limiter, action + ':global', !quote))
+      !(await admitted(limiter, action + ':ip:' + ip, !quote && !trading)) ||
+      !(await admitted(limiter, action + ':global', !quote && !trading))
     )
       return json({ code: 'rate_limited' }, 429);
+    if (action === 'execute' && tradeEnabled(secret)) {
+      try {
+        return json(await executeStockOrder(request, key, secret));
+      } catch (error) {
+        if (error instanceof SunriseQuoteExpiredError) return json({ code: 'quote_expired' }, 409);
+        return json({ code: 'invalid_submission' }, 400);
+      }
+    }
     if (action === 'history') return await walletHistory(request, key);
     if (action === 'order') {
       const orders = receipts(await upstream(key, '/v1/orders/' + tx), tx);
@@ -383,7 +411,15 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
     const fromToken = direction === 'buy' ? USDC : mint;
     const toToken = direction === 'buy' ? mint : USDC;
     const previewDeadline = Date.now() + 10_000;
-    const data = await upstream(key, '/v1/quotes', { fromToken, toToken, fromAmount: requested });
+    const supported =
+      tradeEnabled(secret) && listed.some((t) => t.mint === mint && t.decimals === 6);
+    if (trading && !supported) return json({ code: 'unsupported_order' }, 422);
+    const data = await upstream(key, '/v1/quotes', {
+      fromToken,
+      toToken,
+      fromAmount: requested,
+      ...(trader && { fromAddress: trader }),
+    });
     if (!Array.isArray(data.quotes)) throw Error('Invalid quotes');
     const q = data.quotes.map(record).find((t) => t.routeName === 'rfq-fill');
     if (!q) {
@@ -408,7 +444,23 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
         ? previewDeadline
         : Math.min(previewDeadline, Date.parse(String(q.expiresAt)));
     if (!Number.isFinite(refreshAt) || refreshAt <= Date.now()) throw Error('Stale quote');
+    if (trader && supported) {
+      try {
+        return json(
+          await prepareStockOrder(
+            secret,
+            { mint, direction, trader, fromAmount: q.fromAmount, toAmount: q.toAmount },
+            fromToken,
+            toToken,
+            q,
+          ),
+        );
+      } catch {
+        return json({ code: 'unsupported_order' }, 422);
+      }
+    }
     return json({
+      ...(supported && { canTrade: true }),
       fromAmount: q.fromAmount,
       toAmount: q.toAmount,
       refreshAt,

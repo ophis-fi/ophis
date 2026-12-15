@@ -256,7 +256,13 @@ export async function request(baseUrl: string, path: string, body?: unknown): Pr
   });
   if (!response.ok) {
     const detail = await response.json().catch(() => null);
-    const kind = typeof detail?.errorType === 'string' ? detail.errorType : undefined;
+    const kind =
+      detail &&
+      typeof detail === 'object' &&
+      'errorType' in detail &&
+      typeof detail.errorType === 'string'
+        ? detail.errorType
+        : undefined;
     throw new OphisSolanaHttpError(response.status, kind);
   }
   return response.json();

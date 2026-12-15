@@ -21,15 +21,17 @@ export function SunrisePriceAction({
   price,
   symbol,
   invalid,
+  trade,
 }: {
   price: SunrisePrice
   symbol: string
   invalid: boolean
+  trade?: () => void
 }): ReactNode {
   const { quotedInput, sellSymbol } = price
   return (
     <>
-      {invalid && (
+      {invalid && !price.atoms && (
         <form.Helper role="status">
           <Trans>Enter a positive amount within the token’s precision.</Trans>
         </form.Helper>
@@ -53,16 +55,30 @@ export function SunrisePriceAction({
               </Trans>
             </form.Helper>
           )}
-          <form.Helper>
-            <Trans>Select {symbol} on Sunrise and review the new price there.</Trans>
-          </form.Helper>
-          <ButtonPrimary as="a" href="https://app.sunrise.xyz/" target="_blank" rel="noopener noreferrer">
-            <Trans>Open Sunrise to trade</Trans> <ArrowUpRight size={18} aria-hidden="true" />
-          </ButtonPrimary>
+          {trade ? (
+            <ButtonPrimary type="button" onClick={trade}>
+              <Trans>Review Sunrise order</Trans>
+            </ButtonPrimary>
+          ) : (
+            <>
+              <form.Helper>
+                <Trans>Select {symbol} on Sunrise and review the new price there.</Trans>
+              </form.Helper>
+              <ButtonPrimary as="a" href="https://app.sunrise.xyz/" target="_blank" rel="noopener noreferrer">
+                <Trans>Open Sunrise to trade</Trans> <ArrowUpRight size={18} aria-hidden="true" />
+              </ButtonPrimary>
+            </>
+          )}
         </>
       ) : (
         <ButtonPrimary type="button" disabled={!price.atoms || price.loading} onClick={() => void price.refresh()}>
-          {price.loading ? <Trans>Getting price…</Trans> : <Trans>Get Sunrise price</Trans>}
+          {!price.atoms ? (
+            <Trans>Enter an amount</Trans>
+          ) : price.loading ? (
+            <Trans>Getting price…</Trans>
+          ) : (
+            <Trans>Get Sunrise price</Trans>
+          )}
         </ButtonPrimary>
       )}
     </>

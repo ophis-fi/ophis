@@ -19,6 +19,8 @@ export interface OphisWalletHolding {
   name?: string;
   symbol?: string;
   atoms: bigint;
+  /** Token-2022 display quantity from the RPC. Keep atoms for native settlement. */
+  uiAmountString?: string;
 }
 
 export async function fetchOphisWalletHoldings(

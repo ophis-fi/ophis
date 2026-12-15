@@ -5,6 +5,7 @@ import { renderForm, solanaConnectionAtom } from './solanaForm.test-utils'
 
 import { mainnetUsdc } from '../services/assets.service'
 import * as sunrise from '../services/sunrise.service'
+import * as trading from '../services/sunriseTrade.service'
 import * as native from '../services/trade.service'
 import { nativeSolanaFormAtom } from '../state/trade.atoms'
 
@@ -106,11 +107,15 @@ it('prices both directions inside the normal form and keeps an edited amount whe
   const form = within(screen.getByRole('form', { name: 'Solana swap' }))
   fireEvent.change(form.getByLabelText('Amount to sell'), { target: { value: '100' } })
   expect(await form.findByText('0.75')).toBeTruthy()
+  expect(form.getByText('Sunrise price preview')).toBeTruthy()
   expect(form.getByText('Quoted input · 99 USDC')).toBeTruthy()
   expect(price).toHaveBeenLastCalledWith(stock.mint, 'buy', '100000000', expect.anything())
   fireEvent.click(form.getByRole('button', { name: 'Reverse tokens' }))
   expect(form.getByRole('button', { name: 'Sell token: SPCX Sunrise' })).toBeTruthy()
-  expect(form.queryByText('Estimated return')).toBeNull()
+  expect(form.queryByText('Sunrise price preview')).toBeNull()
+  expect(form.getByRole('button', { name: 'Enter an amount' }).hasAttribute('disabled')).toBe(true)
+  expect(form.queryByRole('button', { name: /^(SOL|USDC|USDT|wSOL)$/ })).toBeNull()
+  expect(form.getByRole('button', { name: '25%' }).hasAttribute('disabled')).toBe(true)
   expect(store.get(nativeSolanaFormAtom)).toMatchObject({ sellMint: stock.mint, buyMint: mainnetUsdc.mint, amount: '' })
   price.mockResolvedValue({ fromAmount: '25000000', toAmount: '42500000', refreshAt: Date.now() + 60_000 })
   fireEvent.change(form.getByLabelText('Amount to sell'), { target: { value: '0.25' } })
@@ -145,7 +150,7 @@ it('aborts stale prices and surfaces the provider error for the current amount',
   fireEvent.change(amount, { target: { value: '2' } })
   expect(signal.aborted).toBe(true)
   await act(async () => finish({ fromAmount: '100000000', toAmount: '120000000', refreshAt: Date.now() + 10000 }))
-  expect(screen.queryByText('Estimated return')).toBeNull()
+  expect(screen.queryByText('Sunrise price preview')).toBeNull()
   expect(await screen.findByText('The stock market is closed.')).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
 })
@@ -238,4 +243,163 @@ it('places the stock/USDC chart and stock details outside the desktop form on ei
   fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
   fireEvent.click(screen.getByRole('button', { name: 'Reverse tokens' }))
   expect(screen.getByLabelText('Price chart').textContent).toBe(stock.mint + ' / ' + mainnetUsdc.mint)
+})
+
+it.each(['rejected', 'contact_support', 'check_receipt', 'disconnect', 'expired', 'refresh-failed'] as const)(
+  'reviews the exact wallet order and handles %s',
+  async (status) => {
+    const store = setup()
+    jest
+      .mocked(sunrise.fetchSunriseMarkets)
+      .mockResolvedValue({ markets: [{ ...stock, decimals: 6 }], defaultMint: stock.mint })
+    const owner = store.get(solanaConnectionAtom)!
+    const connection = {
+      account: { ...owner.account, features: ['solana:signTransaction'] },
+      wallet: {
+        ...owner.wallet,
+        features: { 'solana:signTransaction': { supportedTransactionVersions: [1], signTransaction: jest.fn() } },
+      },
+    } as unknown as typeof owner
+    await act(async () => store.set(solanaConnectionAtom, connection))
+    jest.spyOn(native, 'loadNativeSolanaQuote').mockRejectedValue(Error('No native route'))
+    jest
+      .spyOn(sunrise, 'fetchSunrisePreview')
+      .mockResolvedValue({ canTrade: true, fromAmount: '1000000', toAmount: '12000', refreshAt: Date.now() + 10000 })
+    const prepare = jest.spyOn(trading, 'prepareStockTrade').mockResolvedValue({
+      terms: {
+        trader: owner.account.address,
+        mint: stock.mint,
+        direction: 'buy',
+        fromAmount: '990000',
+        multiplier: 1,
+        toAmount: '11000',
+      },
+      quote: { expiresAt: new Date(Date.now() + 10000).toISOString() },
+      priority: 30000n,
+    } as trading.StockOffer)
+    const transaction = '3'.repeat(88)
+    const lookup = jest.spyOn(sunrise, 'fetchSunriseOrders').mockRejectedValue(Error('unavailable'))
+    if (status === 'refresh-failed')
+      lookup.mockResolvedValueOnce([
+        {
+          orderId: 'old',
+          transaction,
+          status: 'OPEN',
+          delivered: null,
+          returned: null,
+        },
+      ])
+    const submit = jest
+      .spyOn(trading, 'submitStockTrade')
+      .mockImplementation(async (_offer, _connection, _current, remember) => {
+        if (status === 'disconnect') throw Error('Should never sign')
+        if (status === 'expired') throw Error('quote_expired')
+        remember(transaction)
+        return { status: status === 'refresh-failed' ? 'check_receipt' : status, transaction, requestId: 'ref-123' }
+      })
+    await openPicker()
+    fireEvent.click(await screen.findByTitle(stock.mint))
+    await act(async () => {
+      store.get(queryClientAtom).setQueryData(
+        ['solana-wallet-assets', 'mainnet', owner.account.address],
+        [
+          { mint: owner.account.address, atoms: 1000000000n, decimals: 9 },
+          { mint: mainnetUsdc.mint, atoms: 5000000n, decimals: 6 },
+        ],
+      )
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+    fireEvent.change(screen.getByLabelText('Amount to sell'), { target: { value: '1' } })
+    const review = await screen.findByRole('button', { name: 'Review Sunrise order' }, { timeout: 2500 })
+    expect(prepare).not.toHaveBeenCalled()
+    expect(screen.queryByText('No native route')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open Sunrise to trade' })).toBeNull()
+    fireEvent.click(review)
+    expect(await screen.findByText('0.99 USDC')).toBeTruthy()
+    expect(screen.getByText('0.011 SPCX')).toBeTruthy()
+    expect(screen.getByText('0.00003 SOL')).toBeTruthy()
+    expect(submit).not.toHaveBeenCalled()
+    if (status === 'disconnect') {
+      await act(async () => store.set(solanaConnectionAtom, null))
+      expect(screen.queryByRole('button', { name: 'Confirm in wallet' })).toBeNull()
+      expect(screen.queryByText('0.99 USDC')).toBeNull()
+      expect(submit).not.toHaveBeenCalled()
+      return
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm in wallet' }))
+    if (status === 'expired') {
+      expect(await screen.findByText(/Price expired/)).toBeTruthy()
+      expect(lookup).not.toHaveBeenCalled()
+      expect(screen.queryByText('View on Solana Explorer')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh quote' }))
+      await waitFor(() => expect(prepare).toHaveBeenCalledTimes(2))
+    } else if (status === 'rejected') expect(await screen.findByText(/Sunrise declined/)).toBeTruthy()
+    else {
+      if (status === 'refresh-failed') {
+        expect(await screen.findByText(/Open · waiting/)).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Check order' }))
+      }
+      expect(
+        await screen.findByText(status === 'contact_support' ? 'ref-123' : /Order status is unavailable/),
+      ).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'View on Solana Explorer' }).getAttribute('href')).toContain(transaction)
+      expect(screen.queryByText(/Checking order status/)).toBeNull()
+    }
+    expect(submit).toHaveBeenCalledTimes(1)
+  },
+)
+
+it('sells the displayed Sunrise quantity for scaled stock balances and never sends it to native settlement', async () => {
+  const store = setup()
+  const owner = store.get(solanaConnectionAtom)!
+  jest
+    .mocked(sunrise.fetchSunriseMarkets)
+    .mockResolvedValue({ markets: [{ ...stock, decimals: 6 }], defaultMint: stock.mint })
+  const nativeQuote = jest.spyOn(native, 'loadNativeSolanaQuote').mockRejectedValue(Error('Unavailable'))
+  const provider = jest
+    .spyOn(sunrise, 'fetchSunrisePreview')
+    .mockResolvedValue({ fromAmount: '2000000', toAmount: '10000000', refreshAt: Date.now() + 10000 })
+  await openPicker('sell')
+  fireEvent.click(await screen.findByTitle(stock.mint))
+  const refresh = async (uiAmountString?: string): Promise<void> => {
+    await act(async () => {
+      store.get(queryClientAtom).setQueryData(
+        ['solana-wallet-assets', 'mainnet', owner.account.address],
+        [
+          { mint: owner.account.address, atoms: 1000000000n, decimals: 9 },
+          { mint: stock.mint, atoms: 1000000n, decimals: 6, uiAmountString },
+        ],
+      )
+    })
+  }
+  await refresh('2')
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  expect(await screen.findByText('Wallet balance · 2 SPCX')).toBeTruthy()
+  for (const [percent, amount] of [
+    ['25%', '0.5'],
+    ['50%', '1'],
+    ['Max', '2'],
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name: percent }))
+    expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', amount)
+  }
+  await waitFor(() => expect(provider).toHaveBeenCalledWith(stock.mint, 'sell', '2000000', expect.anything()))
+  expect(nativeQuote).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: '50%' }))
+  await openPicker('buy')
+  fireEvent.click(await screen.findByTitle('SOL'))
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  fireEvent.click(screen.getByRole('button', { name: 'Max' }))
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '1')
+  fireEvent.click(screen.getByRole('button', { name: 'Use USDC' }))
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  fireEvent.click(screen.getByRole('button', { name: '50%' }))
+  await refresh()
+  expect(await screen.findByText('Wallet balance · 1 SPCX')).toBeTruthy()
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  fireEvent.click(screen.getByRole('button', { name: 'Max' }))
+  await refresh('2')
+  expect(await screen.findByText('Wallet balance · 2 SPCX')).toBeTruthy()
+  expect(screen.getByLabelText('Amount to sell')).toHaveProperty('value', '')
+  expect(nativeQuote).not.toHaveBeenCalled()
 })

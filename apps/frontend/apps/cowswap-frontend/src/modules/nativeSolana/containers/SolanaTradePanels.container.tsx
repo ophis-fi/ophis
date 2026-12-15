@@ -11,12 +11,11 @@ import { SellAmountPresets } from 'common/pure/CurrencyInputPanel/SellAmountPres
 
 import { AssetIcon, AssetTicker } from '../pure/AssetPicker.pure'
 import * as styledEl from '../pure/SwapForm.styled'
-import { balanceEndpoint, nativeAsset, solanaAssetIdentity, type SolanaAsset } from '../services/assets.service'
+import { balanceEndpoint, solanaAssetIdentity, type SolanaAsset } from '../services/assets.service'
 import { minimumSolanaBuyAmount } from '../services/trade.service'
 import {
   orderSolReserveAtom,
   solanaHoldingsAtom,
-  solanaNetworkAssetsAtom,
   sellAmountStateAtom,
   selectedSolanaAssetsAtom,
   walletHoldingsMapAtom,
@@ -151,15 +150,12 @@ export function SellPanel({ open, settings }: { open: OpenPicker; settings?: Rea
   )
 }
 export function BuyPanel({ open, estimated }: { estimated?: string; open: OpenPicker }): ReactNode {
-  const [form, setForm] = useAtom(nativeSolanaFormAtom)
-  const busy = useAtomValue(nativeSolanaBusyAtom)
   const review = useAtomValue(nativeSolanaReviewAtom)
   const { buy } = useAtomValue(selectedSolanaAssetsAtom)
-  const network = useAtomValue(solanaNetworkAssetsAtom).data ?? [nativeAsset]
   return (
     <styledEl.Panel>
       <styledEl.Caption>
-        {estimated && !review ? <Trans>Estimated return</Trans> : <Trans>You receive</Trans>}
+        {estimated && !review ? <Trans>Sunrise price preview</Trans> : <Trans>You receive</Trans>}
       </styledEl.Caption>
       <styledEl.Line>
         <styledEl.AmountText aria-live="polite">
@@ -175,22 +171,6 @@ export function BuyPanel({ open, estimated }: { estimated?: string; open: OpenPi
           {formatOphisSolanaAmount(minimumSolanaBuyAmount(review), review.buy.decimals)} {buy?.symbol}
         </styledEl.Helper>
       )}
-      <styledEl.Helper>
-        {network
-          .slice(0, 4)
-          .filter((asset) => asset.mint !== form.sellMint && asset.mint !== buy?.mint)
-          .map((asset) => (
-            <styledEl.SmallButton
-              key={asset.mint}
-              type="button"
-              title={asset.name}
-              disabled={busy}
-              onClick={() => setForm({ ...form, buyMint: asset.mint })}
-            >
-              {asset.symbol}
-            </styledEl.SmallButton>
-          ))}
-      </styledEl.Helper>
     </styledEl.Panel>
   )
 }

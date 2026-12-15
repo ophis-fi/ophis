@@ -16,7 +16,12 @@ const atomicAmount = z
   .string()
   .regex(/^[1-9]\d{0,19}$/)
   .refine((a) => BigInt(a) <= 0xffffffffffffffffn)
-const preview = z.object({ fromAmount: atomicAmount, toAmount: atomicAmount, refreshAt: z.number().int().positive() })
+const preview = z.object({
+  canTrade: z.boolean().optional(),
+  fromAmount: atomicAmount,
+  toAmount: atomicAmount,
+  refreshAt: z.number().int().positive(),
+})
 export type SunrisePreview = z.infer<typeof preview>
 const signature = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/)
 const receiptKey = 'ophis:sunrise:last-transaction'
@@ -34,6 +39,10 @@ export function rememberSunriseTransaction(tx: string): void {
   sessionStorage.setItem(receiptKey, signature.parse(tx))
 }
 
+export function forgetUnsubmittedTransaction(tx: string): void {
+  if (lastSunriseTransaction() === tx) sessionStorage.removeItem(receiptKey)
+}
+
 const order = z.object({
   orderId: z.string().min(1).max(128),
   transaction: signature,
@@ -49,7 +58,7 @@ export async function fetchSunriseOrders(tx: string, signal: AbortSignal): Promi
   return parsed.orders
 }
 
-async function sunrise(path: string, signal: AbortSignal, body?: object): Promise<unknown> {
+export async function sunrise(path: string, signal: AbortSignal, body?: object): Promise<unknown> {
   const response = await fetch('/api/sunrise/' + path, {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',

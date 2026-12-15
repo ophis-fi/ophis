@@ -35,7 +35,11 @@ export function AssetSwapFieldsLayout({
   output,
   reverse,
   inlinePicker,
-}: TradeWidgetCurrencyFieldsProps & { inlinePicker?: { field?: Field | null; close(): void } }): ReactNode {
+  keepSellFirst,
+}: TradeWidgetCurrencyFieldsProps & {
+  keepSellFirst?: boolean
+  inlinePicker?: { field?: Field | null; close(): void }
+}): ReactNode {
   const root = useRef<HTMLDivElement>(null)
   const style = useAssetSwapStyle()
   const [turns, setTurns] = useState(0)
@@ -95,7 +99,7 @@ export function AssetSwapFieldsLayout({
           // direction and slab positions when the trade action declines it.
           if (reverse.onClick() === false) return
           startCooldown()
-          setTurns((count) => count + 1)
+          setTurns((count) => count + (keepSellFirst ? 2 : 1))
         }}
       >
         <ArrowDown size={18} strokeWidth={2.2} />

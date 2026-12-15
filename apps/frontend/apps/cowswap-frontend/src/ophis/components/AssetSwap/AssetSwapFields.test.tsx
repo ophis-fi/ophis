@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { Field } from 'legacy/state/types'
 
-import { AssetSwapFields } from './AssetSwapFields'
+import { AssetSwapFields, AssetSwapFieldsLayout } from './AssetSwapFields'
 
 const mockClosePicker = jest.fn()
 const mockPicker = { open: false, forceOpen: false, field: Field.INPUT, onSelectToken: jest.fn() }
@@ -34,6 +34,21 @@ it.each([false, true, undefined])('changes direction only when reversal is accep
   })
   unmount()
   expect(mockClosePicker).toHaveBeenCalledWith({ overrideForceLock: true })
+})
+
+it('keeps the sell controls first when the form already reverses the tokens', async () => {
+  const reverse = jest.fn(() => true)
+  const { container } = render(
+    <AssetSwapFieldsLayout
+      keepSellFirst
+      input={<button>25%</button>}
+      output={<span>Receive panel</span>}
+      reverse={{ onClick: reverse, disabled: false, loading: false }}
+    />,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Reverse swap direction' }))
+  expect(reverse).toHaveBeenCalledTimes(1)
+  expect(container.querySelector('.swp-live-face')?.textContent).toBe('25%')
 })
 
 it('retains the 500ms reversal cooldown with reduced motion', async () => {

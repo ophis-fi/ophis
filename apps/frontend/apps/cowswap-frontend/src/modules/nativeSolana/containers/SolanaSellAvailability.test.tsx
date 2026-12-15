@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { fetchOphisWalletHoldings, renderForm, solanaAddress } from './solanaForm.test-utils'
+import { fetchOphisWalletHoldings, renderForm, selectUsdcToReceive, solanaAddress } from './solanaForm.test-utils'
 
 import * as assets from '../services/assets.service'
 import * as trade from '../services/trade.service'
@@ -120,7 +120,7 @@ it('lets Max reuse native-wrap rent that returns before the native Ophis fee', a
       { mint: solanaAddress('11111111111111111111111111111111'), atoms: 6_520_288n, decimals: 9 },
     ])
   renderForm()
-  fireEvent.click(await screen.findByRole('button', { name: 'USDC' }))
+  await selectUsdcToReceive()
   const max = screen.getByRole('button', { name: 'Max' })
   await waitFor(() => expect(max.hasAttribute('disabled')).toBe(false))
   fireEvent.click(max)

@@ -61,6 +61,8 @@ export function SolanaQuotePanel({ sell, buy }: { sell: SolanaAsset; buy: Solana
   const quoteId = quote?.id
   const program = quote?.routeProgram
   const solver = quote?.solver
+  const isOphis =
+    isSolanaMainnet && solver && areAddressesEqual(solver, process.env.REACT_APP_OPHIS_SOLANA_MARKET_SOLVER)
   return (
     <styledEl.Panel aria-label={t`Swap route and quote`} className="solana-quote">
       <section>
@@ -89,13 +91,9 @@ export function SolanaQuotePanel({ sell, buy }: { sell: SolanaAsset; buy: Solana
         {solver && quote && review && buy ? (
           <ul>
             <li>
+              <span>{isOphis ? <img src="/ophis-icon.svg" alt="" /> : <Cpu size={16} aria-hidden="true" />}</span>
               <span>
-                <Cpu size={16} aria-hidden="true" />
-              </span>
-              <span>
-                {isSolanaMainnet &&
-                  areAddressesEqual(solver, process.env.REACT_APP_OPHIS_SOLANA_MARKET_SOLVER) &&
-                  'Ophis · '}
+                {isOphis && 'Ophis · '}
                 <AccountLink address={solver} />
               </span>
               <div className="bid-amount">

@@ -32,6 +32,10 @@ export async function readAssociatedHoldings(
         mint,
         decimals: Number(info.tokenAmount.decimals),
         atoms: BigInt(info.tokenAmount.amount),
+        ...(tokenProgram !== TOKEN_PROGRAM_ADDRESS &&
+        typeof info.tokenAmount.uiAmountString === 'string'
+          ? { uiAmountString: info.tokenAmount.uiAmountString }
+          : {}),
       };
     }),
   );

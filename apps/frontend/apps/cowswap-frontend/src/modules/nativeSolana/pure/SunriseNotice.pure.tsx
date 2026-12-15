@@ -4,6 +4,12 @@ import { Trans } from '@lingui/react/macro'
 
 export function SunriseNotice({ error }: { error: unknown }): ReactNode {
   switch (error instanceof Error && error.message) {
+    case 'address_blocked':
+      return <Trans>Sunrise does not allow this wallet to trade this stock.</Trans>
+    case 'wallet_review_failed':
+      return <Trans>Ophis could not complete wallet approval. Request a fresh quote.</Trans>
+    case 'unsupported_order':
+      return <Trans>Ophis could not verify the Sunrise order. No signature was requested.</Trans>
     case 'geo_blocked':
       return <Trans>Sunrise stock prices are unavailable in your region.</Trans>
     case 'market_closed':

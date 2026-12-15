@@ -4,7 +4,7 @@ import {
   inspectSunriseTransaction,
   prepareSunriseExecution,
   type SunriseQuotePacket,
-} from './sunrise.js';
+} from './sunrise.ts';
 
 type ApprovedOrder = {
   trader: string;

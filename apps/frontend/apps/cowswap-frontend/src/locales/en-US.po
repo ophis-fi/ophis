@@ -4363,6 +4363,7 @@ msgid "Leave enough SOL for fees and account deposits."
 msgstr "Leave enough SOL for fees and account deposits."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaWalletAction.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Getting quote…"
 msgstr "Getting quote…"
 
@@ -5484,6 +5485,7 @@ msgstr "Back"
 msgid "You receive exactly"
 msgstr "You receive exactly"
 
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "Enter an amount"
 msgstr "Enter an amount"
@@ -5671,6 +5673,7 @@ msgid "Creation"
 msgstr "Creation"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaPage.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Confirm in wallet"
 msgstr "Confirm in wallet"
 
@@ -5936,6 +5939,7 @@ msgstr "Signing: {0}."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaWalletAction.container.tsx
 #: apps/cowswap-frontend/src/modules/swap/containers/WholeTokenRoute/WholeTokenRoute.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Refresh quote"
 msgstr "Refresh quote"
 
@@ -6551,6 +6555,7 @@ msgid "Fetching balances"
 msgstr "Fetching balances"
 
 #: apps/cowswap-frontend/src/modules/wallet/pure/Web3StatusInner/index.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Wallet"
 msgstr "Wallet"
 
@@ -7028,6 +7033,7 @@ msgstr "Show more orders"
 #: apps/cowswap-frontend/src/modules/tokensList/containers/SelectTokenWidget/hooks/useWidgetMetadata.ts
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidget/TradeWidgetForm.tsx
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidget/TradeWidgetForm.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "You sell"
 msgstr "You sell"
 
@@ -7377,6 +7383,7 @@ msgstr "Refund started"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 #: apps/cowswap-frontend/src/modules/wallet/pure/WalletModal/index.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Close"
 msgstr "Close"
 
@@ -7592,9 +7599,9 @@ msgstr "Sunrise stock prices are unavailable in your region."
 msgid "Sunrise has no stock quote for this amount right now."
 msgstr "Sunrise has no stock quote for this amount right now."
 
-#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
-msgid "Estimated return"
-msgstr "Estimated return"
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaTradePanels.container.tsx
+msgid "Sunrise price preview"
+msgstr "Sunrise price preview"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
 msgid "Too many price requests. Try again in a minute."
@@ -7662,6 +7669,7 @@ msgid "Loading Sunrise stocks…"
 msgstr "Loading Sunrise stocks…"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Check order"
 msgstr "Check order"
 
@@ -7678,6 +7686,7 @@ msgid "Partially filled · remainder returned"
 msgstr "Partially filled · remainder returned"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "View on Solana Explorer"
 msgstr "View on Solana Explorer"
 
@@ -7694,10 +7703,12 @@ msgid "Side"
 msgstr "Side"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Price expired. Request a fresh quote."
 msgstr "Price expired. Request a fresh quote."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseOrderLookup.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
 msgid "Order status is unavailable. You can check the transaction on Solana Explorer."
 msgstr "Order status is unavailable. You can check the transaction on Solana Explorer."
 
@@ -7843,8 +7854,8 @@ msgid "Quoted input · {quotedInput} {sellSymbol}"
 msgstr "Quoted input · {quotedInput} {sellSymbol}"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
-msgid "Sunrise quotes this stock in USDC."
-msgstr "Sunrise quotes this stock in USDC."
+msgid "Sunrise offers a price preview in USDC."
+msgstr "Sunrise offers a price preview in USDC."
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/NativeSolanaForm.container.tsx
 msgid "Use USDC"
@@ -7966,6 +7977,51 @@ msgstr "No quote available."
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
 msgid "Awaiting a quote for this order."
 msgstr "Awaiting a quote for this order."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Checking order status. Confirm the result before placing another order."
+msgstr "Checking order status. Confirm the result before placing another order."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Estimated return"
+msgstr "Estimated return"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/SunriseNotice.pure.tsx
+msgid "Ophis could not complete wallet approval. Request a fresh quote."
+msgstr "Ophis could not complete wallet approval. Request a fresh quote."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Sunrise declined this order. Close the review and request a new quote."
+msgstr "Sunrise declined this order. Close the review and request a new quote."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Network fees and account rent may also apply. Check the final fill before placing another order."
+msgstr "Network fees and account rent may also apply. Check the final fill before placing another order."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/SunriseNotice.pure.tsx
+msgid "Sunrise does not allow this wallet to trade this stock."
+msgstr "Sunrise does not allow this wallet to trade this stock."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseStocks.container.tsx
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Review Sunrise order"
+msgstr "Review Sunrise order"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Contact Sunrise support before placing another order."
+msgstr "Contact Sunrise support before placing another order."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Waiting for wallet"
+msgstr "Waiting for wallet"
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/pure/SunriseNotice.pure.tsx
+msgid "Ophis could not verify the Sunrise order. No signature was requested."
+msgstr "Ophis could not verify the Sunrise order. No signature was requested."
+
+#: apps/cowswap-frontend/src/modules/nativeSolana/containers/SunriseTrade.container.tsx
+msgid "Priority fee"
+msgstr "Priority fee"
 
 #: apps/cowswap-frontend/src/modules/nativeSolana/containers/SolanaQuotePanel.container.tsx
 msgid "Swap route and quote"
