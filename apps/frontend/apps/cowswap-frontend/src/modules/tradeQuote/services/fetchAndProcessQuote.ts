@@ -15,12 +15,7 @@ import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { AppDataInfo } from 'modules/appData'
 
-import {
-  mapOperatorErrorToQuoteError,
-  QuoteApiError,
-  QuoteApiErrorCodes,
-  QuoteApiErrorDetails,
-} from 'api/cowProtocol/errors/QuoteError'
+import { mapOperatorErrorToQuoteError, QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 import { coWBFFClient } from 'common/services/bff'
 
@@ -51,7 +46,7 @@ export async function fetchAndProcessQuote(
   const advancedSettings: SwapAdvancedSettings = {
     quoteRequest: {
       ...(!isBridge && Number(chainId) === PATH_VIZ_CHAIN_ID ? { pathViz: true } : {}),
-      // The poller uses OPTIMAL for its final response. CoW's OPTIMAL API mode skips simulation.
+      // Prefer a simulated route when available. CoW can still return a final quote without simulation.
       priceQuality: verify && priceQuality === PriceQuality.OPTIMAL ? PriceQuality.VERIFIED : priceQuality,
     },
     appData,
@@ -101,16 +96,6 @@ async function fetchSwapQuote(
     }
 
     const quoteAndPost = data as QuoteAndPost
-    if (
-      advancedSettings.quoteRequest?.priceQuality === PriceQuality.VERIFIED &&
-      quoteAndPost.quoteResults.quoteResponse.verified !== true
-    ) {
-      throw new QuoteApiError({
-        errorType: QuoteApiErrorCodes.QuoteNotVerified,
-        description: QuoteApiErrorDetails.QuoteNotVerified,
-      })
-    }
-
     tradeQuoteManager.onResponse(quoteAndPost, null, fetchParams, quoteParams)
   } catch (error) {
     processQuoteError('fetchSwapQuote', error)
