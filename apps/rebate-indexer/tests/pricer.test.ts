@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // these stay pure unit tests (no network).
 vi.mock('../src/cow/client.js', () => ({ nativePrice: vi.fn(), OPTIMISM_CHAIN_ID: 10 }));
 
-import { priceDefiLlamaFill, priceTrade } from '../src/pricer.js';
+import { priceDefiLlamaFill, priceSettledTrade, priceTrade } from '../src/pricer.js';
 import { nativePrice } from '../src/cow/client.js';
 
 const mockNativePrice = vi.mocked(nativePrice);
@@ -14,7 +14,63 @@ const USDC_E = '0xddafbb505ad214d7b80b1f830fccc89b60fb7a83' as `0x${string}`;  /
 const UNI_USDC = '0x078d782b760474a361dda0af3839290b0ef57ad6' as `0x${string}`; // unichain (130) USD reference, 6dp
 const ROBINHOOD_USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as `0x${string}`;
 
-beforeEach(() => mockNativePrice.mockReset());
+beforeEach(() => { mockNativePrice.mockReset(); });
+
+describe('settled trade volume', () => {
+  const usdt = '0xdac17f958d2ee523a2206206994597c13d831ec7';
+  const trade = {
+    tradeUid: UID, chainId: 1,
+    sellToken: '0xa5479b6b7aa8afdb5ed5fd90e79a9b869995786c', sellAmount: 2_500_000_000_000_000_000n,
+    buyToken: usdt, buyAmount: 18_880n,
+  } as const;
+
+  it('uses the 0.01888 USDT actually received for 2.5 FLW without consulting the inflated oracle', async () => {
+    mockNativePrice.mockRejectedValue(new Error('no oracle call expected'));
+    expect(await priceSettledTrade(trade)).toBeCloseTo(0.01888, 8);
+    expect(await priceSettledTrade({
+      ...trade, sellToken: usdt, sellAmount: trade.buyAmount, buyToken: trade.sellToken, buyAmount: trade.sellAmount,
+    })).toBeCloseTo(0.01888, 8);
+    expect(mockNativePrice).not.toHaveBeenCalled();
+  });
+
+  it('uses the chain-specific reference decimals on either side', async () => {
+    const bnbUsd = '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d';
+    expect(await priceSettledTrade({ ...trade, chainId: 56, buyToken: bnbUsd, buyAmount: 12n * 10n ** 18n })).toBe(12);
+    expect(await priceSettledTrade({ ...trade, chainId: 100, sellToken: USDC_E, sellAmount: 1250000n })).toBe(1.25);
+    expect(mockNativePrice).not.toHaveBeenCalled();
+  });
+
+  it('does not trust an Ethereum USDT lookalike on a different chain or a single inflated quote', async () => {
+    mockNativePrice.mockResolvedValueOnce(1e12).mockResolvedValueOnce(1e12).mockResolvedValueOnce(2e12);
+    expect(await priceSettledTrade({ ...trade, chainId: 100 })).toBeCloseTo(0.03776, 8);
+    expect(mockNativePrice).toHaveBeenCalledTimes(3);
+    expect(mockNativePrice).toHaveBeenLastCalledWith(100, usdt);
+  });
+
+  it('bounds OV4 volume by the WETH received on Robinhood before applying the reward threshold', async () => {
+    mockNativePrice.mockResolvedValueOnce(999.4).mockResolvedValueOnce(737_428_050).mockResolvedValueOnce(1);
+    const value = await priceSettledTrade({
+      tradeUid: UID, chainId: 4663,
+      sellToken: '0x7d236c856aed5493e84b59783bd361c333a82b5d', sellAmount: 100_000_000_000_000n,
+      buyToken: '0x0bd7d308f8e1639fab988df18a8011f41eacad73', buyAmount: 4_486_889_738n,
+    });
+    expect(value).toBeCloseTo(0.000006084512, 11);
+    expect(value.toFixed(4)).toBe('0.0000');
+  });
+
+  it('bounds a bad buy quote by the executed sell value and handles native wei', async () => {
+    mockNativePrice.mockResolvedValueOnce(1e9).mockResolvedValueOnce(1e18);
+    const native = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+    expect(await priceSettledTrade({ ...trade, sellToken: native, buyToken: WETH })).toBe(2500);
+    expect(mockNativePrice).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a volatile trade pending when the second price cannot corroborate it', async () => {
+    mockNativePrice.mockResolvedValueOnce(1e10).mockResolvedValueOnce(1e9).mockRejectedValueOnce(new Error('NoLiquidity'));
+    await expect(priceSettledTrade({ ...trade, buyToken: WETH })).rejects.toThrow('NoLiquidity');
+    await expect(priceSettledTrade({ ...trade, buyAmount: 0n })).rejects.toThrow('Invalid executed');
+  });
+});
 
 // Unichain (130) is sovereign like OP; both serve PER-ATOM native_price (verified
 // live: 6-dec USDC ~6.4e8, WETH 1.0), so they price exactly like the hosted chains

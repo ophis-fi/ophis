@@ -135,6 +135,31 @@ describe('full nightly cycle', () => {
   }, 30_000); // integration: container + 2x fetcher — generous timeout (see above)
 });
 
+describe('executed volume and rebate eligibility', () => {
+  it('credits 0.0189 USD instead of a capped oracle value and keeps the trade out of Platinum', async () => {
+    const { sql } = await import('../src/db/index.js');
+    const { runPricer } = await import('../src/pricer.js');
+    const { getWalletStatus } = await import('../src/tierer.js');
+    const { TRADE_REWARDS_MINIMUM_SWAP_USD } = await import('../src/tradeRewards/config.js');
+    const wallet = Buffer.alloc(20, 0x7d);
+    const uid = Buffer.alloc(56, 0x7d);
+    await sql`
+      INSERT INTO trades (trade_uid,chain_id,wallet,block_number,block_timestamp,sell_token,buy_token,
+        sell_amount,buy_amount,app_code,fee_verified,volume_fee_bps)
+      VALUES (${uid},1,${wallet},26631549,now(),decode('a5479b6b7aa8afdb5ed5fd90e79a9b869995786c','hex'),
+        decode('dac17f958d2ee523a2206206994597c13d831ec7','hex'),2500000000000000000,18880,'ophis',true,1)
+    `;
+    await runPricer();
+    await runScorer();
+    const status = await getWalletStatus(`0x${wallet.toString('hex')}`);
+    expect(status.trade_count_30d).toBe(1);
+    expect(status.volume_30d_usd).toBe(0.0189);
+    expect(status.tier.name).toBe('none');
+    const eligible = await sql`SELECT 1 FROM trades WHERE trade_uid=${uid} AND value_usd >= ${TRADE_REWARDS_MINIMUM_SWAP_USD}`;
+    expect(eligible).toHaveLength(0);
+  }, 20_000);
+});
+
 describe('pruneStaleWallets', () => {
   it('evicts only confirmed junk; keeps proven, recently-retried, and recent wallets', async () => {
     const { sql } = await import('../src/db/index.js');
