@@ -121,6 +121,8 @@ jobs:
           echo "msg=${MSG}" >> "$GITHUB_OUTPUT"
 
       - name: wrangler pages deploy
+        # The Safe App is static. Running at the repo root would also publish the swap's functions/.
+        working-directory: apps/safe-app/dist
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -130,9 +132,10 @@ jobs:
           # cloudflare/wrangler-action installs wrangler via `pnpm add` which fails with
           # ERR_PNPM_ADDING_TO_ROOT in our pnpm workspace, so call wrangler directly via npx, PINNED
           # exact (mirrors landing-deploy.yml) so this token-bearing step can't pull a compromised
-          # future 4.x release. Bump deliberately. apps/safe-app/dist is a leaf (no functions/, no
-          # node_modules), so npx-wrangler from the repo root is clean and needs no staging dir.
-          npx --yes wrangler@4.100.0 pages deploy apps/safe-app/dist \
+          # future 4.x release. Bump deliberately.
+          test ! -e functions
+          test ! -e _worker.js
+          npx --yes wrangler@4.100.0 pages deploy . \
             --project-name=ophis-safe-app \
             --branch=main \
             --commit-message="$COMMIT_MSG"
