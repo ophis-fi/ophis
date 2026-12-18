@@ -47,6 +47,7 @@ curl -X POST https://swap.ophis.fi/api/intent \
 - [Stablecoin swaps](https://ophis.fi/stablecoin-swaps/): USDC vs USDT, fee and network comparisons, and how to check same-chain and cross-chain stablecoin quotes.
 - [Tokenized stocks and RWAs](https://ophis.fi/tokenized-stocks-rwa/): the product and legal distinctions between Robinhood Chain Stock Tokens, Coinbase Tokenized Stocks on Base, and other supported real-world assets.
 - [Swap on Solana](https://ophis.fi/swap/solana/): native swaps of SOL and SPL tokens with a Solana wallet: how a native market swap works, venues, fees, wallets and the settlement program address.
+- [How to trade tokenized stocks on Solana](https://ophis.fi/blog/how-to-trade-tokenized-stocks-on-solana/) explains how to identify the Sunrise listing for Apple (AAPL), preview a USDC quote and track an order on Ophis.
 - [Solana DEX aggregators](https://ophis.fi/blog/solana-dex-aggregator/): how aggregators find routes on Solana, how to compare quotes, and how Ophis swaps on Solana and across chains.
 - [Solana bridge](https://ophis.fi/blog/solana-bridge/): ETH to Solana, SOL to ETH and cross-chain USDC route and fee questions.
 - [Cross-chain swaps and bridge fees](https://ophis.fi/blog/crosschain-swap/): compare supported route costs and bridging versus swapping.
