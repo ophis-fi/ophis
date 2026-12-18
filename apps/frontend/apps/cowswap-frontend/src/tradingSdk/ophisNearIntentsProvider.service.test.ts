@@ -128,6 +128,21 @@ describe('ophisNearIntentsProvider', () => {
       )
     })
 
+    it('requests the signed BTC asset ID and rejects an unexpected destination', async () => {
+      const request = { ...QUOTE_REQUEST, destinationAsset: 'nep141:btc.omft.near' }
+      const quoteRequest = { ...request, destinationAsset: '1cs_v1:btc:native:coin', confidentiality: 'basic' }
+      const underlying = jest.fn().mockResolvedValue({ ...QUOTE_RESPONSE, quoteRequest })
+      const api = { getQuote: underlying }
+      wrapNearApiWithOphisQuoteParams(api)
+
+      await api.getQuote(request)
+      expect(underlying).toHaveBeenCalledWith(
+        expect.objectContaining({ destinationAsset: quoteRequest.destinationAsset, recipient: request.recipient }),
+      )
+      underlying.mockResolvedValue({ ...QUOTE_RESPONSE, quoteRequest: { ...request, confidentiality: 'basic' } })
+      await expect(api.getQuote(request)).rejects.toThrow(BridgeQuoteErrors.INVALID_API_JSON_RESPONSE)
+    })
+
     it('is installed by the provider constructor', () => {
       const provider = new TestableNearProvider({})
 
@@ -220,14 +235,16 @@ describe('NEAR destination tokens', () => {
   it('keeps a destination off the picker when NEAR has no source network', async () => {
     const provider = new TestableNearProvider({})
     const tokens = jest.spyOn(provider.testApi, 'getTokens')
-    expect(await provider.getBuyTokens({ sellChainId: 5042 as SupportedChainId, buyChainId: SupportedChainId.BASE }))
-      .toEqual({ tokens: [], isRouteAvailable: false })
+    expect(
+      await provider.getBuyTokens({ sellChainId: 5042 as SupportedChainId, buyChainId: SupportedChainId.BASE }),
+    ).toEqual({ tokens: [], isRouteAvailable: false })
     expect(tokens).not.toHaveBeenCalled()
   })
 
-  it('offers the quotable native BTC route without the unsupported OMNI placeholder', async () => {
+  it('offers one native BTC when both IDs have no contract address', async () => {
     const provider = new TestableNearProvider({})
-    jest.spyOn(provider.testApi, 'getTokens').mockResolvedValue([OMNI_BTC, SOLANA_USDC, NATIVE_BTC])
+    const btc = { ...OMNI_BTC, contractAddress: undefined }
+    jest.spyOn(provider.testApi, 'getTokens').mockResolvedValue([NATIVE_BTC, SOLANA_USDC, btc])
 
     const result = await provider.getBuyTokens({
       sellChainId: SupportedChainId.MAINNET,

@@ -5,6 +5,7 @@ import { Currency } from '@cowprotocol/currency'
 
 import { tokenLogo } from 'ophis/components/intent/tokenAssets'
 import { getBridgeTokenLogo } from 'tradingSdk/bridgeTokenLogo.utils'
+import { isNearNativeBtc } from 'tradingSdk/ophisNearIntentsProvider.service'
 
 import { mapChainInfo, TokenPickerOptions } from 'modules/tokensList'
 
@@ -17,11 +18,12 @@ export function nearTokenCurrency(token: NearToken): TokenWithLogo | undefined {
   const chain = DIRECT_NEAR_CHAINS[token.blockchain]
   if (!chain) return undefined
   const native = NATIVE_CURRENCIES[chain.id as TargetChainId]
+  if (token.blockchain === 'btc') return isNearNativeBtc(token) ? native : undefined
   if (token.contractAddress) {
     const logo = getBridgeTokenLogo(chain.id, token.contractAddress)
     return new TokenWithLogo(logo, chain.id, token.contractAddress, token.decimals, token.symbol, token.symbol)
   }
-  // A second native-looking asset (e.g. BTC(OMNI)) must not alias the native coin.
+  // A second native-looking asset must not alias the native coin.
   if (!native || native.symbol !== token.symbol || native.decimals !== token.decimals) return undefined
   return new TokenWithLogo(
     native.logoURI ?? tokenLogo(token.symbol.toUpperCase()),

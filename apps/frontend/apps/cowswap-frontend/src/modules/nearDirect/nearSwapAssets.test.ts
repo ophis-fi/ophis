@@ -48,11 +48,17 @@ it('preserves case-sensitive non-EVM token identity', () => {
   ).toBeUndefined()
 })
 
-it('excludes native-looking duplicates instead of aliasing BTC', () => {
+it('resolves native BTC to the signed 1Click asset, regardless of catalogue order', () => {
   const native = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
-  const btc: NearToken = { assetId: 'btc', blockchain: 'btc', symbol: 'BTC', decimals: native.decimals, price: 1 }
-  expect(nearTokenCurrency(btc)?.address).toBe(native.address)
-  expect(nearTokenCurrency({ ...btc, assetId: 'omni', symbol: 'BTC(OMNI)' })).toBeUndefined()
+  const legacy = { assetId: 'nep141:btc.omft.near', blockchain: 'btc', symbol: 'BTC', decimals: 8, price: 1 }
+  const btc = { ...legacy, assetId: '1cs_v1:btc:native:coin', symbol: 'BTC(OMNI)' }
+  for (const list of [[legacy, btc], [btc, legacy], [btc]]) {
+    expect(nearTokenPickerOptions(list).tokens).toMatchObject([{ address: native.address, symbol: 'BTC' }])
+    expect(findNearToken(list, native)).toBe(btc)
+  }
+  expect(nearTokenCurrency({ ...btc, assetId: 'omni' })).toBeUndefined()
+  expect(nearTokenCurrency({ ...btc, decimals: 6 })).toBeUndefined()
+  expect(nearTokenCurrency({ ...btc, contractAddress: 'coin' })).toBeUndefined()
 })
 
 it('keeps Sui Move type names case-sensitive', () => {
