@@ -42,7 +42,7 @@
     "@types/node": "22.19.7",
     "@types/snarkjs": "0.7.9",
     "typescript": "5.9.3",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vite-plugin-node-polyfills": "0.24.0",
     "vitest": "4.1.12",
     "wrangler": "4.151.3"
