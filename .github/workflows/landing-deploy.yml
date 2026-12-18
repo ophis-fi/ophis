@@ -12,6 +12,8 @@ on:
       # Shared API handlers and their request-body guard are bundled from root.
       # Landing public/_routes.json limits their execution to /api/*.
       - 'functions/**'
+      - 'apps/frontend/tools/scripts/build-sunrise-worker.mjs'
+      - 'packages/solana-sdk/src/**'
       # The landing's check-chain-count gate cross-checks the swap app's
       # SORTED_CHAIN_IDS in this file. Without this path, a chain add/retire
       # would deploy the swap app while the landing (pages, llms.txt, schema)
@@ -28,6 +30,8 @@ on:
       - 'apps/frontend/pnpm-lock.yaml'
       - 'apps/frontend/apps/ophis-landing/**'
       - 'functions/**'
+      - 'apps/frontend/tools/scripts/build-sunrise-worker.mjs'
+      - 'packages/solana-sdk/src/**'
       - 'apps/frontend/libs/common-const/src/chainInfo.ts'
       - '.github/workflows/landing-deploy.yml'
       - 'scripts/indexnow-ping.mjs'
@@ -98,6 +102,13 @@ jobs:
       - name: lighthouse CI (perf budget gate)
         working-directory: apps/frontend/apps/ophis-landing
         run: pnpm exec lhci autorun
+
+      - name: Build and verify shared Pages Functions
+        # Match the swap's Web Crypto bundle so Wrangler never imports Solana's Node keyfile APIs.
+        run: |
+          (cd apps/frontend && node tools/scripts/build-sunrise-worker.mjs)
+          cp apps/frontend/build/sunrise-worker/sunriseTrade.ts functions/_shared/sunriseTrade.ts
+          npx --yes wrangler@4.100.0 pages functions build --outdir "$RUNNER_TEMP/landing-functions"
 
       - name: sanitize commit message for CF Pages
         id: msg
