@@ -31,7 +31,9 @@ For an extra check, copy the full Solana token address from [Backpack’s AAPL l
 
 ### 2. Preview a trade
 
-If **You sell** shows another token, tap **Use USDC**. This changes the selection without converting any funds. Enter **100** under **You sell** to see how much tokenized AAPL you could receive for 100 USDC. You can change the amount to see a new estimate.
+If **You sell** shows another token, tap **Use USDC**. This changes the selection without converting any funds. Enter **100** under **You sell** to preview how much tokenized AAPL you could receive.
+
+If **Quoted input** appears, check the USDC amount shown there. Sunrise uses that amount to calculate the AAPL estimate. It can be less than the 100 USDC you entered. You can change the amount to see a new estimate.
 
 To sell tokenized AAPL for USDC, reverse the pair and enter the amount of AAPL you want to sell.
 
