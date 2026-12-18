@@ -4,7 +4,7 @@ import {
   registerOphisNearIntentsNetworks,
 } from '@cowprotocol/common-const'
 import { isHypercoreTokenId } from '@cowprotocol/common-utils'
-import { AdditionalTargetChainId, areAddressesEqual, BTC_CURRENCY_ADDRESS } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, bitcoin } from '@cowprotocol/cow-sdk'
 import { BridgeProviderQuoteError, BridgeQuoteErrors, NearIntentsBridgeProvider } from '@cowprotocol/sdk-bridging'
 
 import { QuoteRequest } from '@defuse-protocol/one-click-sdk-typescript'
@@ -38,6 +38,21 @@ import { getBridgeTokenLogo } from './bridgeTokenLogo.utils'
  */
 
 const OPHIS_NEAR_REFERRAL = 'ophis'
+const NEAR_NATIVE_BTC_ASSET_ID = '1cs_v1:btc:native:coin'
+
+export function isNearNativeBtc(token: {
+  assetId: string
+  blockchain: string
+  decimals: number
+  contractAddress?: string
+}): boolean {
+  return (
+    token.blockchain === 'btc' &&
+    token.assetId === NEAR_NATIVE_BTC_ASSET_ID &&
+    !token.contractAddress &&
+    token.decimals === bitcoin.nativeCurrency.decimals
+  )
+}
 
 // Requested Ophis integrator fee. NEAR's authenticated/keyless provider fees
 // and partner sharing rules are applied server-side; use the net quote output.
@@ -120,9 +135,15 @@ export function wrapNearApiWithOphisQuoteParams(api: {
 }): void {
   const originalGetQuote = api.getQuote.bind(api)
   api.getQuote = async (request) => {
-    const response = await originalGetQuote(withOphisNearQuoteParams(request))
+    // 1Click echoes the legacy BTC ID but signs the current ID. Request the signed ID up front.
+    const destinationAsset =
+      request.destinationAsset === 'nep141:btc.omft.near' ? NEAR_NATIVE_BTC_ASSET_ID : request.destinationAsset
+    const response = await originalGetQuote(withOphisNearQuoteParams({ ...request, destinationAsset }))
     const echoedRequest = response.quoteRequest as NearQuoteResponse['quoteRequest'] & { confidentiality?: string }
-    if (echoedRequest?.confidentiality !== QuoteRequest.confidentiality.BASIC) {
+    if (
+      echoedRequest?.confidentiality !== QuoteRequest.confidentiality.BASIC ||
+      echoedRequest.destinationAsset !== destinationAsset
+    ) {
       throw new BridgeProviderQuoteError(BridgeQuoteErrors.INVALID_API_JSON_RESPONSE)
     }
     return response
@@ -144,6 +165,11 @@ export class OphisNearIntentsBridgeProvider extends NearIntentsBridgeProvider {
     if (params.sellChainId !== undefined && !(await this.getNetworks()).some(({ id }) => id === params.sellChainId)) {
       return { tokens: [], isRouteAvailable: false }
     }
+    if (params.buyChainId === AdditionalTargetChainId.BITCOIN) {
+      // The SDK drops asset IDs and maps both Bitcoin listings to the same address.
+      const isRouteAvailable = (await this.api.getTokens()).some(isNearNativeBtc)
+      return { tokens: isRouteAvailable ? [bitcoin.nativeCurrency] : [], isRouteAvailable }
+    }
     const response = await super.getBuyTokens(params)
     const result = {
       ...response,
@@ -158,12 +184,7 @@ export class OphisNearIntentsBridgeProvider extends NearIntentsBridgeProvider {
       const tokens = result.tokens.filter((token) => isHypercoreTokenId(token.address))
       return { tokens, isRouteAvailable: result.isRouteAvailable && tokens.length > 0 }
     }
-    if (params.buyChainId !== AdditionalTargetChainId.BITCOIN) return result
-
-    // SDK 4.0.2 maps the newer BTC(OMNI) route to the placeholder "coin".
-    // Only advertise the native BTC route this SDK can identify and quote.
-    const tokens = result.tokens.filter((token) => areAddressesEqual(token.address, BTC_CURRENCY_ADDRESS))
-    return { tokens, isRouteAvailable: result.isRouteAvailable && tokens.length > 0 }
+    return result
   }
 
   async recoverDepositAddress(
