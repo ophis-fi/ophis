@@ -135,6 +135,7 @@ async function main() {
     await page.getByRole('button', {name:/Approve and Swap/}).click()
     const submitted = page.waitForResponse(response =>
       response.url() === 'http://127.0.0.1:8087/api/v1/orders' && response.request().method() === 'POST', {timeout:45000})
+    const submittedAt = Date.now() / 1000
     await page.getByRole('button', {name:'Confirm Swap', exact:true}).click()
     const response = await submitted
     assert.equal(response.status(), 201, await response.text())
@@ -150,7 +151,7 @@ async function main() {
       const {ophisValidFrom} = await (await fetch(url)).json()
       assert.equal(ophisValidFrom % 300, 0)
       assert.equal(order.validTo, ophisValidFrom + 360)
-      assert(ophisValidFrom > Date.now() / 1000, 'Order should still be waiting')
+      assert(ophisValidFrom > submittedAt, 'The scheduled batch must follow submission')
       await page.screenshot({path:path.join(output,'browser-waiting.png')})
       while (Date.now() / 1000 < ophisValidFrom) {
         const status = await (await fetch(url + '/status')).json()

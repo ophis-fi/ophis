@@ -40,10 +40,15 @@ export function parseSchedule(value: unknown, chainId: number): BatchSchedule | 
   return { intervalSeconds, nextBatch, nextBatchValidTo, hosted }
 }
 
-export async function fetchSchedule(base: string, chainId: number, signal: AbortSignal): Promise<BatchSchedule | null> {
+export async function fetchSchedule(
+  base: string,
+  chainId: number,
+  signal?: AbortSignal,
+): Promise<BatchSchedule | null> {
   const path = isVolumeOnlyChain(chainId) ? 'ophis/wait_and_save' : 'canonical_batch_schedule'
+  const timeout = AbortSignal.timeout(10000)
   const response = await fetch(`${base.replace(/\/$/, '')}/api/v1/${path}`, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     cache: 'no-store',
     redirect: 'error',
   })

@@ -13,6 +13,11 @@ export function isOphisBaseFee(fee: unknown): boolean {
 
 export type WaitMode = 'ophis' | 'cow'
 
+// A positive quote offset includes response latency. Never rewind across a batch boundary.
+export function waitTime(nowMs: number, offsetSeconds: number): number {
+  return Math.floor(nowMs / 1000 - Math.min(0, offsetSeconds))
+}
+
 export function getWaitMode(metadata: unknown): WaitMode | 'conflict' | undefined {
   if (!metadata || typeof metadata !== 'object') return undefined
   const ophis = 'ophisWaitAndSave' in metadata && metadata.ophisWaitAndSave === true

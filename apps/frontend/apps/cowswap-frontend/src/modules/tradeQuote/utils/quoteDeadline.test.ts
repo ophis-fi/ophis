@@ -29,6 +29,7 @@ it('rechecks the corrected clock immediately before signing a scheduled order', 
     expiration: new Date((now + 30) * 1000).toISOString(),
   })
   expect(() => assertWaitQuoteCurrent(state, now + 20)).not.toThrow()
+  expect(() => assertWaitQuoteCurrent(state, now - 1)).toThrow()
   expect(() => assertWaitQuoteCurrent(state, now - 10)).toThrow()
   expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, now + 20)).toThrow()
   expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, undefined)).not.toThrow()

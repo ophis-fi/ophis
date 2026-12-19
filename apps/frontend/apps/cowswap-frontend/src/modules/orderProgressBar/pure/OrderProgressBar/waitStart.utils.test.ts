@@ -16,6 +16,7 @@ it('uses the fixed local batch until the order book assigns a start, including a
 it('does not label generic scheduled orders, cancellations or settled orders as waiting', () => {
   expect(getWaitStart({ status: OrderStatus.SCHEDULED } as Order)).toBeUndefined()
   expect(getWaitStart({ ...pending, isCancelling: true })).toBeUndefined()
+  expect(getWaitStart({ ...pending, isUnfillable: true })).toBeUndefined()
   expect(getWaitStart({ ...pending, status: OrderStatus.FULFILLED })).toBeUndefined()
   expect(getWaitStart({ status: OrderStatus.PENDING, apiAdditionalInfo: { validFrom: 300 } } as Order)).toBeUndefined()
 })

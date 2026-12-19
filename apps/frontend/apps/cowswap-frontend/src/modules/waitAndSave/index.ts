@@ -1,4 +1,5 @@
 export { useWaitSelected } from 'common/hooks/useWaitSelected'
+export { assertWaitSchedule } from './assertWaitSchedule'
 export { useWaitAndSaveUpdater } from './useWaitAndSaveUpdater'
 export { useWaitOrder } from './useWaitOrder'
 export { WaitAndSaveControl, WaitAndSaveReview } from './WaitAndSave.container'

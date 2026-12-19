@@ -1,9 +1,7 @@
 import { useAtomValue } from 'jotai'
 
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useIsSafeWallet, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
-import { orderBookApi, solverRegistryEnvironment } from 'cowSdk'
 import { isVolumeOnlyChain } from 'ophis/partnerFeeDefault'
 
 import { TradeType, useDerivedTradeState, useIsHooksTradeType, useIsWrapOrUnwrap } from 'modules/trade'
@@ -13,7 +11,7 @@ import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetwor
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { isOphisBaseFee } from 'common/utils/isWaitAndSave'
 
-import { isOphisOrderbook } from './schedule.service'
+import { getWaitBase } from './getWaitBase'
 
 export function useEligibleBase(): string | undefined {
   const { chainId, account } = useWalletInfo()
@@ -35,15 +33,6 @@ export function useEligibleBase(): string | undefined {
     outputCurrency?.chainId !== chainId,
   ]
   const fee = useVolumeFee()
-  return excluded.some(Boolean) ? undefined : eligibleBase(chainId, fee)
-}
-
-function eligibleBase(chainId: SupportedChainId, fee: ReturnType<typeof useVolumeFee>): string | undefined {
-  const base = orderBookApi.context.baseUrls?.[chainId]
-  if (!base) return undefined
-  if (isVolumeOnlyChain(chainId)) {
-    return isOphisOrderbook(base, chainId) && isOphisBaseFee(fee) ? base : undefined
-  }
-  if (chainId === SupportedChainId.SEPOLIA || !base.startsWith('https://api.cow.fi/')) return undefined
-  return solverRegistryEnvironment(chainId) === 'prod' ? base : undefined
+  if (isVolumeOnlyChain(chainId) && !isOphisBaseFee(fee)) return undefined
+  return excluded.some(Boolean) ? undefined : getWaitBase(chainId)
 }

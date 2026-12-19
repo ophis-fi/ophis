@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useInterval } from '@cowprotocol/common-hooks'
 import { areAddressesEqual, PriceQuality } from '@cowprotocol/cow-sdk'
@@ -8,9 +8,9 @@ import { AppDataInfo, useAppData } from 'modules/appData'
 import { TradeDerivedState, useDerivedTradeState } from 'modules/trade'
 import { currentQuoteResponse, getQuoteTimeOffset, TradeQuoteState, useTradeQuote } from 'modules/tradeQuote'
 
-import { getWaitMode, WaitMode } from 'common/utils/isWaitAndSave'
+import { getWaitMode, WaitMode, waitTime } from 'common/utils/isWaitAndSave'
 
-import { WaitTiming, waitTiming } from './schedule.service'
+import { BatchSchedule, WaitTiming, waitTiming } from './schedule.service'
 import { useWaitAndSave } from './useWaitAndSave'
 
 // Undefined uses the ordinary deadline. Null blocks signing while either document is stale.
@@ -23,11 +23,18 @@ export function useWaitOrder(): WaitTiming | null | undefined {
   const [now, setNow] = useState(Date.now)
   useInterval(() => setNow(Date.now()), enabled ? 1000 : null)
 
+  const { batch, validTo } = scheduledQuote(schedule, state, now) ?? {}
+  const order = useMemo(() => (batch && validTo ? { batch, validTo } : null), [batch, validTo])
+
   if (!matchesMode(enabled ? mode : undefined, appData, state)) return null
   if (!enabled) return undefined
-  if (!schedule || !trade || !account || !matchesTrade(state, trade, account)) return null
+  if (!trade || !account || !matchesTrade(state, trade, account)) return null
+  return order
+}
+
+function scheduledQuote(schedule: BatchSchedule | null, state: TradeQuoteState, now: number): WaitTiming | null {
   const offset = getQuoteTimeOffset(state)
-  return offset === undefined ? null : waitTiming(schedule, Math.floor(now / 1000 - offset))
+  return schedule && offset !== undefined ? waitTiming(schedule, waitTime(now, offset)) : null
 }
 
 function matchesMode(mode: WaitMode | undefined, appData: AppDataInfo | null, state: TradeQuoteState): boolean {

@@ -4,6 +4,7 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { act, renderHook, waitFor } from '@testing-library/react'
 
+import { assertWaitSchedule } from './assertWaitSchedule'
 import { fetchSchedule } from './schedule.service'
 import { useWaitAndSave } from './useWaitAndSave'
 import { useWaitAndSaveUpdater } from './useWaitAndSaveUpdater'
@@ -82,6 +83,20 @@ const mockQuote = {
   },
 }
 
+it('rechecks the live batch at signing and fails closed on rollover, loss or network errors', async () => {
+  const schedule = { hosted: true, nextBatch: 600, nextBatchValidTo: 960, intervalSeconds: 300 }
+  jest
+    .mocked(fetchSchedule)
+    .mockResolvedValueOnce(schedule)
+    .mockResolvedValueOnce(schedule)
+    .mockResolvedValueOnce(null)
+    .mockRejectedValueOnce(new Error('offline'))
+  await expect(assertWaitSchedule(1, 600)).resolves.toBeUndefined()
+  await expect(assertWaitSchedule(1, 300)).rejects.toThrow()
+  await expect(assertWaitSchedule(1, 600)).rejects.toThrow()
+  await expect(assertWaitSchedule(1, 600)).rejects.toThrow()
+})
+
 it('preserves the selection result and setter when the trade is unchanged', async () => {
   jest
     .mocked(fetchSchedule)
@@ -115,6 +130,9 @@ it('requires a current final quote with matching intent and receiver, then drops
   quoted.ophisWaitAndSave = true
   rerender()
   expect(result.current.order?.batch).toBe(now + 150)
+  const reviewed = result.current.order
+  rerender()
+  expect(result.current.order).toBe(reviewed)
   mockQuote.fetchParams.priceQuality = PriceQuality.FAST
   rerender()
   expect(result.current.order).toBeNull()

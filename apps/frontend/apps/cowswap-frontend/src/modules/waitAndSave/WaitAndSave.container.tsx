@@ -1,7 +1,7 @@
-import { ReactNode } from 'react'
+import { ReactNode, useId, useRef, useState } from 'react'
 
 import { useMachineTimeMs } from '@cowprotocol/common-hooks'
-import { HoverTooltip, Toggle } from '@cowprotocol/ui'
+import { Toggle, Tooltip } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useLingui } from '@lingui/react/macro'
@@ -10,6 +10,7 @@ import { Info } from 'react-feather'
 import SVG from 'react-inlinesvg'
 
 import { useLocalTimeOffset } from 'common/containers/InvalidLocalTimeWarning/localTimeOffsetState'
+import { waitTime } from 'common/utils/isWaitAndSave'
 
 import DELIVERY_DATE from './delivery-date.svg'
 import { BatchSchedule, WaitTiming, waitTiming } from './schedule.service'
@@ -19,7 +20,7 @@ import * as styledEl from './WaitAndSave.styled'
 function BatchCountdown({ schedule }: { schedule: BatchSchedule }): ReactNode {
   const { t } = useLingui()
   const offset = useLocalTimeOffset() ?? 0
-  const now = Math.floor(useMachineTimeMs(1000) / 1000 - offset)
+  const now = waitTime(useMachineTimeMs(1000), offset)
   const timing = waitTiming(schedule, now)
   if (!timing) return null
   const remaining = timing.batch - now
@@ -35,6 +36,42 @@ function useFeeExplanation(): string {
     : t`CoW waives its volume fee if applicable. Ophis fees still apply.`
 }
 
+function WaitInfo({ fee }: { fee: string }): ReactNode {
+  const { t } = useLingui()
+  const button = useRef<HTMLButtonElement>(null)
+  const id = useId()
+  const [shown, setShown] = useState(false)
+  return (
+    <Tooltip
+      containerRef={button}
+      show={shown}
+      wrapInContainer
+      content={
+        <span id={id} role="tooltip">
+          {fee} {t`Batches run every five minutes. Prices can move while you wait. Your slippage limit still applies.`}
+        </span>
+      }
+    >
+      <styledEl.InfoButton
+        type="button"
+        ref={button}
+        aria-label={t`About Wait & Save`}
+        aria-describedby={shown ? id : undefined}
+        onFocus={() => setShown(true)}
+        onBlur={() => setShown(false)}
+        onMouseEnter={() => setShown(true)}
+        onMouseLeave={() => setShown(false)}
+        onClick={() => setShown(true)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setShown(false)
+        }}
+      >
+        <Info size={15} aria-hidden="true" />
+      </styledEl.InfoButton>
+    </Tooltip>
+  )
+}
+
 export function WaitAndSaveControl(): ReactNode {
   const { t } = useLingui()
   const { enabled, canSelect, schedule, setEnabled } = useWaitAndSave()
@@ -48,17 +85,7 @@ export function WaitAndSaveControl(): ReactNode {
           <strong>{t`Wait & Save`}</strong>
           <Toggle root="span" checked={enabled} disabled={!enabled && !canSelect} toggle={() => setEnabled(!enabled)} />
         </styledEl.Label>
-        <HoverTooltip
-          wrapInContainer
-          content={
-            <>
-              {fee}{' '}
-              {t`Batches run every five minutes. Prices can move while you wait. Your slippage limit still applies.`}
-            </>
-          }
-        >
-          <Info size={15} aria-label={t`About Wait & Save`} tabIndex={0} />
-        </HoverTooltip>
+        <WaitInfo fee={fee} />
         {schedule && (
           <small>
             <BatchCountdown schedule={schedule} />

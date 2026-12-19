@@ -4,6 +4,8 @@ import { t } from '@lingui/core/macro'
 import ms from 'ms.macro'
 import { acrossValidToLimit, nearValidToLimit, relayValidToLimit } from 'tradingSdk/ophisBridgeValidTo'
 
+import { waitTime } from 'common/utils/isWaitAndSave'
+
 import { getIsFastQuote } from './getIsFastQuote'
 
 import { TradeQuoteState } from '../state/tradeQuoteAtom'
@@ -62,7 +64,7 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
 export function assertWaitQuoteCurrent(state: TradeQuoteState, batch: number | undefined): void {
   if (batch === undefined) return
   const offset = getQuoteTimeOffset(state)
-  if (offset === undefined || isQuoteExpired(state) !== false || Date.now() / 1000 - offset >= batch) {
+  if (offset === undefined || isQuoteExpired(state) !== false || waitTime(Date.now(), offset) >= batch) {
     throw new Error(t`The quote or scheduled batch has changed. Review the swap again.`)
   }
 }

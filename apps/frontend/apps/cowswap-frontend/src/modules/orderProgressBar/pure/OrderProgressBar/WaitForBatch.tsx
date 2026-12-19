@@ -5,13 +5,14 @@ import { useMachineTimeMs } from '@cowprotocol/common-hooks'
 import { useLingui } from '@lingui/react/macro'
 
 import { useLocalTimeOffset } from 'common/containers/InvalidLocalTimeWarning/localTimeOffsetState'
+import { waitTime } from 'common/utils/isWaitAndSave'
 
 import { Title } from '../TransactionSubmittedContent/styled'
 
 export function WaitForBatch({ start, children }: { start: number; children: ReactNode }): ReactNode {
   const { t } = useLingui()
   const offset = useLocalTimeOffset() ?? 0
-  const seconds = start - Math.floor(useMachineTimeMs(1000) / 1000 - offset)
+  const seconds = start - waitTime(useMachineTimeMs(1000), offset)
   if (seconds <= 0) return children
   const duration = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   return (

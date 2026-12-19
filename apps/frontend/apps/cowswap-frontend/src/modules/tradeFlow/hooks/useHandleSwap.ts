@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 
@@ -158,7 +158,10 @@ export function useHandleSwap(
     onUserInput,
   ])
 
-  return { callback, contextIsReady, waitTiming: getWaitTiming(tradeFlowContext) }
+  return useMemo(
+    () => ({ callback, contextIsReady, waitTiming: getWaitTiming(tradeFlowContext) }),
+    [callback, contextIsReady, tradeFlowContext],
+  )
 }
 
 function getWaitTiming(context: TradeFlowContext | null): WaitTiming | undefined {

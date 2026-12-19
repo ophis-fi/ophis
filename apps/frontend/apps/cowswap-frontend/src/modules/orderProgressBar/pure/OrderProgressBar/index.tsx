@@ -71,7 +71,7 @@ export function OrderProgressBar(props: OrderProgressBarProps): ReactNode {
     }
   }, [currentStep, getDuration, analytics])
 
-  const start = getWaitStart(props.order)
+  const start = stepName === OrderProgressBarStepName.UNFILLABLE ? undefined : getWaitStart(props.order)
   const step = <OrderProgressStepFactory step={stepName} props={props} />
   return (
     <>

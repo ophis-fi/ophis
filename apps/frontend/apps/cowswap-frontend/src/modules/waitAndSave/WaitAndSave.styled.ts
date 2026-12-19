@@ -35,6 +35,20 @@ export const Row = styled.div`
   }
 `
 
+export const InfoButton = styled.button`
+  display: flex;
+  padding: 4px;
+  margin: -4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: help;
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    border-radius: 50%;
+  }
+`
+
 export const Label = styled.label`
   display: flex;
   align-items: center;
