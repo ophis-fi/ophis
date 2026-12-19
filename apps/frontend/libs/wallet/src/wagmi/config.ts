@@ -1,8 +1,16 @@
-import { ARC_CHAIN_ID, ARC_ENABLED_CHAIN_IDS, ARC_LABEL, ARC_RPC_URL, RPC_URLS } from '@cowprotocol/common-const'
+import {
+  ARC_CHAIN_ID,
+  ARC_ENABLED_CHAIN_IDS,
+  ARC_LABEL,
+  ARC_RPC_URL,
+  RPC_URLS,
+  getRpcProvider,
+  usesEthereumGateway,
+} from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { safe, injected } from '@wagmi/connectors'
-import { Chain, defineChain, http } from 'viem'
+import { Chain, custom, defineChain, http } from 'viem'
 import {
   arbitrum,
   avalanche,
@@ -100,7 +108,13 @@ export const config = createConfig({
     (acc, chainId) => {
       const chain = SUPPORTED_CHAINS[chainId]
       if (chain) {
-        acc[chainId] = http(RPC_URLS[chainId])
+        acc[chainId] =
+          chainId === SupportedChainId.MAINNET && usesEthereumGateway
+            ? custom(
+                { request: ({ method, params }) => getRpcProvider(chainId).send(method, params ?? []) },
+                { retryCount: 0 },
+              )
+            : http(RPC_URLS[chainId])
       }
       return acc
     },

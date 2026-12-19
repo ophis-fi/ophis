@@ -3,6 +3,7 @@ import { JsonRpcProvider } from '@ethersproject/providers'
 
 import { ARC_CHAIN_ID, ARC_RPC_URL } from './arc.const'
 import { MONAD_CHAIN_ID, XLAYER_CHAIN_ID } from './bridgeDestination.const'
+import { ETHEREUM_GATEWAY, EthereumReadProvider, ETHEREUM_READ_FALLBACK } from './EthereumReadProvider'
 import { ROBINHOOD_CHAIN_PUBLIC_RPC } from './robinhood.const'
 
 // Ophis fork (Phase 3.3 F1, 2026-05-20): the upstream cowswap default
@@ -143,13 +144,8 @@ export const RPC_URLS: Record<SupportedChainId, HttpsString> = {
 
 /**
  * Public, keyless RPC endpoints handed to WALLETS (the WalletConnect rpcMap).
- * Deliberately NOT RPC_URLS: for mainnet that carries the
- * REACT_APP_NETWORK_URL_1 override (our Alchemy key, allowlisted to ophis.fi).
- * Handing a keyed URL to a wallet leaks the key to the wallet and its relay,
- * and the WalletConnect provider's browser reads to it are rejected
- * (rate-limited / allowlisted, surfacing as "Failed to fetch"), which broke
- * bridge confirmation for WalletConnect users. These defaults are keyless and
- * CORS-clean from the browser (eth.drpc.org and friends).
+ * A wallet can run on a different origin. Never hand it a keyed override
+ * or the same-origin swap gateway.
  */
 export const WALLET_RPC_URLS: Record<SupportedChainId, HttpsString> = {
   ...mapSupportedNetworks(getPublicRpcUrl),
@@ -174,7 +170,7 @@ export const LATEST_STATE_BACKUP_URLS: Readonly<Partial<Record<number, string>>>
   [SupportedChainId.MAINNET]: latestStateBackup(
     SupportedChainId.MAINNET,
     process.env['REACT_APP_NETWORK_BACKUP_URL_1'],
-    'https://ethereum-rpc.publicnode.com',
+    ETHEREUM_READ_FALLBACK,
   ),
   10: latestStateBackup(
     10 as SupportedChainId,
@@ -192,6 +188,11 @@ function getRpcUrl(chainId: SupportedChainId): HttpsString {
   const envKey = `REACT_APP_NETWORK_URL_${chainId}`
   const rpcUrl = RPC_URL_ENVS[chainId]
 
+  // Preview deployments share the production bundle but cannot use its same-origin gateway.
+  if (rpcUrl === ETHEREUM_GATEWAY && globalThis.location?.origin !== new URL(ETHEREUM_GATEWAY).origin) {
+    return getPublicRpcUrl(chainId)
+  }
+
   if (rpcUrl) {
     return rpcUrl
   }
@@ -206,13 +207,18 @@ function getRpcUrl(chainId: SupportedChainId): HttpsString {
 
 const rpcProviderCache: Record<number, JsonRpcProvider> = {}
 
+export const usesEthereumGateway = RPC_URLS[SupportedChainId.MAINNET] === ETHEREUM_GATEWAY
+
 export function getRpcProvider(chainId: SupportedChainId): JsonRpcProvider
 export function getRpcProvider(chainId: number): JsonRpcProvider | null {
   if (!rpcProviderCache[chainId]) {
     const url = RPC_URLS[chainId as SupportedChainId]
     if (!url) return null
 
-    const provider = new JsonRpcProvider(url, chainId)
+    const provider =
+      chainId === SupportedChainId.MAINNET && usesEthereumGateway
+        ? new EthereumReadProvider(WALLET_RPC_URLS[chainId])
+        : new JsonRpcProvider(url, chainId)
 
     rpcProviderCache[chainId] = provider
 

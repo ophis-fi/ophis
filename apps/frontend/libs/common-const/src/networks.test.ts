@@ -55,6 +55,15 @@ describe('latest-state RPC backups', () => {
     expect(require('./networks').LATEST_STATE_BACKUP_URLS[1]).toBe('https://ethereum-rpc.publicnode.com')
   })
 
+  it('keeps the production gateway out of cross-origin previews', () => {
+    const gateway = 'https://swap.ophis.fi/rpc'
+    jest.replaceProperty(process, 'env', { ...process.env, REACT_APP_NETWORK_URL_1: gateway })
+    jest.resetModules()
+    const { RPC_URLS, WALLET_RPC_URLS } = require('./networks')
+    expect(RPC_URLS[1]).toBe(WALLET_RPC_URLS[1])
+    expect(RPC_URLS[1]).not.toBe(gateway)
+  })
+
   it.each([
     ['', undefined],
     ['http://example.org', undefined],
