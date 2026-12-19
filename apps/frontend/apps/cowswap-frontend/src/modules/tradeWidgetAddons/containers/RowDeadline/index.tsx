@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import { useIsEoaEthFlow, useIsWrapOrUnwrap } from 'modules/trade'
+import { useWaitSelected } from 'modules/waitAndSave'
 
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
 
@@ -12,6 +13,7 @@ export function RowDeadline({ deadline }: { deadline: number }) {
   const isEoaEthFlow = useIsEoaEthFlow()
   const nativeCurrency = useNativeCurrency()
   const isWrapOrUnwrap = useIsWrapOrUnwrap()
+  const wait = useWaitSelected()
 
   const props = useMemo(() => {
     const displayDeadline = Math.floor(deadline / 60) + ' minutes'
@@ -24,7 +26,7 @@ export function RowDeadline({ deadline }: { deadline: number }) {
     }
   }, [isEoaEthFlow, isWrapOrUnwrap, nativeCurrency?.symbol, deadline])
 
-  if (!isEoaEthFlow || isWrapOrUnwrap) {
+  if (wait || !isEoaEthFlow || isWrapOrUnwrap) {
     return null
   }
 

@@ -4,7 +4,9 @@ import { useAsyncEffect } from '@cowprotocol/common-hooks'
 import { UtmParams } from '@cowprotocol/common-utils'
 import { CowEnv } from '@cowprotocol/cow-sdk'
 
-import { AppCodeWithWidgetMetadata } from 'modules/injectedWidget/hooks/useAppCodeWidgetAware'
+import type { AppCodeWithWidgetMetadata } from 'modules/injectedWidget'
+
+import type { WaitMode } from 'common/utils/isWaitAndSave'
 
 import { UserConsentsMetadata } from '../hooks/useRwaConsentForAppData'
 import { appDataInfoAtom } from '../state/atoms'
@@ -17,6 +19,7 @@ export interface UseAppDataParams {
   slippageBips: number
   isSmartSlippage?: boolean
   orderClass: AppDataOrderClass
+  waitMode?: WaitMode
   utm: UtmParams | undefined
   typedHooks?: TypedAppDataHooks
   volumeFee?: AppDataPartnerFee
@@ -37,6 +40,7 @@ export function AppDataInfoUpdater({
   slippageBips,
   isSmartSlippage,
   orderClass,
+  waitMode,
   utm,
   typedHooks,
   volumeFee,
@@ -61,6 +65,7 @@ export function AppDataInfoUpdater({
       appCode,
       environment,
       orderClass,
+      waitMode,
       utm,
       typedHooks,
       partnerFee: volumeFee,
@@ -85,6 +90,7 @@ export function AppDataInfoUpdater({
     setAppDataInfo,
     slippageBips,
     orderClass,
+    waitMode,
     utm,
     typedHooks,
     volumeFee,

@@ -4,8 +4,7 @@ import { CurrencyAmount } from '@cowprotocol/currency'
 
 import { tradingSdk } from 'tradingSdk/tradingSdk'
 
-import { addPendingOrderStep } from 'modules/trade/utils/addPendingOrderStep'
-import { TradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
+import { addPendingOrderStep, TradeFlowAnalytics } from 'modules/trade'
 
 import { computeOrderUid } from 'utils/orderUtils/computeOrderUid'
 
@@ -30,6 +29,11 @@ jest.mock('modules/appData', () => ({
 }))
 jest.mock('modules/orders', () => ({ emitPostedOrderEvent: jest.fn() }))
 jest.mock('modules/trade/utils/addPendingOrderStep', () => ({ addPendingOrderStep: jest.fn() }))
+jest.mock('modules/trade', () => ({
+  ...jest.requireMock('modules/trade/utils/addPendingOrderStep'),
+  logTradeFlow: jest.fn(),
+}))
+jest.mock('modules/tradeQuote', () => jest.requireActual('../../tradeQuote/utils/quoteDeadline'))
 jest.mock('modules/zeroApproval', () => ({ shouldZeroApprove: jest.fn().mockResolvedValue(false) }))
 jest.mock('modules/operations/bundle/buildApproveTx', () => ({
   buildApproveTx: jest.fn().mockResolvedValue({ to: '0xtoken', data: '0xapprove' }),

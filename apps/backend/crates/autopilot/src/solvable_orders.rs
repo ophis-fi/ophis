@@ -236,10 +236,14 @@ impl SolvableOrdersCache {
         let db_solvable_orders = self.get_solvable_orders().await?;
         tracing::trace!("fetched solvable orders from db");
 
+        // Keep waiting orders in the incremental cache. Time alone must release
+        // them.
+        let now = now_in_epoch_seconds();
         let orders: Vec<&Order> = db_solvable_orders
             .orders
             .values()
             .map(|order| order.as_ref())
+            .filter(|order| auction_started(order, now))
             .collect();
 
         let mut invalid_order_uids = HashMap::new();
@@ -650,6 +654,13 @@ async fn get_native_prices(
         .collect()
 }
 
+fn auction_started(order: &Order, now: u32) -> bool {
+    order
+        .metadata
+        .ophis_valid_from
+        .is_none_or(|start| start <= now)
+}
+
 /// The balance reads of an update: one per order, except an unsigned presign order.
 /// `filter_invalid_orders` drops those anyway (InvalidSignature), and anyone can post
 /// one for any owner at no cost: reading their balances every block let a few dozen
@@ -877,6 +888,16 @@ mod tests {
             },
         },
     };
+
+    #[test]
+    fn releases_waiting_orders_without_a_cache_refresh() {
+        let mut order = Order::default();
+        assert!(auction_started(&order, 100));
+        order.metadata.ophis_valid_from = Some(300);
+        assert!(!auction_started(&order, 299));
+        assert!(auction_started(&order, 300));
+        assert!(auction_started(&order, 301));
+    }
 
     #[tokio::test]
     async fn get_orders_with_native_prices_with_timeout() {

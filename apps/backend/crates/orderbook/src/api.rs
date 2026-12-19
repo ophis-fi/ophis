@@ -246,6 +246,11 @@ pub fn handle_all_routes(
             get(get_contract_info::get_contract_info_handler),
         ),
         (
+            "GET",
+            "/api/v1/ophis/wait_and_save",
+            get(crate::wait_and_save::schedule),
+        ),
+        (
             "POST",
             "/api/v1/orders",
             post(post_order::post_order_handler),

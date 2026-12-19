@@ -11,5 +11,6 @@ pub mod pathviz;
 mod quoter;
 pub mod run;
 pub mod solver_competition;
+mod wait_and_save;
 
 pub use self::run::{run, start};

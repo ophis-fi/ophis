@@ -34,6 +34,7 @@ import { useIsTradeFormValidationPassed, useShouldHideTradeRateDetails } from 'm
 import { currentQuoteResponse, useTradeQuote } from 'modules/tradeQuote'
 import { SettingsTab } from 'modules/tradeWidgetAddons'
 import { useUsdAmount } from 'modules/usdAmount'
+import { WaitAndSaveControl } from 'modules/waitAndSave'
 
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
@@ -445,6 +446,7 @@ function StandardSwapWidget({
                 )
               }
             </SwapQuotePanel>
+            <WaitAndSaveControl />
             {isPrimaryValidationPassed && <TradeApproveWithAffectedOrderList />}
             <Warnings buyingFiatAmount={buyingFiatAmount} hideQuoteAmount={hideQuoteAmount} />
             {tradeWarnings}
@@ -546,6 +548,7 @@ function StandardSwapWidget({
           outputCurrencyInfo={outputCurrencyInfo}
           confirmModal={
             <SwapConfirmModal
+              waitTiming={doTrade.waitTiming}
               doTrade={doTrade.callback}
               recipient={recipient}
               recipientAddress={recipientAddress}

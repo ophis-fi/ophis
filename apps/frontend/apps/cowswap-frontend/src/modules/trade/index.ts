@@ -7,6 +7,7 @@ export * from './state/isWrapOrUnwrapAtom'
 export * from './state/isEoaEthFlowAtom'
 export {
   useAlternativeOrder,
+  useReplacedOrderUid,
   useHideAlternativeOrderModal,
   useIsAlternativeOrderModalVisible,
 } from './state/alternativeOrder/hooks'

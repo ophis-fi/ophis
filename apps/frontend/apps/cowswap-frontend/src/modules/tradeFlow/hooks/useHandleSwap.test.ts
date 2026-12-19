@@ -23,13 +23,13 @@ import { FlowType, SafeBundleFlowContext, TradeFlowContext } from '../types/Trad
 jest.mock('modules/erc20Approve', () => ({ useGetAmountToSignApprove: jest.fn() }))
 jest.mock('modules/injectedWidget', () => ({ callWidgetHook: jest.fn(), buildTradeWidgetHookPayload: jest.fn() }))
 jest.mock('modules/trade', () => ({
+  logTradeFlow: jest.fn(),
+  useTradeFlowAnalytics: () => ({}),
   useAmountsToSignFromQuote: jest.fn(),
   useSwapFundingAmount: jest.fn(),
   useTradePriceImpact: () => ({}),
 }))
 jest.mock('modules/ethFlow', () => ({ useEthFlowContext: () => null, ethFlow: jest.fn() }))
-jest.mock('modules/trade/utils/tradeFlowAnalytics', () => ({ useTradeFlowAnalytics: () => ({}) }))
-jest.mock('modules/trade/utils/logger', () => ({ logTradeFlow: jest.fn() }))
 jest.mock('common/hooks/useNeedsApproval', () => ({ useNeedsApproval: jest.fn() }))
 jest.mock('common/hooks/useConfirmPriceImpactWithoutFee', () => ({
   useConfirmPriceImpactWithoutFee: () => ({ confirmPriceImpactWithoutFee: jest.fn() }),

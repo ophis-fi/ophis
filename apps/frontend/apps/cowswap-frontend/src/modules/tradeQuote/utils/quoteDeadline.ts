@@ -1,5 +1,6 @@
 import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 
+import { t } from '@lingui/core/macro'
 import ms from 'ms.macro'
 import { acrossValidToLimit, nearValidToLimit, relayValidToLimit } from 'tradingSdk/ophisBridgeValidTo'
 
@@ -55,6 +56,15 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
   const expectedValidTo = localQuoteTimestamp + validFor
 
   return expectedValidTo - quoteValidTo
+}
+
+// A permit or recipient lookup can outlast the reviewed batch.
+export function assertWaitQuoteCurrent(state: TradeQuoteState, batch: number | undefined): void {
+  if (batch === undefined) return
+  const offset = getQuoteTimeOffset(state)
+  if (offset === undefined || isQuoteExpired(state) !== false || Date.now() / 1000 - offset >= batch) {
+    throw new Error(t`The quote or scheduled batch has changed. Review the swap again.`)
+  }
 }
 
 /**

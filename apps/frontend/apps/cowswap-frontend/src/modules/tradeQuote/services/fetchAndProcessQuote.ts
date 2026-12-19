@@ -18,6 +18,7 @@ import { AppDataInfo } from 'modules/appData'
 import { mapOperatorErrorToQuoteError, QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 import { coWBFFClient } from 'common/services/bff'
+import { isWaitAndSave } from 'common/utils/isWaitAndSave'
 
 import { getSwapQuote } from './getSwapQuote'
 
@@ -28,6 +29,14 @@ import { getBridgeQuoteSigner } from '../utils/getBridgeQuoteSigner'
 const getFastQuote = onlyResolvesLast<CrossChainQuoteAndPost>(getSwapQuote)
 const getOptimalQuote = onlyResolvesLast<CrossChainQuoteAndPost>(getSwapQuote)
 const getBestQuote = onlyResolvesLast<MultiQuoteResult | null>(bridgingSdk.getBestQuote.bind(bridgingSdk))
+
+function slippageSuggestion(
+  enabled: boolean,
+  appData?: AppDataInfo['doc'],
+): SwapAdvancedSettings['getSlippageSuggestion'] {
+  if (!enabled || isWaitAndSave(appData?.metadata)) return undefined
+  return coWBFFClient.getSlippageTolerance.bind(coWBFFClient)
+}
 
 export async function fetchAndProcessQuote(
   fetchParams: TradeQuoteFetchParams,
@@ -51,7 +60,7 @@ export async function fetchAndProcessQuote(
     },
     appData,
     quoteSigner: isBridge ? getBridgeQuoteSigner(chainId) : undefined,
-    getSlippageSuggestion: useSuggestedSlippageApi ? coWBFFClient.getSlippageTolerance.bind(coWBFFClient) : undefined,
+    getSlippageSuggestion: slippageSuggestion(useSuggestedSlippageApi, appData),
     getCorrelatedTokens,
     // TODO: sell=buy feature. Set allowIntermediateEqSellToken: true once the feature is ready
     // allowIntermediateEqSellToken: true

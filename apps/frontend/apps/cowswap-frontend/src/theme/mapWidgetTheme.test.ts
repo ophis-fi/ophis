@@ -19,7 +19,7 @@ describe('mapWidgetTheme', () => {
     expect(defaults).toMatchObject({
       isWidget: true,
       isIframe: true,
-      background: dark ? '#17191c' : '#ffffff',
+      background: dark ? '#0b0b0c' : '#ffffff',
       primary: dark ? '#f2f2f3' : '#17191c',
     })
     expect(mapWidgetTheme(undefined, defaults)).toBe(defaults)

@@ -24,6 +24,7 @@ import {
   useTradeTypeInfo,
 } from 'modules/trade'
 import { getOrderValidTo, useTradeQuote } from 'modules/tradeQuote'
+import { useWaitOrder } from 'modules/waitAndSave'
 
 import { useGP2SettlementContract } from 'common/hooks/useContract'
 import { useEnoughAllowance } from 'common/hooks/useEnoughAllowance'
@@ -91,7 +92,9 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     orderKind,
   } = derivedTradeState || {}
 
-  const validTo = getOrderValidTo(deadline, tradeQuote)
+  const wait = useWaitOrder()
+  const ophisWaitBatch = wait?.batch
+  const validTo = wait === undefined ? getOrderValidTo(deadline, tradeQuote) : (wait?.validTo ?? 0)
   const ready =
     inputAmount &&
     outputAmount &&
@@ -158,6 +161,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
         sellToken: sellToken as TokenWithLogo,
         buyToken: buyToken as TokenWithLogo,
         validTo,
+        ophisWaitBatch,
         recipient: recipientAddress || recipient || account,
         recipientAddressOrName: recipient || null,
         allowsOffchainSigning,
@@ -197,6 +201,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     tradeConfirmActions,
     typedHooks,
     validTo,
+    ophisWaitBatch,
     orderKind,
     uiOrderType,
     bridgeQuoteAmounts,

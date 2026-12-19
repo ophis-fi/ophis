@@ -4,11 +4,12 @@ import React from 'react'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { affiliateTraderSavedCodeAtom } from 'modules/affiliate'
-import { injectedWidgetAppDataPartnerFeeAtom } from 'modules/injectedWidget'
-import { useAppCodeWidgetAware } from 'modules/injectedWidget/hooks/useAppCodeWidgetAware'
-import { useReplacedOrderUid } from 'modules/trade/state/alternativeOrder'
+import { injectedWidgetAppDataPartnerFeeAtom, useAppCodeWidgetAware } from 'modules/injectedWidget'
+import { useReplacedOrderUid } from 'modules/trade'
 import { useUtm } from 'modules/utm'
 import { hostFeeKindAtom, isStableTradeAtom, useVolumeFee } from 'modules/volumeFee'
+
+import type { WaitMode } from 'common/utils/isWaitAndSave'
 
 import { AppDataHooksUpdater } from './AppDataHooksUpdater'
 import { AppDataInfoUpdater, UseAppDataParams } from './AppDataInfoUpdater'
@@ -22,9 +23,11 @@ interface AppDataUpdaterProps {
   slippageBips: number
   isSmartSlippage?: boolean
   orderClass: AppDataOrderClass
+  waitMode?: WaitMode
 }
 
-export const AppDataUpdater = React.memo(({ slippageBips, isSmartSlippage, orderClass }: AppDataUpdaterProps) => {
+export const AppDataUpdater = React.memo((props: AppDataUpdaterProps) => {
+  const { slippageBips, isSmartSlippage, orderClass, waitMode } = props
   const { chainId } = useWalletInfo()
 
   const appCode = useAppCode()
@@ -64,6 +67,7 @@ export const AppDataUpdater = React.memo(({ slippageBips, isSmartSlippage, order
       slippageBips={slippageBips}
       isSmartSlippage={isSmartSlippage}
       orderClass={orderClass}
+      waitMode={waitMode}
       utm={utm}
       typedHooks={typedHooks}
       volumeFee={partnerFee}

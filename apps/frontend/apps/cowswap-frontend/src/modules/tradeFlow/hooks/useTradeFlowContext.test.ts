@@ -15,6 +15,8 @@ jest.mock('entities/bridgeOrders', () => ({ useAddBridgeOrder: () => mockCallbac
 jest.mock('react-redux', () => ({ useDispatch: () => mockCallback }))
 jest.mock('legacy/state/application/hooks', () => ({ useCloseModals: () => mockCallback }))
 jest.mock('modules/appData', () => ({ useAppData: () => mockEmpty, useAppDataHooks: () => undefined }))
+jest.mock('modules/waitAndSave', () => ({ useWaitOrder: () => mockWaitOrder }))
+
 jest.mock('modules/bridge', () => ({ useBridgeQuoteAmounts: () => null }))
 jest.mock('modules/erc20Approve', () => ({ useGetAmountToSignApprove: () => mockInputAmount }))
 jest.mock('modules/permit', () => ({
@@ -44,6 +46,25 @@ jest.mock('./useSetSigningStep', () => ({ useSetSigningStep: () => mockCallback 
 const mockCallback = jest.fn()
 const mockEmpty = {}
 const mockSdkGraphReads = jest.fn()
+let mockWaitOrder: { batch: number; validTo: number } | null | undefined
+
+it('blocks mismatched modes and keeps the selected batch out of the signed order fields', () => {
+  const provider = mockState.provider
+  mockState.provider = createProvider()
+  const { result, rerender } = renderHook(() => useTradeFlowContext({ deadline: 1200 }))
+  try {
+    mockWaitOrder = null
+    rerender()
+    expect(result.current).toBeNull()
+    mockWaitOrder = { batch: 1800, validTo: 2190 }
+    rerender()
+    expect(result.current?.orderParams).toMatchObject({ ophisWaitBatch: 1800, validTo: 2190 })
+    expect(result.current?.orderParams).not.toHaveProperty('validFrom')
+  } finally {
+    mockWaitOrder = undefined
+    mockState.provider = provider
+  }
+})
 
 function createProvider(signer: object = {}): { getUncheckedSigner: () => object; readonly walletConnectSdk: never } {
   return {

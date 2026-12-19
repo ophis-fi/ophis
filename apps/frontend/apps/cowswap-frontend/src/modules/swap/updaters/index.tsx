@@ -10,6 +10,7 @@ import { EthFlowDeadlineUpdater } from 'modules/ethFlow'
 import { useIsHooksTradeType } from 'modules/trade'
 import { useSetTradeQuoteParams } from 'modules/tradeQuote'
 import { useIsSmartSlippageApplied } from 'modules/tradeSlippage'
+import { useWaitAndSaveUpdater } from 'modules/waitAndSave'
 
 import { InvalidBridgeOutputUpdater } from './InvalidBridgeOutputUpdater'
 import { QuoteObserverUpdater } from './QuoteObserverUpdater'
@@ -24,6 +25,7 @@ export function SwapUpdaters(): ReactNode {
   const isSmartSlippageApplied = useIsSmartSlippageApplied()
   const swapDeadlineState = useSwapDeadlineState()
   const partiallyFillable = useIsHooksTradeType()
+  const wait = useWaitAndSaveUpdater()
   const { enablePartialApprovalBySettings } = useSwapSettings()
 
   useSetTradeQuoteParams({
@@ -49,6 +51,7 @@ export function SwapUpdaters(): ReactNode {
       {slippage && (
         <AppDataUpdater
           orderClass="market"
+          waitMode={wait}
           slippageBips={percentToBps(slippage)}
           isSmartSlippage={isSmartSlippageApplied}
         />

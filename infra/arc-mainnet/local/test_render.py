@@ -26,6 +26,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert (result.returncode == 0) == succeeds, result.stderr.decode()
 
     render()
+    assert tomllib.loads((out / 'orderbook.toml').read_text())['wait-and-save'] is True
     policy = tomllib.loads((out / 'autopilot.toml').read_text())['fee-policies']
     for chain, filename in [('optimism', 'autopilot.toml'), ('unichain', 'autopilot.toml.tmpl'), ('robinhood', 'autopilot.toml.tmpl')]:
         reference = HERE.parents[1] / f'{chain}-mainnet/configs' / filename

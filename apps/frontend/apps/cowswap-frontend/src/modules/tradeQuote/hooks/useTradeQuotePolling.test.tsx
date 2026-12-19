@@ -11,14 +11,16 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { JotaiTestProvider, WithMockedWeb3 } from 'test-utils'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
-import { LimitOrdersDerivedState, limitOrdersDerivedStateAtom } from 'modules/limitOrders/state/limitOrdersRawStateAtom'
+import { AppDataInfo } from 'modules/appData'
+import { LimitOrdersDerivedState, limitOrdersDerivedStateAtom } from 'modules/limitOrders'
 import { DEFAULT_TRADE_DERIVED_STATE, TradeType } from 'modules/trade'
-import { shouldHideQuoteAmountsAtom } from 'modules/trade/state/shouldHideQuoteAmounts.atom'
 
 import { useEnoughAllowance } from 'common/hooks/useEnoughAllowance'
 
 import { useTradeQuotePolling } from './useTradeQuotePolling'
 
+import { appDataInfoAtom } from '../../appData/state/atoms'
+import { shouldHideQuoteAmountsAtom } from '../../trade/state/shouldHideQuoteAmounts.atom'
 import { tradeTypeAtom } from '../../trade/state/tradeTypeAtom'
 import { currentTradeQuoteAtom, updateTradeQuoteAtom } from '../state/tradeQuoteAtom'
 import { tradeQuoteInputAtom } from '../state/tradeQuoteInputAtom'
@@ -111,6 +113,28 @@ describe('useTradeQuotePolling()', () => {
     bridgingSdkMock.getBestQuote.mockImplementation(() => new Promise(() => void 0))
 
     useEnoughAllowanceMock.mockReturnValue(true)
+  })
+
+  it('immediately requotes when only the execution mode changes, in both directions', async () => {
+    const { result } = renderHook(
+      () => {
+        useTradeQuotePolling({ isConfirmOpen: false, isQuoteUpdatePossible: true, useSuggestedSlippageApi: false })
+        return useStore()
+      },
+      { wrapper: Wrapper([...jotaiMock, [walletInfoAtom, walletInfoMock]]) },
+    )
+    await waitFor(() => expect(bridgingSdkMock.getQuote).toHaveBeenCalledTimes(1))
+    for (const ophisWaitAndSave of [true, false]) {
+      const doc = { metadata: { ophisWaitAndSave } }
+      const appData = { doc, fullAppData: JSON.stringify(doc) } as AppDataInfo
+      act(() => result.current.set(appDataInfoAtom, appData))
+      await waitFor(() =>
+        expect(bridgingSdkMock.getQuote).toHaveBeenLastCalledWith(
+          expect.anything(),
+          expect.objectContaining({ appData: doc }),
+        ),
+      )
+    }
   })
 
   it('does not restart the same pending quote when the tab becomes visible again', async () => {

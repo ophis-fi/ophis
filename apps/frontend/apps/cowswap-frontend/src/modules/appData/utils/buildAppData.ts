@@ -3,6 +3,7 @@ import { stringifyDeterministic } from '@cowprotocol/cow-sdk'
 
 import { metadataApiSDK } from 'cowSdk'
 
+import { isOphisBaseFee, WaitMode } from 'common/utils/isWaitAndSave'
 import { toKeccak256 } from 'common/utils/toKeccak256'
 
 import { filterHooks, HooksFilter } from './appDataFilter'
@@ -28,6 +29,7 @@ export type BuildAppDataParams = {
   slippageBips: number
   isSmartSlippage?: boolean
   orderClass: AppDataOrderClass
+  waitMode?: WaitMode
   refCode?: string
   utm: UtmParams | undefined
   typedHooks?: TypedAppDataHooks
@@ -60,6 +62,7 @@ export async function buildAppData({
   appCode,
   environment,
   orderClass: orderClassName,
+  waitMode,
   utm,
   typedHooks,
   widget,
@@ -79,6 +82,7 @@ export async function buildAppData({
     ...(isSmartSlippage !== undefined ? { smartSlippage: isSmartSlippage } : undefined),
   }
   const orderClass = { orderClass: orderClassName }
+  const wait = orderClassName === 'market' && waitMode
   const replacedOrder = replacedOrderUid ? { uid: replacedOrderUid } : undefined
 
   const doc = await metadataApiSDK.generateAppDataDoc({
@@ -88,10 +92,11 @@ export async function buildAppData({
       referrer: referrerParams,
       quote: quoteParams,
       orderClass,
+      ...waitMetadata(wait),
       utm,
       hooks: typedAppDataHooksToAppDataHooks(typedHooks),
       widget,
-      partnerFee,
+      partnerFee: wait === 'ophis' ? waitingFee(partnerFee) : partnerFee,
       ...{ replacedOrder },
       ...(userConsent ? userConsent : {}),
       // Ophis basket leg marker (metadata.ophisBasket = { id, leg, legs }). Spread
@@ -109,6 +114,15 @@ export async function buildAppData({
   const { fullAppData, appDataKeccak256 } = await generateAppDataFromDoc(doc)
 
   return { doc, fullAppData, appDataKeccak256 }
+}
+
+function waitMetadata(mode: WaitMode | false | undefined): { ophisWaitAndSave?: true; enableWaitForCow?: true } {
+  if (mode === 'ophis') return { ophisWaitAndSave: true }
+  return mode === 'cow' ? { enableWaitForCow: true } : {}
+}
+
+function waitingFee(fee: AppDataPartnerFee | undefined): AppDataPartnerFee | undefined {
+  return isOphisBaseFee(fee) ? undefined : fee
 }
 
 export async function replaceHooksOnAppData(

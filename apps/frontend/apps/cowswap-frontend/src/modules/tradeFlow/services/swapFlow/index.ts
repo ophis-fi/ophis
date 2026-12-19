@@ -23,9 +23,8 @@ import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/
 
 import { emitPostedOrderEvent } from 'modules/orders'
 import { callDataContainsPermitSigner, handlePermit } from 'modules/permit'
-import { addPendingOrderStep } from 'modules/trade/utils/addPendingOrderStep'
-import { logTradeFlow } from 'modules/trade/utils/logger'
-import { TradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
+import { addPendingOrderStep, logTradeFlow, TradeFlowAnalytics } from 'modules/trade'
+import { assertWaitQuoteCurrent } from 'modules/tradeQuote'
 
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 import { assertOrderUidMatches } from 'utils/orderUtils/assertOrderUidMatches'
@@ -151,6 +150,7 @@ export async function swapFlow(
           orderParams.recipient,
           outputAmount.currency.chainId,
         )
+        assertWaitQuoteCurrent(tradeQuoteState, orderParams.ophisWaitBatch)
 
         if (isBridgingOrder) {
           setSigningStep(shouldSignPermit ? '3/3' : '2/2', SigningSteps.OrderSigning)

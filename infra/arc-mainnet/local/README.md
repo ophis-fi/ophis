@@ -87,6 +87,35 @@ indexed `fulfilled` status and completed UI. Screenshot/result files are ignored
 under `generated/`. Local order/account links point to the local orderbook API;
 there is no public Arc Ophis explorer deployment.
 
+### Wait & Save
+
+The local renderer enables `wait-and-save` on the loopback orderbook. Run the
+lab with `--serve --automatic-settlement`, start the local frontend on port
+5179 as above, and run the following check from the repository root.
+
+```sh
+node infra/arc-mainnet/local/check_browser.cjs --wait-and-save
+```
+
+The check uses real time. It verifies the signed marker, absence of the base
+fee, saved release time, scheduled status and empty onchain fill before
+release. It then checks automatic settlement through the local driver. No
+external browser traffic is allowed.
+
+The Ophis orderbook serves `GET /api/v1/ophis/wait_and_save` only when
+enabled on chain 10, 4663 or 5042. The signed market order includes
+`metadata.ophisWaitAndSave` and an expiry exactly 360 seconds after the next
+five-minute UTC boundary. The orderbook checks that boundary again at
+admission and persists `ophisValidFrom`. A missed boundary requires a new
+signature. After release the usual auction, cancellation and expiry rules
+apply. The release time controls admission to Ophis auctions. The settlement
+contract itself enforces the signed expiry and price limit.
+
+The orderbook flag defaults to off. Apply migration V111 and upgrade every
+auction process before enabling the orderbook flag. To disable new admissions,
+turn off the flag and keep the upgraded auction processes running while
+existing orders remain open.
+
 ## Implemented behavior
 
 - USDC gas uses 18 decimals; the ERC20 at `0x3600…0000` uses 6. Native pricing

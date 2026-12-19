@@ -19,7 +19,7 @@ import {
   useShouldDisplayBridgeDetails,
   useBridgeQuoteAmounts,
 } from 'modules/bridge'
-import { useTokensBalancesCombined } from 'modules/combinedBalances/hooks/useTokensBalancesCombined'
+import { useTokensBalancesCombined } from 'modules/combinedBalances'
 import { OrderSubmittedContent } from 'modules/orderProgressBar'
 import {
   TradeBasicConfirmDetails,
@@ -33,6 +33,7 @@ import {
 } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 import { HighFeeWarning, RowDeadline, RowQuoteId } from 'modules/tradeWidgetAddons'
+import { useWaitSelected, WaitAndSaveReview, WaitTiming } from 'modules/waitAndSave'
 
 import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
@@ -46,6 +47,7 @@ import { useSwapDerivedState } from '../../hooks/useSwapDerivedState'
 import { useSwapDeadlineState } from '../../hooks/useSwapSettings'
 
 export interface SwapConfirmModalProps {
+  waitTiming?: WaitTiming
   doTrade(): Promise<false | void>
 
   inputCurrencyInfo: CurrencyPreviewInfo
@@ -68,6 +70,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   const tradeConfirmActions = useTradeConfirmActions()
   const { slippage } = useSwapDerivedState()
   const [deadline] = useSwapDeadlineState()
+  const wait = useWaitSelected()
   const commonTradeConfirmContext = useCommonTradeConfirmContext()
   const swapBridgeClickEventData = useSwapBridgeClickEventData()
 
@@ -140,7 +143,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
         outputCurrencyInfo={outputCurrencyInfo}
         onConfirm={doTrade}
         onDismiss={tradeConfirmActions.onDismiss}
-        isConfirmDisabled={disableConfirm || quoteNotVerified}
+        isConfirmDisabled={disableConfirm || quoteNotVerified || (wait && !props.waitTiming)}
         priceImpact={priceImpact}
         buttonText={buttonText}
         recipient={recipient}
@@ -177,7 +180,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
                     hideUsdValues
                     withTimelineDot={false}
                   >
-                    <RowDeadline deadline={deadline} />
+                    {wait ? <WaitAndSaveReview timing={props.waitTiming} /> : <RowDeadline deadline={deadline} />}
                     <RowQuoteId
                       quoteId={quoteResponse?.id}
                       isVerified={quoteResponse?.verified}

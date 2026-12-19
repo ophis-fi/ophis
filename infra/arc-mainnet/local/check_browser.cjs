@@ -24,6 +24,8 @@ const rpc = new JsonRpcProvider('http://127.0.0.1:8547')
 rpc.pollingInterval = 100
 
 async function main() {
+  const wait = process.argv.includes('--wait-and-save')
+  if (wait) assert(manifest.automaticSettlement, 'Use --automatic-settlement for Wait & Save')
   assert(manifest.localOnly && manifest.rpc === 'http://127.0.0.1:8547' && manifest.chainId === 5042)
   assert.equal(await rpc.send('eth_chainId', []), '0x13b2')
   assert.match(await rpc.send('web3_clientVersion', []), /anvil/i)
@@ -84,8 +86,7 @@ async function main() {
               params[0].to.toLowerCase() !== usdc.toLowerCase() || !params[0].data.startsWith('0x095ea7b3'))) {
             throw Error('Only local token approvals are allowed from the browser')
           }
-          // The existing UI falls back to an approval transaction after a rejected permit.
-          // Reject that prompt too, then prove a fresh click can complete with a permit.
+          // A rejected permit must not trigger an allowance transaction.
           if (method === 'eth_sendTransaction' && window.arcTestRejections.length === 1) {
             window.arcTestRejections.push('Approval')
             throw Object.assign(new Error('User rejected test approval'), {code:4001})
@@ -113,18 +114,23 @@ async function main() {
     await page.goto('http://127.0.0.1:5179/#/5042/swap/USDC/EURC')
     await page.waitForLoadState('networkidle', {timeout:30000}).catch(() => {})
     await page.getByRole('button', {name:'Connect Wallet', exact:true}).waitFor({timeout:60000})
-    await page.getByPlaceholder('0', {exact:true}).first().fill('10')
     await page.getByRole('button', {name:'Connect Wallet', exact:true}).click()
     await page.getByRole('button', {name:/Local Arc Wallet/}).click()
+    await page.getByRole('button', {name:'Enter an amount'}).waitFor()
+    await page.getByPlaceholder('0', {exact:true}).first().fill('10')
     await page.getByRole('button', {name:/Approve and Swap/}).waitFor()
+    if (wait) {
+      await page.getByText('Wait & Save', {exact:true}).first().click()
+      assert(await page.getByRole('checkbox', {name:/Wait & Save/}).isChecked())
+    }
     const options = page.locator('summary').filter({hasText:'Approval options'})
     if (await options.isVisible()) await options.click()
     await page.getByRole('button', {name:/^Partial approval/}).click()
     await page.getByRole('button', {name:/Approve and Swap/}).click()
     await page.getByText('User rejected approval transaction', {exact:true}).waitFor()
-    assert.deepEqual(await page.evaluate(() => window.arcTestRejections), ['Permit','Approval'])
+    assert.deepEqual(await page.evaluate(() => window.arcTestRejections), ['Permit'])
     assert((await token.allowance(account,manifest.vaultRelayer)).isZero(), 'Rejected prompts must not approve funds')
-    console.log('PASS: rejected permit and fallback approval leave allowance unchanged')
+    console.log('PASS: a rejected permit leaves allowance unchanged without a second prompt')
     await page.getByRole('button', {name:/Dismiss|Close|Try again/i}).last().click()
     await page.getByRole('button', {name:/Approve and Swap/}).click()
     const submitted = page.waitForResponse(response =>
@@ -137,6 +143,24 @@ async function main() {
     assert.equal(order.sellAmount, '10000000')
     assert.equal(order.signingScheme, 'eip712')
     const appData = JSON.parse(order.appData)
+    if (wait) {
+      assert.equal(appData.metadata.ophisWaitAndSave, true)
+      assert.equal(appData.metadata.partnerFee, undefined)
+      const url = `http://127.0.0.1:8087/api/v1/orders/${uid}`
+      const {ophisValidFrom} = await (await fetch(url)).json()
+      assert.equal(ophisValidFrom % 300, 0)
+      assert.equal(order.validTo, ophisValidFrom + 360)
+      assert(ophisValidFrom > Date.now() / 1000, 'Order should still be waiting')
+      await page.screenshot({path:path.join(output,'browser-waiting.png')})
+      while (Date.now() / 1000 < ophisValidFrom) {
+        const status = await (await fetch(url + '/status')).json()
+        if (Date.now() / 1000 >= ophisValidFrom) break
+        assert.equal(status.type, 'scheduled')
+        assert((await settlement.filledAmount(uid)).isZero())
+        await new Promise(resolve => setTimeout(resolve, 1000))
+      }
+      console.log('PASS: no auction or fill before the signed Ophis batch')
+    }
     const hooks = appData.metadata?.hooks?.pre || []
     assert.equal(hooks.length, 1, 'Exactly one finite permit pre-hook is required')
     const permit = new Interface(['function permit(address owner,address spender,uint256 value,uint256 deadline,uint8 v,bytes32 r,bytes32 s)'])

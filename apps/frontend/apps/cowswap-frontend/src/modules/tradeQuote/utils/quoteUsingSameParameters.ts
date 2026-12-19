@@ -6,6 +6,8 @@ import { Nullish } from 'types'
 
 import type { AppDataInfo, CowHook } from 'modules/appData'
 
+import { getWaitMode } from 'common/utils/isWaitAndSave'
+
 import type { TradeQuoteState } from '../state/tradeQuoteAtom'
 
 /**
@@ -166,6 +168,7 @@ function removeQuoteMetadata(appData: AppDataInfo['doc']): string {
     ...rest,
     metadata: {
       partnerFee: partnerFee ?? undefined,
+      waitMode: getWaitMode(fullMetadata),
       hooks: hooks ?? undefined,
       referrer: referrer ?? undefined,
       replacedOrder: replacedOrder ?? undefined,
