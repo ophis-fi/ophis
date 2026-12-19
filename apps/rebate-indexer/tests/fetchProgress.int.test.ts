@@ -148,6 +148,24 @@ it('retries every unresolved order independently and protects verified coverage 
   expect(await isDefiLlamaBackfillComplete([100])).toBe(true);
 });
 
+it('retains a Sepolia retry without a trader even though reporting is disabled', async () => {
+  const { fetchChainTrades } = await import('../src/fetcher.js');
+  const [trade] = await mocks.trades({ chainId: 100, owner });
+  const order = await mocks.order();
+  const router = '0xba3cb449bd2b4adddbc894d8697f5170800eadec';
+  mocks.trades.mockResolvedValue([{ ...trade, owner: router }]);
+  const recovered = { ...order, owner: router, appData: keccak256(stringToHex(order.fullAppData)) };
+  const retry = () => fetchChainTrades(11155111, { orderUid: uid, expectedFills: ['100:1'] }, { defillamaFills: [] });
+  mocks.order.mockResolvedValue(recovered);
+  await expect(retry()).rejects.toThrow('no attributable');
+  mocks.order.mockResolvedValue({ ...recovered, status: 'open' });
+  await expect(retry()).rejects.toThrow('no attributable');
+  mocks.order.mockResolvedValue({ ...recovered, status: 'open', onchainUser: owner });
+  await expect(retry()).resolves.toEqual([]);
+  mocks.order.mockResolvedValue({ ...recovered, onchainUser: owner });
+  await expect(retry()).resolves.toMatchObject([{ wallet: owner }]);
+});
+
 it('rotates the bounded retry queue even if the original wallet disappears', async () => {
   await sql`DELETE FROM tracked_wallets`;
   await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)

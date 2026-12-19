@@ -789,6 +789,22 @@ describe('repairDefiLlamaSettlementIdentity', () => {
     expect(audit).toEqual({ expected: 1, fills: '1' });
   });
 
+  it('preserves verified Linea history and leaves missing evidence incomplete without an archive', async () => {
+    const uid = UID('d1');
+    await insertAggregate(uid, 59144, 100n, 400n, 1);
+    await insertAggregate(UID('d2'), 59144, 200n, 800n, 1);
+    await sql`INSERT INTO defillama_fills (chain_id, block_number, log_index, trade_uid, transaction_hash,
+      user_address, settlement_timestamp, sell_token, sell_amount, buy_token, buy_amount, volume_fee_bps, assessed_fee_bps, fee_verified)
+      SELECT chain_id, block_number, 1, trade_uid, decode(repeat('aa', 32), 'hex'), wallet, block_timestamp,
+        sell_token, sell_amount, buy_token, buy_amount, 1, 1, true FROM trades WHERE trade_uid = decode(${uid.slice(2)}, 'hex')`;
+    await sql`UPDATE trades SET defillama_expected_fill_count = 1, defillama_repair_checked_at = now() - interval '8 days'
+      WHERE trade_uid = decode(${uid.slice(2)}, 'hex')`;
+    await repairDefiLlamaSettlementIdentity();
+    const rows = await sql`SELECT defillama_expected_fill_count AS expected FROM trades WHERE chain_id = 59144 ORDER BY trade_uid`;
+    expect(rows).toEqual([{ expected: 1 }, { expected: null }]);
+    expect((await import('../src/cow/client.js')).listTrades).not.toHaveBeenCalledWith(expect.objectContaining({ chainId: 59144 }));
+  });
+
   it('repairs an existing operator-only zero-fee fill and completes its exact-UID audit', async () => {
     const uid = UID('c0');
     const trade = apiTrade(uid, 370, 8, 300_000n, 802_017n, true);

@@ -929,7 +929,9 @@ export async function fetchChainTrades(
         // under their on-chain sender), so the default owner set must include it or the
         // row is credited to the contract (2026-09-08: $5.8k across 3 rows, until the
         // nightly repair). attributeOrder's default DECODER_ETHFLOW_OWNERS covers it.
-        if (isTerminal && firstForOrder && !rebateRowComplete) {
+        const needsRebate = isTerminal && firstForOrder && !rebateRowComplete;
+        // A retry without a reporting sink still needs an attributable trader.
+        if (needsRebate || (retry && !fillSink)) {
           const trade = attributeOrder(meta, {
             owner: t.owner,
             receiver: order.receiver,
@@ -943,7 +945,8 @@ export async function fetchChainTrades(
             blockNumber: BigInt(t.blockNumber),
             blockTimestamp: new Date(order.creationDate),
           });
-          if (trade) {
+          if (retry && !trade) throw new Error('Recovered order has no attributable trade');
+          if (needsRebate && trade) {
             const createdAt = new Date(order.creationDate);
             trade.volumeFeeBps = affiliateFeeBpsForOrderCreatedAt(trade.volumeFeeBps, createdAt);
             trade.undecodedFeeFallbackBps = undecodedFeeFallbackBpsForOrderCreatedAt(

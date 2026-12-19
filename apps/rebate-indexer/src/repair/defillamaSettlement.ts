@@ -18,7 +18,7 @@ import {
 } from '../fetcher.js';
 import { affiliateFeeBpsForOrderCreatedAt } from '../affiliate/rates.js';
 import { logger } from '../logger.js';
-import { PRODUCTION_CHAIN_IDS } from '../stats-page.js';
+import { ACTIVE_PRODUCTION_CHAIN_IDS, PRODUCTION_CHAIN_IDS, RETIRED_CHAIN_IDS } from '../stats-page.js';
 import { OPHIS_SAFE_ADDRESS } from '../safe/addresses.js';
 import type { CowTrade } from '../cow/types.js';
 
@@ -481,6 +481,9 @@ async function repairDefiLlamaSettlementIdentityBatch(
   repairLimit: number,
   preparedOnchain: PreparedOnchainAudit['byChain'],
 ): Promise<BatchRepairResult> {
+  // Rechecking a retired orderbook without an archive would erase verified counts.
+  const repairChains = PRODUCTION_CHAIN_IDS.filter(id =>
+    !RETIRED_CHAIN_IDS.includes(id) || process.env[`SETTLE_SCAN_START_BLOCK_${id}`]);
   const identityRows = await sql<
     {
       chain_id: number;
@@ -500,7 +503,7 @@ async function repairDefiLlamaSettlementIdentityBatch(
            END AS user_address
     FROM defillama_fills f
     LEFT JOIN trades t ON t.chain_id = f.chain_id AND t.trade_uid = f.trade_uid
-    WHERE f.chain_id = ANY(${[...PRODUCTION_CHAIN_IDS]})
+    WHERE f.chain_id = ANY(${repairChains})
       AND (f.transaction_hash IS NULL OR f.user_address IS NULL)
     ORDER BY f.chain_id, f.block_number, f.log_index
     LIMIT ${repairLimit}
@@ -534,7 +537,7 @@ async function repairDefiLlamaSettlementIdentityBatch(
       FROM defillama_fills f
       WHERE f.chain_id = t.chain_id AND f.trade_uid = t.trade_uid
     ) state ON true
-    WHERE t.chain_id = ANY(${[...PRODUCTION_CHAIN_IDS]})
+    WHERE t.chain_id = ANY(${repairChains})
       AND (t.fee_verified = true OR state.fill_count > 0)
       AND (
         t.defillama_repair_checked_at IS NULL
@@ -966,7 +969,7 @@ async function repairDefiLlamaSettlementIdentityBatch(
            '0x' || encode(buy_token, 'hex') AS buy_token,
            buy_amount::text
     FROM defillama_fills
-    WHERE chain_id = ANY(${[...PRODUCTION_CHAIN_IDS]})
+    WHERE chain_id = ANY(${[...ACTIVE_PRODUCTION_CHAIN_IDS]})
       AND (fee_verified = false OR assessed_fee_bps IS NULL)
       AND transaction_hash IS NOT NULL
       AND buy_token IS NOT NULL
