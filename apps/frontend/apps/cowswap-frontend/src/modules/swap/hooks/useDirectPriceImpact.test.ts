@@ -6,6 +6,7 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { renderHook } from '@testing-library/react'
 
 import { RwaTokenStatus, useRwaTokenStatus, useRwaConsentModalState } from 'modules/rwa'
+import { TradeType } from 'modules/trade'
 import {
   TradeFormValidation,
   TradeFormValidationContext,
@@ -22,6 +23,7 @@ import { useSwapDerivedState } from './useSwapDerivedState'
 import { DirectQuote } from '../services/wholeToken/router.service'
 
 jest.mock('modules/usdAmount', () => ({ useUsdAmount: jest.fn() }))
+jest.mock('modules/trade', () => jest.requireActual('../../trade/types/TradeType'))
 jest.mock('common/hooks/useConfirmPriceImpactWithoutFee', () => ({ useConfirmPriceImpactWithoutFee: jest.fn() }))
 jest.mock('./useSwapDerivedState', () => ({ useSwapDerivedState: jest.fn() }))
 jest.mock('@cowprotocol/tokens', () => ({ useIsTradeUnsupported: () => false }))
@@ -48,6 +50,7 @@ beforeEach(() => {
     tradeQuote: { isLoading: false },
     tradePriceImpact: {},
     derivedTradeState: {
+      tradeType: TradeType.SWAP,
       inputCurrency: usd,
       outputCurrency: token,
       inputCurrencyAmount: amount(100),
@@ -123,6 +126,20 @@ test('ordinary direct swaps do not wait for wallet bundling capabilities or cach
   expect(result.current.validation).toBeNull()
   expect(result.current.loading).toBe(false)
 })
+
+test.each(['loading', 'unavailable'] as const)(
+  'direct swaps ignore the unrelated orderbook allowance when %s',
+  (allowanceStatus) => {
+    const store = getDefaultStore()
+    store.set(tradeFormValidationContextAtom, {
+      ...store.get(tradeFormValidationContextAtom),
+      allowanceStatus,
+    } as TradeFormValidationContext)
+    const { result } = renderHook(() => useDirectPriceImpact(quote))
+    expect(result.current.validation).toBeNull()
+    expect(result.current.allowed).toBe(true)
+  },
+)
 
 test('missing fiat remains loading until the first price is available', () => {
   jest.mocked(useUsdAmount).mockReturnValue({ value: null, isLoading: true })
