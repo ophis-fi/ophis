@@ -11,17 +11,14 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { JotaiTestProvider, WithMockedWeb3 } from 'test-utils'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
-import { AppDataInfo } from 'modules/appData'
+import { AppDataInfo, appDataInfoAtom } from 'modules/appData'
 import { LimitOrdersDerivedState, limitOrdersDerivedStateAtom } from 'modules/limitOrders'
-import { DEFAULT_TRADE_DERIVED_STATE, TradeType } from 'modules/trade'
+import { DEFAULT_TRADE_DERIVED_STATE, shouldHideQuoteAmountsAtom, TradeType, tradeTypeAtom } from 'modules/trade'
 
 import { useEnoughAllowance } from 'common/hooks/useEnoughAllowance'
 
 import { useTradeQuotePolling } from './useTradeQuotePolling'
 
-import { appDataInfoAtom } from '../../appData/state/atoms'
-import { shouldHideQuoteAmountsAtom } from '../../trade/state/shouldHideQuoteAmounts.atom'
-import { tradeTypeAtom } from '../../trade/state/tradeTypeAtom'
 import { currentTradeQuoteAtom, updateTradeQuoteAtom } from '../state/tradeQuoteAtom'
 import { tradeQuoteInputAtom } from '../state/tradeQuoteInputAtom'
 

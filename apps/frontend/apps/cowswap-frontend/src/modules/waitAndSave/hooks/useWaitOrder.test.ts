@@ -34,8 +34,7 @@ jest.mock('modules/trade', () => ({
 }))
 jest.mock('modules/appData', () => ({ useAppData: () => mockAppData }))
 jest.mock('modules/tradeQuote', () => ({
-  ...jest.requireActual('../../tradeQuote/utils/quoteDeadline'),
-  ...jest.requireActual('../../tradeQuote/utils/currentQuoteResponse.utils'),
+  ...jest.requireActual('modules/tradeQuote'),
   useTradeQuote: () => mockQuote,
 }))
 jest.mock('../schedule.service', () => ({ ...jest.requireActual('../schedule.service'), fetchSchedule: jest.fn() }))

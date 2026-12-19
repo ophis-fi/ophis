@@ -1,4 +1,5 @@
 export * from './updater/AppDataUpdater'
+export { appDataInfoAtom } from './state/atoms'
 
 export { useAppData, useAppDataHooks, useAppDataVolumeFeeBps } from './hooks'
 export { sumVolumeFeeBps } from './utils/sumVolumeFeeBps'
