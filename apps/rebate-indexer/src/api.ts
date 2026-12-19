@@ -530,7 +530,7 @@ export async function buildApiServer(): Promise<FastifyInstance> {
     } else {
       [data, freshness] = await Promise.all([
         computePublicStats(sql, chainIds),
-        readPublicDataFreshness(sql),
+        readPublicDataFreshness(sql, Date.now(), 'dashboard'),
       ]);
       statsSnapshot = { at: Date.now(), data, freshness };
     }

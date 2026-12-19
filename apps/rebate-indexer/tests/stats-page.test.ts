@@ -60,6 +60,16 @@ describe('renderStatsPage', () => {
     expect(html).not.toMatch(/Optimism: stale|Base: unavailable/);
   });
 
+  it('labels scan progress when the only outstanding orders are excluded from dashboard alerts', () => {
+    const html = renderStatsPage({ ...sample, byChain: [{ chainId: 57073, volumeUsd: 55, trades: 7 }], dataSources: [
+      { chainId: 57073, status: 'fresh', lastSuccessAt: sample.dataAsOf, coveredThrough: '2026-06-20T13:00:00Z',
+        scannedThrough: '2026-06-21T14:00:00Z', unresolvedOrders: 0, excludedOrders: 2, pendingWallets: 0,
+        incompleteSources: [], failedWallets: 0, unpricedTrades: 0 },
+    ] });
+    expect(html).toContain('Scanned through 2026-06-21 14:00 UTC');
+    expect(html).not.toMatch(/2026-06-20|Partial|unresolved order|Some chain data is incomplete/);
+  });
+
   it.each([[130, 'Unichain'], [59144, 'Linea']] as const)('retains historical volume and labels chain %i retired', (chainId, name) => {
     const html = renderStatsPage({ ...sample, byChain: [{ chainId, volumeUsd: 55.57, trades: 7 }] });
     const table = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));

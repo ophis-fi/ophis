@@ -22,6 +22,7 @@ export interface PublicDataSource {
   coveredThrough: string | null;
   scannedThrough: string | null;
   unresolvedOrders: number;
+  excludedOrders?: number;
   failedWallets: number;
   pendingWallets: number;
   incompleteSources: string[];
@@ -115,7 +116,7 @@ export async function recordCompletedCoverage(sql: Sql, startedAt: string): Prom
 export async function readPublicDataFreshness(
   sql: ISql,
   nowMs = Date.now(),
-  coverage: 'completed-scan' | 'current-sources' = 'completed-scan',
+  coverage: 'completed-scan' | 'current-sources' | 'dashboard' = 'completed-scan',
   historical?: { enrolledThrough: string; dayEnd?: string },
 ): Promise<PublicDataFreshness> {
   const chainIds = coverage === 'current-sources' ? PRODUCTION_CHAIN_IDS : ACTIVE_PRODUCTION_CHAIN_IDS;
@@ -127,7 +128,7 @@ export async function readPublicDataFreshness(
   const sources = await sql<{
     chain_id: number; total: number; checked: number; failed: number; failed_wallets: number; overdue: number;
     last_success_at: string | null; covered_through: string | null; completed_through: string | null; unpriced: number;
-    pending_wallets: number; incomplete_sources: string[]; unresolved: number;
+    pending_wallets: number; incomplete_sources: string[]; unresolved: number; dashboard_unresolved: number;
   }[]>`
     WITH sources AS (${requiredSources(sql, chainIds, historical?.enrolledThrough ?? null, !!historical)})
     SELECT a.chain_id, count(c.source)::int AS total, count(*) FILTER (WHERE c.checked)::int AS checked,
@@ -143,6 +144,8 @@ export async function readPublicDataFreshness(
       CASE WHEN count(*) FILTER (WHERE c.covered_through IS NULL) = 0
         THEN min(c.covered_through)::text END AS covered_through,
       (SELECT count(DISTINCT u.trade_uid)::int FROM unresolved_app_data u WHERE u.chain_id = a.chain_id) AS unresolved,
+      (SELECT count(DISTINCT u.trade_uid)::int FROM unresolved_app_data u
+        WHERE u.chain_id = a.chain_id AND u.dashboard_excluded_at IS NULL) AS dashboard_unresolved,
       (SELECT count(*)::int FROM trades t WHERE t.chain_id = a.chain_id AND t.value_usd IS NULL
         AND (${historical?.dayEnd ?? null}::timestamptz IS NULL OR t.block_timestamp < ${historical?.dayEnd ?? null}::timestamptz)) AS unpriced
     FROM unnest(${[...chainIds]}::int[]) a(chain_id)
@@ -153,22 +156,27 @@ export async function readPublicDataFreshness(
     SELECT ${SOLANA_MAINNET_ID}::int, 1, (covered_block_timestamp IS NOT NULL)::int, 0, 0,
       (covered_block_timestamp < ${new Date(nowMs - 2 * refreshIntervalMs()).toISOString()}::timestamptz)::int,
       0, '{}'::text[], covered_block_timestamp::text, checked_at::text, covered_block_timestamp::text,
-      0, (SELECT count(*)::int FROM solana_settled_fills WHERE value_usd IS NULL)
+      0, 0, (SELECT count(*)::int FROM solana_settled_fills WHERE value_usd IS NULL)
     FROM solana_fill_sync
     WHERE singleton AND (checked_at IS NOT NULL OR ${Boolean(process.env.SOLANA_REPORTING_DATABASE_URL)})
     ORDER BY chain_id
   `;
   const dataSources: PublicDataSource[] = sources.map((s) => {
     const through = coverage === 'current-sources' ? s.covered_through : s.completed_through;
+    const unresolved = coverage === 'dashboard' ? s.dashboard_unresolved : s.unresolved;
+    const excluded = s.unresolved - unresolved;
+    // Exclusions can block even the first verified date after a replay. Show scan progress separately.
+    const freshnessThrough = excluded && !unresolved ? s.covered_through : through;
     return {
       chainId: s.chain_id,
-      status: s.total === 0 ? 'pending' : s.failed === s.total ? 'unavailable' : s.failed > 0 || s.unpriced > 0 || s.unresolved > 0 ? 'partial'
-        : s.checked < s.total || !s.covered_through || !through ? 'pending'
-        : s.overdue > 0 || Date.parse(through) < nowMs - 2 * refreshIntervalMs() ? 'stale' : 'fresh',
+      status: s.total === 0 ? 'pending' : s.failed === s.total ? 'unavailable' : s.failed > 0 || s.unpriced > 0 || unresolved > 0 ? 'partial'
+        : s.checked < s.total || !s.covered_through || !freshnessThrough ? 'pending'
+        : s.overdue > 0 || Date.parse(freshnessThrough) < nowMs - 2 * refreshIntervalMs() ? 'stale' : 'fresh',
       lastSuccessAt: s.last_success_at,
       coveredThrough: through ?? null,
       scannedThrough: s.covered_through ?? null,
-      unresolvedOrders: s.unresolved,
+      unresolvedOrders: unresolved,
+      ...(excluded ? { excludedOrders: excluded } : {}),
       failedWallets: s.failed_wallets,
       pendingWallets: s.pending_wallets,
       incompleteSources: s.incomplete_sources,

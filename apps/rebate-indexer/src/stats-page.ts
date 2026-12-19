@@ -149,9 +149,11 @@ export function renderStatsPage(s: PublicStats, query = new URLSearchParams()): 
     const date = source?.coveredThrough && esc(source.coveredThrough.slice(0, 16).replace('T', ' ')) + ' UTC';
     const retired = RETIRED_CHAIN_IDS.includes(c.chainId);
     const pending = source?.unresolvedOrders;
-    const scan = pending && source.scannedThrough
+    const showScan = source?.excludedOrders && source.status === 'fresh';
+    const scan = (pending || showScan) && source.scannedThrough
       ? `Scanned through ${esc(source.scannedThrough.slice(0, 16).replace('T', ' '))} UTC` : '';
     const covered = retired ? 'Retired'
+      : showScan ? scan
       : [date || (pending ? 'Coverage pending' : 'First scan pending'), state === 'Catching up' && !date ? '' : state,
         pending && `${fmtInt(pending)} unresolved order${pending === 1 ? '' : 's'}`, scan].filter(Boolean).join(' · ');
     return `<tr><th scope="row"><span class="chain">${icon ? `<img src="/chain-icons/${c.chainId}" width="24" height="24" alt="" decoding="async">` : ''}${esc(name)}</span></th><td class="num">${fmtUsd(c.volumeUsd)}</td><td class="num">${fmtInt(c.trades)}</td><td class="num">${covered}</td></tr>`;

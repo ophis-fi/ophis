@@ -38,7 +38,12 @@ Use `pendingWallets`, `failedWallets`, `unresolvedOrders`, `incompleteSources` a
 When `scannedThrough` advances and `coveredThrough` stays fixed, check `unresolvedOrders`.
 The indexer records fills with missing order metadata in `unresolved_app_data` and retries
 up to 25 orders per fetch, oldest attempt first. The queue survives restarts and replay.
-The chain remains partial and its DefiLlama reports stay closed until attribution is resolved.
+Health, the leaderboard and DefiLlama continue to treat every queued order as unresolved.
+For a reviewed exception, set `dashboard_excluded_at` on the exact queue row identified by
+chain, full order UID, block number and log index. Set it back to NULL to revoke the exception.
+Only `/` and `/stats` omit fully excluded orders from alerts and count them in `excludedOrders`.
+When all remaining orders are excluded and scans are current, the dashboard shows `Scanned through`.
+Verified `coveredThrough`, retries and rebate eligibility are unchanged. Any new fill alerts by default.
 An order with missing metadata can be excluded by date only when it is fulfilled, cannot be
 partially filled, and both its creation time and settlement block precede January 1, 2026 UTC.
 
