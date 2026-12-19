@@ -160,6 +160,29 @@ export const WALLET_RPC_URLS: Record<SupportedChainId, HttpsString> = {
   [XLAYER_CHAIN_ID as SupportedChainId]: getPublicRpcUrl(XLAYER_CHAIN_ID as SupportedChainId),
 }
 
+// A custom primary (including a local fork) must opt in to a second endpoint.
+function latestStateBackup(
+  chainId: SupportedChainId,
+  override: string | undefined,
+  fallback: HttpsString,
+): string | undefined {
+  if (override) return override.startsWith('https://') ? override : undefined
+  return RPC_URLS[chainId] === WALLET_RPC_URLS[chainId] ? fallback : undefined
+}
+
+export const LATEST_STATE_BACKUP_URLS: Readonly<Partial<Record<number, string>>> = {
+  [SupportedChainId.MAINNET]: latestStateBackup(
+    SupportedChainId.MAINNET,
+    process.env['REACT_APP_NETWORK_BACKUP_URL_1'],
+    'https://ethereum-rpc.publicnode.com',
+  ),
+  10: latestStateBackup(
+    10 as SupportedChainId,
+    process.env['REACT_APP_NETWORK_BACKUP_URL_10'],
+    'https://mainnet.optimism.io',
+  ),
+}
+
 /** The keyless public default for a chain, ignoring the env / Infura overrides. */
 function getPublicRpcUrl(chainId: SupportedChainId): HttpsString {
   return DEFAULT_RPC_URL[chainId].url

@@ -1,16 +1,12 @@
-import { ARC_CHAIN_ID, getRpcProvider } from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, getRpcProvider, LATEST_STATE_BACKUP_URLS } from '@cowprotocol/common-const'
 import { withTimeout } from '@cowprotocol/common-utils'
 import { JsonRpcProvider } from '@ethersproject/providers'
 
 // Latest-state reads only. Keep the archive RPCs for historical queries and wallet configuration.
 const balanceProviders = new Map<number, JsonRpcProvider>()
-const backupUrls: Record<number, string> = {
-  1: 'https://ethereum-rpc.publicnode.com',
-  10: 'https://mainnet.optimism.io',
-}
 
 function getBackup(chainId: number): JsonRpcProvider | null {
-  const url = backupUrls[chainId]
+  const url = LATEST_STATE_BACKUP_URLS[chainId]
   if (!url) return getRpcProvider(chainId)
   let provider = balanceProviders.get(chainId)
   if (!provider) {

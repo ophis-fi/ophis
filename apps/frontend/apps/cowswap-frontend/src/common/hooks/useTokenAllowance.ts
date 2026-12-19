@@ -49,7 +49,7 @@ export function useTokenAllowance(
   // Important! Do not add erc20Contract to SWR deps, otherwise it will do unwanted node RPC calls!
   const swrResponse = useSWR(
     erc20Contract && provider && targetOwner && targetSpender
-      ? [targetOwner, targetSpender, chainId, tokenAddress, 'useTokenAllowance']
+      ? [targetOwner, targetSpender, chainId, tokenAddress, provider, 'useTokenAllowance']
       : null,
     ([targetOwner, targetSpender]) => {
       if (!erc20Contract || !provider) return undefined
