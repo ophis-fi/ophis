@@ -148,6 +148,37 @@ it('retries every unresolved order independently and protects verified coverage 
   expect(await isDefiLlamaBackfillComplete([100])).toBe(true);
 });
 
+it('limits dashboard exceptions to reviewed fills and keeps the original coverage proof', async () => {
+  vi.stubEnv('REBATES_REFRESH_MINUTES', '60');
+  vi.stubEnv('SETTLE_DECODER_CHAINS', '');
+  const { readPublicDataFreshness, recordCompletedCoverage } = await import('../src/freshness.js');
+  const { isDefiLlamaBackfillComplete } = await import('../src/defillamaBackfill.js');
+  const ink = async (mode: 'dashboard' | 'completed-scan' | 'current-sources' = 'dashboard') =>
+    (await readPublicDataFreshness(sql, Date.now(), mode)).dataSources!.find(s => s.chainId === 57073)!;
+  await sql`INSERT INTO wallet_chain_fetches (wallet, chain_id, last_success_at, covered_through)
+    VALUES (decode(${owner.slice(2)}, 'hex'), 57073, now(), now())`;
+  await sql`INSERT INTO chain_scan_coverage VALUES (57073, now() - interval '1 day')`;
+  const before = await ink();
+  expect(before.status).toBe('stale');
+  await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index, dashboard_excluded_at)
+    VALUES (57073, decode(${uid.slice(2)}, 'hex'), 1, 2, now()), (57073, decode(${'ef'.repeat(56)}, 'hex'), 2, 28, now())`;
+  await recordCompletedCoverage(sql, new Date().toISOString());
+  expect(await ink()).toMatchObject({ status: 'fresh', unresolvedOrders: 0, excludedOrders: 2,
+    coveredThrough: before.coveredThrough, scannedThrough: before.scannedThrough });
+  expect(await ink('completed-scan')).toMatchObject({ status: 'partial', unresolvedOrders: 2 });
+  expect(await ink('current-sources')).toMatchObject({ status: 'partial', unresolvedOrders: 2 });
+  expect(await isDefiLlamaBackfillComplete([57073])).toBe(false);
+
+  await sql`UPDATE wallet_chain_fetches SET covered_through = now() - interval '3 hours'`;
+  expect((await ink()).status).toBe('stale');
+  await sql`UPDATE wallet_chain_fetches SET covered_through = now(), failed = true`;
+  expect((await ink()).status).toBe('unavailable');
+  await sql`UPDATE wallet_chain_fetches SET failed = false`;
+  await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
+    VALUES (57073, decode(${uid.slice(2)}, 'hex'), 1, 3)`;
+  expect(await ink()).toMatchObject({ status: 'partial', unresolvedOrders: 1, excludedOrders: 1 });
+});
+
 it('retains a Sepolia retry without a trader even though reporting is disabled', async () => {
   const { fetchChainTrades } = await import('../src/fetcher.js');
   const [trade] = await mocks.trades({ chainId: 100, owner });
