@@ -187,7 +187,9 @@ async function main() {
       await rpc.send('anvil_mine',['0x3'])
     }
     let status
-    for (let attempt=0; attempt<120; attempt++) {
+    // A scheduled trade can miss its first auction while reference prices refresh.
+    const pollUntil = wait ? order.validTo * 1000 : Date.now() + 120000
+    while (Date.now() < pollUntil) {
       const result = await fetch(`http://127.0.0.1:8087/api/v1/orders/${uid}`)
       status = (await result.json()).status
       if (status === 'fulfilled') break

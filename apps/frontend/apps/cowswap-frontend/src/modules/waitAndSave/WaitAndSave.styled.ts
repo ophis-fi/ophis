@@ -37,8 +37,11 @@ export const Row = styled.div`
 
 export const InfoButton = styled.button`
   display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 4px;
-  margin: -4px;
+  margin: -12px -4px;
   border: 0;
   background: transparent;
   color: inherit;
