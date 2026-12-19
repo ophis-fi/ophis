@@ -6,8 +6,7 @@ import { SettingsInput, SettingsFeedback } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
 
-import { useWaitSelected } from 'modules/waitAndSave'
-
+import { useWaitSelected } from 'common/hooks/useWaitSelected'
 import { getNativeOrderDeadlineTooltip, getNonNativeOrderDeadlineTooltip } from 'common/utils/tradeSettingsTooltips'
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
 

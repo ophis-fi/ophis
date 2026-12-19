@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 
 import { useIsEoaEthFlow, useIsWrapOrUnwrap } from 'modules/trade'
-import { useWaitSelected } from 'modules/waitAndSave'
 
+import { useWaitSelected } from 'common/hooks/useWaitSelected'
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
 
 import { RowDeadlineContent } from '../../pure/Row/RowDeadline'

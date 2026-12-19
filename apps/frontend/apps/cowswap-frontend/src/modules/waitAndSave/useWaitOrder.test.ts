@@ -5,7 +5,8 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { act, renderHook, waitFor } from '@testing-library/react'
 
 import { fetchSchedule } from './schedule.service'
-import { useWaitAndSave, useWaitAndSaveUpdater } from './useWaitAndSave'
+import { useWaitAndSave } from './useWaitAndSave'
+import { useWaitAndSaveUpdater } from './useWaitAndSaveUpdater'
 import { useWaitOrder } from './useWaitOrder'
 
 jest.mock('cowSdk', () => ({
@@ -80,6 +81,21 @@ const mockQuote = {
     },
   },
 }
+
+it('preserves the selection result and setter when the trade is unchanged', async () => {
+  jest
+    .mocked(fetchSchedule)
+    .mockResolvedValue({ hosted: false, nextBatch: now + 150, nextBatchValidTo: now + 510, intervalSeconds: 300 })
+  const { result, rerender } = renderHook(useWaitAndSave)
+  await waitFor(() => expect(result.current.canSelect).toBe(true))
+  const before = result.current
+  rerender()
+  expect(result.current).toBe(before)
+  act(() => result.current.setEnabled(true))
+  expect(result.current.enabled).toBe(true)
+  expect(result.current.setEnabled).toBe(before.setEnabled)
+  act(() => result.current.setEnabled(false))
+})
 
 it('requires a current final quote with matching intent and receiver, then drops the opt-in on a wallet change', async () => {
   jest
