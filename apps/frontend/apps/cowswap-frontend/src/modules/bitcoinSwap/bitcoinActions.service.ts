@@ -1,4 +1,5 @@
 import { isBitcoinAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import { getAddress, type WalletClient } from 'viem'
 
@@ -193,7 +194,7 @@ async function executeEvm(
     const result = await client.fundSwap(id, signer, {
       funding: { maxSourceAmount: amount },
       onQuote: (q) => {
-        if (q.sourceAmount !== amount || getAddress(q.sourceTokenAddress) !== getAddress(coin.tokenId))
+        if (q.sourceAmount !== amount || !areAddressesEqual(getAddress(q.sourceTokenAddress), getAddress(coin.tokenId)))
           throw Error('Funding amount changed')
       },
     })

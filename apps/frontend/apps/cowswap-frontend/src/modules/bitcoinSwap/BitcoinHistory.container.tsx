@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react'
 
 import { isBitcoinAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import { useWalletChainId } from '@cowprotocol/wallet-provider'
 
@@ -151,7 +152,7 @@ function OrderActions({ session, order, run, close }: Omit<HistoryProps, 'saved'
               Connect funding wallet
             </button>
           )
-        if (evm && account?.toLowerCase() !== terms.owner?.toLowerCase())
+        if (evm && !areAddressesEqual(account, terms.owner))
           return <small key={action}>Reconnect the funding wallet.</small>
         if (evm && chain !== network)
           return (

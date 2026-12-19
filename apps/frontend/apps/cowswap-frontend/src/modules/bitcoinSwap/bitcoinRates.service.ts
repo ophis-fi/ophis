@@ -1,4 +1,5 @@
 import { isBitcoinAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 
 import {
   Asset,
@@ -69,7 +70,7 @@ export const coins: Stablecoin[] = [
 ]
 
 export function coinId(coin: Stablecoin): string {
-  return coin.chain + ':' + coin.tokenId.toLowerCase()
+  return coin.chain + ':' + getAddressKey(coin.tokenId)
 }
 
 export interface BitcoinRoute {
@@ -133,7 +134,7 @@ export function payableInvoice(invoice: string): boolean {
 }
 
 export function destinationValid(route: BitcoinRoute, address: string): boolean {
-  if (route.sellBtc) return isAddress(address) && address.toLowerCase() !== zeroAddress
+  if (route.sellBtc) return isAddress(address) && !areAddressesEqual(address, zeroAddress)
   if (route.rail === 'Lightning') return payableInvoice(address)
   return isBitcoinAddress(address)
 }

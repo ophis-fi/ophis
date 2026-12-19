@@ -34,3 +34,28 @@ it('discards a poll that finishes after a newer action', async () => {
     jest.useRealTimers()
   }
 })
+
+it('locks on inactivity even while a background status request is stalled', async () => {
+  jest.useFakeTimers()
+  const close = jest.fn()
+  const read = jest
+    .fn()
+    .mockResolvedValueOnce([])
+    .mockImplementation(() => new Promise(() => undefined))
+  const session = { read, close: jest.fn() } as unknown as Session
+  jest.mocked(unlock).mockResolvedValue(session)
+  const { result, unmount } = renderHook(useBitcoinRecovery, { initialProps: { close } })
+  try {
+    act(() => result.current.run(() => result.current.start('test')))
+    await waitFor(() => expect(result.current.session).toBe(session))
+    await act(async () => jest.advanceTimersByTimeAsync(14 * 60000))
+    expect(close).not.toHaveBeenCalled()
+    await act(async () => jest.advanceTimersByTimeAsync(60000))
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledTimes(2)
+  } finally {
+    unmount()
+    jest.useRealTimers()
+  }
+  expect(session.close).toHaveBeenCalledTimes(1)
+})

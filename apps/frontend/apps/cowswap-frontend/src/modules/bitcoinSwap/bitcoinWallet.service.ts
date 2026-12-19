@@ -1,3 +1,5 @@
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import { PERMIT2_ADDRESS, TOKEN_MESSENGER_V2, type EvmSigner, type StoredSwap } from '@satora/swap'
 import {
   type Address,
@@ -24,13 +26,17 @@ function hex(value: string): Hex {
 
 export async function assertWallet(wallet: WalletClient, owner: string, chainId: number): Promise<void> {
   const [chain, accounts] = await Promise.all([wallet.getChainId(), wallet.getAddresses()])
-  if (chain !== chainId || !accounts[0] || getAddress(accounts[0]) !== getAddress(owner))
+  if (chain !== chainId || !accounts[0] || !areAddressesEqual(getAddress(accounts[0]), getAddress(owner)))
     throw Error('Reconnect the original wallet and network')
 }
 
 export function cappedApproval(data: Hex, spender: Address, amount: bigint): Hex {
   const call = decodeFunctionData({ abi: erc20Abi, data })
-  if (call.functionName !== 'approve' || getAddress(call.args[0]) !== getAddress(spender) || amount <= 0n)
+  if (
+    call.functionName !== 'approve' ||
+    !areAddressesEqual(getAddress(call.args[0]), getAddress(spender)) ||
+    amount <= 0n
+  )
     throw Error('Unexpected token approval')
   return encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [spender, amount] })
 }
@@ -58,7 +64,7 @@ function checkBurn(data: Hex, terms: WalletTerms): void {
     args[1] !== 3 ||
     args[2] !== recipient ||
     args[4] !== recipient ||
-    args[3] !== getAddress(terms.coin.tokenId)
+    !areAddressesEqual(args[3], getAddress(terms.coin.tokenId))
   )
     throw Error('Unexpected burn')
 }
@@ -66,8 +72,8 @@ function checkPermit(primaryType: string, message: unknown, coordinator: string,
   const { spender, permitted } = permit.parse(message)
   if (
     primaryType !== 'PermitWitnessTransferFrom' ||
-    getAddress(spender) !== getAddress(coordinator) ||
-    getAddress(permitted.token) !== getAddress(terms.coin.tokenId) ||
+    !areAddressesEqual(getAddress(spender), getAddress(coordinator)) ||
+    !areAddressesEqual(getAddress(permitted.token), getAddress(terms.coin.tokenId)) ||
     permitted.amount !== terms.amount
   )
     throw Error('Unexpected permit')
@@ -93,8 +99,9 @@ export function bitcoinSigner(wallet: WalletClient, terms: WalletTerms): EvmSign
         throw Error('Unexpected signing network')
       const contract = getAddress(domain.verifyingContract)
       if (!refund) checkPermit(primaryType, message, pins.coordinator, terms)
-      if (!refund && contract !== getAddress(PERMIT2_ADDRESS)) throw Error('Unexpected permission')
-      if (refund && contract !== getAddress(pins.htlcAddress) && contract !== getAddress(pins.coordinator))
+      if (!refund && !areAddressesEqual(contract, getAddress(PERMIT2_ADDRESS))) throw Error('Unexpected permission')
+      const refundContracts = [pins.htlcAddress, pins.coordinator]
+      if (refund && !refundContracts.some((address) => areAddressesEqual(contract, address)))
         throw Error('Unexpected refund contract')
       return wallet.signTypedData({
         account,
@@ -108,8 +115,9 @@ export function bitcoinSigner(wallet: WalletClient, terms: WalletTerms): EvmSign
       await check()
       if (tx.value) throw Error('Unexpected native payment')
       const to = getAddress(tx.to)
-      const approval = !refund && to === getAddress(coin.tokenId)
-      if (!approval && to !== getAddress(targetContract)) throw Error('Unexpected transaction contract')
+      const approval = !refund && areAddressesEqual(to, getAddress(coin.tokenId))
+      if (!approval && !areAddressesEqual(to, getAddress(targetContract)))
+        throw Error('Unexpected transaction contract')
       const data = approval ? cappedApproval(hex(tx.data), spender, amount) : hex(tx.data)
       if (inbound && !approval) checkBurn(data, terms)
       const hash = await wallet.sendTransaction({ account, chain: null, chainId, to, data, gas: tx.gas })

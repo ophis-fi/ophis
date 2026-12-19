@@ -1,7 +1,8 @@
 import { Client, InMemorySwapStorage, InMemoryWalletStorage, type StoredSwap, type SwapStorage } from '@satora/swap'
 import { z } from 'zod'
 
-import { VAULT_KEY } from './bitcoinSwap.const'
+import { saveVault, storedVault } from './bitcoinStorage.service'
+import { VAULT_CONTEXT } from './bitcoinSwap.const'
 
 import type { BitcoinRail } from './bitcoinRates.service'
 
@@ -72,7 +73,7 @@ async function restore(
   let instructions: Record<string, Instruction> = {}
   if (parsed) {
     const plaintext = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: decode(parsed.iv), additionalData: encoder.encode(VAULT_KEY) },
+      { name: 'AES-GCM', iv: decode(parsed.iv), additionalData: encoder.encode(VAULT_CONTEXT) },
       key,
       decode(parsed.data),
     )
@@ -142,7 +143,7 @@ async function preventDeletion(): Promise<never> {
 }
 
 export async function openVault(password: string, backup?: string): Promise<BitcoinVault> {
-  const current = localStorage.getItem(VAULT_KEY)
+  const current = storedVault()
   if (backup !== undefined && current !== null) throw Error('Existing recovery data cannot be replaced')
   const saved = current ?? backup
   if (saved === undefined && (password.length < 12 || looksLikeWalletSecret(password)))
@@ -168,15 +169,15 @@ export async function openVault(password: string, backup?: string): Promise<Bitc
     }
     const iv = crypto.getRandomValues(new Uint8Array(12))
     const encrypted = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv, additionalData: encoder.encode(VAULT_KEY) },
+      { name: 'AES-GCM', iv, additionalData: encoder.encode(VAULT_CONTEXT) },
       key,
       encoder.encode(JSON.stringify(state)),
     )
     const bytes = JSON.stringify(
       envelope.parse({ version: 1, salt: encode(salt), iv: encode(iv), data: encode(new Uint8Array(encrypted)) }),
     )
-    if (closed || localStorage.getItem(VAULT_KEY) !== previous) throw Error('Recovery data changed')
-    localStorage.setItem(VAULT_KEY, bytes)
+    if (closed) throw Error('Locked')
+    saveVault(previous, bytes)
     previous = bytes
     if (change) instructions[change.id] = change.terms
   }

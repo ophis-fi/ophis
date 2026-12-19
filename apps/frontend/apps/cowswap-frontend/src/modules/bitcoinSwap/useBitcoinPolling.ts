@@ -16,11 +16,13 @@ export function useBitcoinPolling(
     if (!session) return
     let reading = false
     const interval = setInterval(() => {
-      if (running.current || reading) return
-      if (Date.now() - lastUse.current > 15 * 60000) {
+      if (running.current) return
+      if (Date.now() - lastUse.current >= 15 * 60000) {
+        clearInterval(interval)
         close()
         return
       }
+      if (reading) return
       const version = generation.current
       reading = true
       void session

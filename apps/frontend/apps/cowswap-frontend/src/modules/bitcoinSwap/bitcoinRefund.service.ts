@@ -1,3 +1,5 @@
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import {
   createPublicClient,
   createWalletClient,
@@ -87,9 +89,9 @@ export async function sendRefund(vault: BitcoinVault, review: RefundTransfer): P
   await vault.persist()
   const current = await inspectRefund(vault, id)
   if (
-    current.from !== from ||
-    current.to !== to ||
-    current.token !== token ||
+    !areAddressesEqual(current.from, from) ||
+    !areAddressesEqual(current.to, to) ||
+    !areAddressesEqual(current.token, token) ||
     current.amount !== amount ||
     current.gas > gas ||
     current.gasPrice > gasPrice
@@ -98,7 +100,7 @@ export async function sendRefund(vault: BitcoinVault, review: RefundTransfer): P
   const { privateKey } = await vault.client.getSwapDepositorKey(id)
   if (!isHex(privateKey)) throw Error('Invalid depositor')
   const account = privateKeyToAccount(privateKey)
-  if (account.address !== from) throw Error('Unexpected depositor')
+  if (!areAddressesEqual(account.address, from)) throw Error('Unexpected depositor')
   const wallet = createWalletClient({ chain: arbitrum, transport: http(), account })
   const hash = await wallet.writeContract({
     address: token,

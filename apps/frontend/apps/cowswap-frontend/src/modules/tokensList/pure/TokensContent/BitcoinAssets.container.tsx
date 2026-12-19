@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { TokenWithLogo } from '@cowprotocol/common-const'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { TokenLogo } from '@cowprotocol/tokens'
 
 import { Check, Zap } from 'react-feather'
@@ -30,7 +31,7 @@ export function BitcoinAssets({ token, network: [current, setNetwork], search }:
   const selected = isNativeBitcoin(selectedToken)
   const term = search.trim().toLowerCase()
   const matches = assets.filter(
-    ({ label }) => ('btc ' + label.toLowerCase()).includes(term) || token.address === search,
+    ({ label }) => ('btc ' + label.toLowerCase()).includes(term) || areAddressesEqual(token.address, search),
   )
   if (!matches.length) return <RouteNotAvailable>No tokens found</RouteNotAvailable>
   return (

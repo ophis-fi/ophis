@@ -1,4 +1,5 @@
 import { isBitcoinAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import { invoicePaymentHash, toChainName, type StoredSwap } from '@satora/swap'
 
@@ -25,7 +26,7 @@ export function routeFor(instruction: Instruction): BitcoinRoute {
 }
 
 function sameAddress(a: string | undefined | null, b: string): boolean {
-  return !!a && a.toLowerCase() === b.toLowerCase()
+  return !!a && areAddressesEqual(a, b)
 }
 
 function validAssets(r: StoredSwap['response'], route: BitcoinRoute): boolean {
@@ -79,8 +80,8 @@ function validPayout(
   return (
     r.direction === 'evm_to_bitcoin' &&
     route.rail === 'Bitcoin' &&
-    target === recipient &&
-    r.target_btc_address === recipient
+    areAddressesEqual(target, recipient) &&
+    areAddressesEqual(r.target_btc_address, recipient)
   )
 }
 

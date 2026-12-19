@@ -7,7 +7,7 @@ import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 import { QuotePanel } from 'common/pure/SwapQuotePanel.container'
 
 import { PreviewButton, ReviewButton } from './BitcoinRoute.container'
-import { VAULT_KEY } from './bitcoinSwap.const'
+import { storedVault } from './bitcoinStorage.service'
 import { Invoice, Provider, Recovery } from './bitcoinSwap.styled'
 import { useBitcoinQuote, type Selection } from './useBitcoinQuote'
 
@@ -18,7 +18,7 @@ const BitcoinSwap = lazy(() => import('./BitcoinSwap.container').then((m) => ({ 
 
 function hasHistory(): boolean {
   try {
-    return !!localStorage.getItem(VAULT_KEY)
+    return !!storedVault()
   } catch {
     return false
   }

@@ -1,5 +1,5 @@
 import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
-import { AdditionalTargetChainId, getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, areAddressesEqual, getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { BITCOIN_PRICE_KEY, defillamaFetchRateLimited, DEFILLAMA_PLATFORMS } from './getDefillamaUsdPrice'
 
@@ -92,7 +92,7 @@ export function parseDefillamaPriceChart(body: unknown): PricePoint[] {
 
 function chartKey(chainId: PriceChartChain, address: string): string | undefined {
   if (chainId === AdditionalTargetChainId.BITCOIN)
-    return address === NATIVE_CURRENCIES[chainId].address ? BITCOIN_PRICE_KEY : undefined
+    return areAddressesEqual(address, NATIVE_CURRENCIES[chainId].address) ? BITCOIN_PRICE_KEY : undefined
   if (chainId === AdditionalTargetChainId.SOLANA) return 'solana:' + address
   const platform = DEFILLAMA_PLATFORMS[chainId]
   return platform ? platform + ':' + getAddressKey(address) : undefined

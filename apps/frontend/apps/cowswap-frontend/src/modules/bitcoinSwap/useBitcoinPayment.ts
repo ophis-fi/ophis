@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 
@@ -15,7 +15,7 @@ function assetId({ input, output, disabled }: Selection, sellBtc: boolean): stri
   const token = sellBtc ? output : input
   if (disabled || !bitcoin || !token?.isToken || token.decimals !== 6) return
   if (!isNativeBitcoin(bitcoin)) return
-  return token.chainId + ':' + token.address.toLowerCase()
+  return token.chainId + ':' + getAddressKey(token.address)
 }
 
 export function useBitcoinPayment(selection: Selection): {

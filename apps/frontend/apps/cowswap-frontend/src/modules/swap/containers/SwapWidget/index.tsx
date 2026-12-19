@@ -109,7 +109,8 @@ export function SwapWidget({ nativeSolana, ...props }: SwapWidgetProps): ReactNo
 
 function EvmAndBridgeSwapWidget(props: SwapWidgetProps): ReactNode {
   const direct = useNearSwapEntry()
-  const network = useState<BitcoinNetwork>('Bitcoin')
+  const [selectedNetwork, setNetwork] = useState<BitcoinNetwork>('Bitcoin')
+  const network = useMemo(() => [selectedNetwork, setNetwork] as const, [selectedNetwork])
   const standalone = useIsOphisSwap()
   const consentFlow = useTokenSelectorConsentFlow()
   return (

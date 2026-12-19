@@ -42,7 +42,7 @@ export class BitcoinPreview extends BitcoinQuoteIssue {
       amount.currency.chainId === issue.source.sellTokenChainId,
       areAddressesEqual(getCurrencyAddress(amount.currency), issue.source.sellTokenAddress),
       amount.quotient.toString() === issue.source.amount.toString(),
-      !!recipient && issue.source.receiver === recipient,
+      !!recipient && areAddressesEqual(issue.source.receiver, recipient),
     ]
     return matched.every(Boolean) ? CurrencyAmount.fromRawAmount(output, issue.sats) : null
   }

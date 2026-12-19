@@ -1,7 +1,7 @@
 import { bitcoinAction, canAct, canRecoverBurn, depositFor, type BitcoinAction } from './bitcoinActions.service'
 import { createBitcoinOrder, routeFor, verifiedOrder } from './bitcoinOrders.service'
 import { checkRefund, inspectRefund, sendRefund, type RefundTransfer } from './bitcoinRefund.service'
-import { VAULT_KEY } from './bitcoinSwap.const'
+import { VAULT_CONTEXT } from './bitcoinSwap.const'
 import { openVault, type BitcoinVault, type Instruction } from './bitcoinVault.service'
 
 import type { BitcoinEstimate, BitcoinRoute } from './bitcoinRates.service'
@@ -169,7 +169,7 @@ export function createBitcoinSession(vault: BitcoinVault, release: () => void): 
 export function unlock(password: string, backup?: string): Promise<Session> {
   return new Promise((resolve, reject) => {
     void navigator.locks
-      .request(VAULT_KEY, { ifAvailable: true }, async (lock) => {
+      .request(VAULT_CONTEXT, { ifAvailable: true }, async (lock) => {
         if (!lock) throw Error('Already open')
         const vault = await openVault(password, backup)
         try {

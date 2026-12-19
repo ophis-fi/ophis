@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { BitcoinHistory } from './BitcoinHistory.container'
 import { BitcoinQuote } from './BitcoinQuote.container'
-import { VAULT_KEY } from './bitcoinSwap.const'
+import { storedVault } from './bitcoinStorage.service'
 import { Dialog } from './bitcoinSwap.styled'
 import { looksLikeWalletSecret } from './bitcoinVault.service'
 import { useBitcoinRecovery, type BitcoinRecoveryProps } from './useBitcoinRecovery'
@@ -26,7 +26,7 @@ function UnlockPanel({
   const [error, setError] = useState('')
   let existing = false
   try {
-    existing = localStorage.getItem(VAULT_KEY) !== null
+    existing = storedVault() !== null
   } catch {
     return <p role="alert">Enable browser storage for swap recovery.</p>
   }

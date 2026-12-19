@@ -1,6 +1,6 @@
 import { webcrypto } from 'node:crypto'
 
-import { VAULT_KEY } from './bitcoinSwap.const'
+import { VAULT_CONTEXT, VAULT_KEY } from './bitcoinSwap.const'
 import { looksLikeWalletSecret, openVault } from './bitcoinVault.service'
 
 jest.mock('@satora/swap', () => ({
@@ -53,7 +53,10 @@ jest.mock('@satora/swap', () => ({
 
 const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
 beforeAll(() => Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true }))
-afterEach(() => localStorage.removeItem(VAULT_KEY))
+afterEach(() => {
+  localStorage.removeItem(VAULT_KEY)
+  localStorage.removeItem(VAULT_CONTEXT)
+})
 afterAll(() => {
   if (descriptor) Object.defineProperty(globalThis, 'crypto', descriptor)
 })
@@ -118,6 +121,21 @@ it('keeps unsaved instructions private and retries after a transient write failu
     store.mockRestore()
     vault.close()
   }
+})
+
+it('opens preview records and migrates only after a successful authenticated save', async () => {
+  const vault = await openVault(password)
+  const file = await vault.backup()
+  vault.close()
+  localStorage.removeItem(VAULT_KEY)
+  localStorage.setItem('ophis.bitcoin-swaps.v1', file)
+  await expect(openVault('wrong password')).rejects.toThrow()
+  expect(localStorage.getItem(VAULT_CONTEXT)).toBe(file)
+  const reopened = await openVault(password)
+  const updated = await reopened.backup()
+  expect(localStorage.getItem('ophisBitcoinSwaps:v0')).toBe(updated)
+  expect(localStorage.getItem(VAULT_CONTEXT)).toBeNull()
+  reopened.close()
 })
 
 it('fails closed if a second writer changes local storage', async () => {
