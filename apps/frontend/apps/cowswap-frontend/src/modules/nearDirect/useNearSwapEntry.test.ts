@@ -1,3 +1,5 @@
+import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
 import { act, renderHook } from '@testing-library/react'
@@ -6,6 +8,8 @@ import { Field } from 'legacy/state/types'
 
 import { useNearSwapEntry } from './useNearSwapEntry'
 
+const mockInput = NATIVE_CURRENCIES[1]
+let mockOutput: Token | undefined
 let mockStandalone = true
 let mockEnabled = true
 const mockRead = jest.fn((_value: unknown): { data?: unknown[]; error?: Error; refetch?: () => void } => ({ data: [] }))
@@ -15,7 +19,11 @@ jest.mock('@cowprotocol/common-hooks', () => ({
 }))
 jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => mockStandalone }))
 jest.mock('modules/trade', () => ({
-  useDerivedTradeState: () => ({ inputCurrencyAmount: { toExact: () => '0.123456789' } }),
+  useDerivedTradeState: () => ({
+    inputCurrency: mockInput,
+    outputCurrency: mockOutput,
+    inputCurrencyAmount: { toExact: () => '0.123456789' },
+  }),
 }))
 jest.mock('./nearDirect.atoms', () => ({ nearTokensAtom: 'tokens' }))
 jest.mock('./nearSwapAssets.utils', () => ({ nearTokenPickerOptions: () => ({ tokens: [], chains: [] }) }))
@@ -82,4 +90,16 @@ it('keeps the entry result and callbacks stable when its inputs are unchanged', 
   const previous = result.current
   rerender()
   expect(result.current).toBe(previous)
+})
+
+it('reverses a Bitcoin destination to the original sell asset and clears the amount', () => {
+  mockStandalone = true
+  mockEnabled = true
+  mockOutput = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
+  const { result } = renderHook(() => useNearSwapEntry())
+  act(() => {
+    result.current.enter(Field.INPUT, NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN])
+  })
+  expect(result.current.selection).toEqual({ input: mockOutput, output: NATIVE_CURRENCIES[1], amount: '' })
+  mockOutput = undefined
 })

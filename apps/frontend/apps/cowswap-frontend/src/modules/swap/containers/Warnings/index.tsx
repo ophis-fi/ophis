@@ -1,6 +1,5 @@
 import React, { ReactNode, useEffect } from 'react'
 
-import { isFractionFalsy } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import { TradeType } from '@cowprotocol/widget-lib'
@@ -10,7 +9,7 @@ import { useIsCurrentTradeBridging, useTradePriceImpact, useTradeRouteContext } 
 import { HighFeeWarning, MetamaskTransactionWarning, SellNativeWarningBanner } from 'modules/tradeWidgetAddons'
 
 import {
-  useShouldCheckBridgingRecipient,
+  useBridgingRecipientToConfirm,
   useSmartContractRecipientConfirmed,
   useToggleSmartContractRecipientConfirmed,
 } from '../../hooks/useSmartContractRecipientConfirmed'
@@ -26,13 +25,13 @@ interface WarningsProps {
 
 export function Warnings({ buyingFiatAmount, hideQuoteAmount }: WarningsProps): ReactNode {
   const { chainId, account } = useWalletInfo()
-  const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount, recipient } = useSwapDerivedState()
+  const { inputCurrency, outputCurrency, inputCurrencyAmount, recipient } = useSwapDerivedState()
   const formState = useSwapFormState()
   const tradeUrlParams = useTradeRouteContext()
   const isCurrentTradeBridging = useIsCurrentTradeBridging()
   const toggleSmartContractRecipientConfirmed = useToggleSmartContractRecipientConfirmed()
   const smartContractRecipientConfirmed = useSmartContractRecipientConfirmed()
-  const shouldCheckBridgingRecipient = useShouldCheckBridgingRecipient()
+  const recipientToConfirm = useBridgingRecipientToConfirm()
   const outputChainId = outputCurrency?.chainId
 
   const isNativeSellInHooksStore = formState === SwapFormState.SellNativeInHooks
@@ -56,10 +55,9 @@ export function Warnings({ buyingFiatAmount, hideQuoteAmount }: WarningsProps): 
       {inputCurrency && !isNativeSellInHooksStore && <MetamaskTransactionWarning sellToken={inputCurrency} />}
       {isNativeSellInHooksStore && <SellNativeWarningBanner />}
       {!hideQuoteAmount && <HighFeeWarning />}
-      {shouldCheckBridgingRecipient && account && outputChainId && !isFractionFalsy(outputCurrencyAmount) && (
+      {recipientToConfirm && outputChainId && (
         <SmartContractReceiverWarning
-          account={account}
-          recipient={recipient}
+          recipient={recipientToConfirm}
           chainId={outputChainId}
           checked={smartContractRecipientConfirmed}
           toggle={toggleSmartContractRecipientConfirmed}

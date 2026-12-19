@@ -35,6 +35,8 @@ export const DEFILLAMA_PLATFORMS: Record<SupportedChainId, string | null> = {
   [4663 as unknown as SupportedChainId]: null,
 }
 
+export const BITCOIN_PRICE_KEY = 'coingecko:bitcoin'
+
 const BASE_URL = 'https://coins.llama.fi/prices/current'
 /**
  * This is a text of 429 HTTP code
@@ -91,4 +93,29 @@ export async function getDefillamaUsdPrice(currency: Token): Promise<Fraction | 
 
       return FractionUtils.fromNumber(value)
     })
+}
+
+export async function getBitcoinUsdPrice(): Promise<Fraction | null> {
+  try {
+    const response = await defillamaFetchRateLimited(BASE_URL + '/' + BITCOIN_PRICE_KEY)
+    if (!response.ok) return null
+    return parseBitcoinPrice((await response.json())?.coins?.[BITCOIN_PRICE_KEY])
+  } catch {
+    return null
+  }
+}
+
+function parseBitcoinPrice({
+  price,
+  timestamp,
+  symbol,
+}: {
+  price: number
+  timestamp: number
+  symbol: string
+}): Fraction | null {
+  if (symbol !== 'BTC' || !Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(timestamp)) return null
+  const age = Date.now() - timestamp * 1000
+  if (age < -60000 || age > 15 * 60000) return null
+  return FractionUtils.fromNumber(price)
 }

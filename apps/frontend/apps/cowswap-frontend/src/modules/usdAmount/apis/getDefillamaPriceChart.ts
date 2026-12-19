@@ -1,6 +1,7 @@
+import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId, getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { defillamaFetchRateLimited, DEFILLAMA_PLATFORMS } from './getDefillamaUsdPrice'
+import { BITCOIN_PRICE_KEY, defillamaFetchRateLimited, DEFILLAMA_PLATFORMS } from './getDefillamaUsdPrice'
 
 /**
  * Historical USD price series from DefiLlama.
@@ -21,6 +22,7 @@ import { defillamaFetchRateLimited, DEFILLAMA_PLATFORMS } from './getDefillamaUs
 
 const CHART_BASE_URL = 'https://coins.llama.fi/chart'
 
+export type PriceChartChain = SupportedChainId | AdditionalTargetChainId.SOLANA | AdditionalTargetChainId.BITCOIN
 export type PriceChartRange = '1H' | '1D' | '7D' | '1M' | '1Y'
 
 /**
@@ -88,6 +90,14 @@ export function parseDefillamaPriceChart(body: unknown): PricePoint[] {
   return points.filter((point, index) => index === 0 || point.time !== points[index - 1].time)
 }
 
+function chartKey(chainId: PriceChartChain, address: string): string | undefined {
+  if (chainId === AdditionalTargetChainId.BITCOIN)
+    return address === NATIVE_CURRENCIES[chainId].address ? BITCOIN_PRICE_KEY : undefined
+  if (chainId === AdditionalTargetChainId.SOLANA) return 'solana:' + address
+  const platform = DEFILLAMA_PLATFORMS[chainId]
+  return platform ? platform + ':' + getAddressKey(address) : undefined
+}
+
 /**
  * Fetch a token's USD price history, or `[]` when unavailable.
  *
@@ -95,21 +105,19 @@ export function parseDefillamaPriceChart(body: unknown): PricePoint[] {
  * map to `null` in DEFILLAMA_PLATFORMS and short-circuit without a request.
  */
 export async function getDefillamaPriceChart(
-  chainId: SupportedChainId | AdditionalTargetChainId.SOLANA,
+  chainId: PriceChartChain,
   tokenAddress: string,
   range: PriceChartRange,
   signal?: AbortSignal,
   quoteAddress?: string,
 ): Promise<PricePoint[]> {
-  const solana = chainId === AdditionalTargetChainId.SOLANA
-  const platform = solana ? 'solana' : DEFILLAMA_PLATFORMS[chainId]
-  if (!platform) return []
+  const key = chartKey(chainId, tokenAddress)
+  const quoteKey = quoteAddress ? chartKey(chainId, quoteAddress) : undefined
+  if (!key || (quoteAddress && !quoteKey)) return []
 
   const { span, period } = RANGE_QUERY[range]
-  const assetKey = (address: string): string => platform + ':' + (solana ? address : getAddressKey(address))
-  const key = assetKey(tokenAddress)
-  const quoteKey = quoteAddress ? assetKey(quoteAddress) : undefined
-  const url = `${CHART_BASE_URL}/${quoteKey ? [key, quoteKey].join(',') : key}?span=${span}&period=${period}`
+  const keys = [key, quoteKey].filter(Boolean).join(',')
+  const url = `${CHART_BASE_URL}/${keys}?span=${span}&period=${period}`
 
   try {
     const response = await defillamaFetchRateLimited(url, { signal })

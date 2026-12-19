@@ -1,11 +1,18 @@
+import { useStore } from 'jotai'
+
 import { useSetupTradeAmountsFromUrl } from 'modules/trade'
 
-const params = {}
+import { swapRawStateAtom } from '../state/swapRawStateAtom'
 
-// TODO: Add proper return type annotation
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function SetupSwapAmountsFromUrlUpdater() {
-  useSetupTradeAmountsFromUrl(params)
+export function SetupSwapAmountsFromUrlUpdater(): null {
+  const store = useStore()
+  useSetupTradeAmountsFromUrl({
+    // URL cleanup can render before React sees the amount already written to the swap atom.
+    hasStoredAmount: () => {
+      const current = store.get(swapRawStateAtom)
+      return !!(current.inputCurrencyAmount || current.outputCurrencyAmount)
+    },
+  })
 
   return null
 }

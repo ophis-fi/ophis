@@ -45,6 +45,7 @@ export function useNearSwapEntry(): {
     () => (enabled ? nearTokenPickerOptions(tokens ?? [], true) : undefined),
     [enabled, tokens],
   )
+  const input = state?.inputCurrency ?? null
   const output = state?.outputCurrency ?? null
   const refetch = 'refetch' in tokenQuery ? tokenQuery.refetch : undefined
   const tokenError = enabled && 'error' in tokenQuery && !!tokenQuery.error
@@ -55,10 +56,10 @@ export function useNearSwapEntry(): {
   const enter = useCallback(
     (field: Field, currency: Currency | null): boolean => {
       if (!enabled || field !== Field.INPUT || !currency || isSupportedChainId(currency.chainId)) return false
-      setSelection({ input: currency, output, amount: '' })
+      setSelection({ input: currency, output: output?.equals(currency) ? input : output, amount: '' })
       return true
     },
-    [enabled, output],
+    [enabled, input, output],
   )
   return useMemo(
     () => ({

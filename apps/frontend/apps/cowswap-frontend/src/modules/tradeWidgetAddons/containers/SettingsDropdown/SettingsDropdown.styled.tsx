@@ -1,6 +1,6 @@
 import { Media, RowFixed, UI } from '@cowprotocol/ui'
 
-import { MenuList } from '@reach/menu-button'
+import { MenuItem, MenuList } from '@reach/menu-button'
 import { transparentize } from 'color2k'
 import styled from 'styled-components/macro'
 
@@ -65,5 +65,17 @@ export const MenuFlyout = styled(MenuList)`
     max-height: calc(100dvh - 32px);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+`
+
+export const BitcoinMenuItem = styled(MenuItem)`
+  padding: 14px 16px;
+  border-top: 1px solid var(${UI.COLOR_BORDER});
+  font-weight: 500;
+  cursor: pointer;
+  &:hover,
+  &[data-selected] {
+    background: var(${UI.COLOR_PAPER_DARKER});
+    color: var(${UI.COLOR_TEXT});
   }
 `

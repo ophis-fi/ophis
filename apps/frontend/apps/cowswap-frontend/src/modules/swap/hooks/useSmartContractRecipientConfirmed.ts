@@ -1,9 +1,13 @@
 import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { useCallback } from 'react'
 
-import { useIsSmartContractWallet } from '@cowprotocol/wallet'
+import { isFractionFalsy } from '@cowprotocol/common-utils'
+import { useIsSmartContractWallet, useWalletInfo } from '@cowprotocol/wallet'
 
-import { useDerivedTradeState } from '../../trade'
+import { getBridgeRecipient } from 'common/utils/recipientAddress.utils'
+
+import { useSwapDerivedState } from './useSwapDerivedState'
+
 import { useIsCurrentTradeBridging } from '../../trade/hooks/useIsCurrentTradeBridging'
 import { useTradeQuote } from '../../tradeQuote'
 
@@ -24,11 +28,14 @@ export function useToggleSmartContractRecipientConfirmed(): (state: boolean) => 
   )
 }
 
-export function useShouldCheckBridgingRecipient(): boolean {
-  const { outputCurrencyAmount } = useDerivedTradeState() || {}
+export function useBridgingRecipientToConfirm(): string | undefined {
+  const { outputCurrency, outputCurrencyAmount, recipient } = useSwapDerivedState()
+  const { account } = useWalletInfo()
   const { isLoading } = useTradeQuote()
   const isCurrentTradeBridging = useIsCurrentTradeBridging()
   const isSmartContractWallet = useIsSmartContractWallet()
 
-  return !!isSmartContractWallet && !!outputCurrencyAmount && isCurrentTradeBridging && !isLoading
+  if (!isSmartContractWallet || !isCurrentTradeBridging || isLoading || !account || !outputCurrency) return
+  if (isFractionFalsy(outputCurrencyAmount) || !outputCurrencyAmount?.currency.equals(outputCurrency)) return
+  return getBridgeRecipient(outputCurrency.chainId, recipient, account)
 }

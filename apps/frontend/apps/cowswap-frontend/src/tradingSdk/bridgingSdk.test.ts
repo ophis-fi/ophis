@@ -43,7 +43,6 @@ import * as recentTokensStorage from 'modules/tokensList/utils/recentTokensStora
 
 import {
   getRecipientPlaceholder,
-  isDisplayableRecipient,
   isNonEvmRecipientChain,
   isRecipientAddress,
 } from 'common/utils/recipientAddress.utils'
@@ -308,11 +307,11 @@ describe('NEAR Intents non-EVM destinations Ophis adds (Sui, Tron, Hyperliquid)'
 
   it('shows non-EVM recipients in the bridge confirmation and names the format in the input (Codex round 3)', () => {
     // RecipientDetailsItem and AddressLink gate on this; an EVM-only check hid Sui and Tron recipients.
-    expect(isDisplayableRecipient(SUI_ADDR)).toBe(true)
-    expect(isDisplayableRecipient(TRON_USDT)).toBe(true)
-    expect(isDisplayableRecipient(EVM_ADDR)).toBe(true)
-    expect(isDisplayableRecipient('vitalik.eth')).toBe(false)
-    expect(isDisplayableRecipient('')).toBe(false)
+    expect(isRecipientAddress(SUI_ADDR, SUI_CHAIN_ID)).toBe(true)
+    expect(isRecipientAddress(TRON_USDT, TRON_CHAIN_ID)).toBe(true)
+    expect(isRecipientAddress(EVM_ADDR, SupportedChainId.MAINNET)).toBe(true)
+    expect(isRecipientAddress('vitalik.eth', SupportedChainId.MAINNET)).toBe(false)
+    expect(isRecipientAddress('', SupportedChainId.MAINNET)).toBe(false)
     // The input placeholder must not invite ENS / .wei names on chains where they never resolve.
     expect(getRecipientPlaceholder(SUI_CHAIN_ID)).toContain('Sui')
     expect(getRecipientPlaceholder(TRON_CHAIN_ID)).toContain('Tron')

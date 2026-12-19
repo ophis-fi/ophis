@@ -1,9 +1,13 @@
-import { ReactNode, useMemo } from 'react'
+import { ReactNode, useContext, useMemo } from 'react'
 
 import { getTokenId } from '@cowprotocol/cow-sdk'
 import { Loader } from '@cowprotocol/ui'
 
 import { useInjectedWidgetParams } from 'modules/injectedWidget'
+
+import { BitcoinNetworkContext, isNativeBitcoin } from 'common/state/bitcoinNetwork'
+
+import { BitcoinAssets } from './BitcoinAssets.container'
 
 import { TokenSearchResults } from '../../containers/TokenSearchResults'
 import { useTokenListContext } from '../../hooks/useTokenListContext'
@@ -12,6 +16,7 @@ import * as styledEl from '../SelectTokenModal/styled'
 import { TokensVirtualList } from '../TokensVirtualList'
 
 export function TokensContent(): ReactNode {
+  const network = useContext(BitcoinNetworkContext)
   // UI state (searchInput) from atom
   const { searchInput } = useTokenListViewState()
   const { hideRecentTokens } = useInjectedWidgetParams()
@@ -56,6 +61,10 @@ export function TokensContent(): ReactNode {
         <Loader />
       </styledEl.TokensLoader>
     )
+  }
+
+  if (network && allTokens.length === 1 && isNativeBitcoin(allTokens[0])) {
+    return <BitcoinAssets token={allTokens[0]} network={network} search={searchInput} />
   }
 
   if (searchInput) {

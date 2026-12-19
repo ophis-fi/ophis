@@ -22,6 +22,7 @@ interface NearSwapDetailsProps {
   recipient: string
   refundTo: string
   setRefundTo(value: string): void
+  compared?: NearTransfer
   preview: NearTransfer | undefined
   setPreview(value: NearTransfer | undefined): void
   busy: boolean
@@ -59,7 +60,11 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
     setBusy(true)
     setError('')
     try {
-      setPreview(await requestNearQuote(source, destination, amount, resolved.recipient, resolved.refundTo))
+      const transfer =
+        props.compared ?? (await requestNearQuote(source, destination, amount, resolved.recipient, resolved.refundTo))
+      if (getNearFundingDeadline(transfer.response) <= Date.now() + 60_000)
+        throw new Error('Quote expired. Request a new quote.')
+      setPreview(transfer)
     } catch (failure) {
       setError(nearErrorMessage(failure))
     } finally {
@@ -106,15 +111,7 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
       ) : (
         <>
           <SourceWallet source={source} busy={busy} onConnect={setRefundTo} />
-          <AddressInputPanel
-            id="refund-address"
-            label="Refund address on the sending network"
-            value={refundTo}
-            onChange={(value) => {
-              if (!busy) setRefundTo(value)
-            }}
-            targetChainId={source ? (DIRECT_NEAR_CHAINS[source.blockchain]?.id as SupportedChainId) : undefined}
-          />
+          <RefundAddress {...props} />
           {(source?.blockchain === 'zec' || destination?.blockchain === 'zec') && (
             <small>
               Use a Zcash mainnet transparent t1/t3 address. Shielded and unified addresses are not supported.
@@ -162,4 +159,23 @@ function SourceWallet({
   onConnect(address: string): void
 }): ReactNode {
   return source?.blockchain === 'starknet' ? <StarknetWalletConnect disabled={busy} onConnect={onConnect} /> : null
+}
+
+export function RefundAddress({
+  source,
+  refundTo,
+  setRefundTo,
+  busy,
+}: Pick<NearSwapDetailsProps, 'source' | 'refundTo' | 'setRefundTo' | 'busy'>): ReactNode {
+  return (
+    <AddressInputPanel
+      id="refund-address"
+      label="Refund address on the sending network"
+      value={refundTo}
+      onChange={(value) => {
+        if (!busy) setRefundTo(value)
+      }}
+      targetChainId={source ? (DIRECT_NEAR_CHAINS[source.blockchain]?.id as SupportedChainId) : undefined}
+    />
+  )
 }

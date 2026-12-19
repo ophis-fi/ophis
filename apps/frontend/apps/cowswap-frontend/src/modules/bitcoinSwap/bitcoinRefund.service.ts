@@ -1,0 +1,118 @@
+import {
+  createPublicClient,
+  createWalletClient,
+  erc20Abi,
+  formatEther,
+  formatUnits,
+  getAddress,
+  http,
+  isHex,
+  type Address,
+} from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
+import { arbitrum } from 'viem/chains'
+
+import { matchesOrder } from './bitcoinOrders.service'
+
+import type { BitcoinVault } from './bitcoinVault.service'
+
+export interface RefundTransfer {
+  id: string
+  token: Address
+  from: Address
+  to: Address
+  amount: bigint
+  gas: bigint
+  gasPrice: bigint
+  label: string
+  fee: string
+}
+
+// A sponsored timeout refund lands in the swap's own Arbitrum account.
+export async function inspectRefund(vault: BitcoinVault, id: string): Promise<RefundTransfer> {
+  const { client, instructions } = vault
+  const terms = instructions[id]
+  if (!terms?.owner || !terms.depositor) throw Error('Missing funding account')
+  const info = await client.getRefundedEvmSwapContinuation(id)
+  const stored = await client.getStoredSwap(id)
+  if (
+    !stored ||
+    !matchesOrder(stored, terms) ||
+    !info.eligible ||
+    !info.token ||
+    !info.amount ||
+    info.token.chain !== '42161'
+  )
+    throw Error('Refund unavailable')
+  return priceTransfer(
+    id,
+    getAddress(terms.depositor),
+    getAddress(terms.owner),
+    getAddress(info.token.address),
+    BigInt(info.amount),
+  )
+}
+
+async function priceTransfer(
+  id: string,
+  from: Address,
+  to: Address,
+  token: Address,
+  amount: bigint,
+): Promise<RefundTransfer> {
+  const rpc = createPublicClient({ chain: arbitrum, transport: http() })
+  if (amount <= 0n || (await rpc.getChainId()) !== 42161) throw Error('Invalid refund')
+  const [symbol, decimals, gas, gasPrice] = await Promise.all([
+    rpc.readContract({ address: token, abi: erc20Abi, functionName: 'symbol' }),
+    rpc.readContract({ address: token, abi: erc20Abi, functionName: 'decimals' }),
+    rpc.estimateContractGas({
+      address: token,
+      abi: erc20Abi,
+      functionName: 'transfer',
+      args: [to, amount],
+      account: from,
+    }),
+    rpc.getGasPrice(),
+  ])
+  return {
+    id,
+    from,
+    to,
+    amount,
+    token,
+    gas,
+    gasPrice,
+    label: formatUnits(amount, decimals) + ' ' + symbol,
+    fee: formatEther(gas * gasPrice),
+  }
+}
+
+export async function sendRefund(vault: BitcoinVault, review: RefundTransfer): Promise<void> {
+  const { id, from, to, token, amount, gas, gasPrice } = review
+  await vault.persist()
+  const current = await inspectRefund(vault, id)
+  if (
+    current.from !== from ||
+    current.to !== to ||
+    current.token !== token ||
+    current.amount !== amount ||
+    current.gas > gas ||
+    current.gasPrice > gasPrice
+  )
+    throw Error('Refund changed')
+  const { privateKey } = await vault.client.getSwapDepositorKey(id)
+  if (!isHex(privateKey)) throw Error('Invalid depositor')
+  const account = privateKeyToAccount(privateKey)
+  if (account.address !== from) throw Error('Unexpected depositor')
+  const wallet = createWalletClient({ chain: arbitrum, transport: http(), account })
+  const hash = await wallet.writeContract({
+    address: token,
+    abi: erc20Abi,
+    functionName: 'transfer',
+    args: [to, amount],
+    gas,
+    gasPrice,
+  })
+  const receipt = await createPublicClient({ chain: arbitrum, transport: http() }).waitForTransactionReceipt({ hash })
+  if (receipt.status !== 'success') throw Error('Transfer failed')
+}

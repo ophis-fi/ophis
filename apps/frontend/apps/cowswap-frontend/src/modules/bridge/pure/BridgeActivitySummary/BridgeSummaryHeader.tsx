@@ -12,6 +12,7 @@ import { Trans } from '@lingui/react/macro'
 import type { Order } from 'legacy/state/orders/actions'
 
 import { ShimmerWrapper, SummaryRow } from 'common/pure/OrderSummaryRow'
+import { isRecipientAddress } from 'common/utils/recipientAddress.utils'
 
 import { SwapAndBridgeContext, SwapAndBridgeOverview, SwapAndBridgeStatus } from '../../types'
 
@@ -29,8 +30,10 @@ export function BridgeSummaryHeader({
   swapAndBridgeContext,
 }: BridgeSummaryHeaderProps): ReactNode {
   const { sourceAmounts, targetAmounts, sourceChainName, targetChainName, targetRecipient } = swapAndBridgeOverview
-  const isCustomRecipient = !!targetRecipient && !areAddressesEqual(order.owner, targetRecipient)
   const targetAmount = targetAmounts?.buyAmount
+  const isCustomRecipient =
+    isRecipientAddress(targetRecipient, targetAmount?.currency.chainId) &&
+    !areAddressesEqual(order.owner, targetRecipient)
 
   const isFinished = swapAndBridgeContext?.bridgingStatus === SwapAndBridgeStatus.DONE
 

@@ -143,6 +143,64 @@ describe('ophisNearIntentsProvider', () => {
       await expect(api.getQuote(request)).rejects.toThrow(BridgeQuoteErrors.INVALID_API_JSON_RESPONSE)
     })
 
+    it('returns only indicative sats from local dry pricing and leaves both wallet addresses out', async () => {
+      const request = {
+        ...QUOTE_REQUEST,
+        refundTo: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        recipient: 'bc1qhvdwusu58tyxqak0khsjye7hxk3ggukvajuylr',
+        destinationAsset: 'nep141:btc.omft.near',
+        sessionId: 'private-test-session',
+      }
+      const underlying = jest.fn(async (quoteRequest: NearQuoteRequest) => ({
+        ...QUOTE_RESPONSE,
+        quoteRequest,
+        quote: { ...QUOTE, depositAddress: undefined },
+      }))
+      const api = { getQuote: underlying }
+      wrapNearApiWithOphisQuoteParams(api, true)
+      await expect(api.getQuote(request)).rejects.toMatchObject({ reason: 'preview', sats: QUOTE.amountOut })
+      const [sent] = underlying.mock.calls[0]
+      expect(sent).toMatchObject({
+        dry: true,
+        destinationAsset: '1cs_v1:btc:native:coin',
+        recipient: BTC_CURRENCY_ADDRESS,
+      })
+      expect(sent.refundTo).not.toBe(request.refundTo)
+      expect(sent).not.toHaveProperty('sessionId')
+      expect(sent).not.toHaveProperty('customRecipientMsg')
+    })
+
+    it.each([{ depositAddress: QUOTE.depositAddress }, { amountOut: '0' }, { amountOut: '1.2' }])(
+      'rejects invalid dry responses %o',
+      async (override) => {
+        const getQuote = jest.fn(async (quoteRequest: NearQuoteRequest) => ({
+          ...QUOTE_RESPONSE,
+          quoteRequest,
+          quote: { ...QUOTE, depositAddress: undefined, ...override },
+        }))
+        const api = { getQuote }
+        wrapNearApiWithOphisQuoteParams(api, true)
+        await expect(api.getQuote({ ...QUOTE_REQUEST, destinationAsset: 'nep141:btc.omft.near' })).rejects.toThrow(
+          BridgeQuoteErrors.INVALID_API_JSON_RESPONSE,
+        )
+      },
+    )
+
+    it.each([
+      [400, 'unavailable'],
+      [401, 'authentication'],
+    ] as const)('reports BTC quote failure %i without retrying as public', async (status, reason) => {
+      const error = Object.assign(new Error('Failed'), { name: 'ApiError', status })
+      const underlying = jest.fn().mockRejectedValue(error)
+      const api = { getQuote: underlying }
+      wrapNearApiWithOphisQuoteParams(api)
+      await expect(api.getQuote({ ...QUOTE_REQUEST, destinationAsset: 'nep141:btc.omft.near' })).rejects.toMatchObject({
+        reason,
+      })
+      expect(underlying).toHaveBeenCalledTimes(1)
+      expect(underlying).toHaveBeenCalledWith(expect.objectContaining({ dry: false, confidentiality: 'basic' }))
+    })
+
     it('is installed by the provider constructor', () => {
       const provider = new TestableNearProvider({})
 

@@ -245,7 +245,9 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
     params.inputsDisabled ||
     params.disableTokenSwitch ||
     shouldLockForAlternativeOrder ||
-    ((isOutputTokenUnsupported || isNonEvmRecipientChain(buyToken?.chainId)) && !params.externalFunding) ||
+    ((isOutputTokenUnsupported || isNonEvmRecipientChain(buyToken?.chainId)) &&
+      !params.externalFunding &&
+      !params.canReverseExternal) ||
     isProviderNetworkUnsupported ||
     isProviderNetworkDeprecated
   )
@@ -416,11 +418,13 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
                       inert={inlinePickerOpen}
                       style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
                     >
-                      <SetRecipient
-                        recipient={recipient || ''}
-                        onChangeRecipient={onChangeRecipient}
-                        targetChainId={buyToken?.chainId as SupportedChainId}
-                      />
+                      {slots.recipientField ?? (
+                        <SetRecipient
+                          recipient={recipient || ''}
+                          onChangeRecipient={onChangeRecipient}
+                          targetChainId={buyToken?.chainId as SupportedChainId}
+                        />
+                      )}
                     </fieldset>
                   )}
 

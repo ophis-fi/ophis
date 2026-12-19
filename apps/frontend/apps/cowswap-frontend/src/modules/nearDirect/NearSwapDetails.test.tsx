@@ -4,13 +4,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import fixture from './fixtures/monadDeposit.json'
 import { NearTransfer, nearTransferSchema } from './nearDirect.schemas'
-import { requestNearQuote } from './nearDirect.service'
+import { getNearFundingDeadline, requestNearQuote } from './nearDirect.service'
 import { NearSwapDetails } from './NearSwapDetails.container'
 
 jest.mock('jotai', () => ({ useSetAtom: () => jest.fn() }))
 jest.mock('./nearDirect.atoms', () => ({ nearTransfersAtom: 'transfers' }))
 jest.mock('./nearDirect.service', () => ({
   requestNearQuote: jest.fn(),
+  getNearFundingDeadline: jest.fn(() => Date.now() + 120000),
   nearErrorMessage: (error: Error) => error.message,
 }))
 jest.mock('./nearDirect.styled', () => ({ Stack: ({ children }: { children: ReactNode }) => <>{children}</> }))
@@ -37,12 +38,20 @@ const defaults = {
   refundTo: transfer.response.quoteRequest.refundTo,
 }
 
-function Form({ source, destination, amount, recipient, refundTo }: typeof defaults): ReactNode {
+function Form({
+  source,
+  destination,
+  amount,
+  recipient,
+  refundTo,
+  compared,
+}: typeof defaults & { compared?: NearTransfer }): ReactNode {
   const [preview, setPreview] = useState<NearTransfer>()
   const [busy, setBusy] = useState(false)
   return (
     <NearSwapDetails
       {...{ source, destination, amount, recipient, refundTo, preview, setPreview, busy, setBusy }}
+      compared={compared}
       setRefundTo={jest.fn()}
       isPending={false}
       tokenError={false}
@@ -85,4 +94,19 @@ it.each([
   view.rerender(<Form {...defaults} {...change} />)
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   expect(screen.getByRole('button', { name: 'Review swap' })).toBeTruthy()
+})
+
+it('reviews the compared quote without requesting another deposit', async () => {
+  render(<Form {...defaults} compared={transfer} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Review swap' }))
+  await screen.findByRole('button', { name: 'Confirm swap' })
+  expect(requestNearQuote).not.toHaveBeenCalled()
+})
+
+it('rejects a compared quote with under one minute to fund', async () => {
+  jest.mocked(getNearFundingDeadline).mockReturnValueOnce(Date.now() + 30000)
+  render(<Form {...defaults} compared={transfer} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Review swap' }))
+  await screen.findByRole('alert')
+  expect(screen.queryByRole('button', { name: 'Confirm swap' })).toBeNull()
 })

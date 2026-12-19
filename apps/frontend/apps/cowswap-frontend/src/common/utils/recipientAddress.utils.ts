@@ -3,7 +3,6 @@ import {
   isAddress,
   isBitcoinAddress,
   isNonEvmBridgeDestination,
-  isNonEvmDestinationString,
   NON_EVM_DESTINATION_RULES,
 } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, isSolanaAddress } from '@cowprotocol/cow-sdk'
@@ -37,9 +36,15 @@ export function isRecipientAddress(value: string | null | undefined, chainId: nu
   return !!isAddress(value)
 }
 
-/** A recipient string worth rendering as a linked address (EVM, or a non-EVM destination format). */
-export function isDisplayableRecipient(value: string | null | undefined): boolean {
-  return !!value && (!!isAddress(value) || isNonEvmDestinationString(value))
+/** Only EVM destinations can default to the connected wallet. */
+export function getBridgeRecipient(
+  chainId: number | undefined,
+  recipient: string | null | undefined,
+  account: string | null | undefined,
+): string | undefined {
+  if (chainId === undefined) return
+  const address = recipient || (isNonEvmRecipientChain(chainId) ? undefined : account)
+  return address && isRecipientAddress(address, chainId) ? address : undefined
 }
 
 /** Input placeholder: ENS and .wei names only resolve on EVM destinations. */

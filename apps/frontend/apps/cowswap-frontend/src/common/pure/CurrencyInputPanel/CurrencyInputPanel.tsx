@@ -14,11 +14,12 @@ import { BalanceAndSubsidy } from 'legacy/hooks/useCowBalanceAndSubsidy'
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { Field } from 'legacy/state/types'
 
-import { useUsdAmount } from 'modules/usdAmount'
+import { BitcoinFiatValue, useUsdAmount } from 'modules/usdAmount'
 
 import { CurrencySelectButtonContainer } from 'common/containers/CurrencySelectButton.container'
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 import { FiatValue } from 'common/pure/FiatValue'
+import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 
 import { SellAmountPresets } from './SellAmountPresets.pure'
 import * as styledEl from './styled'
@@ -252,6 +253,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
             </styledEl.CurrencyTopLabel>
           )}
 
+          {currencyInfo.quoteSource}
           {isUsdValuesMode && balanceView}
         </styledEl.TopRow>
 
@@ -284,7 +286,11 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
           <div>
             {amount && !isUsdValuesMode && (
               <styledEl.FiatAmountText>
-                <FiatValue priceImpactParams={priceImpactParams} fiatValue={fiatAmount} isBridging={isBridging} />
+                {isNativeBitcoin(amount.currency) ? (
+                  <BitcoinFiatValue amount={amount} />
+                ) : (
+                  <FiatValue priceImpactParams={priceImpactParams} fiatValue={fiatAmount} isBridging={isBridging} />
+                )}
               </styledEl.FiatAmountText>
             )}
           </div>

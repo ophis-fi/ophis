@@ -96,6 +96,11 @@ function mapChainInfoToBaseChainInfo(
   }
 }
 
+export const BITCOIN_CHAIN = {
+  ...bitcoin,
+  blockExplorer: { name: 'mempool.space', url: 'https://mempool.space' },
+} satisfies ChainInfo
+
 /**
  * Map with chain information for supported networks.
  * Ordered by relevance, first is most relevant.
@@ -193,7 +198,7 @@ export const CHAIN_INFO: ChainInfoMap = {
     nativeCurrency: NATIVE_CURRENCIES[AdditionalTargetChainId.SOLANA],
   },
   [AdditionalTargetChainId.BITCOIN]: {
-    ...mapChainInfoToBaseChainInfo(bitcoin),
+    ...mapChainInfoToBaseChainInfo(BITCOIN_CHAIN),
     name: 'bitcoin',
     urlAlias: 'bitcoin',
     nativeCurrency: NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN],

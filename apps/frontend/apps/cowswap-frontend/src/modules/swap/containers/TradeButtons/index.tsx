@@ -26,7 +26,7 @@ import { swapTradeButtonsMap } from './swapTradeButtonsMap'
 
 import { useOnCurrencySelection } from '../../hooks/useOnCurrencySelection'
 import {
-  useShouldCheckBridgingRecipient,
+  useBridgingRecipientToConfirm,
   useSmartContractRecipientConfirmed,
 } from '../../hooks/useSmartContractRecipientConfirmed'
 import { buildSwapBridgeClickEvent, useSwapBridgeClickEventData } from '../../hooks/useSwapBridgeClickEvent'
@@ -62,7 +62,7 @@ export function TradeButtons({
   const wrappedToken = useWrappedToken()
   const onCurrencySelection = useOnCurrencySelection()
   const isCurrentTradeBridging = useIsCurrentTradeBridging()
-  const shouldCheckBridgingRecipient = useShouldCheckBridgingRecipient()
+  const recipientToConfirm = useBridgingRecipientToConfirm()
   const smartContractRecipientConfirmed = useSmartContractRecipientConfirmed()
   const isSafeWallet = useIsSafeWallet()
 
@@ -110,7 +110,7 @@ export function TradeButtons({
     !isTradeContextReady ||
     !feeWarningAccepted ||
     !isNoImpactWarningAccepted ||
-    (shouldCheckBridgingRecipient ? !smartContractRecipientConfirmed : false)
+    (!!recipientToConfirm && !smartContractRecipientConfirmed)
 
   if (!tradeFormButtonContext) return null
 

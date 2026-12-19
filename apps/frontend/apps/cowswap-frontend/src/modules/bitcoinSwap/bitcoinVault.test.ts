@@ -1,0 +1,117 @@
+import { webcrypto } from 'node:crypto'
+
+import { VAULT_KEY } from './bitcoinSwap.constants'
+import { looksLikeWalletSecret, openVault } from './bitcoinVault.service'
+
+jest.mock('@satora/swap', () => ({
+  InMemoryWalletStorage: class {
+    mnemonic?: string
+    index = 0
+    setMnemonic(phrase: string): void {
+      this.mnemonic = phrase
+    }
+    getMnemonic(): string | undefined {
+      return this.mnemonic
+    }
+    getKeyIndex(): number {
+      return this.index
+    }
+    setKeyIndex(index: number): void {
+      this.index = index
+    }
+  },
+  InMemorySwapStorage: class {
+    getAll(): unknown[] {
+      return []
+    }
+  },
+  Client: {
+    builder: () => {
+      let storage: { getMnemonic(): Promise<string>; setMnemonic(phrase: string): Promise<void> }
+      return {
+        withSignerStorage(s: typeof storage) {
+          storage = s
+          return this
+        },
+        withSwapStorage() {
+          return this
+        },
+        withChainVerifiedTracking() {
+          return this
+        },
+        withBitcoinMinConfirmations() {
+          return this
+        },
+        async build() {
+          if (!(await storage.getMnemonic())) await storage.setMnemonic('mock wallet secret')
+          return { stopTracking: jest.fn() }
+        },
+      }
+    },
+  },
+}))
+
+const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
+beforeAll(() => Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true }))
+afterEach(() => localStorage.removeItem(VAULT_KEY))
+afterAll(() => {
+  if (descriptor) Object.defineProperty(globalThis, 'crypto', descriptor)
+})
+const password = 'local test passphrase'
+
+it('encrypts recovery information, authenticates backups and blocks accidental replacement', async () => {
+  const vault = await openVault(password)
+  vault.instructions['test-order'] = {
+    coin: 'test-coin',
+    rail: 'Bitcoin',
+    sellBtc: true,
+    debit: '23',
+    credit: '12',
+    recipient: 'mock recipient',
+  }
+  const file = await vault.backup()
+  expect(localStorage.getItem(VAULT_KEY)).toEqual(file)
+  for (const value of ['mock wallet secret', password, 'mock recipient', 'test-order'])
+    expect(file).not.toContain(value)
+  vault.close()
+  await expect(openVault('wrong password')).rejects.toThrow()
+  await expect(openVault(password, file)).rejects.toThrow()
+  expect(localStorage.getItem(VAULT_KEY)).toBe(file)
+  const reopened = await openVault(password)
+  expect(reopened.instructions).toEqual(vault.instructions)
+  expect(reopened.restored).toBe(false)
+  reopened.close()
+  localStorage.removeItem(VAULT_KEY)
+  const envelope = JSON.parse(file)
+  envelope.data = (envelope.data[0] === 'A' ? 'B' : 'A') + envelope.data.slice(1)
+  await expect(openVault(password, JSON.stringify(envelope))).rejects.toThrow()
+  expect(localStorage.getItem(VAULT_KEY)).toBeNull()
+  const restored = await openVault(password, file)
+  expect(restored.restored).toBe(true)
+  expect(restored.instructions).toEqual(vault.instructions)
+  restored.close()
+  const locked = await openVault(password)
+  expect(locked.restored).toBe(true)
+  locked.close()
+})
+it('fails closed if a second writer changes local storage', async () => {
+  const vault = await openVault(password)
+  localStorage.setItem(VAULT_KEY, 'different recovery record')
+  await expect(vault.persist()).rejects.toThrow()
+  await expect(vault.backup()).rejects.toThrow()
+  expect(localStorage.getItem(VAULT_KEY)).toEqual('different recovery record')
+  vault.close()
+})
+
+it('refuses common wallet secrets when creating a swap password without saving them', async () => {
+  for (const candidate of [
+    Array(12).fill('example').join(' '),
+    Array(24).fill('test').join('\n'),
+    '0x' + 'ab'.repeat(32),
+  ]) {
+    expect(looksLikeWalletSecret(candidate)).toBe(true)
+    await expect(openVault(candidate)).rejects.toThrow('Use a separate swap password')
+    expect(localStorage.getItem(VAULT_KEY)).toBeNull()
+  }
+  expect(looksLikeWalletSecret(password)).toBe(false)
+})

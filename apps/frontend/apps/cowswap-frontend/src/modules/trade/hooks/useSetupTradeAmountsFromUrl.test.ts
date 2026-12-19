@@ -64,3 +64,19 @@ it.each([
   renderHook(() => useSetupTradeAmountsFromUrl({}))
   expect(updateState).toHaveBeenCalledWith(expect.objectContaining({ inputCurrencyAmount: expect.anything() }))
 })
+
+it('keeps the URL sell amount when the URL is cleaned before the parsed amount updates', () => {
+  jest.mocked(useDerivedTradeState).mockReturnValue({
+    ...DEFAULT_TRADE_DERIVED_STATE,
+    inputCurrency: USDC_MAINNET,
+    tradeType: TradeType.SWAP,
+  })
+  jest.mocked(useLocation).mockReturnValue({ search: '?sellAmount=50' } as ReturnType<typeof useLocation>)
+  let stored = false
+  const { rerender } = renderHook(() => useSetupTradeAmountsFromUrl({ hasStoredAmount: () => stored }))
+  expect(updateState).toHaveBeenCalledTimes(1)
+  stored = true
+  jest.mocked(useLocation).mockReturnValue({ search: '' } as ReturnType<typeof useLocation>)
+  rerender()
+  expect(updateState).toHaveBeenCalledTimes(1)
+})

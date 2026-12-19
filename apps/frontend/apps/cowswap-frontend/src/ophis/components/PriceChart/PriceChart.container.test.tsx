@@ -1,7 +1,9 @@
 import { getDefaultStore } from 'jotai'
 import React from 'react'
 
-import { useWalletInfo } from '@cowprotocol/wallet'
+import { NATIVE_CURRENCIES, USDC_MAINNET } from '@cowprotocol/common-const'
+import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
+import { Token } from '@cowprotocol/currency'
 
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
@@ -10,24 +12,11 @@ import { queryClientAtom } from 'jotai-tanstack-query'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
-import { useDerivedTradeState } from 'modules/trade'
 import { getDefillamaPriceChart } from 'modules/usdAmount'
 
 import { PriceChart } from './PriceChart.container'
 
-jest.mock('@cowprotocol/wallet', () => ({
-  ...jest.requireActual('@cowprotocol/wallet'),
-  useWalletInfo: jest.fn(),
-}))
-
-// NOT jest.requireActual on these barrels: `modules/trade` transitively pulls in
-// TradeWidgetForm -> RobinhoodAssetContext -> data.ts, which does not load under
-// jest. Only the two symbols this component uses are needed.
 jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
-
-jest.mock('modules/trade', () => ({
-  useDerivedTradeState: jest.fn(),
-}))
 
 jest.mock('modules/usdAmount', () => ({
   getDefillamaPriceChart: jest.fn(),
@@ -49,18 +38,10 @@ jest.mock('lightweight-charts', () => ({
   }),
 }))
 
-const useWalletInfoMock = useWalletInfo as jest.MockedFunction<typeof useWalletInfo>
-const useDerivedTradeStateMock = useDerivedTradeState as jest.MockedFunction<typeof useDerivedTradeState>
 const getChartMock = getDefillamaPriceChart as jest.MockedFunction<typeof getDefillamaPriceChart>
 
-// chainId lives on the CURRENCY now: the chart derives it from the token it is
-// charting so the two can never disagree during a chain switch.
-const WETH = {
-  wrapped: { address: '0x4200000000000000000000000000000000000006' },
-  address: '0x4200000000000000000000000000000000000006',
-  symbol: 'WETH',
-  chainId: 10,
-}
+const WETH = new Token(10, '0x4200000000000000000000000000000000000006', 18, 'WETH')
+const bitcoin = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
 
 // The styled panel and the chart's own text colour both read from the theme, so
 // render through a provider exactly as the app does.
@@ -72,36 +53,52 @@ const render = (ui: React.ReactElement): ReturnType<typeof rtlRender> =>
     </I18nProvider>,
   )
 
-// `currency` takes null, not undefined, for the no-token case: passing undefined
-// to a defaulted parameter substitutes the default, which silently made the
-// no-token test render WETH and assert against the wrong thing.
-function setup(points: { time: number; value: number }[], currency: unknown = WETH): void {
-  useWalletInfoMock.mockReturnValue({ chainId: 10, account: undefined } as never)
-  useDerivedTradeStateMock.mockReturnValue({
-    inputCurrency: currency,
-    outputCurrency: currency && { symbol: 'USDC', chainId: 10 },
-  } as never)
-  getChartMock.mockResolvedValue(points)
-}
-
 describe('PriceChart', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     getDefaultStore().get(queryClientAtom).clear()
   })
 
+  it.each([
+    { side: 'buying', sell: USDC_MAINNET, buy: bitcoin },
+    { side: 'selling', sell: bitcoin, buy: USDC_MAINNET },
+  ])('shows BTC/USD when $side native Bitcoin', async ({ sell, buy }) => {
+    getChartMock.mockResolvedValue([
+      { time: 100, value: 45000 },
+      { time: 200, value: 46000 },
+    ])
+    const { container } = render(<PriceChart sell={sell} buy={buy} />)
+    await waitFor(() => expect(mockSetData).toHaveBeenCalled())
+    expect(getChartMock).toHaveBeenLastCalledWith(
+      AdditionalTargetChainId.BITCOIN,
+      bitcoin.address,
+      '1D',
+      expect.anything(),
+      undefined,
+    )
+    expect(container.querySelector('#ophis-price-chart-title')?.textContent).toBe('BTC / USD')
+    expect(container.textContent).toContain('Sample low$45,000.00')
+    expect(container.textContent).toContain('Sample high$46,000.00')
+  })
+
+  it('does not use native Bitcoin history for an ERC-20 with the same symbol', async () => {
+    const token = new Token(1, WETH.address, 8, 'BTC')
+    getChartMock.mockResolvedValue([])
+    render(<PriceChart sell={token} buy={null} />)
+    await waitFor(() => expect(getChartMock).toHaveBeenCalledWith(1, token.address, '1D', expect.anything(), undefined))
+  })
+
   it('keeps range selection available when the selected period is empty', async () => {
     // The empty case is the common one: Robinhood 4663 and MegaETH 4326 are
     // explicitly null in DEFILLAMA_PLATFORMS, and plenty of tokens have no
     // history. An empty shell would imply it is still loading.
-    setup([])
-    const { container } = render(<PriceChart />)
+    getChartMock.mockResolvedValue([])
+    const { container } = render(<PriceChart sell={WETH} buy={null} />)
     await waitFor(() => expect(container.textContent).toContain('No price history for this period.'))
   })
 
   it('renders nothing when there is no token selected', async () => {
-    setup([{ time: 1, value: 1 }], null)
-    const { container } = render(<PriceChart />)
+    const { container } = render(<PriceChart sell={null} buy={null} />)
     await act(async () => undefined)
 
     expect(container.querySelector('aside')).toBeNull()
@@ -109,17 +106,17 @@ describe('PriceChart', () => {
   })
 
   it('keeps a sub-satoshi pair price visible', async () => {
-    setup([{ time: 100, value: 0.0000000002 }])
-    const { container } = render(<PriceChart />)
+    getChartMock.mockResolvedValue([{ time: 100, value: 0.0000000002 }])
+    const { container } = render(<PriceChart sell={WETH} buy={null} />)
     await waitFor(() => expect(container.textContent).toContain('0.0000000002'))
   })
 
   it('renders the panel with the symbol and range controls when data arrives', async () => {
-    setup([
+    getChartMock.mockResolvedValue([
       { time: 100, value: 1800 },
       { time: 200, value: 1900 },
     ])
-    const { container, getByText, getByRole } = render(<PriceChart />)
+    const { container, getByText, getByRole } = render(<PriceChart sell={WETH} buy={null} />)
     await waitFor(() => expect(mockSetData).toHaveBeenCalled())
 
     expect(container.querySelector('aside')).not.toBeNull()
@@ -134,8 +131,8 @@ describe('PriceChart', () => {
   })
 
   it('defaults to 1D and refetches when another range is picked', async () => {
-    setup([{ time: 100, value: 1800 }])
-    const { getByRole } = render(<PriceChart />)
+    getChartMock.mockResolvedValue([{ time: 100, value: 1800 }])
+    const { getByRole } = render(<PriceChart sell={WETH} buy={null} />)
     await act(async () => undefined)
 
     expect(getChartMock).toHaveBeenLastCalledWith(10, WETH.address, '1D', expect.anything(), undefined)
@@ -148,8 +145,8 @@ describe('PriceChart', () => {
   })
 
   it('destroys the chart on unmount, so the rail does not leak one per remount', async () => {
-    setup([{ time: 100, value: 1800 }])
-    const { unmount } = render(<PriceChart />)
+    getChartMock.mockResolvedValue([{ time: 100, value: 1800 }])
+    const { unmount } = render(<PriceChart sell={WETH} buy={null} />)
     await waitFor(() => expect(mockSetData).toHaveBeenCalled())
 
     expect(mockChartRemove).not.toHaveBeenCalled()

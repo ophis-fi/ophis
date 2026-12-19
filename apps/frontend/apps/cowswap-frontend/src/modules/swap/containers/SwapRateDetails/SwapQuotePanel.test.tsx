@@ -21,7 +21,7 @@ it('moves the quote into the desktop panel and returns it to the ticket when the
     <I18nProvider i18n={i18n}>
       <ThemeProvider theme={getCowswapTheme(false)}>
         <SwapQuotePanelContext.Provider value={target}>
-          <SwapQuotePanel>
+          <SwapQuotePanel provider={<span>Satora</span>}>
             {({ open, toggle }) => (
               <button aria-expanded={open} onClick={toggle}>
                 Fee breakdown
@@ -33,10 +33,14 @@ it('moves the quote into the desktop panel and returns it to the ticket when the
     </I18nProvider>
   )
   const { rerender } = render(ticket(panel))
+  const route = within(panel).getByRole('heading', { name: 'Route' }).closest('section')
+  expect(route?.contains(within(panel).getByText('Satora'))).toBe(true)
+  expect(screen.queryByText('Satora')).toBeNull()
   expect(within(panel).getByRole('button', { name: 'Fee breakdown' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Fee breakdown' })).toBeNull()
   fireEvent.click(within(panel).getByRole('button', { name: 'Fee breakdown' }))
   rerender(ticket(null))
   expect(screen.getByRole('button', { name: 'Fee breakdown' }).getAttribute('aria-expanded')).toBe('true')
   expect(panel.childElementCount).toBe(0)
+  expect(screen.queryByText('Satora')).toBeNull()
 })

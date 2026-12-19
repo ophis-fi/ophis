@@ -1,4 +1,5 @@
 import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
+import { bitcoin, type ChainInfo } from '@cowprotocol/cow-sdk'
 
 import { renderHook } from '@testing-library/react'
 import { cctpToken, useIsCctpEnabled } from 'entities/cctp'
@@ -30,7 +31,7 @@ const mockTokens = {
   },
 }
 jest.mock('@cowprotocol/tokens', () => ({ useTokensByAddressMapForChain: () => mockTokens }))
-const mockResponse = { data: undefined, isLoading: true }
+const mockResponse: { data?: ChainInfo[]; isLoading: boolean } = { data: undefined, isLoading: true }
 jest.mock('swr', () => ({ __esModule: true, default: () => mockResponse }))
 
 it('publishes CCTP before generic discovery completes, preserving canonical identity and stable token objects', () => {
@@ -79,4 +80,14 @@ it('keeps retired Unichain receipt metadata without advertising new routes', () 
     blockExplorer: { url: 'https://uniscan.xyz' },
   })
   expect(result.current.networks?.some(({ id }) => id === 130)).toBe(false)
+})
+
+it('keeps the Bitcoin receipt explorer consistent when the bridge advertises its own default', () => {
+  const advertised = jest.replaceProperty(mockResponse, 'data', [bitcoin])
+  try {
+    const { result } = renderHook(() => useBridgeSupportedNetwork(bitcoin.id))
+    expect(result.current?.blockExplorer).toEqual({ name: 'mempool.space', url: 'https://mempool.space' })
+  } finally {
+    advertised.restore()
+  }
 })

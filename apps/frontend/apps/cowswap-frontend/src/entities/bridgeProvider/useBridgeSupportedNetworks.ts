@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { getChainInfo, SWR_NO_REFRESH_OPTIONS } from '@cowprotocol/common-const'
+import { BITCOIN_CHAIN, getChainInfo, SWR_NO_REFRESH_OPTIONS } from '@cowprotocol/common-const'
 import type { ChainInfo, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { CCTP_NETWORKS, useIsCctpEnabled } from 'entities/cctp'
@@ -40,7 +40,8 @@ export function useBridgeSupportedNetworks(): SWRResponse<ChainInfo[]> {
 }
 
 /**
- * Metadata for ONE chain id: provider-advertised first, then the app's own
+ * Bitcoin uses the app explorer for both the receipt label and the link.
+ * Other chains use provider metadata first, then the app's own
  * getChainInfo (CHAIN_INFO plus the bridge-only destinations), with retired
  * Unichain metadata retained for old receipts. A chain no
  * enabled quote provider advertises (the decode-only
@@ -54,6 +55,7 @@ export function useBridgeSupportedNetwork(chainId: number | undefined): ChainInf
 
   return useMemo(() => {
     if (!chainId) return undefined
+    if (chainId === BITCOIN_CHAIN.id) return BITCOIN_CHAIN
     if (chainId === RETIRED_UNICHAIN_BRIDGE_CHAIN.id) return RETIRED_UNICHAIN_BRIDGE_CHAIN
 
     const advertised = networks?.find((chain) => chain.id === chainId)

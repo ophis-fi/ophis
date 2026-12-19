@@ -19,6 +19,7 @@ export interface TradeWidgetActions {
 export interface TradeWidgetParams {
   connectedRecipient?: boolean
   externalFunding?: boolean
+  canReverseExternal?: boolean
   inputTokenOptions?: TokenPickerOptions
   outputTokenOptions?: TokenPickerOptions
   recipient?: string | null
@@ -57,6 +58,7 @@ export interface TradeWidgetSlots {
   lockScreen?: ReactNode
   topContent?: ReactNode
   middleContent?: ReactNode
+  recipientField?: ReactNode
   bottomContent?(warnings: ReactNode | null): ReactNode
   outerContent?: ReactNode
   updaters?: ReactNode

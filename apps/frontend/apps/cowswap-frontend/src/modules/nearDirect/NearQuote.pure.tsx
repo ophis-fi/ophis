@@ -31,6 +31,8 @@ export function NearQuote({ transfer }: { transfer: NearTransfer }): ReactNode {
       <QuoteAmount label={labels.input} token={source} amount={quote.amountIn} usdValue={quote.amountInUsd} />
       <QuoteAmount label={labels.output} token={destination} amount={quote.amountOut} usdValue={quote.amountOutUsd} />
       <styledEl.Details>
+        <dt>Provider</dt>
+        <dd>NEAR Intents</dd>
         <dt>Minimum received</dt>
         <dd>
           {formatUnits(quote.minAmountOut, destination.decimals)} {destination.symbol}
