@@ -17,6 +17,7 @@ interface RecoveryState {
   setSaved(value: boolean): void
   start(password: string, backup?: string): Promise<void>
   created(): void
+  refresh(): void
   touch(): void
   run(fn: () => Promise<void>): void
 }
@@ -67,7 +68,7 @@ export function useBitcoinRecovery({ close, review }: BitcoinRecoveryProps): Rec
     }
   }, [])
 
-  useBitcoinPolling(session, close, running, generation, mounted, lastUse, setOrders, setMessage)
+  const refresh = useBitcoinPolling(session, close, running, generation, mounted, lastUse, setOrders, setMessage)
 
   const run = useCallback(
     (fn: () => Promise<void>): void => {
@@ -116,8 +117,9 @@ export function useBitcoinRecovery({ close, review }: BitcoinRecoveryProps): Rec
       saved,
       setSaved,
       touch,
+      refresh,
       run,
     }),
-    [busy, message, history, session, orders, saved, touch, run],
+    [busy, message, history, session, orders, saved, touch, refresh, run],
   )
 }

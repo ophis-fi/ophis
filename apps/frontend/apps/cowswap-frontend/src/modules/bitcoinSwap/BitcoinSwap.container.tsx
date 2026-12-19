@@ -142,14 +142,7 @@ export function BitcoinSwap(props: BitcoinRecoveryProps): ReactNode {
               <button type="button" onClick={() => run(() => download(session, setSaved))}>
                 Download encrypted backup
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  run(async () => {
-                    await session.read(true)
-                  })
-                }
-              >
+              <button type="button" onClick={state.refresh}>
                 Refresh status
               </button>
               {!orders.length && <p>No verified orders on this device.</p>}

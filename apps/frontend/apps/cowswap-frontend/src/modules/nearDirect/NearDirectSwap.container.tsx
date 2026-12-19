@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { ReactNode, useEffect, useMemo, useRef } from 'react'
+import { ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { tryParseCurrencyAmount } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
@@ -12,6 +12,7 @@ import { useBitcoinRoute } from 'modules/bitcoinSwap'
 import { TradeWidget } from 'modules/trade'
 import { useSetTradeQuoteParams } from 'modules/tradeQuote'
 
+import { useSafeMemoObject } from 'common/hooks/useSafeMemo'
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 
 import { useBitcoinDepositQuote } from './hooks/useBitcoinDepositQuote'
@@ -24,6 +25,18 @@ import { findNearToken, nearTokenPickerOptions } from './nearSwapAssets.utils'
 import { NearSwapDetails, RefundAddress } from './NearSwapDetails.container'
 import { NearSwapSelection } from './useNearSwapEntry'
 
+const widgetParams = {
+  externalFunding: true,
+  compactView: true,
+  showRecipient: true,
+  isPriceStatic: true,
+  hideTradeWarnings: true,
+  disablePriceImpact: true,
+  isMarketOrderWidget: true,
+  displayChainName: true,
+  priceImpact: { priceImpact: undefined, loading: false },
+} as const
+
 export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection; onExit(): void }): ReactNode {
   useSetTradeQuoteParams({ amount: null })
   const { data: tokens, isPending, error: tokenError, refetch } = useAtomValue(nearTokensAtom)
@@ -35,14 +48,18 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
   const fundingBalance = useNearFundingBalance(source, selection.input, refundTo)
   const tokenOptions = useMemo(() => nearTokenPickerOptions(tokens ?? [], true), [tokens])
   const buyTokenOptions = useMemo(() => nearTokenPickerOptions(tokens ?? []), [tokens])
-  const inputAmount = tryParseCurrencyAmount(selection.amount, selection.input) ?? null
+  const inputAmount = useMemo(
+    () => tryParseCurrencyAmount(selection.amount, selection.input) ?? null,
+    [selection.amount, selection.input],
+  )
   const quoteAmount = inputAmount?.toExact() ?? ''
   const disabled = busy || !!preview
   const resolved = useNearSwapAddresses(source, destination, refundTo, recipient)
   const addresses = { source, destination, ...resolved }
   const deposit = useBitcoinDepositQuote({ ...selection, ...addresses, amount: quoteAmount, disabled })
-  const bitcoin = useBitcoinRoute({
-    ...selection,
+  const quoteSelection = useSafeMemoObject({
+    input: selection.input,
+    output: selection.output,
     amount: inputAmount,
     recipient: destination ? resolved.recipient : recipient,
     disabled,
@@ -50,32 +67,32 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
     alternativeProvider: 'NEAR Intents',
     comparing: deposit.comparing,
   })
-  const bottomContent = (): ReactNode => (
-    <>
-      {deposit.eligible && bitcoin.action && (
-        <RefundAddress source={source} refundTo={refundTo} setRefundTo={setRefundTo} busy={busy} />
-      )}
-      {bitcoin.panel}
-      {bitcoin.action || (
-        <NearSwapDetails
-          {...addresses}
-          refundInput={refundTo}
-          amount={quoteAmount}
-          setRefundTo={setRefundTo}
-          compared={deposit.transfer}
-          preview={preview}
-          setPreview={setPreview}
-          busy={busy}
-          setBusy={setBusy}
-          isPending={isPending}
-          tokenError={!!tokenError}
-          refetch={refetch}
-        />
-      )}
-      {bitcoin.recovery}
-    </>
+  const bitcoin = useBitcoinRoute(quoteSelection)
+  const details = useSafeMemoObject({
+    ...addresses,
+    refundInput: refundTo,
+    amount: quoteAmount,
+    setRefundTo,
+    compared: deposit.transfer,
+    preview,
+    setPreview,
+    busy,
+    setBusy,
+    isPending,
+    tokenError: !!tokenError,
+    refetch,
+  })
+  const bottomContent = useCallback(
+    (): ReactNode => (
+      <>
+        {deposit.eligible && bitcoin.action && <RefundAddress {...details} refundTo={details.refundInput} />}
+        {bitcoin.panel}
+        {bitcoin.action || <NearSwapDetails {...details} />}
+        {bitcoin.recovery}
+      </>
+    ),
+    [deposit.eligible, bitcoin.action, bitcoin.panel, bitcoin.recovery, details],
   )
-
   if (preview) return <SwapReview>{bottomContent()}</SwapReview>
   return (
     <TradeWidget
@@ -95,20 +112,12 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
         },
       }}
       params={{
-        externalFunding: true,
-        compactView: true,
-        showRecipient: true,
+        ...widgetParams,
         recipient,
         isTradePriceUpdating: busy,
-        isPriceStatic: true,
-        hideTradeWarnings: true,
-        disablePriceImpact: true,
         inputsDisabled: busy,
-        isMarketOrderWidget: true,
-        displayChainName: true,
         inputTokenOptions: tokenOptions,
         outputTokenOptions: buyTokenOptions,
-        priceImpact: { priceImpact: undefined, loading: false },
       }}
       disableOutput
       slots={{

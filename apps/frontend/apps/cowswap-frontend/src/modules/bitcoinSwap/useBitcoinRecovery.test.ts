@@ -35,7 +35,7 @@ it('discards a poll that finishes after a newer action', async () => {
   }
 })
 
-it('locks on inactivity even while a background status request is stalled', async () => {
+it.each(['manual', 'background'])('locks on inactivity even while a %s status request is stalled', async (mode) => {
   jest.useFakeTimers()
   const close = jest.fn()
   const read = jest
@@ -48,6 +48,12 @@ it('locks on inactivity even while a background status request is stalled', asyn
   try {
     act(() => result.current.run(() => result.current.start('test')))
     await waitFor(() => expect(result.current.session).toBe(session))
+    if (mode === 'manual') {
+      act(() => result.current.refresh())
+      expect(read).toHaveBeenLastCalledWith(true)
+      expect(result.current.busy).toBe(false)
+      expect(result.current.running.current).toBe(false)
+    }
     await act(async () => jest.advanceTimersByTimeAsync(14 * 60000))
     expect(close).not.toHaveBeenCalled()
     await act(async () => jest.advanceTimersByTimeAsync(60000))
