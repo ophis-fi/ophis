@@ -17,10 +17,11 @@ import { getApprovalState } from '../utils'
 export function useApproveState(amountToApprove: Nullish<CurrencyAmount<Currency>>): {
   state: ApprovalState
   currentAllowance: Nullish<bigint>
+  allowanceStatus?: 'loading' | 'unavailable'
 } {
   const token = getCurrencyToApprove(amountToApprove)
   const tokenAddress = token?.address ? getAddressKey(token.address) : undefined
-  const currentAllowance = useTokenAllowance(token).data
+  const { data: currentAllowance, isLoading } = useTokenAllowance(token)
   const pendingApproval = useHasPendingApproval(tokenAddress)
 
   const approvalStateBase = useSafeMemo(() => {
@@ -29,7 +30,8 @@ export function useApproveState(amountToApprove: Nullish<CurrencyAmount<Currency
 
   const state = useAuxApprovalState(approvalStateBase, currentAllowance)
 
-  return useSafeMemo(() => ({ state, currentAllowance }), [state, currentAllowance])
+  const allowanceStatus = token && state === ApprovalState.UNKNOWN ? (isLoading ? 'loading' : 'unavailable') : undefined
+  return useSafeMemo(() => ({ state, currentAllowance, allowanceStatus }), [state, currentAllowance, allowanceStatus])
 }
 
 function getCurrencyToApprove(amountToApprove: Nullish<CurrencyAmount<Currency>>): Token | undefined {

@@ -62,7 +62,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   const isHooksStore = useIsHooksTradeType()
   const customTokenError = useTokenCustomTradeError(inputCurrency, outputCurrency, tradeQuote.error)
   const amountToApprove = useGetAmountToSignApprove()
-  const { state: approvalState } = useApproveState(amountToApprove)
+  const { state: approvalState, allowanceStatus } = useApproveState(amountToApprove)
   const recipientChainId = outputCurrency?.chainId || inputCurrency?.chainId
   const { address: recipientEnsAddress } = useOphisNameResolution(recipient, recipientChainId)
   const isSwapUnsupported =
@@ -118,6 +118,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
       isSafeReadonlyUser,
       recipientEnsAddress,
       approvalState,
+      allowanceStatus,
       tradeQuote,
       isApproveRequired,
       isInsufficientBalanceOrderAllowed,
@@ -134,7 +135,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
       isProxySetupValid,
       customTokenError,
       isRestrictedForCountry,
-      isBalancesLoading: !hasFirstLoad || isBalancesLoading,
+      isBalancesLoading: isBalancesLoading || (!hasFirstLoad && !balancesError),
       balancesError,
       injectedWidgetParams,
       tradePriceImpact,
@@ -145,6 +146,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
     hasFirstLoad,
     account,
     approvalState,
+    allowanceStatus,
     customTokenError,
     derivedTradeState,
     fundingAmount,

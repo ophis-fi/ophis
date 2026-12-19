@@ -319,6 +319,12 @@ export const tradeButtonsMap: Record<TradeFormValidation, ButtonErrorConfig | Bu
       </>
     ),
   },
+  [TradeFormValidation.AllowanceLoading]: {
+    text: <Trans>Checking token approval</Trans>,
+  },
+  [TradeFormValidation.AllowanceUnavailable]: {
+    text: <Trans>Couldn't verify token approval</Trans>,
+  },
   [TradeFormValidation.BalancesLoading]: {
     text: (
       <>

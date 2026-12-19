@@ -1,9 +1,8 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react'
+import { ReactNode, useMemo } from 'react'
 
 import {
   BalancesAndAllowancesUpdater,
   isBffSupportedNetwork,
-  PRIORITY_TOKENS_REFRESH_INTERVAL,
   PriorityTokensUpdater,
   useIsBffFailed,
 } from '@cowprotocol/balances-and-allowances'
@@ -41,31 +40,6 @@ export function CommonPriorityBalancesAndAllowancesUpdater(): ReactNode {
   const priorityTokenAddressesAsArray = useMemo(() => {
     return Array.from(priorityTokenAddresses.values())
   }, [priorityTokenAddresses])
-  const priorityTokenCount = priorityTokenAddressesAsArray.length
-
-  const [skipFirstPriorityUpdate, setSkipFirstPriorityUpdate] = useState(true)
-
-  /**
-   * Reset skipFirstPriorityUpdate on every network change
-   */
-  useEffect(() => {
-    setSkipFirstPriorityUpdate(true)
-  }, [sourceChainId])
-
-  /**
-   * Stop skipping priority tokens updating once wallet is connected and there are some priority tokens
-   */
-  useEffect(() => {
-    if (!account || !priorityTokenCount) return
-
-    const timeout = setTimeout(() => {
-      setSkipFirstPriorityUpdate(false)
-    }, PRIORITY_TOKENS_REFRESH_INTERVAL)
-
-    return () => {
-      clearTimeout(timeout)
-    }
-  }, [account, priorityTokenCount])
 
   const { bffBalanceEnabledPercentage } = useFeatureFlags()
   const isBffFailed = useIsBffFailed()
@@ -78,11 +52,8 @@ export function CommonPriorityBalancesAndAllowancesUpdater(): ReactNode {
     <>
       {!isBffSwitchedOn ? (
         <PriorityTokensUpdater
-          // We can and should save one RPC call at the very beginning
-          // Since regular BalancesAndAllowancesUpdater will update all tokens (including priority tokens)
-          // We can skip first update for PriorityTokensUpdater
-          account={skipFirstPriorityUpdate ? undefined : balancesAccount}
           chainId={sourceChainId}
+          account={balancesAccount}
           tokenAddresses={priorityTokenAddressesAsArray}
         />
       ) : null}

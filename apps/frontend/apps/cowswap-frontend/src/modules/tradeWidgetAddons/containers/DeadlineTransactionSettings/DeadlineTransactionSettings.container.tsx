@@ -22,7 +22,7 @@ export function DeadlineTransactionSettings({ deadlineState }: DeadlineSettingsP
   const nativeCurrency = useNativeCurrency()
   const wait = useWaitSelected()
   if (wait)
-    return <SettingsFeedback variant="info" message={t`Wait & Save sets the deadline from the batch schedule.`} />
+    return <SettingsFeedback variant="info" message={t`Smart Save sets the deadline from the batch schedule.`} />
 
   const { minMinutes, maxMinutes } = deadlineRangeParams
   const deadlineRangeMessage = t`Minimum ${minMinutes} min, maximum ${maxMinutes} min.`

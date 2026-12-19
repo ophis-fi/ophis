@@ -21,6 +21,7 @@ import { validateTradeForm } from '../services/validateTradeForm'
 import { TradeFormValidation } from '../types'
 
 let mockQuote: Partial<TradeQuoteState> = {}
+let mockBalances = { hasFirstLoad: true, isLoading: false, error: '' }
 let mockProxy: {
   isLoading: boolean
   data?: { isProxySetupValid: boolean | null }
@@ -29,6 +30,7 @@ let mockProxy: {
 
 beforeEach(() => {
   mockQuote = {}
+  mockBalances = { hasFirstLoad: true, isLoading: false, error: '' }
   mockProxy = { isLoading: false }
 })
 
@@ -49,7 +51,7 @@ jest.mock('@cowprotocol/wallet', () => ({
 }))
 jest.mock('entities/bridgeProvider', () => ({ useHasHookBridgeProvidersEnabled: () => true }))
 jest.mock('modules/accountProxy', () => ({ useCurrentAccountProxy: () => mockProxy }))
-jest.mock('modules/combinedBalances', () => ({ useTokensBalancesCombined: () => ({ hasFirstLoad: true }) }))
+jest.mock('modules/combinedBalances', () => ({ useTokensBalancesCombined: () => mockBalances }))
 jest.mock('modules/erc20Approve', () => ({
   useApproveState: () => ({}),
   useGetAmountToSignApprove: () => null,
@@ -72,6 +74,34 @@ jest.mock('common/hooks/useIsProviderNetworkDeprecated', () => ({ useIsProviderN
 jest.mock('common/hooks/useIsProviderNetworkUnsupported', () => ({ useIsProviderNetworkUnsupported: () => false }))
 jest.mock('common/hooks/useOphisNameResolution', () => ({ useOphisNameResolution: () => ({}) }))
 jest.mock('./useTokenCustomTradeError', () => ({ useTokenCustomTradeError: () => undefined }))
+
+it('blocks with a balance error after a failed first read and clears it on recovery', () => {
+  const amount = CurrencyAmount.fromRawAmount(USDC_MAINNET, '1000000')
+  const trade = {
+    inputCurrency: USDC_MAINNET,
+    outputCurrency: WRAPPED_NATIVE_CURRENCIES[1],
+    inputCurrencyAmount: amount,
+    orderKind: OrderKind.SELL,
+    tradeType: TradeType.SWAP,
+  }
+  jest.mocked(useDerivedTradeState).mockReturnValue(trade as ReturnType<typeof useDerivedTradeState>)
+  jest.mocked(useSwapFundingAmount).mockReturnValue(amount)
+  mockBalances = { hasFirstLoad: false, isLoading: true, error: '' }
+  const { result, rerender } = renderHook(useTradeFormValidationContext)
+  const validations = (): TradeFormValidation[] | null => result.current && validateTradeForm(result.current)
+  expect(validations()).toContain(TradeFormValidation.BalancesLoading)
+  mockBalances = { hasFirstLoad: false, isLoading: false, error: 'rate limit' }
+  rerender()
+  expect(validations()).toContain(TradeFormValidation.BalancesNotLoaded)
+  expect(validations()).not.toContain(TradeFormValidation.BalancesLoading)
+  mockBalances = { hasFirstLoad: true, isLoading: false, error: '' }
+  jest.mocked(useDerivedTradeState).mockReturnValue({
+    ...trade,
+    inputCurrencyBalance: amount,
+  } as ReturnType<typeof useDerivedTradeState>)
+  rerender()
+  expect(validations()).not.toContain(TradeFormValidation.BalancesNotLoaded)
+})
 
 it.each<[boolean, boolean, string, string]>([
   [true, false, '0', '1010'],

@@ -50,6 +50,9 @@ export function useDirectPriceImpact(quote: DirectQuote): {
       (validation) =>
         ![
           TradeFormValidation.SellNativeToken,
+          // The direct router checks its own spender before execution.
+          TradeFormValidation.AllowanceLoading,
+          TradeFormValidation.AllowanceUnavailable,
           TradeFormValidation.ApproveRequired,
           TradeFormValidation.ApproveAndSwapInBundle,
           // Direct swaps send ordinary transactions and never use wallet bundling.

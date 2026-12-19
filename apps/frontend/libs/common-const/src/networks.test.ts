@@ -38,3 +38,38 @@ describe('WALLET_RPC_URLS ignores the keyed env override', () => {
     expect(reloaded.WALLET_RPC_URLS[SupportedChainId.MAINNET]).toMatch(/^https:\/\//)
   })
 })
+
+describe('latest-state RPC backups', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+    jest.resetModules()
+  })
+
+  it('uses the public backup only with the public primary', () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      REACT_APP_NETWORK_URL_1: WALLET_RPC_URLS[1],
+      REACT_APP_NETWORK_BACKUP_URL_1: '',
+    })
+    jest.resetModules()
+    expect(require('./networks').LATEST_STATE_BACKUP_URLS[1]).toBe('https://ethereum-rpc.publicnode.com')
+  })
+
+  it.each([
+    ['', undefined],
+    ['http://example.org', undefined],
+    ['https://backup.example.org', 'https://backup.example.org'],
+  ])('respects the configured backups %s with private primaries', (backup, expected) => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      REACT_APP_NETWORK_URL_1: 'http://127.0.0.1:8545',
+      REACT_APP_NETWORK_BACKUP_URL_1: backup,
+      REACT_APP_NETWORK_URL_10: 'https://primary.example.org',
+      REACT_APP_NETWORK_BACKUP_URL_10: backup,
+    })
+    jest.resetModules()
+    const backups = require('./networks').LATEST_STATE_BACKUP_URLS
+    expect(backups[1]).toBe(expected)
+    expect(backups[10]).toBe(expected)
+  })
+})

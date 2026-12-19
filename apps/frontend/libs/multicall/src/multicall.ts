@@ -6,6 +6,7 @@ import { MulticallResponse } from './types'
 import { getMulticallContract } from './utils/getMulticallContract'
 
 export interface MultiCallOptions {
+  priority?: boolean
   batchSize?: number
   consequentExecution?: boolean
 }

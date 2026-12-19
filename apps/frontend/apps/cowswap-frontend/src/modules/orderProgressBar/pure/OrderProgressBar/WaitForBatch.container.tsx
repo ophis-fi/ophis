@@ -17,7 +17,7 @@ export function WaitForBatch({ start, children }: { start: number; children: Rea
   const duration = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   return (
     <div>
-      <Title>{t`Wait & Save`}</Title>
+      <Title>{t`Smart Save`}</Title>
       <p role="timer">{t`Expected batch in ${duration}`}</p>
       <p>{t`If the batch misses, your order stays in regular auctions until it fills or expires.`}</p>
     </div>

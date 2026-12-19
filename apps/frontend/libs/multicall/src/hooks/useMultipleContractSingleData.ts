@@ -11,6 +11,7 @@ import { useMultiCallRpcProvider } from './useMultiCallRpcProvider'
 
 import { multiCall, MultiCallOptions } from '../multicall'
 import { MulticallResponseOptional } from '../types'
+import { readTokenState } from '../utils/readTokenState.utils'
 
 // eslint-disable-next-line max-lines-per-function
 export function useMultipleContractSingleData<T = Result>(
@@ -66,18 +67,8 @@ export function useMultipleContractSingleData<T = Result>(
       number,
       string,
     ]) => {
-      const providerChainId = (await provider.getNetwork()).chainId
-
-      if (providerChainId !== chainId) {
-        console.debug('[Multicall] Provider chain mismatch, skipping', {
-          expected: chainId,
-          providerChainId,
-          cacheKey,
-          methodName,
-          callsCount,
-        })
-        return null
-      }
+      const isBalance = methodName === 'balanceOf'
+      if (!isBalance && (await provider.getNetwork()).chainId !== chainId) return null
 
       console.debug('[Multicall] MultipleContractSingleData', {
         chainId,
@@ -87,7 +78,15 @@ export function useMultipleContractSingleData<T = Result>(
         provider,
       })
 
-      return multiCall(provider, calls, multicallOptions)
+      const request = isBalance
+        ? readTokenState(
+            provider,
+            chainId,
+            (source) => multiCall(source, calls, multicallOptions),
+            multicallOptions.priority === true,
+          )
+        : multiCall(provider, calls, multicallOptions)
+      return request
         .then(({ results, blockNumber }) => {
           return {
             results: results.map((result) => {

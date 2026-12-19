@@ -9,7 +9,10 @@ import { useNativeTokenBalance } from './useNativeTokenBalance'
 
 const mockProvider = { getNetwork: jest.fn() }
 const mockBalance = jest.fn()
+jest.mock('@cowprotocol/wallet', () => ({}))
+jest.mock('@cowprotocol/wallet-provider', () => ({}))
 jest.mock('@cowprotocol/multicall', () => ({
+  readTokenState: jest.requireActual('@cowprotocol/multicall').readTokenState,
   useMultiCallRpcProvider: () => mockProvider,
   getMulticallContract: () => ({ callStatic: { getEthBalance: mockBalance } }),
 }))

@@ -58,6 +58,16 @@ describe('validateTradeForm - xStock logic', () => {
     isOutputCurrencyXstock: false,
   }
 
+  test.each([
+    ['loading', TradeFormValidation.AllowanceLoading],
+    ['unavailable', TradeFormValidation.AllowanceUnavailable],
+  ] as const)('blocks an ERC-20 swap when the allowance is %s', (allowanceStatus, expected) => {
+    const context = { ...baseContext, allowanceStatus } as TradeFormValidationContext
+    expect(validateTradeForm(context)).toContain(expected)
+    expect(validateTradeForm({ ...context, isWrapUnwrap: true })).not.toContain(expected)
+    expect(validateTradeForm({ ...context, allowanceStatus: undefined })).not.toContain(expected)
+  })
+
   test.each([false, true])('an expired quote stays blocked while refreshing: %s', (isLoading) => {
     const now = Math.ceil(Date.now() / 1000)
     const context = {

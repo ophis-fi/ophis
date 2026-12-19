@@ -33,7 +33,7 @@ function useFeeExplanation(): string {
   const { chainId } = useWalletInfo()
   return isVolumeOnlyChain(chainId)
     ? t`Skip the 0.01% Ophis base fee. Other fees may apply.`
-    : t`CoW waives its volume fee if applicable. Ophis fees still apply.`
+    : t`Eligible volume fees are waived. Ophis fees still apply.`
 }
 
 function WaitInfo({ fee }: { fee: string }): ReactNode {
@@ -55,7 +55,7 @@ function WaitInfo({ fee }: { fee: string }): ReactNode {
       <styledEl.InfoButton
         type="button"
         ref={button}
-        aria-label={t`About Wait & Save`}
+        aria-label={t`About Smart Save`}
         aria-describedby={shown ? id : undefined}
         onFocus={() => setShown(true)}
         onBlur={() => setShown(false)}
@@ -82,7 +82,7 @@ export function WaitAndSaveControl(): ReactNode {
       <styledEl.Row>
         <styledEl.Label>
           <SVG src={DELIVERY_DATE} width={21} height={21} aria-hidden="true" />
-          <strong>{t`Wait & Save`}</strong>
+          <strong>{t`Smart Save`}</strong>
           <Toggle root="span" checked={enabled} disabled={!enabled && !canSelect} toggle={() => setEnabled(!enabled)} />
         </styledEl.Label>
         <WaitInfo fee={fee} />
@@ -92,7 +92,7 @@ export function WaitAndSaveControl(): ReactNode {
           </small>
         )}
       </styledEl.Row>
-      {!schedule && <small role="alert">{t`Schedule unavailable. Wait for a refresh or turn off Wait & Save.`}</small>}
+      {!schedule && <small role="alert">{t`Schedule unavailable. Wait for a refresh or turn off Smart Save.`}</small>}
       {enabled && <small>{fee}</small>}
     </styledEl.Details>
   )
@@ -109,7 +109,7 @@ export function WaitAndSaveReview({ timing }: { timing?: WaitTiming }): ReactNod
   const expiry = new Date(timing.validTo * 1000).toLocaleTimeString()
   return (
     <styledEl.Details>
-      <strong>{t`Wait & Save`}</strong>
+      <strong>{t`Smart Save`}</strong>
       <small>{t`Estimated batch at ${batch}. Order expires at ${expiry}.`}</small>
       <small>
         {fee} {t`You can cancel while waiting. Unfilled orders stay in auctions until expiry.`}

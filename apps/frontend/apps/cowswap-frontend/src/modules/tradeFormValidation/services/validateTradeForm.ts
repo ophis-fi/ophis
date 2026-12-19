@@ -217,6 +217,20 @@ export function validateTradeForm(context: TradeFormValidationContext): TradeFor
     }
   }
 
+  if (
+    account &&
+    derivedTradeState.tradeType === TradeType.SWAP &&
+    !isNativeIn &&
+    !isWrapUnwrap &&
+    context.allowanceStatus
+  ) {
+    validations.push(
+      context.allowanceStatus === 'loading'
+        ? TradeFormValidation.AllowanceLoading
+        : TradeFormValidation.AllowanceUnavailable,
+    )
+  }
+
   if (![ApproveRequiredReason.Unsupported, ApproveRequiredReason.NotRequired].includes(isApproveRequired)) {
     if (isApproveRequired === ApproveRequiredReason.BundleApproveRequired) {
       validations.push(TradeFormValidation.ApproveAndSwapInBundle)

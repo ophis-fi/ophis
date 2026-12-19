@@ -42,11 +42,7 @@ export function usePersistBalancesViaWebCalls(params: PersistBalancesAndAllowanc
 
   const balanceOfParams = useMemo(() => (account ? [account] : undefined), [account])
 
-  const {
-    isLoading: isBalancesLoading,
-    data,
-    error,
-  } = useMultipleContractSingleData<{ balance: BigNumber }>(
+  const { isLoading, data, error } = useMultipleContractSingleData<{ balance: BigNumber }>(
     chainId,
     tokenAddresses,
     ERC_20_INTERFACE,
@@ -66,18 +62,19 @@ export function usePersistBalancesViaWebCalls(params: PersistBalancesAndAllowanc
   useEffect(() => {
     if (!setLoadingState) return
 
-    setBalances((state) => ({ ...state, isLoading: isBalancesLoading, chainId }))
-  }, [setBalances, isBalancesLoading, setLoadingState, chainId])
+    setBalances((state) => ({ ...state, isLoading, chainId }))
+  }, [setBalances, isLoading, setLoadingState, chainId])
 
-  // Set balances error state for full balances fetches only
+  // A selected-token failure can be the only result before the full token list is available.
   useEffect(() => {
-    if (!setLoadingState) return
-
     if (!error) return
 
     const message = error instanceof Error ? error.message : String(error)
 
-    setBalances((state) => ({ ...state, error: message, isLoading: false }))
+    setBalances((state) => {
+      if (!setLoadingState && state.hasFirstLoad) return state
+      return { ...state, error: message, isLoading: !setLoadingState && state.isLoading }
+    })
   }, [setBalances, error, setLoadingState])
 
   // Set balances to the store
