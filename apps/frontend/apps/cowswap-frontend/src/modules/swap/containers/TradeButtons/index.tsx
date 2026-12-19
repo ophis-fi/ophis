@@ -24,11 +24,9 @@ import { useSafeMemoObject } from 'common/hooks/useSafeMemo'
 
 import { swapTradeButtonsMap } from './swapTradeButtonsMap'
 
+import { useBridgingRecipientToConfirm } from '../../hooks/useBridgingRecipientToConfirm'
 import { useOnCurrencySelection } from '../../hooks/useOnCurrencySelection'
-import {
-  useBridgingRecipientToConfirm,
-  useSmartContractRecipientConfirmed,
-} from '../../hooks/useSmartContractRecipientConfirmed'
+import { useSmartContractRecipientConfirmed } from '../../hooks/useSmartContractRecipientConfirmed'
 import { buildSwapBridgeClickEvent, useSwapBridgeClickEventData } from '../../hooks/useSwapBridgeClickEvent'
 import { useSwapDerivedState } from '../../hooks/useSwapDerivedState'
 import { useSwapFormState } from '../../hooks/useSwapFormState'

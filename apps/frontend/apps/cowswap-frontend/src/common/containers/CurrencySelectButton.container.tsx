@@ -5,8 +5,8 @@ import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { useBridgeSupportedNetwork } from 'entities/bridgeProvider'
 import { useAssetVerification } from 'entities/verifiedAsset'
 
+import { useIsLightning } from 'common/hooks/useIsLightning'
 import { CurrencySelectButton, CurrencySelectButtonProps } from 'common/pure/CurrencySelectButton'
-import { useIsLightning } from 'common/state/bitcoinNetwork'
 
 export function CurrencySelectButtonContainer(props: CurrencySelectButtonProps): ReactNode {
   const { currency } = props

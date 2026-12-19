@@ -12,7 +12,7 @@ import {
   type BitcoinEstimate,
   type BitcoinRoute,
 } from './bitcoinRates.service'
-import { QUOTE_TTL } from './bitcoinSwap.constants'
+import { QUOTE_TTL } from './bitcoinSwap.const'
 import { assertWallet } from './bitcoinWallet.service'
 
 import type { BitcoinVault, Instruction } from './bitcoinVault.service'

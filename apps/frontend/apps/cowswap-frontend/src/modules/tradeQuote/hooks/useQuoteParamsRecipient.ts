@@ -5,7 +5,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useDerivedTradeState } from 'modules/trade'
 
-import { useIsLightning } from 'common/state/bitcoinNetwork'
+import { useIsLightning } from 'common/hooks/useIsLightning'
 import { isNonEvmRecipientChain, isRecipientAddress } from 'common/utils/recipientAddress.utils'
 
 import { useTradeQuote } from './useTradeQuote'

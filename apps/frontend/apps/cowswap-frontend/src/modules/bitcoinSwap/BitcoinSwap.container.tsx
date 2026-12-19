@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { BitcoinHistory } from './BitcoinHistory.container'
 import { BitcoinQuote } from './BitcoinQuote.container'
-import { VAULT_KEY } from './bitcoinSwap.constants'
+import { VAULT_KEY } from './bitcoinSwap.const'
 import { Dialog } from './bitcoinSwap.styled'
 import { looksLikeWalletSecret } from './bitcoinVault.service'
 import { useBitcoinRecovery, type BitcoinRecoveryProps } from './useBitcoinRecovery'

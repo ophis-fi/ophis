@@ -1,6 +1,6 @@
 import { webcrypto } from 'node:crypto'
 
-import { VAULT_KEY } from './bitcoinSwap.constants'
+import { VAULT_KEY } from './bitcoinSwap.const'
 import { looksLikeWalletSecret, openVault } from './bitcoinVault.service'
 
 jest.mock('@satora/swap', () => ({

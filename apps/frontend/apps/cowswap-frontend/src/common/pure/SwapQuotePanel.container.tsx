@@ -6,7 +6,8 @@ import { Trans } from '@lingui/react/macro'
 import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 import { createPortal } from 'react-dom'
 
-import { isNativeBitcoin, useIsLightning } from 'common/state/bitcoinNetwork'
+import { useIsLightning } from 'common/hooks/useIsLightning'
+import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 
 import * as styledEl from './SwapQuotePanel.styled'
 

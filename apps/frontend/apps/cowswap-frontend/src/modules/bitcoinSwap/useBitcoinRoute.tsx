@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useCallback, useContext, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useCallback, useContext, useMemo, useState } from 'react'
 
 import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
 
@@ -7,7 +7,7 @@ import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 import { QuotePanel } from 'common/pure/SwapQuotePanel.container'
 
 import { PreviewButton, ReviewButton } from './BitcoinRoute.container'
-import { VAULT_KEY } from './bitcoinSwap.constants'
+import { VAULT_KEY } from './bitcoinSwap.const'
 import { Invoice, Provider, Recovery } from './bitcoinSwap.styled'
 import { useBitcoinQuote, type Selection } from './useBitcoinQuote'
 
@@ -149,49 +149,52 @@ function quoteLayout(
 export function useBitcoinRoute(selection: Selection): BitcoinView {
   const quote = useBitcoinQuote(selection)
   const inPanel = !!useContext(SwapQuotePanelContext)
-  const { active, price, destination, pairKey } = quote
+  const history = quote.standalone && hasHistory()
   const [dialog, open] = useState<Dialog>()
   const close = useCallback(() => open(undefined), [])
-  const { estimate } = price
-  const { output } = selection
-  const preview = active || quote.comparing ? null : selection.preview
-  const payout = quotedPayout(estimate, output)
-  const key = pairKey + ':' + selection.amount?.quotient.toString()
-  const review = currentReview(dialog, key, quote)
-  const visible = active || quote.comparing || !!preview
-  return {
-    active: visible,
-    label: preview ? 'Estimated BTC' : undefined,
-    params: visible
-      ? {
-          isPriceStatic: true,
-          disablePriceImpact: true,
-          hideTradeWarnings: true,
-          disableTradeNotifications: true,
-          isTradePriceUpdating: false,
-          disableQuotePolling: quote.lightning,
-        }
-      : undefined,
-    output: active ? payout : (preview ?? null),
-    manage: quote.standalone ? () => open('history') : undefined,
-    recipientField: invoiceField(quote),
-    ...quoteLayout(quote, selection, visible, preview, inPanel),
-    action: preview ? (
-      <PreviewButton selection={selection} />
-    ) : (
-      visible && <ReviewButton quote={quote} selection={selection} review={() => open({ key, destination })} />
-    ),
-    recovery: quote.standalone && hasHistory() && (
-      <Recovery type="button" aria-haspopup="dialog" onClick={() => open('history')}>
-        Manage BTC swaps
-      </Recovery>
-    ),
-    modal: dialog && (
-      <Suspense fallback={<span role="status">Loading swap…</span>}>
-        <BitcoinSwap review={review} close={close} />
-      </Suspense>
-    ),
-  }
+  return useMemo<BitcoinView>(() => {
+    const { active, price, destination, pairKey } = quote
+    const { estimate } = price
+    const { output } = selection
+    const preview = active || quote.comparing ? null : selection.preview
+    const payout = quotedPayout(estimate, output)
+    const key = pairKey + ':' + selection.amount?.quotient.toString()
+    const review = currentReview(dialog, key, quote)
+    const visible = active || quote.comparing || !!preview
+    return {
+      active: visible,
+      label: preview ? 'Estimated BTC' : undefined,
+      params: visible
+        ? {
+            isPriceStatic: true,
+            disablePriceImpact: true,
+            hideTradeWarnings: true,
+            disableTradeNotifications: true,
+            isTradePriceUpdating: false,
+            disableQuotePolling: quote.lightning,
+          }
+        : undefined,
+      output: active ? payout : (preview ?? null),
+      manage: quote.standalone ? () => open('history') : undefined,
+      recipientField: invoiceField(quote),
+      ...quoteLayout(quote, selection, visible, preview, inPanel),
+      action: preview ? (
+        <PreviewButton selection={selection} />
+      ) : (
+        visible && <ReviewButton quote={quote} selection={selection} review={() => open({ key, destination })} />
+      ),
+      recovery: history && (
+        <Recovery type="button" aria-haspopup="dialog" onClick={() => open('history')}>
+          Manage BTC swaps
+        </Recovery>
+      ),
+      modal: dialog && (
+        <Suspense fallback={<span role="status">Loading swap…</span>}>
+          <BitcoinSwap review={review} close={close} />
+        </Suspense>
+      ),
+    }
+  }, [quote, selection, inPanel, history, dialog, close])
 }
 
 function invoiceField(quote: ReturnType<typeof useBitcoinQuote>): ReactNode {

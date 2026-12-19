@@ -1,7 +1,7 @@
 import { Client, InMemorySwapStorage, InMemoryWalletStorage, type StoredSwap, type SwapStorage } from '@satora/swap'
 import { z } from 'zod'
 
-import { VAULT_KEY } from './bitcoinSwap.constants'
+import { VAULT_KEY } from './bitcoinSwap.const'
 
 import type { BitcoinRail } from './bitcoinRates.service'
 

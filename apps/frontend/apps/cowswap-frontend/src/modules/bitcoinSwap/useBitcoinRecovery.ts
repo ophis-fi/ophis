@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { unlock, type HistoryEntry, type Session } from './bitcoinSession.service'
+import { useBitcoinPolling } from './useBitcoinPolling'
 
 import type { Review } from './BitcoinQuote.container'
 
@@ -25,6 +26,19 @@ export interface BitcoinRecoveryProps {
   close(): void
 }
 
+async function refreshHistory(
+  session: Session,
+  setOrders: (orders: HistoryEntry[]) => void,
+  setMessage: (message: string) => void,
+): Promise<void> {
+  try {
+    setOrders(await session.read())
+  } catch {
+    setMessage('Order verification failed. Keep the backup and lock recovery.')
+    setOrders([])
+  }
+}
+
 export function useBitcoinRecovery({ close, review }: BitcoinRecoveryProps): RecoveryState {
   const dialog = useRef<HTMLDialogElement>(null)
   const active = useRef<Session>(undefined)
@@ -38,9 +52,9 @@ export function useBitcoinRecovery({ close, review }: BitcoinRecoveryProps): Rec
   const [saved, setSaved] = useState(false)
   const session = active.current
   const lastUse = useRef(Date.now())
-  const touch = (): void => {
+  const touch = useCallback((): void => {
     lastUse.current = Date.now()
-  }
+  }, [])
 
   useEffect(() => {
     mounted.current = true
@@ -53,97 +67,57 @@ export function useBitcoinRecovery({ close, review }: BitcoinRecoveryProps): Rec
     }
   }, [])
 
-  usePolling(session, close, running, generation, mounted, lastUse, setOrders, setMessage)
+  useBitcoinPolling(session, close, running, generation, mounted, lastUse, setOrders, setMessage)
 
-  const run = useCallback((fn: () => Promise<void>): void => {
-    if (running.current) return
-    running.current = true
-    generation.current++
-    setBusy(true)
-    setMessage('')
-    void (async () => {
-      try {
-        await fn()
-      } catch {
-        setMessage(
-          active.current
-            ? 'Could not complete the request. Refresh status and check the wallet before retrying.'
-            : 'Could not unlock. Check the password, backup, connection and other tabs.',
-        )
-      } finally {
+  const run = useCallback(
+    (fn: () => Promise<void>): void => {
+      if (running.current) return
+      running.current = true
+      generation.current++
+      setBusy(true)
+      setMessage('')
+      void (async () => {
         try {
-          if (active.current && mounted.current) setOrders(await active.current.read())
+          await fn()
         } catch {
-          setMessage('Order verification failed. Keep the backup and lock recovery.')
-          setOrders([])
+          setMessage(
+            active.current
+              ? 'Could not complete the request. Refresh status and check the wallet before retrying.'
+              : 'Could not unlock. Check the password, backup, connection and other tabs.',
+          )
+        } finally {
+          if (active.current && mounted.current) await refreshHistory(active.current, setOrders, setMessage)
+          running.current = false
+          if (!mounted.current) active.current?.close()
+          touch()
+          setBusy(false)
         }
-        running.current = false
-        if (!mounted.current) active.current?.close()
-        touch()
-        setBusy(false)
-      }
-    })()
-  }, [])
-  async function start(password: string, backup?: string): Promise<void> {
-    active.current = await unlock(password, backup)
-    if (active.current.restored) setHistory(true)
-  }
-  function created(): void {
-    setSaved(false)
-    setHistory(true)
-  }
-  return {
-    dialog,
-    running,
-    busy,
-    message,
-    history,
-    session,
-    orders,
-    saved,
-    setSaved,
-    start,
-    created,
-    touch,
-    run,
-  }
-}
-
-function usePolling(
-  session: Session | undefined,
-  close: () => void,
-  running: React.RefObject<boolean>,
-  generation: React.RefObject<number>,
-  mounted: React.RefObject<boolean>,
-  lastUse: { current: number },
-  setOrders: (orders: HistoryEntry[]) => void,
-  setMessage: (message: string) => void,
-): void {
-  useEffect(() => {
-    if (!session) return
-    let reading = false
-    const interval = setInterval(() => {
-      if (running.current || reading) return
-      if (Date.now() - lastUse.current > 15 * 60000) {
-        close()
-        return
-      }
-      const version = generation.current
-      reading = true
-      void session
-        .read(true)
-        .then((views) => {
-          if (version === generation.current && mounted.current) setOrders(views)
-        })
-        .catch(() => {
-          if (version !== generation.current || !mounted.current) return
-          setOrders([])
-          setMessage('Could not verify the order. Lock and reopen recovery.')
-        })
-        .finally(() => {
-          reading = false
-        })
-    }, 15000)
-    return () => clearInterval(interval)
-  }, [session, close, running, generation, mounted, lastUse, setOrders, setMessage])
+      })()
+    },
+    [touch],
+  )
+  return useMemo(
+    () => ({
+      async start(password: string, backup?: string): Promise<void> {
+        active.current = await unlock(password, backup)
+        if (active.current.restored) setHistory(true)
+      },
+      created(): void {
+        setSaved(false)
+        setHistory(true)
+      },
+      dialog,
+      running,
+      busy,
+      message,
+      history,
+      session,
+      orders,
+      saved,
+      setSaved,
+      touch,
+      run,
+    }),
+    [busy, message, history, session, orders, saved, touch, run],
+  )
 }

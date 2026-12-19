@@ -8,8 +8,8 @@ import { useInjectedWidgetParams } from 'modules/injectedWidget'
 import { useIsCurrentTradeBridging, useTradePriceImpact, useTradeRouteContext } from 'modules/trade'
 import { HighFeeWarning, MetamaskTransactionWarning, SellNativeWarningBanner } from 'modules/tradeWidgetAddons'
 
+import { useBridgingRecipientToConfirm } from '../../hooks/useBridgingRecipientToConfirm'
 import {
-  useBridgingRecipientToConfirm,
   useSmartContractRecipientConfirmed,
   useToggleSmartContractRecipientConfirmed,
 } from '../../hooks/useSmartContractRecipientConfirmed'

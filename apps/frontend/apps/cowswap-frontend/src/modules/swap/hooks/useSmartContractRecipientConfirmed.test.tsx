@@ -6,7 +6,7 @@ import { render, renderHook, screen } from '@testing-library/react'
 
 import { AddressLink } from 'common/pure/AddressLink'
 
-import { useBridgingRecipientToConfirm } from './useSmartContractRecipientConfirmed'
+import { useBridgingRecipientToConfirm } from './useBridgingRecipientToConfirm'
 
 const mockAccount = '0x1111111111111111111111111111111111111111'
 const bitcoin = AdditionalTargetChainId.BITCOIN

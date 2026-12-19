@@ -1,7 +1,7 @@
 import { bitcoinAction, canAct, canRecoverBurn, depositFor, type BitcoinAction } from './bitcoinActions.service'
 import { createBitcoinOrder, routeFor, verifiedOrder } from './bitcoinOrders.service'
 import { checkRefund, inspectRefund, sendRefund, type RefundTransfer } from './bitcoinRefund.service'
-import { VAULT_KEY } from './bitcoinSwap.constants'
+import { VAULT_KEY } from './bitcoinSwap.const'
 import { openVault, type BitcoinVault, type Instruction } from './bitcoinVault.service'
 
 import type { BitcoinEstimate, BitcoinRoute } from './bitcoinRates.service'

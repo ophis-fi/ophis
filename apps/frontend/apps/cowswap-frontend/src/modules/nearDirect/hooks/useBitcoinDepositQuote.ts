@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
 
-import { useIsLightning } from 'common/state/bitcoinNetwork'
+import { useIsLightning } from 'common/hooks/useIsLightning'
 
 import { getNearFundingDeadline, isNearAddress, requestNearQuote } from '../nearDirect.service'
 
@@ -84,11 +84,14 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
   }, [request, revision])
   const current = request && result?.request === request ? result : undefined
   const transfer = current?.transfer
-  return {
-    eligible,
-    comparing: !!request && !current,
-    transfer,
-    alternative:
-      transfer && output ? CurrencyAmount.fromRawAmount(output, transfer.response.quote.amountOut) : undefined,
-  }
+  return useMemo(
+    () => ({
+      eligible,
+      comparing: !!request && !current,
+      transfer,
+      alternative:
+        transfer && output ? CurrencyAmount.fromRawAmount(output, transfer.response.quote.amountOut) : undefined,
+    }),
+    [eligible, request, current, transfer, output],
+  )
 }

@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext } from 'react'
 
 import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
@@ -13,8 +13,4 @@ export const BitcoinNetworkContext = createContext<readonly [BitcoinNetwork, (va
 
 export function isNativeBitcoin(currency?: Currency | null): boolean {
   return !!currency && currency.decimals === 8 && NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN].equals(currency)
-}
-
-export function useIsLightning(currency?: Currency | null): boolean {
-  return useContext(BitcoinNetworkContext)?.[0] === 'Lightning' && isNativeBitcoin(currency)
 }
