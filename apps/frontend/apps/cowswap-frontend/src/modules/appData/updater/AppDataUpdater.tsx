@@ -9,7 +9,7 @@ import { useReplacedOrderUid } from 'modules/trade'
 import { useUtm } from 'modules/utm'
 import { hostFeeKindAtom, isStableTradeAtom, useVolumeFee } from 'modules/volumeFee'
 
-import type { WaitMode } from 'common/utils/isWaitAndSave'
+import type { WaitMode } from 'common/utils/isWaitAndSave.utils'
 
 import { AppDataHooksUpdater } from './AppDataHooksUpdater'
 import { AppDataInfoUpdater, UseAppDataParams } from './AppDataInfoUpdater'

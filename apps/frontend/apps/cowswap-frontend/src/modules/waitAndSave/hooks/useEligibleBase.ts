@@ -9,9 +9,9 @@ import { hostFeeKindAtom, useVolumeFee } from 'modules/volumeFee'
 
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
-import { isOphisBaseFee } from 'common/utils/isWaitAndSave'
+import { isOphisBaseFee } from 'common/utils/isWaitAndSave.utils'
 
-import { getWaitBase } from './getWaitBase'
+import { getWaitBase } from '../getWaitBase.utils'
 
 export function useEligibleBase(): string | undefined {
   const { chainId, account } = useWalletInfo()

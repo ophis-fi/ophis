@@ -5,7 +5,7 @@ import { useMachineTimeMs } from '@cowprotocol/common-hooks'
 import { useLingui } from '@lingui/react/macro'
 
 import { useLocalTimeOffset } from 'common/containers/InvalidLocalTimeWarning/localTimeOffsetState'
-import { waitTime } from 'common/utils/isWaitAndSave'
+import { waitTime } from 'common/utils/isWaitAndSave.utils'
 
 import { Title } from '../TransactionSubmittedContent/styled'
 

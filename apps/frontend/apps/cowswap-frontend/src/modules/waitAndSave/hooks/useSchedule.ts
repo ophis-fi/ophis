@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 import { atomWithQuery } from 'jotai-tanstack-query'
 
-import { BatchSchedule, fetchSchedule } from './schedule.service'
+import { BatchSchedule, fetchSchedule } from '../schedule.service'
 
 export function useSchedule(base: string | undefined, chainId: number): BatchSchedule | null {
   const query = useMemo(

@@ -4,11 +4,12 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { act, renderHook, waitFor } from '@testing-library/react'
 
-import { assertWaitSchedule } from './assertWaitSchedule'
-import { fetchSchedule } from './schedule.service'
 import { useWaitAndSave } from './useWaitAndSave'
 import { useWaitAndSaveUpdater } from './useWaitAndSaveUpdater'
 import { useWaitOrder } from './useWaitOrder'
+
+import { assertWaitSchedule } from '../assertWaitSchedule.utils'
+import { fetchSchedule } from '../schedule.service'
 
 jest.mock('cowSdk', () => ({
   solverRegistryEnvironment: () => 'prod',
@@ -33,11 +34,11 @@ jest.mock('modules/trade', () => ({
 }))
 jest.mock('modules/appData', () => ({ useAppData: () => mockAppData }))
 jest.mock('modules/tradeQuote', () => ({
-  ...jest.requireActual('../tradeQuote/utils/quoteDeadline'),
-  ...jest.requireActual('../tradeQuote/utils/currentQuoteResponse.utils'),
+  ...jest.requireActual('../../tradeQuote/utils/quoteDeadline'),
+  ...jest.requireActual('../../tradeQuote/utils/currentQuoteResponse.utils'),
   useTradeQuote: () => mockQuote,
 }))
-jest.mock('./schedule.service', () => ({ ...jest.requireActual('./schedule.service'), fetchSchedule: jest.fn() }))
+jest.mock('../schedule.service', () => ({ ...jest.requireActual('../schedule.service'), fetchSchedule: jest.fn() }))
 
 const now = Math.floor(Date.now() / 1000)
 const mockWallet = {

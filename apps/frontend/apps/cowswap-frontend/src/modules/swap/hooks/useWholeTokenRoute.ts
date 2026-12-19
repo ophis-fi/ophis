@@ -15,7 +15,7 @@ import { useQuoteParams, useTradeQuote } from 'modules/tradeQuote'
 import { useSlippageConfig, useTradeSlippageValueAndType } from 'modules/tradeSlippage'
 import { useUsdAmount } from 'modules/usdAmount'
 
-import { isWaitAndSave } from 'common/utils/isWaitAndSave'
+import { isWaitAndSave } from 'common/utils/isWaitAndSave.utils'
 
 import { useCowDepositGas } from './useCowDepositGas'
 import { useDirectOutput } from './useDirectOutput'

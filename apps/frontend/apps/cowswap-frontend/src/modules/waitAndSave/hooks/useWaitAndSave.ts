@@ -8,12 +8,13 @@ import { isVolumeOnlyChain } from 'ophis/partnerFeeDefault'
 
 import { useDerivedTradeState } from 'modules/trade'
 
-import { waitSelectionAtom } from 'common/state/waitSelectionAtom'
-import { WaitMode } from 'common/utils/isWaitAndSave'
+import { waitSelectionAtom } from 'common/state/waitSelection.atoms'
+import { WaitMode } from 'common/utils/isWaitAndSave.utils'
 
-import { BatchSchedule } from './schedule.service'
 import { useEligibleBase } from './useEligibleBase'
 import { useSchedule } from './useSchedule'
+
+import { BatchSchedule } from '../schedule.service'
 
 interface WaitAndSave {
   mode: WaitMode

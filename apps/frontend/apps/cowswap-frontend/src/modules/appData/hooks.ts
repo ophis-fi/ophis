@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { DEFAULT_APP_CODE, SAFE_APP_CODE } from '@cowprotocol/common-const'
 import { useIsSafeApp } from '@cowprotocol/wallet'
 
-import { getWaitMode } from 'common/utils/isWaitAndSave'
+import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
 
 import { appDataHooksAtom, appDataInfoAtom } from './state/atoms'
 import { AppDataInfo } from './types'

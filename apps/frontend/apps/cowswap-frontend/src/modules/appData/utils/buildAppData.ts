@@ -3,7 +3,7 @@ import { stringifyDeterministic } from '@cowprotocol/cow-sdk'
 
 import { metadataApiSDK } from 'cowSdk'
 
-import { isOphisBaseFee, WaitMode } from 'common/utils/isWaitAndSave'
+import { isOphisBaseFee, WaitMode } from 'common/utils/isWaitAndSave.utils'
 import { toKeccak256 } from 'common/utils/toKeccak256'
 
 import { filterHooks, HooksFilter } from './appDataFilter'

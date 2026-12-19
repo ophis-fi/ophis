@@ -8,10 +8,11 @@ import { AppDataInfo, useAppData } from 'modules/appData'
 import { TradeDerivedState, useDerivedTradeState } from 'modules/trade'
 import { currentQuoteResponse, getQuoteTimeOffset, TradeQuoteState, useTradeQuote } from 'modules/tradeQuote'
 
-import { getWaitMode, WaitMode, waitTime } from 'common/utils/isWaitAndSave'
+import { getWaitMode, WaitMode, waitTime } from 'common/utils/isWaitAndSave.utils'
 
-import { BatchSchedule, WaitTiming, waitTiming } from './schedule.service'
 import { useWaitAndSave } from './useWaitAndSave'
+
+import { BatchSchedule, WaitTiming, waitTiming } from '../schedule.service'
 
 // Undefined uses the ordinary deadline. Null blocks signing while either document is stale.
 export function useWaitOrder(): WaitTiming | null | undefined {

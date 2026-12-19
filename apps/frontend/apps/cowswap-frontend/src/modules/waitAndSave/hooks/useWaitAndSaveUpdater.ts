@@ -1,8 +1,8 @@
 import { useSetAtom } from 'jotai'
 import { useEffect } from 'react'
 
-import { waitSelectionAtom } from 'common/state/waitSelectionAtom'
-import { WaitMode } from 'common/utils/isWaitAndSave'
+import { waitSelectionAtom } from 'common/state/waitSelection.atoms'
+import { WaitMode } from 'common/utils/isWaitAndSave.utils'
 
 import { useWaitAndSave } from './useWaitAndSave'
 

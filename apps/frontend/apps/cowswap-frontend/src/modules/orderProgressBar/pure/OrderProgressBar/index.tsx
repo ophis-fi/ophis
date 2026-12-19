@@ -4,7 +4,7 @@ import { useCowAnalytics } from '@cowprotocol/analytics'
 
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 
-import { WaitForBatch } from './WaitForBatch'
+import { WaitForBatch } from './WaitForBatch.container'
 import { getWaitStart } from './waitStart.utils'
 
 import { FINAL_STATES } from '../../constants'

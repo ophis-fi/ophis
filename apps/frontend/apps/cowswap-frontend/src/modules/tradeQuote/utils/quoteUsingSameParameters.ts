@@ -6,7 +6,7 @@ import { Nullish } from 'types'
 
 import type { AppDataInfo, CowHook } from 'modules/appData'
 
-import { getWaitMode } from 'common/utils/isWaitAndSave'
+import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
 
 import type { TradeQuoteState } from '../state/tradeQuoteAtom'
 

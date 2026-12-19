@@ -10,11 +10,11 @@ import { Info } from 'react-feather'
 import SVG from 'react-inlinesvg'
 
 import { useLocalTimeOffset } from 'common/containers/InvalidLocalTimeWarning/localTimeOffsetState'
-import { waitTime } from 'common/utils/isWaitAndSave'
+import { waitTime } from 'common/utils/isWaitAndSave.utils'
 
 import DELIVERY_DATE from './delivery-date.svg'
+import { useWaitAndSave } from './hooks/useWaitAndSave'
 import { BatchSchedule, WaitTiming, waitTiming } from './schedule.service'
-import { useWaitAndSave } from './useWaitAndSave'
 import * as styledEl from './WaitAndSave.styled'
 
 function BatchCountdown({ schedule }: { schedule: BatchSchedule }): ReactNode {

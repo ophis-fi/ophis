@@ -6,7 +6,7 @@ import { getCurrencyAddress } from '@cowprotocol/common-utils'
 
 import ms from 'ms.macro'
 
-import { getWaitMode } from 'common/utils/isWaitAndSave'
+import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
 
 import { usePollQuoteCallback } from './usePollQuoteCallback'
 import { useQuoteParams } from './useQuoteParams'

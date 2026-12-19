@@ -2,7 +2,7 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { t } from '@lingui/core/macro'
 
-import { getWaitBase } from './getWaitBase'
+import { getWaitBase } from './getWaitBase.utils'
 import { fetchSchedule } from './schedule.service'
 
 // Permit and receiver checks can outlive the schedule shown in the confirmation.

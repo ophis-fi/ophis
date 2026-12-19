@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import ms from 'ms.macro'
 import { acrossValidToLimit, nearValidToLimit, relayValidToLimit } from 'tradingSdk/ophisBridgeValidTo'
 
-import { waitTime } from 'common/utils/isWaitAndSave'
+import { waitTime } from 'common/utils/isWaitAndSave.utils'
 
 import { getIsFastQuote } from './getIsFastQuote'
 

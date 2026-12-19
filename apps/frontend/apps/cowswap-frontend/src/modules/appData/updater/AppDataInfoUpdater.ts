@@ -6,7 +6,7 @@ import { CowEnv } from '@cowprotocol/cow-sdk'
 
 import type { AppCodeWithWidgetMetadata } from 'modules/injectedWidget'
 
-import type { WaitMode } from 'common/utils/isWaitAndSave'
+import type { WaitMode } from 'common/utils/isWaitAndSave.utils'
 
 import { UserConsentsMetadata } from '../hooks/useRwaConsentForAppData'
 import { appDataInfoAtom } from '../state/atoms'

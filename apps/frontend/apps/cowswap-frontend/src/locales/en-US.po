@@ -8045,11 +8045,11 @@ msgstr "Minimum {minMinutes} min, maximum {maxMinutes} min."
 msgid "The quote or scheduled batch has changed. Review the swap again."
 msgstr "The quote or scheduled batch has changed. Review the swap again."
 
-#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/OrderProgressBar/WaitForBatch.tsx
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/OrderProgressBar/WaitForBatch.container.tsx
 msgid "Expected batch in {duration}"
 msgstr "Expected batch in {duration}"
 
-#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/OrderProgressBar/WaitForBatch.tsx
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/OrderProgressBar/WaitForBatch.container.tsx
 msgid "If the batch misses, your order stays in regular auctions until it fills or expires."
 msgstr "If the batch misses, your order stays in regular auctions until it fills or expires."
 
@@ -8069,7 +8069,7 @@ msgstr "Wait & Save sets the deadline from the batch schedule."
 msgid "Estimated batch at {batch}. Order expires at {expiry}."
 msgstr "Estimated batch at {batch}. Order expires at {expiry}."
 
-#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/OrderProgressBar/WaitForBatch.tsx
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/OrderProgressBar/WaitForBatch.container.tsx
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
 msgid "Wait & Save"

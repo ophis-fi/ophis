@@ -18,7 +18,7 @@ import { AppDataInfo } from 'modules/appData'
 import { mapOperatorErrorToQuoteError, QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 import { coWBFFClient } from 'common/services/bff'
-import { isWaitAndSave } from 'common/utils/isWaitAndSave'
+import { isWaitAndSave } from 'common/utils/isWaitAndSave.utils'
 
 import { getSwapQuote } from './getSwapQuote'
 
