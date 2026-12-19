@@ -49,7 +49,7 @@ export function TradeApproveButton(props: TradeApproveButtonProps): ReactNode {
   const { approvalState } = useApprovalStateForSpender(amountToApprove, spender)
   const approveAndSwap = useApproveAndSwap(props)
   const { callback: approveWithPreventedDoubleExecution, isExecuting } = usePreventDoubleExecution(approveAndSwap)
-  const { data: cachedPermit, isLoading: cachedPermitLoading } = useHasCachedPermit(amountToApprove)
+  const { data: cachedPermit } = useHasCachedPermit(amountToApprove)
   const approveLabel = useGetConfirmButtonLabel('approve', isCurrentTradeBridging)
   const swapLabel = useGetConfirmButtonLabel('swap', isCurrentTradeBridging)
 
@@ -69,7 +69,7 @@ export function TradeApproveButton(props: TradeApproveButtonProps): ReactNode {
   }
 
   const isPending = isExecuting || approvalState === ApprovalState.PENDING
-  const noCachedPermit = !cachedPermitLoading && !cachedPermit
+  const noCachedPermit = !cachedPermit
 
   const label = props.label || (noCachedPermit ? approveLabel : swapLabel)
   const clickEvent = noCachedPermit ? approveClickEvent : (swapClickEvent ?? approveClickEvent)
