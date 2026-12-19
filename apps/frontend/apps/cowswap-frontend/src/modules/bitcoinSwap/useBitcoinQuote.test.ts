@@ -1,3 +1,4 @@
+import { getDefaultStore } from 'jotai'
 import { createElement, type ReactElement, type ReactNode } from 'react'
 
 import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
@@ -5,6 +6,7 @@ import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { act, render, renderHook, waitFor } from '@testing-library/react'
+import { queryClientAtom } from 'jotai-tanstack-query'
 import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 
 import { BitcoinNetworkContext, type BitcoinNetwork } from 'common/state/bitcoinNetwork'
@@ -33,6 +35,8 @@ const sell: Selection = { input: usdc, output: btc, amount: CurrencyAmount.fromR
 const quote = (): unknown => ({ at: Date.now(), quote: { net_target_amount: '50000' } })
 
 beforeEach(() => {
+  getDefaultStore().get(queryClientAtom).clear()
+  mockDiscover.mockClear()
   mockEstimate.mockReset().mockImplementation(async () => quote())
 })
 

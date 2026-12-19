@@ -42,6 +42,7 @@ interface WalletTerms {
   order: StoredSwap
   refund: boolean
   onSent(hash: string): Promise<void>
+  onReverted(hash: string): Promise<void>
 }
 
 const permit = z.object({ spender: z.string(), permitted: z.object({ token: z.string(), amount: z.bigint() }) })
@@ -117,7 +118,10 @@ export function bitcoinSigner(wallet: WalletClient, terms: WalletTerms): EvmSign
     },
     async waitForReceipt(hash) {
       await check()
-      return client.waitForTransactionReceipt({ hash: hex(hash) })
+      const receipt = await client.waitForTransactionReceipt({ hash: hex(hash) })
+      if (receipt.status === 'reverted' && receipt.transactionHash.toLowerCase() === hash.toLowerCase())
+        await terms.onReverted(hash)
+      return receipt
     },
     async getTransaction(hash) {
       await check()

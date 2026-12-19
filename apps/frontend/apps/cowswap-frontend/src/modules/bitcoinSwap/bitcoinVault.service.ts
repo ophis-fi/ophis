@@ -23,7 +23,14 @@ export interface Instruction {
   debit: string
   credit: string
   submitted?: string
+  refundHash?: `0x${string}`
+  refundConfirmed?: boolean
   backupSaved?: boolean
+}
+
+interface PendingInstruction {
+  id: string
+  terms: Instruction
 }
 
 interface Snapshot {
@@ -130,6 +137,10 @@ export function looksLikeWalletSecret(value: string): boolean {
   return [12, 15, 18, 21, 24].includes(words.length) && words.every((word) => /^\p{L}+$/u.test(word))
 }
 
+async function preventDeletion(): Promise<never> {
+  throw Error('Recovery records cannot be deleted')
+}
+
 export async function openVault(password: string, backup?: string): Promise<BitcoinVault> {
   const current = localStorage.getItem(VAULT_KEY)
   if (backup !== undefined && current !== null) throw Error('Existing recovery data cannot be replaced')
@@ -145,7 +156,7 @@ export async function openVault(password: string, backup?: string): Promise<Bitc
   let previous = current
   let queue = Promise.resolve()
   let closed = false
-  async function save(): Promise<void> {
+  async function save(change?: PendingInstruction): Promise<void> {
     const mnemonic = await wallet.getMnemonic()
     if (!mnemonic || closed) throw Error('Locked')
     const state: Snapshot = {
@@ -153,7 +164,7 @@ export async function openVault(password: string, backup?: string): Promise<Bitc
       mnemonic,
       index: await wallet.getKeyIndex(),
       orders: await memory.getAll(),
-      instructions,
+      instructions: change ? { ...instructions, [change.id]: change.terms } : instructions,
     }
     const iv = crypto.getRandomValues(new Uint8Array(12))
     const encrypted = await crypto.subtle.encrypt(
@@ -167,12 +178,14 @@ export async function openVault(password: string, backup?: string): Promise<Bitc
     if (closed || localStorage.getItem(VAULT_KEY) !== previous) throw Error('Recovery data changed')
     localStorage.setItem(VAULT_KEY, bytes)
     previous = bytes
+    if (change) instructions[change.id] = change.terms
   }
 
-  // Serialize writes from the SDK tracker and wallet. A failed write blocks all further funding.
-  function persist(): Promise<void> {
-    queue = queue.then(save)
-    return queue
+  // A failed save rejects its caller. Later writes still check the last committed record.
+  function persist(change?: PendingInstruction): Promise<void> {
+    const write = queue.then(() => save(change))
+    queue = write.catch(() => undefined)
+    return write
   }
   const store: SwapStorage = {
     get: (id) => memory.get(id),
@@ -186,12 +199,8 @@ export async function openVault(password: string, backup?: string): Promise<Bitc
       await memory.update(id, response)
       await persist()
     },
-    delete: async () => {
-      throw Error('Recovery records cannot be deleted')
-    },
-    clear: async () => {
-      throw Error('Recovery records cannot be deleted')
-    },
+    delete: preventDeletion,
+    clear: preventDeletion,
   }
   const client = await trackedClient(wallet, store, persist)
   if (backup !== undefined) await persist()
@@ -216,7 +225,7 @@ export interface BitcoinVault {
   restored: boolean
   client: Client
   instructions: Record<string, Instruction>
-  persist(): Promise<void>
+  persist(change?: PendingInstruction): Promise<void>
   backup(): Promise<string>
   close(): void
 }

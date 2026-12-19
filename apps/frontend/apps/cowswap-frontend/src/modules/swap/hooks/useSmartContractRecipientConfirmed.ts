@@ -29,7 +29,7 @@ export function useToggleSmartContractRecipientConfirmed(): (state: boolean) => 
 }
 
 export function useBridgingRecipientToConfirm(): string | undefined {
-  const { outputCurrency, outputCurrencyAmount, recipient } = useSwapDerivedState()
+  const { outputCurrency, outputCurrencyAmount, recipient, recipientAddress } = useSwapDerivedState()
   const { account } = useWalletInfo()
   const { isLoading } = useTradeQuote()
   const isCurrentTradeBridging = useIsCurrentTradeBridging()
@@ -37,5 +37,5 @@ export function useBridgingRecipientToConfirm(): string | undefined {
 
   if (!isSmartContractWallet || !isCurrentTradeBridging || isLoading || !account || !outputCurrency) return
   if (isFractionFalsy(outputCurrencyAmount) || !outputCurrencyAmount?.currency.equals(outputCurrency)) return
-  return getBridgeRecipient(outputCurrency.chainId, recipient, account)
+  return getBridgeRecipient(outputCurrency.chainId, recipient, account, recipientAddress)
 }

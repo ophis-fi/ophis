@@ -1,13 +1,15 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
 
 import { BitcoinHistory } from './BitcoinHistory.container'
-import { BitcoinQuote, type Review } from './BitcoinQuote.container'
-import { unlock, type OrderView, type Session } from './bitcoinSession.service'
+import { BitcoinQuote } from './BitcoinQuote.container'
 import { VAULT_KEY } from './bitcoinSwap.constants'
 import { Dialog } from './bitcoinSwap.styled'
 import { looksLikeWalletSecret } from './bitcoinVault.service'
+import { useBitcoinRecovery, type BitcoinRecoveryProps } from './useBitcoinRecovery'
+
+import type { Session } from './bitcoinSession.service'
 
 function UnlockPanel({
   history,
@@ -100,111 +102,8 @@ function UnlockPanel({
   )
 }
 
-interface RecoveryState {
-  dialog: React.RefObject<HTMLDialogElement | null>
-  running: React.RefObject<boolean>
-  busy: boolean
-  message: string
-  history: boolean
-  session?: Session
-  orders: OrderView[]
-  saved: boolean
-  setSaved(value: boolean): void
-  start(password: string, backup?: string): Promise<void>
-  created(): void
-  touch(): void
-  run(fn: () => Promise<void>): void
-}
-
-interface Props {
-  review?: Review
-  close(): void
-}
-
-function useRecovery({ close, review }: Props): RecoveryState {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const active = useRef<Session>(undefined)
-  const mounted = useRef(false)
-  const running = useRef(false)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [history, setHistory] = useState(!review)
-  const [orders, setOrders] = useState<OrderView[]>([])
-  const [saved, setSaved] = useState(false)
-  const session = active.current
-  const lastUse = useRef(Date.now())
-  const touch = (): void => {
-    lastUse.current = Date.now()
-  }
-
-  useEffect(() => {
-    mounted.current = true
-    const node = dialog.current
-    node?.showModal()
-    return () => {
-      mounted.current = false
-      node?.close()
-      if (!running.current) active.current?.close()
-    }
-  }, [])
-
-  usePolling(session, close, running, mounted, lastUse, setOrders, setMessage)
-
-  const run = useCallback((fn: () => Promise<void>): void => {
-    if (running.current) return
-    running.current = true
-    setBusy(true)
-    setMessage('')
-    void (async () => {
-      try {
-        await fn()
-      } catch {
-        setMessage(
-          active.current
-            ? 'Could not complete the request. Refresh status and check the wallet before retrying.'
-            : 'Could not unlock. Check the password, backup, connection and other tabs.',
-        )
-      } finally {
-        try {
-          if (active.current && mounted.current) setOrders(await active.current.read())
-        } catch {
-          setMessage('Order verification failed. Keep the backup and lock recovery.')
-          setOrders([])
-        }
-        running.current = false
-        if (!mounted.current) active.current?.close()
-        touch()
-        setBusy(false)
-      }
-    })()
-  }, [])
-  async function start(password: string, backup?: string): Promise<void> {
-    active.current = await unlock(password, backup)
-    if (active.current.restored) setHistory(true)
-  }
-  function created(): void {
-    setSaved(false)
-    setHistory(true)
-  }
-  return {
-    dialog,
-    running,
-    busy,
-    message,
-    history,
-    session,
-    orders,
-    saved,
-    setSaved,
-    start,
-    created,
-    touch,
-    run,
-  }
-}
-
-export function BitcoinSwap(props: Props): ReactNode {
-  const state = useRecovery(props)
+export function BitcoinSwap(props: BitcoinRecoveryProps): ReactNode {
+  const state = useBitcoinRecovery(props)
   const { busy, history, session, orders, run, message, touch } = state
   const { dialog, running, created, start, saved, setSaved } = state
   return createPortal(
@@ -254,16 +153,23 @@ export function BitcoinSwap(props: Props): ReactNode {
                 Refresh status
               </button>
               {!orders.length && <p>No verified orders on this device.</p>}
-              {orders.map((order) => (
-                <BitcoinHistory
-                  key={order.id}
-                  session={session}
-                  run={run}
-                  order={order}
-                  close={props.close}
-                  saved={saved}
-                />
-              ))}
+              {orders.map((order) =>
+                'unverified' in order ? (
+                  <p role="alert" key={order.id}>
+                    Could not verify order {order.id}. Actions are disabled for this order. Refresh its status before
+                    continuing.
+                  </p>
+                ) : (
+                  <BitcoinHistory
+                    key={order.id}
+                    session={session}
+                    run={run}
+                    order={order}
+                    close={props.close}
+                    saved={saved}
+                  />
+                ),
+              )}
             </>
           )
         )}
@@ -271,42 +177,6 @@ export function BitcoinSwap(props: Props): ReactNode {
     </Dialog>,
     document.body,
   )
-}
-
-function usePolling(
-  session: Session | undefined,
-  close: () => void,
-  running: React.RefObject<boolean>,
-  mounted: React.RefObject<boolean>,
-  lastUse: { current: number },
-  setOrders: (orders: OrderView[]) => void,
-  setMessage: (message: string) => void,
-): void {
-  useEffect(() => {
-    if (!session) return
-    let reading = false
-    const interval = setInterval(() => {
-      if (running.current || reading) return
-      if (Date.now() - lastUse.current > 15 * 60000) {
-        close()
-        return
-      }
-      reading = true
-      void session
-        .read(true)
-        .then((views) => {
-          if (!running.current && mounted.current) setOrders(views)
-        })
-        .catch(() => {
-          setOrders([])
-          setMessage('Could not verify the order. Lock and reopen recovery.')
-        })
-        .finally(() => {
-          reading = false
-        })
-    }, 15000)
-    return () => clearInterval(interval)
-  }, [session, close, running, mounted, lastUse, setOrders, setMessage])
 }
 
 async function download(session: Session, setSaved: (value: boolean) => void): Promise<void> {

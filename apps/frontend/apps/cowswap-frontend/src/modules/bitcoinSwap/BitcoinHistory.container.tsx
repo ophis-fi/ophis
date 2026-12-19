@@ -9,9 +9,9 @@ import { useToggleWalletModal } from 'legacy/state/application/hooks'
 import { useBridgeWallet } from 'modules/cctp'
 
 import { displayAmount, routeBridge } from './bitcoinRates.service'
+import { BridgeRecovery } from './BridgeRecovery.container'
 
-import type { BitcoinAction } from './bitcoinOrders.service'
-import type { RefundTransfer } from './bitcoinRefund.service'
+import type { BitcoinAction } from './bitcoinActions.service'
 import type { OrderView, Session } from './bitcoinSession.service'
 
 const labels: Record<BitcoinAction, string> = {
@@ -22,7 +22,7 @@ const labels: Record<BitcoinAction, string> = {
   recover_cctp_claim: 'Recover CCTP transfer',
 }
 
-interface Props {
+export interface HistoryProps {
   session: Session
   order: OrderView
   saved: boolean
@@ -30,7 +30,7 @@ interface Props {
   close(): void
 }
 
-export function BitcoinHistory({ session, order, saved, run, close }: Props): ReactNode {
+export function BitcoinHistory({ session, order, saved, run, close }: HistoryProps): ReactNode {
   const { route, terms, id, deposit, deadline } = order
   const { coin, rail, sellBtc } = route
   const bridge = routeBridge(route)
@@ -78,6 +78,17 @@ export function BitcoinHistory({ session, order, saved, run, close }: Props): Re
           </button>
         </>
       )}
+      {order.canResumePayment && (
+        <details>
+          <summary>Marked as sent by mistake?</summary>
+          <p>
+            Check your wallet first. Sending twice can result in a loss. If a payment is pending or uncertain, wait.
+          </p>
+          <button type="button" onClick={() => run(() => session.resumePayment(id))}>
+            I checked my wallet. No payment was sent or is pending.
+          </button>
+        </details>
+      )}
       {deposit && (
         <>
           <p>
@@ -101,7 +112,7 @@ export function BitcoinHistory({ session, order, saved, run, close }: Props): Re
   )
 }
 
-function OrderActions({ session, order, run, close }: Omit<Props, 'saved'>): ReactNode {
+function OrderActions({ session, order, run, close }: Omit<HistoryProps, 'saved'>): ReactNode {
   const { account } = useWalletInfo()
   const chain = useWalletChainId()
   const wallet = useBridgeWallet()
@@ -167,75 +178,6 @@ function OrderActions({ session, order, run, close }: Omit<Props, 'saved'>): Rea
           </button>
         )
       })}
-    </>
-  )
-}
-
-function BridgeRecovery({ order, session, run }: Pick<Props, 'order' | 'session' | 'run'>): ReactNode {
-  const [hash, setHash] = useState(order.burn ?? '')
-  const [transfer, setTransfer] = useState<RefundTransfer>()
-  return (
-    <>
-      <small>
-        The CCTP deposit settles through this order’s Arbitrum account. Save an updated backup after sending. Timeout
-        refunds may be in a BTC token. Transferring a refund requires ETH on Arbitrum.
-      </small>
-      <code>{order.terms.depositor}</code>
-      {order.canRecover && (
-        <details>
-          <summary>Recover an unsettled USDC burn</summary>
-          <p>This sends the USDC to the original funding address on Arbitrum and ends the bridge attempt.</p>
-          {!order.burn && (
-            <label>
-              Source transaction hash
-              <input value={hash} onChange={(e) => setHash(e.target.value.trim())} />
-            </label>
-          )}
-          <button
-            type="button"
-            disabled={!/^0x[0-9a-f]{64}$/i.test(order.burn ?? hash)}
-            onClick={() => run(() => session.act(order.id, 'recover_cctp_claim', undefined, order.burn ?? hash))}
-          >
-            Recover USDC on Arbitrum
-          </button>
-        </details>
-      )}
-      <details>
-        <summary>Transfer a settled refund</summary>
-        <button
-          type="button"
-          onClick={() =>
-            run(async () => {
-              setTransfer(undefined)
-              setTransfer(await session.inspectRefund(order.id))
-            })
-          }
-        >
-          Check Arbitrum refund
-        </button>
-        {transfer && (
-          <>
-            <p>
-              {transfer.label} · token <code>{transfer.token}</code>
-            </p>
-            <p>
-              The swap account needs up to {transfer.fee} ETH for gas. Its recovery key will sign this transfer to{' '}
-              <code>{transfer.to}</code>.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                run(async () => {
-                  await session.sendRefund(transfer)
-                  setTransfer(undefined)
-                })
-              }
-            >
-              Send refund to funding wallet
-            </button>
-          </>
-        )}
-      </details>
     </>
   )
 }

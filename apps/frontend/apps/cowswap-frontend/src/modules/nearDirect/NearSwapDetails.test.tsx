@@ -18,12 +18,6 @@ jest.mock('./nearDirect.styled', () => ({ Stack: ({ children }: { children: Reac
 jest.mock('./NearQuote.pure', () => ({ NearQuote: () => <p>Quoted amounts</p> }))
 jest.mock('./StarknetWalletConnect.container', () => ({ StarknetWalletConnect: () => null }))
 jest.mock('common/pure/AddressInputPanel', () => ({ AddressInputPanel: () => null }))
-jest.mock('./hooks/useNearSwapAddresses', () => ({
-  useNearSwapAddresses: (_source: unknown, _destination: unknown, refundTo: string, recipient: string) => ({
-    refundTo,
-    recipient,
-  }),
-}))
 jest.mock('@cowprotocol/ui', () => ({
   ButtonPrimary: (props: ComponentProps<'button'>) => <button {...props} />,
   ButtonSecondary: (props: ComponentProps<'button'>) => <button {...props} />,

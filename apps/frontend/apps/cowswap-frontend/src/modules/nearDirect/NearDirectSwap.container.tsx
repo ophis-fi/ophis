@@ -16,6 +16,7 @@ import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 
 import { useBitcoinDepositQuote } from './hooks/useBitcoinDepositQuote'
 import { useNearFundingBalance } from './hooks/useNearFundingBalance'
+import { useNearSwapAddresses } from './hooks/useNearSwapAddresses'
 import { useNearSwapSelection } from './hooks/useNearSwapSelection'
 import { nearTokensAtom } from './nearDirect.atoms'
 import * as styledEl from './nearDirect.styled'
@@ -37,12 +38,13 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
   const inputAmount = tryParseCurrencyAmount(selection.amount, selection.input) ?? null
   const quoteAmount = inputAmount?.toExact() ?? ''
   const disabled = busy || !!preview
-  const addresses = { source, destination, recipient, refundTo }
+  const resolved = useNearSwapAddresses(source, destination, refundTo, recipient)
+  const addresses = { source, destination, ...resolved }
   const deposit = useBitcoinDepositQuote({ ...selection, ...addresses, amount: quoteAmount, disabled })
   const bitcoin = useBitcoinRoute({
     ...selection,
     amount: inputAmount,
-    recipient,
+    recipient: destination ? resolved.recipient : recipient,
     disabled,
     alternative: deposit.alternative,
     alternativeProvider: 'NEAR Intents',
@@ -57,6 +59,7 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
       {bitcoin.action || (
         <NearSwapDetails
           {...addresses}
+          refundInput={refundTo}
           amount={quoteAmount}
           setRefundTo={setRefundTo}
           compared={deposit.transfer}

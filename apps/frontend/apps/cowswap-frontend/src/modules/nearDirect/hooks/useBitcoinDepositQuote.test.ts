@@ -53,6 +53,11 @@ it('only compares a current quote with both addresses and drops it on edits and 
   expect(result.current.alternative?.toExact()).toBe('51.789')
   await act(async () => jest.advanceTimersByTimeAsync(60000))
   expect(result.current.alternative).toBeUndefined()
+  expect(result.current.comparing).toBe(true)
+  mockRequest.mockResolvedValueOnce({ response: { quote: { amountOut: '52000000' } } })
+  await act(async () => jest.advanceTimersByTimeAsync(500))
+  expect(mockRequest).toHaveBeenCalledTimes(3)
+  expect(result.current.alternative?.toExact()).toBe('52')
 })
 
 it('never requests a Bitcoin deposit on Lightning', async () => {

@@ -1,14 +1,6 @@
-import {
-  bitcoinAction,
-  canAct,
-  canRecoverBurn,
-  createBitcoinOrder,
-  depositFor,
-  matchesOrder,
-  routeFor,
-  type BitcoinAction,
-} from './bitcoinOrders.service'
-import { inspectRefund, sendRefund, type RefundTransfer } from './bitcoinRefund.service'
+import { bitcoinAction, canAct, canRecoverBurn, depositFor, type BitcoinAction } from './bitcoinActions.service'
+import { createBitcoinOrder, routeFor, verifiedOrder } from './bitcoinOrders.service'
+import { checkRefund, inspectRefund, sendRefund, type RefundTransfer } from './bitcoinRefund.service'
 import { VAULT_KEY } from './bitcoinSwap.constants'
 import { openVault, type BitcoinVault, type Instruction } from './bitcoinVault.service'
 
@@ -27,16 +19,21 @@ export interface OrderView {
   resume: boolean
   burn?: string
   canRecover: boolean
+  canResumePayment: boolean
   actions: BitcoinAction[]
   claimBefore?: number
   fee?: number
   deadline?: number | null
 }
 
+export type HistoryEntry = OrderView | { id: string; unverified: true }
+
 export interface Session {
   restored: boolean
   create(estimate: BitcoinEstimate, recipient: string, owner?: string, wallet?: WalletClient): Promise<string>
-  read(refresh?: boolean): Promise<OrderView[]>
+  read(refresh?: boolean): Promise<HistoryEntry[]>
+  checkRefund(id: string): Promise<void>
+  resumePayment(id: string): Promise<void>
   inspectRefund(id: string): Promise<RefundTransfer>
   sendRefund(review: RefundTransfer): Promise<void>
   backup(): Promise<string>
@@ -66,6 +63,12 @@ function claimDeadline(r: StoredSwap['response']): number | undefined {
   return
 }
 
+function unpaid(order: StoredSwap, terms: Instruction, current?: SwapActions): boolean {
+  if (terms.submitted !== 'sent' || !current) return false
+  if (terms.rail === 'Bitcoin' && current.observations?.clientHtlc !== 'absent') return false
+  return !!depositFor(order, { ...terms, submitted: undefined }, current)
+}
+
 function view(
   order: StoredSwap,
   terms: Instruction,
@@ -87,7 +90,8 @@ function view(
     fee: r.fee_sats,
     resume: !!order.cctpBurnTxid,
     burn: order.cctpBurnTxid,
-    canRecover: canRecoverBurn(order, terms),
+    canRecover: online && canRecoverBurn(order, terms),
+    canResumePayment: !restored && unpaid(order, terms, current),
     deposit: restored ? undefined : depositFor(order, terms, current),
     deadline:
       r.direction === 'bitcoin_to_evm'
@@ -100,7 +104,7 @@ function view(
   }
 }
 
-function session(vault: BitcoinVault, release: () => void): Session {
+export function createBitcoinSession(vault: BitcoinVault, release: () => void): Session {
   const { client, instructions, restored } = vault
   const actions = new Map<string, SwapActions>()
   const offline = new Set<string>()
@@ -111,16 +115,26 @@ function session(vault: BitcoinVault, release: () => void): Session {
     backup: vault.backup,
     inspectRefund: (id) => inspectRefund(vault, id),
     sendRefund: (review) => sendRefund(vault, review),
+    checkRefund: (id) => checkRefund(vault, id),
+    async resumePayment(id) {
+      const terms = instructions[id]
+      if (!terms || restored) throw Error('Missing local order')
+      await client.getSwap(id, { updateStorage: true })
+      const order = await client.getStoredSwap(id)
+      if (!order || order.swapId !== id || !unpaid(order, terms, actions.get(id))) throw Error('Payment not verified')
+      await vault.persist({ id, terms: { ...terms, submitted: undefined } })
+    },
     async mark(id, paid) {
       const terms = instructions[id]
       if (!terms || restored) throw Error('Missing local order')
-      if (paid) terms.submitted = 'sent'
-      else terms.backupSaved = true
+      if (!paid) return vault.persist({ id, terms: { ...terms, backupSaved: true } })
+      if (!terms.sellBtc || !terms.backupSaved || terms.submitted) throw Error('Unexpected payment')
+      terms.submitted = 'sent'
       await vault.persist()
     },
     act: (id, action, wallet, refund) => bitcoinAction(vault, id, action, () => actions.get(id), wallet, refund),
     async read(refresh) {
-      const views: OrderView[] = []
+      const views: HistoryEntry[] = []
       for (const [id, terms] of Object.entries(instructions).reverse()) {
         const state = actions.get(id)
         let fresh = !offline.has(id)
@@ -134,9 +148,12 @@ function session(vault: BitcoinVault, release: () => void): Session {
             fresh = false
           }
         }
-        const order = await client.getStoredSwap(id)
-        if (!order || !matchesOrder(order, terms)) throw Error('Unexpected order')
-        views.push(view(order, terms, restored, fresh, fresh ? actions.get(id) : undefined))
+        try {
+          const order = await verifiedOrder(vault, id, terms)
+          views.push(view(order, terms, restored, fresh, fresh ? actions.get(id) : undefined))
+        } catch {
+          views.push({ id, unverified: true })
+        }
       }
       return views
     },
@@ -157,7 +174,7 @@ export function unlock(password: string, backup?: string): Promise<Session> {
         const vault = await openVault(password, backup)
         try {
           await vault.client.startTracking()
-          await new Promise<void>((release) => resolve(session(vault, release)))
+          await new Promise<void>((release) => resolve(createBitcoinSession(vault, release)))
         } catch (error) {
           vault.close()
           throw error

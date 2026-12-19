@@ -1,10 +1,11 @@
+import { useAtomValue } from 'jotai'
 import { useEffect, useMemo, useState } from 'react'
 
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import type { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
+import { atomWithQuery } from 'jotai-tanstack-query'
 import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
-import useSWR from 'swr'
 
 import { isNativeBitcoin, useIsLightning } from 'common/state/bitcoinNetwork'
 
@@ -98,29 +99,41 @@ function useRoutes(
   loading: boolean
   route?: BitcoinRoute
 } {
-  const { data: sdk, isLoading: loadingSdk } = useSWR(
-    asset ? 'bitcoin-rates' : null,
-    () => import('./bitcoinRates.service'),
-    {
-      revalidateOnFocus: false,
-    },
+  const enabled = !!asset
+  const sdkAtom = useMemo(
+    () =>
+      atomWithQuery(() => ({
+        queryKey: ['bitcoin-rates'],
+        queryFn: () => import('./bitcoinRates.service'),
+        enabled,
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
+        retry: false,
+      })),
+    [enabled],
   )
+  const { data: sdk, isLoading: loadingSdk } = useAtomValue(sdkAtom)
   const coin = sdk?.coins.find((c) => sdk.coinId(c) === asset && (sellBtc || c.bridge !== 'LayerZero'))
-  const { data: catalog, isLoading: loadingPairs } = useSWR(
-    coin ? 'bitcoin-pairs' : null,
-    sdk?.discoverBitcoinPairs ?? null,
-    {
-      dedupingInterval: 60000,
-      revalidateOnFocus: false,
-      shouldRetryOnError: false,
-    },
+  const discover = coin && sdk?.discoverBitcoinPairs
+  const pairsAtom = useMemo(
+    () =>
+      atomWithQuery(() => ({
+        queryKey: ['bitcoin-pairs'],
+        queryFn: discover,
+        enabled: !!discover,
+        staleTime: 60000,
+        refetchOnWindowFocus: false,
+        retry: false,
+      })),
+    [discover],
   )
+  const { data: catalog, isLoading: loadingPairs } = useAtomValue(pairsAtom)
   const supported = !!(coin && catalog && sdk?.pairFor({ coin, sellBtc, rail }, catalog.pairs))
   const route = useMemo<BitcoinRoute | undefined>(
     () => (coin && supported ? { coin, sellBtc, rail } : undefined),
     [coin, sellBtc, rail, supported],
   )
-  return { sdk, catalog, loading: loadingSdk || loadingPairs, route }
+  return { sdk, catalog, loading: (enabled && loadingSdk) || (!!coin && loadingPairs), route }
 }
 
 function rawAmount({ input, amount }: Selection): bigint | undefined {

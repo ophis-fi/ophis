@@ -6,7 +6,6 @@ import { ButtonPrimary, ButtonSecondary } from '@cowprotocol/ui'
 
 import { AddressInputPanel } from 'common/pure/AddressInputPanel'
 
-import { useNearSwapAddresses } from './hooks/useNearSwapAddresses'
 import { nearTransfersAtom } from './nearDirect.atoms'
 import { DIRECT_NEAR_CHAINS } from './nearDirect.constants'
 import { NearToken, NearTransfer } from './nearDirect.schemas'
@@ -21,6 +20,7 @@ interface NearSwapDetailsProps {
   amount: string
   recipient: string
   refundTo: string
+  refundInput?: string
   setRefundTo(value: string): void
   compared?: NearTransfer
   preview: NearTransfer | undefined
@@ -48,20 +48,18 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
     tokenError,
     refetch,
   } = props
-  const resolved = useNearSwapAddresses(source, destination, refundTo, recipient)
-  const ready = [source, destination, amount, resolved.recipient, resolved.refundTo].every(Boolean)
+  const ready = [source, destination, amount, recipient, refundTo].every(Boolean)
   const setTransfers = useSetAtom(nearTransfersAtom)
   const [error, setError] = useState('')
   useEffect(() => {
     setError('')
-  }, [source?.assetId, destination?.assetId, amount, resolved.recipient, resolved.refundTo])
+  }, [source?.assetId, destination?.assetId, amount, recipient, refundTo])
   const review = async (): Promise<void> => {
     if (busy || !ready || !source || !destination) return
     setBusy(true)
     setError('')
     try {
-      const transfer =
-        props.compared ?? (await requestNearQuote(source, destination, amount, resolved.recipient, resolved.refundTo))
+      const transfer = props.compared ?? (await requestNearQuote(source, destination, amount, recipient, refundTo))
       if (getNearFundingDeadline(transfer.response) <= Date.now() + 60_000)
         throw new Error('Quote expired. Request a new quote.')
       setPreview(transfer)
@@ -111,7 +109,7 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
       ) : (
         <>
           <SourceWallet source={source} busy={busy} onConnect={setRefundTo} />
-          <RefundAddress {...props} />
+          <RefundAddress {...props} refundTo={props.refundInput ?? refundTo} />
           {(source?.blockchain === 'zec' || destination?.blockchain === 'zec') && (
             <small>
               Use a Zcash mainnet transparent t1/t3 address. Shielded and unified addresses are not supported.

@@ -6,6 +6,7 @@ import {
   NON_EVM_DESTINATION_RULES,
 } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, isSolanaAddress } from '@cowprotocol/cow-sdk'
+import { parseOphisName } from '@cowprotocol/ens'
 
 import { t } from '@lingui/core/macro'
 import { utils } from 'ethers'
@@ -41,9 +42,12 @@ export function getBridgeRecipient(
   chainId: number | undefined,
   recipient: string | null | undefined,
   account: string | null | undefined,
+  resolved?: string | null,
 ): string | undefined {
   if (chainId === undefined) return
-  const address = recipient || (isNonEvmRecipientChain(chainId) ? undefined : account)
+  if (isNonEvmRecipientChain(chainId))
+    return recipient && isRecipientAddress(recipient, chainId) ? recipient : undefined
+  const address = recipient && parseOphisName(recipient) ? resolved : recipient || account
   return address && isRecipientAddress(address, chainId) ? address : undefined
 }
 

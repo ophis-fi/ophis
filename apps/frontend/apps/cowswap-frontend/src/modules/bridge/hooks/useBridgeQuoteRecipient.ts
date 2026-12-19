@@ -9,5 +9,10 @@ export function useBridgeQuoteRecipient(): string | undefined {
   const { account } = useWalletInfo()
   const tradeState = useDerivedTradeState()
 
-  return getBridgeRecipient(tradeState?.outputCurrency?.chainId, tradeState?.recipient, account || BRIDGE_QUOTE_ACCOUNT)
+  return getBridgeRecipient(
+    tradeState?.outputCurrency?.chainId,
+    tradeState?.recipient,
+    account || BRIDGE_QUOTE_ACCOUNT,
+    tradeState?.recipientAddress,
+  )
 }

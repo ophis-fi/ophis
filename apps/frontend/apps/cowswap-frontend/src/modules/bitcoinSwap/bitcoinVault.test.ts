@@ -94,6 +94,32 @@ it('encrypts recovery information, authenticates backups and blocks accidental r
   expect(locked.restored).toBe(true)
   locked.close()
 })
+it('keeps unsaved instructions private and retries after a transient write failure', async () => {
+  const vault = await openVault(password)
+  const change = {
+    id: 'draft',
+    terms: { coin: 'test', rail: 'Bitcoin' as const, sellBtc: true, debit: '2', credit: '3', recipient: 'test' },
+  }
+  const store = jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw Error('Storage full')
+  })
+  try {
+    await expect(vault.persist(change)).rejects.toThrow('Storage full')
+    expect(vault.instructions).toEqual({})
+    await vault.persist(change)
+    expect(vault.instructions.draft).toEqual(change.terms)
+    store.mockImplementationOnce(() => {
+      throw Error('Storage full')
+    })
+    await expect(vault.persist({ id: 'draft', terms: { ...change.terms, backupSaved: true } })).rejects.toThrow()
+    expect(vault.instructions.draft?.backupSaved).toBeUndefined()
+    await vault.backup()
+  } finally {
+    store.mockRestore()
+    vault.close()
+  }
+})
+
 it('fails closed if a second writer changes local storage', async () => {
   const vault = await openVault(password)
   localStorage.setItem(VAULT_KEY, 'different recovery record')

@@ -43,6 +43,7 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
     if (!isNearAddress('btc', refundTo) || !isNearAddress(destination.blockchain, recipient)) return
     return { source, destination, amount, recipient, refundTo }
   }, [eligible, source, destination, amount, recipient, refundTo])
+  const [revision, refresh] = useState(0)
   const [result, setResult] = useState<{ request: object; transfer?: NearTransfer }>()
   useEffect(() => {
     if (!request) return
@@ -65,8 +66,14 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
       ).then((transfer) => {
         if (cancelled) return
         clearTimeout(timer)
+        const remaining = getNearFundingDeadline(transfer.response) - Date.now() - 60000
+        if (!Number.isFinite(remaining) || remaining <= 0) return expire()
         setResult({ request, transfer })
-        timer = setTimeout(expire, getNearFundingDeadline(transfer.response) - Date.now() - 60000)
+        timer = setTimeout(() => {
+          if (cancelled) return
+          setResult(undefined)
+          refresh((current) => current + 1)
+        }, remaining)
       }, expire)
     }, 400)
     return () => {
@@ -74,7 +81,7 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
       clearTimeout(debounce)
       clearTimeout(timer)
     }
-  }, [request])
+  }, [request, revision])
   const current = request && result?.request === request ? result : undefined
   const transfer = current?.transfer
   return {
