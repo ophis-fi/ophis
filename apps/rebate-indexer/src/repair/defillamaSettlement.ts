@@ -3,7 +3,8 @@ import { getRpcClient } from '../rpc/client.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import { decodeFunctionData } from 'viem';
 import { SETTLE_FN, TRADE_EVENT, settlementAddressFor } from '../cow/settleAbi.js';
-import { getOrder, listTrades } from '../cow/client.js';
+import { getOrder } from '../cow/client.js';
+import { allTradesForUid } from '../cow/orderTrades.js';
 import { resolveAppData } from '../cow/appDataResolver.js';
 import { advertisedLogRangeLimit, isRangeError, isStrongRateLimitError } from '../cow/onchain.js';
 import {
@@ -23,8 +24,6 @@ import type { CowTrade } from '../cow/types.js';
 
 const log = logger.child({ module: 'repair-defillama-settlement' });
 const REPAIR_LIMIT = 500;
-const API_PAGE_SIZE = 1_000;
-const MAX_API_PAGES = 100;
 // Completeness scans filter one settlement address and a small UID set, so begin
 // with a wide archive window and halve on provider limits. Starting at the
 // decoder's 2,000-block discovery window would require thousands of RPC calls.
@@ -101,28 +100,6 @@ async function blockTradeLogs(chainId: number, blockNumber: bigint): Promise<Tra
     fromBlock: blockNumber,
     toBlock: blockNumber,
   })) as unknown as TradeEventLog[];
-}
-
-/** Fetch every orderbook settlement for one UID. Exact-UID results are still
- * paginated: stopping after the first page would recreate the partial-fill gap. */
-async function allTradesForUid(chainId: number, orderUid: `0x${string}`): Promise<CowTrade[]> {
-  const bySettlement = new Map<string, CowTrade>();
-  for (let pageNumber = 0; pageNumber < MAX_API_PAGES; pageNumber++) {
-    const page = await listTrades({
-      chainId,
-      orderUid,
-      offset: pageNumber * API_PAGE_SIZE,
-      limit: API_PAGE_SIZE,
-    });
-    for (const trade of page) {
-      if (trade.orderUid.toLowerCase() !== orderUid.toLowerCase()) {
-        throw new Error(`exact-UID response returned a different order: ${trade.orderUid}`);
-      }
-      bySettlement.set(`${trade.blockNumber}:${trade.logIndex}`, trade);
-    }
-    if (page.length < API_PAGE_SIZE) return [...bySettlement.values()];
-  }
-  throw new Error(`exact-UID pagination exceeded ${MAX_API_PAGES} pages for ${orderUid}`);
 }
 
 function sourceFromApi(trade: CowTrade): SettlementSource {

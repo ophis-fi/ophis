@@ -22,7 +22,6 @@ export const SCAN_CHAINS: readonly ChainConfig[] = [
   { chainId: 43114, name: 'avalanche', kind: 'rpc', alchemySubdomain: 'avax-mainnet',    defaultRpcUrl: 'https://avalanche-c-chain-rpc.publicnode.com' },
   { chainId: 9745,  name: 'plasma',    kind: 'rpc',                                  defaultRpcUrl: 'https://rpc.plasma.to' },
   { chainId: 57073, name: 'ink',       kind: 'rpc',                                  defaultRpcUrl: 'https://rpc-qnd.inkonchain.com' },
-  { chainId: 59144, name: 'linea',     kind: 'rpc',                                  defaultRpcUrl: 'https://rpc.linea.build' },
 ];
 
 export function rpcEnvName(cfg: ChainConfig): string {

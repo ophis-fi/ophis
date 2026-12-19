@@ -183,7 +183,7 @@ describe('settleDecoderChains / isRangeError', () => {
     const prev = process.env.SETTLE_DECODER_CHAINS;
     process.env.SETTLE_DECODER_CHAINS = '';
     expect(settleDecoderChains()).toEqual([]);
-    process.env.SETTLE_DECODER_CHAINS = '8453, 130, 10';
+    process.env.SETTLE_DECODER_CHAINS = '8453, 130, 59144, 10';
     expect(settleDecoderChains()).toEqual([8453, 10]);
     if (prev === undefined) delete process.env.SETTLE_DECODER_CHAINS;
     else process.env.SETTLE_DECODER_CHAINS = prev;
@@ -266,6 +266,10 @@ describe('resolveAppData (re-hash guard)', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await resolveAppData(100, hash)).toBe(doc);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    fetchMock.mockClear();
+    expect(await resolveAppData(59144, hash)).toBe(doc);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('/mainnet/');
   });
 
   it('throws on a transient 500 (caller must not advance the cursor)', async () => {

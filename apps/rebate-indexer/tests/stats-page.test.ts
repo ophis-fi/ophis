@@ -44,13 +44,15 @@ describe('renderStatsPage', () => {
 
   it('shows actual chain coverage separately from a newer publication', () => {
     const html = renderStatsPage({ ...sample, dataFresh: false, dataStatus: 'degraded', dataStaleReason: 'ingestion_incomplete', dataSources: [
-      { chainId: 10, status: 'stale', lastSuccessAt: sample.dataAsOf, coveredThrough: '2026-06-21T13:00:00.000Z', pendingWallets: 0, incompleteSources: [], failedWallets: 0, unpricedTrades: 0 },
-      { chainId: 8453, status: 'unavailable', lastSuccessAt: null, coveredThrough: null, pendingWallets: 0, incompleteSources: [], failedWallets: 1, unpricedTrades: 0 },
+      { chainId: 10, status: 'stale', lastSuccessAt: sample.dataAsOf, coveredThrough: '2026-06-21T13:00:00.000Z', scannedThrough: null, unresolvedOrders: 0, pendingWallets: 0, incompleteSources: [], failedWallets: 0, unpricedTrades: 0 },
+      { chainId: 8453, status: 'unavailable', lastSuccessAt: null, coveredThrough: null, scannedThrough: null, unresolvedOrders: 0, pendingWallets: 0, incompleteSources: [], failedWallets: 1, unpricedTrades: 0 },
+      { chainId: 1, status: 'partial', lastSuccessAt: sample.dataAsOf, coveredThrough: null, scannedThrough: '2026-06-21T14:00:00Z', unresolvedOrders: 2, pendingWallets: 0, incompleteSources: [], failedWallets: 0, unpricedTrades: 0 },
     ] });
     const table = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
     expect(html).toContain('Data through');
     expect(table).toContain('2026-06-21 13:00 UTC · Delayed');
     expect(table).toContain('Unavailable');
+    expect(table).toContain('Coverage pending · Partial · 2 unresolved orders · Scanned through 2026-06-21 14:00 UTC');
     expect(table).toContain('First scan pending');
     expect(table).not.toContain('2026-06-21 14:58 UTC');
     expect(html).toContain('Published 2026-06-21 14:58 UTC');
@@ -58,9 +60,11 @@ describe('renderStatsPage', () => {
     expect(html).not.toMatch(/Optimism: stale|Base: unavailable/);
   });
 
-  it('retains Unichain volume and labels the historical row retired', () => {
-    const html = renderStatsPage({ ...sample, byChain: [{ chainId: 130, volumeUsd: 55.57, trades: 7 }] });
-    expect(html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'))).toMatch(/Unichain.*55\.57.*>7<.*Retired/);
+  it.each([[130, 'Unichain'], [59144, 'Linea']] as const)('retains historical volume and labels chain %i retired', (chainId, name) => {
+    const html = renderStatsPage({ ...sample, byChain: [{ chainId, volumeUsd: 55.57, trades: 7 }] });
+    const table = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+    expect(table).toContain(name);
+    expect(table).toMatch(/55\.57.*>7<.*Retired/);
   });
 
   it('filters each column, sorts numerically, and leaves lifetime totals unchanged', () => {
@@ -214,7 +218,7 @@ describe('PRODUCTION_CHAIN_IDS (public /stats allow-list)', () => {
     expect(new Set(ACTIVE_PRODUCTION_CHAIN_IDS)).toEqual(new Set(SUPPORTED_CHAIN_IDS.filter(id => id !== 11155111)));
   });
 
-  it('retains retired Unichain in historical mainnet reporting', () => {
+  it('retains retired Unichain and Linea in historical mainnet reporting', () => {
     expect([...PRODUCTION_CHAIN_IDS].sort((a, b) => a - b)).toEqual([
       1, 10, 56, 100, 130, 137, 4663, 5042, 8453, 9745, 42161, 43114, 57073, 59144,
     ]);

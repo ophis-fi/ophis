@@ -29,15 +29,29 @@ unpriced trades per chain; source failures keep `data_fresh=false` even when
 scoring succeeds. Healthy chains continue updating while a source is unavailable.
 Coverage includes dedicated ETH-flow owners and configured settlement decoders;
 a bounded decoder pass stays incomplete until its cursor reaches the safe head.
-Unichain is retired and contributes only to historical totals. Each active chain's
+Unichain and Linea are retired and contribute only to historical totals. Each active chain's
 `coveredThrough` is the oldest verified source date from a completed scan of the
 wallets enrolled when it began. Later enrollments and failures retain that date.
-Use `pendingWallets`, `failedWallets`, `incompleteSources` and `unpricedTrades` in
+Use `pendingWallets`, `failedWallets`, `unresolvedOrders`, `incompleteSources` and `unpricedTrades` in
 `data_sources` to diagnose outstanding work after a refresh.
+
+When `scannedThrough` advances and `coveredThrough` stays fixed, check `unresolvedOrders`.
+The indexer records fills with missing order metadata in `unresolved_app_data` and retries
+up to 25 orders per fetch, oldest attempt first. The queue survives restarts and replay.
+The chain remains partial and its DefiLlama reports stay closed until attribution is resolved.
+An order with missing metadata can be excluded by date only when it is fulfilled, cannot be
+partially filled, and both its creation time and settlement block precede January 1, 2026 UTC.
+
+Inspect retry counts with
+`SELECT chain_id, count(DISTINCT trade_uid) AS orders, min(last_attempt_at) AS oldest_attempt FROM unresolved_app_data GROUP BY chain_id;`
+and check the indexer logs for `order metadata retry incomplete`. Recover the original document
+from the submitting client or orderbook. Keep queued fills intact until the fetcher verifies
+the order and all observed fills. Restarting alone cannot recover unavailable metadata.
+
 1. Check the durable heartbeats:
    `curl -fsS https://rebates.ophis.fi/health | jq '{data_status,data_as_of,data_stale_reason,last_fetch_attempt,last_pipeline_run_at}'`.
 2. Inspect `docker compose ps` and `docker compose logs --since=30h indexer`.
-3. Restart container: `docker compose restart indexer`. Startup runs fetch,
+3. If the scheduler has stalled, restart with `docker compose restart indexer`. Startup runs fetch,
    pricing, and scorer recovery without waiting for the 02:00 UTC tick.
 4. Confirm `data_fresh=true`, then compare `/stats` and `/leaderboard` before and
    after recovery. Record trade, trader, volume, and per-chain deltas.

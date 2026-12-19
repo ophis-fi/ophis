@@ -46,6 +46,7 @@ export const CowOrder = z.object({
   buyAmount: z.string(),
   appData: z.string(),                                                // IPFS-hash hex
   fullAppData: z.string().nullable().optional(),                      // JSON string, when CoW resolved it
+  partiallyFillable: z.boolean().optional(),
   // eth-flow orders settle with owner = the eth-flow router contract, and the
   // real trader is `receiver` (the scan surfaces it). zod strips unknown keys,
   // so this MUST be declared for the fetcher to read it (else native-ETH rebates

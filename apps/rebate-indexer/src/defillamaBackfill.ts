@@ -22,6 +22,7 @@ async function reportingIsReady(requestedChainIds?: readonly number[], reader: I
       EXISTS (SELECT 1 FROM defillama_reporting_state
         WHERE singleton = true
           AND (${!chainIds.includes(ARC_CHAIN_ID)} OR arc_reconciled_through_block IS NOT NULL))
+      AND NOT EXISTS (SELECT 1 FROM unresolved_app_data WHERE chain_id = ANY(${chainIds}))
       AND NOT EXISTS (
         SELECT 1 FROM defillama_backfill_wallets q
         WHERE ${requestedChainIds === undefined} OR EXISTS (

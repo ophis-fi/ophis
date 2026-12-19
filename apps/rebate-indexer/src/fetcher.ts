@@ -1,5 +1,7 @@
 import { sql as dsql } from 'drizzle-orm';
-import { listTrades, getOrder, hasAccountOrders, SUPPORTED_CHAIN_IDS, UNICHAIN_CHAIN_ID } from './cow/client.js';
+import { keccak256, stringToHex } from 'viem';
+import { listTrades, getOrder, hasAccountOrders, SUPPORTED_CHAIN_IDS } from './cow/client.js';
+import { allTradesForUid } from './cow/orderTrades.js';
 import { APP_CODES, type AppCode, type CowTrade } from './cow/types.js';
 import {
   HISTORICAL_OPHIS_FEE_MAX_BPS,
@@ -21,6 +23,9 @@ const OPHIS_FEE_RECIPIENT = OPHIS_SAFE_ADDRESS.toLowerCase();
 
 const log = logger.child({ module: 'fetcher' });
 const PAGE_SIZE = 1_000;
+// Greg's initial design dates to May 2026 (9d893b51). Only exclude confirmed earlier years.
+const BEFORE_OPHIS = Date.UTC(2026, 0, 1);
+const MAX_APP_DATA_RETRIES = 25;
 const DEFILLAMA_CHAIN_IDS = new Set(PRODUCTION_CHAIN_IDS);
 export const FETCHER_MAX_OWNERS_PER_RUN = 500;
 
@@ -30,6 +35,8 @@ export interface FetcherDb {
   select(fields: Record<string, unknown>): { from(table: unknown): { where(cond: unknown): { limit(n: number): Promise<unknown[]> } } };
 }
 
+type FillKey = Pick<PendingDefiLlamaFill, 'chainId' | 'blockNumber' | 'logIndex' | 'tradeUid'>;
+
 export interface FetcherDeps {
   /**
    * Optional drizzle db instance for dedup checks. Omit in unit tests to skip DB calls.
@@ -37,12 +44,14 @@ export interface FetcherDeps {
   db?: FetcherDb | null;
   isNonOphisOrder?: (chainId: number, uid: string) => boolean;
   markNonOphisOrder?: (chainId: number, uid: string) => Promise<void>;
+  pendingAppData?: ReadonlySet<string>;
+  deferAppData?: (fill: FillKey) => Promise<void>;
   /** Persist completed page work even when a later metadata/RPC request fails. */
   persistPage?: (rows: PendingTrade[]) => Promise<void>;
   /** Optional fill sink used by the production fetcher for DefiLlama reporting. */
   defillamaFills?: PendingDefiLlamaFill[];
   /** True when this exact settlement fill is already persisted. */
-  hasDefiLlamaFill?: (fill: Pick<PendingDefiLlamaFill, 'chainId' | 'blockNumber' | 'logIndex' | 'tradeUid'>) => Promise<boolean>;
+  hasDefiLlamaFill?: (fill: FillKey) => Promise<boolean>;
   /** Settlement block timestamp resolver; injected in tests. */
   getSettlementTimestamp?: (chainId: number, blockNumber: bigint) => Promise<Date>;
 }
@@ -766,7 +775,7 @@ export function attributeOrder(
 }
 
 /**
- * Fetch one owner's Ophis-tagged trades on one chain.
+ * Fetch one owner's Ophis-tagged trades, or retry one order across all its fills.
  *
  * Why owner-scoped: CoW's `GET /api/v1/trades` CANNOT be enumerated globally —
  * called without a filter it returns HTTP 400 ("Must specify exactly one of
@@ -782,21 +791,34 @@ export function attributeOrder(
  */
 export async function fetchChainTrades(
   chainId: number,
-  owner: `0x${string}`,
+  source: `0x${string}` | { orderUid: `0x${string}`; expectedFills: string[] },
   deps: FetcherDeps,
 ): Promise<PendingTrade[]> {
+  const retry = typeof source !== 'string';
   const out: PendingTrade[] = [];
   const seen = new Set<string>(); // collapse multiple fills of the same order within this run
   let unresolvedAppData: Error | undefined;
   let offset = 0;
   while (true) {
-    const page = await listTrades({ chainId, owner, offset, limit: PAGE_SIZE });
+    const page = retry
+      ? await allTradesForUid(chainId, source.orderUid, source.expectedFills)
+      : await listTrades({ chainId, owner: source, offset, limit: PAGE_SIZE });
     if (page.length === 0) break;
 
     const pageStart = out.length;
     try {
       for (const t of page) {
         if (deps.isNonOphisOrder?.(chainId, t.orderUid)) continue;
+        const fillKey: FillKey = {
+          chainId,
+          blockNumber: BigInt(t.blockNumber),
+          logIndex: t.logIndex,
+          tradeUid: t.orderUid as `0x${string}`,
+        };
+        if (!retry && deps.deferAppData && deps.pendingAppData?.has(`${chainId}:${t.orderUid.toLowerCase()}`)) {
+          await deps.deferAppData(fillKey);
+          continue;
+        }
         // The rebate ledger collapses an order's fills into one total, while the
         // DefiLlama ledger preserves every fill. `firstForOrder` controls only the
         // former; never skip a later API trade row before reporting it.
@@ -837,12 +859,6 @@ export async function fetchChainTrades(
             (row.volumeFeeBps !== null || row.undecodedFeeFallbackBps !== null),
           );
         }
-        const fillKey = {
-          chainId,
-          blockNumber: BigInt(t.blockNumber),
-          logIndex: t.logIndex,
-          tradeUid: t.orderUid as `0x${string}`,
-        };
         const fillSink = DEFILLAMA_CHAIN_IDS.has(chainId) ? deps.defillamaFills : undefined;
         const reportFillComplete = fillSink
           ? await deps.hasDefiLlamaFill?.(fillKey) ?? false
@@ -853,6 +869,7 @@ export async function fetchChainTrades(
         // at scoring time, but fetching the order resolves fullAppData (avoids storing trades
         // that turn out to be unrelated to Ophis) and gives us the settlement creationDate.
         const order = await getOrder(chainId, t.orderUid as `0x${string}`);
+        if (order.uid.toLowerCase() !== t.orderUid.toLowerCase()) throw new Error('Order UID mismatch');
 
         // The aggregate rebate row is terminal-only because it stores one lifetime
         // order total. The reporting fill below is independent and is recorded as soon
@@ -869,12 +886,30 @@ export async function fetchChainTrades(
         }
         let meta: unknown;
         try {
-          const fullAppData = order.fullAppData || (/^0x[\da-f]{64}$/i.test(order.appData)
+          // A single, final fill can rule out the entire UID. Creation time alone cannot.
+          if (!order.fullAppData && order.status === 'fulfilled' && order.partiallyFillable === false
+            && Date.parse(order.creationDate) < BEFORE_OPHIS) {
+            const settled = await (deps.getSettlementTimestamp ?? getSettlementTimestamp)(chainId, fillKey.blockNumber);
+            if (settled.getTime() >= Date.parse(order.creationDate) && settled.getTime() < BEFORE_OPHIS) {
+              await deps.markNonOphisOrder?.(chainId, t.orderUid);
+              continue;
+            }
+          }
+          const hasHash = /^0x[\da-f]{64}$/i.test(order.appData);
+          if (retry && order.fullAppData && (!hasHash || keccak256(stringToHex(order.fullAppData)) !== order.appData.toLowerCase())) {
+            throw new Error('Recovered order appData hash mismatch');
+          }
+          const fullAppData = order.fullAppData || (hasHash
             ? await resolveAppData(chainId, order.appData as `0x${string}`) : null);
           if (!fullAppData) throw new Error('Order appData unavailable');
           meta = JSON.parse(fullAppData);
           if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('Invalid order appData');
         } catch (cause) {
+          if (retry) throw cause;
+          if (deps.deferAppData) {
+            await deps.deferAppData(fillKey);
+            continue;
+          }
           unresolvedAppData ??= new Error(`Order appData is unresolved for ${t.orderUid}; retry this chain`, { cause });
           continue;
         }
@@ -936,6 +971,7 @@ export async function fetchChainTrades(
             blockNumber: BigInt(t.blockNumber),
             blockTimestamp: settlementTimestamp,
           });
+          if (retry && !fill) throw new Error('Recovered order has no attributable fill');
           if (fill) {
             const createdAt = new Date(order.creationDate);
             fill.volumeFeeBps = affiliateFeeBpsForOrderCreatedAt(fill.volumeFeeBps, createdAt);
@@ -962,10 +998,10 @@ export async function fetchChainTrades(
     } finally {
       await deps.persistPage?.(out.slice(pageStart));
     }
-    if (page.length < PAGE_SIZE) break;
+    if (retry || page.length < PAGE_SIZE) break;
     offset += page.length;
   }
-  if (out.length > 0) log.info({ chainId, owner, fetched: out.length }, 'owner/chain fetch complete');
+  if (out.length > 0) log.info({ chainId, owner: retry ? undefined : source, fetched: out.length }, 'owner/chain fetch complete');
   if (unresolvedAppData) throw unresolvedAppData;
   return out;
 }
@@ -1145,18 +1181,38 @@ export async function runFetcher(
       return { inserted: 0, owners: 0 };
     }
 
-    const ignoredRows = await sql<{ chain_id: number; uid: string }[]>`
-      SELECT chain_id, encode(trade_uid, 'hex') AS uid FROM non_ophis_orders
+    const cached = await sql<{ key: string; pending: boolean }[]>`
+      SELECT chain_id::text || ':0x' || encode(trade_uid, 'hex') AS key, false AS pending FROM non_ophis_orders
+      UNION ALL
+      SELECT DISTINCT chain_id::text || ':0x' || encode(trade_uid, 'hex'), true FROM unresolved_app_data
     `;
-    const ignored = new Set(ignoredRows.map((r) => `${r.chain_id}:${r.uid}`));
+    const ignored = new Set<string>();
+    const pendingAppData = new Set<string>();
+    for (const row of cached) (row.pending ? pendingAppData : ignored).add(row.key);
+    const queued = await sql<{ chain_id: number; uid: `0x${string}`; fills: string[] }[]>`
+      SELECT chain_id, '0x' || encode(trade_uid, 'hex') AS uid,
+        array_agg(block_number::text || ':' || log_index::text) AS fills
+      FROM unresolved_app_data
+      WHERE chain_id = ANY(${SUPPORTED_CHAIN_IDS}::int[])
+      GROUP BY chain_id, trade_uid
+      ORDER BY min(last_attempt_at), chain_id, trade_uid
+      LIMIT ${MAX_APP_DATA_RETRIES}
+    `;
     const pendingDefillamaFills: PendingDefiLlamaFill[] = [];
     const dbDeps: FetcherDeps = {
       db: db as unknown as FetcherDb,
-      isNonOphisOrder: (chainId, uid) => ignored.has(`${chainId}:${uid.slice(2).toLowerCase()}`),
+      pendingAppData,
+      deferAppData: async ({ chainId, tradeUid, blockNumber, logIndex }) => {
+        await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
+          VALUES (${chainId}, decode(${tradeUid.slice(2)}, 'hex'), ${blockNumber.toString()}, ${logIndex})
+          ON CONFLICT DO NOTHING`;
+        pendingAppData.add(`${chainId}:${tradeUid.toLowerCase()}`);
+      },
+      isNonOphisOrder: (chainId, uid) => ignored.has(`${chainId}:${uid.toLowerCase()}`),
       markNonOphisOrder: async (chainId, uid) => {
         await sql`INSERT INTO non_ophis_orders (chain_id, trade_uid)
           VALUES (${chainId}, decode(${uid.slice(2)}, 'hex')) ON CONFLICT DO NOTHING`;
-        ignored.add(`${chainId}:${uid.slice(2).toLowerCase()}`);
+        ignored.add(`${chainId}:${uid.toLowerCase()}`);
       },
       defillamaFills: pendingDefillamaFills,
       hasDefiLlamaFill: async (fill) => {
@@ -1343,6 +1399,18 @@ export async function runFetcher(
       inserted += await upsertTrades(rows);
       await flushDefillamaFills();
     };
+    // Retry independently of enrollment. A failed or truncated lookup must keep its evidence.
+    for (const { chain_id: chainId, uid, fills } of queued) {
+      try {
+        await fetchChainTrades(chainId, { orderUid: uid, expectedFills: fills }, dbDeps);
+        await sql`DELETE FROM unresolved_app_data WHERE chain_id = ${chainId} AND trade_uid = decode(${uid.slice(2)}, 'hex')`;
+        pendingAppData.delete(`${chainId}:${uid}`);
+      } catch (err) {
+        await sql`UPDATE unresolved_app_data SET last_attempt_at = now()
+          WHERE chain_id = ${chainId} AND trade_uid = decode(${uid.slice(2)}, 'hex')`;
+        log.warn({ err, chainId, uid }, 'order metadata retry incomplete');
+      }
+    }
     // shortcut: pages are still enumerated; add fill cursors if pagination dominates refresh time.
     for (const { wallet } of owners) {
       const owner = wallet as `0x${string}`;
@@ -1583,7 +1651,7 @@ export async function pruneStaleWallets(
           if (!hasHistory && !signal.aborted) {
             // ponytail: retain contract wallets conservatively until conditional
             // proposal discovery exists; a queued Safe TWAP has no child order yet.
-            for (const chainId of PRODUCTION_CHAIN_IDS) {
+            for (const chainId of ACTIVE_PRODUCTION_CHAIN_IDS) {
               if (await hasContract(chainId, candidate.wallet, signal)) { hasHistory = true; break; }
             }
           }
@@ -1665,7 +1733,7 @@ export async function backfillOwnFee(
     FROM trades
     WHERE own_fee_scanned_at IS NULL
       AND fee_verified = true
-      AND (chain_id <> ${UNICHAIN_CHAIN_ID} OR ${Boolean(deps.getOrder)})
+      AND (chain_id <> ALL(${[...RETIRED_CHAIN_IDS]}::int[]) OR ${Boolean(deps.getOrder)})
     ORDER BY fetched_at ASC
     LIMIT ${limit}
   `;
@@ -1673,7 +1741,7 @@ export async function backfillOwnFee(
   let updated = 0;
   for (const r of rows) {
     scanned++;
-    if (!SUPPORTED_CHAIN_IDS.includes(r.chain_id) && r.chain_id !== UNICHAIN_CHAIN_ID) {
+    if (!SUPPORTED_CHAIN_IDS.includes(r.chain_id) && !RETIRED_CHAIN_IDS.includes(r.chain_id)) {
       // Not a chain we can re-fetch; it can never gain an own-fee here, so mark it
       // scanned so it leaves the queue and the backfill still converges.
       await markScanned(r.uid_hex);

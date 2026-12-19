@@ -2,6 +2,7 @@ import { beforeAll, afterAll, beforeEach, afterEach, it, expect, vi } from 'vite
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { startPg, stopPg } from './fixtures/pgContainer.js';
 import { readFileSync } from 'node:fs';
+import { keccak256, stringToHex } from 'viem';
 
 const mocks = vi.hoisted(() => ({ trades: vi.fn(), order: vi.fn(), decoder: vi.fn() }));
 vi.mock('../src/cow/onchain.js', async (importOriginal) => ({
@@ -38,7 +39,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   mocks.decoder.mockReset().mockResolvedValue(0);
-  await sql`TRUNCATE tracked_wallets, trades, defillama_fills, defillama_backfill_wallets, non_ophis_orders, chain_source_fetches, chain_scan_coverage, retired_chain_backfills CASCADE`;
+  await sql`TRUNCATE tracked_wallets, trades, defillama_fills, defillama_backfill_wallets, non_ophis_orders, unresolved_app_data, chain_source_fetches, chain_scan_coverage, retired_chain_backfills CASCADE`;
   await sql`INSERT INTO tracked_wallets (wallet) VALUES (decode(${owner.slice(2)}, 'hex'))`;
   mocks.trades.mockReset().mockImplementation(async ({ chainId, owner: account }) => {
     if (chainId === 4663) throw new Error('Robinhood orderbook unavailable');
@@ -75,6 +76,89 @@ it('records success independently and retries only the failed chain within a bou
   const coverage = await (await import('../src/freshness.js')).readPublicDataFreshness(sql);
   expect(coverage.dataFresh).toBe(false);
   expect(coverage.dataSources?.find(source => source.chainId === 4663)?.status).toBe('unavailable');
+});
+
+it('retries every unresolved order independently and protects verified coverage until all fills return', async () => {
+  const { readPublicDataFreshness } = await import('../src/freshness.js');
+  const { isDefiLlamaBackfillComplete } = await import('../src/defillamaBackfill.js');
+  const source = async () => (await readPublicDataFreshness(sql)).dataSources!.find(s => s.chainId === 100)!;
+  const [trade] = await mocks.trades({ chainId: 100, owner });
+  const order = await mocks.order();
+  const other = `0x${'ef'.repeat(56)}`;
+  const good = `0x${'fa'.repeat(56)}`;
+  const router = '0xba3cb449bd2b4adddbc894d8697f5170800eadec';
+  const both = [{ ...trade, owner: router }, { ...trade, owner: router, logIndex: 2 }];
+  const unrelated = { ...trade, orderUid: other, logIndex: 3 };
+  const valid = { ...trade, orderUid: good, logIndex: 4 };
+  mocks.trades.mockResolvedValue([]);
+  await runFetcher(deps);
+  const before = await source();
+  expect(before.status).toBe('fresh');
+
+  mocks.trades.mockImplementation(async ({ chainId, orderUid }) =>
+    chainId === 100 && !orderUid ? [...both, unrelated, valid] : []);
+  mocks.order.mockImplementation(async (_, id) => ({ ...order, uid: id, fullAppData: id === good ? order.fullAppData : null }));
+  expect((await runFetcher(deps, { staleBefore: new Date() })).inserted).toBe(1);
+  const partial = await source();
+  expect(partial).toMatchObject({ status: 'partial', failedWallets: 0, unresolvedOrders: 2, coveredThrough: before.coveredThrough });
+  expect(Date.parse(partial.scannedThrough!)).toBeGreaterThan(Date.parse(before.coveredThrough!));
+  expect(await sql`SELECT * FROM unresolved_app_data`).toHaveLength(3);
+  expect(await sql`SELECT * FROM non_ophis_orders`).toHaveLength(0);
+  expect(await sql`SELECT * FROM tracked_wallets WHERE last_fetched IS NOT NULL`).toHaveLength(1);
+  await sql`UPDATE trades SET value_usd = 1, defillama_expected_fill_count = 1`;
+  await sql`UPDATE defillama_fills SET value_usd = 1, assessed_fee_bps = 1`;
+  expect(await isDefiLlamaBackfillComplete([100])).toBe(false);
+  expect(await isDefiLlamaBackfillComplete([1])).toBe(true);
+
+  // The freshly scanned owner is skipped. Empty exact lookups cannot erase the evidence.
+  mocks.trades.mockClear();
+  expect((await runFetcher(deps)).owners).toBe(0);
+  expect(mocks.trades.mock.calls.filter(([p]) => p.chainId === 100).map(([p]) => p.orderUid).sort()).toEqual([uid, other]);
+  expect((await source()).unresolvedOrders).toBe(2);
+  mocks.trades.mockImplementation(async ({ orderUid }) => orderUid === uid ? both.slice(0, 1) : orderUid === other ? [unrelated] : []);
+  mocks.order.mockImplementation(async (_, id) => {
+    const fullAppData = id === other ? JSON.stringify({ appCode: 'other' }) : order.fullAppData;
+    return { ...order, uid: id, owner: id === uid ? router : owner, onchainUser: owner,
+      fullAppData, appData: keccak256(stringToHex(fullAppData)) };
+  });
+  await runFetcher(deps);
+  expect((await source()).unresolvedOrders).toBe(1);
+  expect(await sql`SELECT * FROM trades`).toHaveLength(1);
+  expect(await sql`SELECT * FROM non_ophis_orders WHERE trade_uid = decode(${other.slice(2)}, 'hex')`).toHaveLength(1);
+  mocks.trades.mockImplementation(async ({ orderUid }) => orderUid === uid ? [...both, unrelated] : []);
+  await runFetcher(deps);
+  expect((await source()).unresolvedOrders).toBe(1);
+  mocks.trades.mockImplementation(async ({ orderUid }) => orderUid === uid ? both : []);
+  for (const [appData, onchainUser] of [
+    ['invalid', owner], ['0x' + '99'.repeat(32), owner], [keccak256(stringToHex(order.fullAppData)), null],
+  ]) {
+    mocks.order.mockResolvedValueOnce({ ...order, owner: router, appData, onchainUser });
+    await runFetcher(deps);
+    expect((await source()).unresolvedOrders).toBe(1);
+    expect(await sql`SELECT * FROM trades`).toHaveLength(1);
+  }
+  await runFetcher(deps);
+  expect(await sql`SELECT * FROM unresolved_app_data`).toHaveLength(0);
+  expect(await sql`SELECT * FROM trades WHERE wallet = decode(${owner.slice(2)}, 'hex')`).toHaveLength(2);
+  expect(await sql`SELECT * FROM trades`).toHaveLength(2);
+  expect(await sql`SELECT * FROM defillama_fills`).toHaveLength(3);
+  await sql`UPDATE trades SET value_usd = 1, defillama_expected_fill_count = 2 WHERE trade_uid = decode(${uid.slice(2)}, 'hex')`;
+  await sql`UPDATE defillama_fills SET value_usd = 1, assessed_fee_bps = 1`;
+  expect(await source()).toMatchObject({ status: 'fresh', unresolvedOrders: 0, coveredThrough: partial.scannedThrough });
+  expect(await isDefiLlamaBackfillComplete([100])).toBe(true);
+});
+
+it('rotates the bounded retry queue even if the original wallet disappears', async () => {
+  await sql`DELETE FROM tracked_wallets`;
+  await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
+    SELECT 100, decode(lpad(to_hex(n), 112, '0'), 'hex'), n, 0 FROM generate_series(1, 26) n`;
+  mocks.trades.mockResolvedValue([]);
+  await runFetcher(deps);
+  const attempts = () => mocks.trades.mock.calls.filter(([p]) => p.orderUid).map(([p]) => p.orderUid);
+  expect(attempts()).toHaveLength(25);
+  await runFetcher(deps);
+  expect(new Set(attempts()).size).toBe(26);
+  expect(await sql`SELECT * FROM unresolved_app_data`).toHaveLength(26);
 });
 
 it('counts actual inserts when a completed trade is encountered again', async () => {
@@ -218,8 +302,9 @@ it('does not dequeue a wallet until all production chain pairs cover the repair 
   expect((await sql`SELECT count(*)::int AS n FROM defillama_backfill_wallets`)[0]!.n).toBe(0);
   const { isDefiLlamaBackfillComplete } = await import('../src/defillamaBackfill.js');
   expect(await isDefiLlamaBackfillComplete([130])).toBe(false);
-  const [archived] = await sql`SELECT chain_id, required_through FROM retired_chain_backfills`;
-  expect(archived!.chain_id).toBe(130);
+  const archived = await sql`SELECT chain_id FROM retired_chain_backfills ORDER BY chain_id`;
+  expect(archived.map(row => row.chain_id)).toEqual([130, 59144]);
+  expect(await isDefiLlamaBackfillComplete([59144])).toBe(false);
   await sql`INSERT INTO wallet_chain_fetches (wallet, chain_id, last_success_at, covered_through)
     VALUES (decode(${owner.slice(2)}, 'hex'), 130, now(), now())`;
   expect(await isDefiLlamaBackfillComplete([130])).toBe(true);
@@ -301,7 +386,8 @@ it('seals the starting cohort and retains its proof during enrollment and failed
   expect(Date.parse(recovered.coveredThrough!)).toBeGreaterThan(Date.parse(first.coveredThrough!));
   await sql`INSERT INTO chain_source_fetches (source, chain_id, failed) VALUES ('decoder', 130, true)`;
   const { dataSources } = await readPublicDataFreshness(sql);
-  expect(dataSources).toHaveLength(13);
+  expect(dataSources).toHaveLength(12);
+  expect(dataSources!.map(s => s.chainId)).not.toContain(59144);
   expect(dataSources!.map(s => s.chainId)).not.toContain(130);
 });
 
@@ -310,6 +396,8 @@ it('retains decoder identities and invalidates coverage and cursors during a ful
     VALUES ('decoder', 100, now(), now())`;
   await sql`INSERT INTO settle_scan_cursor (chain_id, last_block) VALUES (100, 20)`;
   await sql`INSERT INTO chain_scan_coverage VALUES (100, now())`;
+  await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
+    VALUES (100, decode(${uid.slice(2)}, 'hex'), 20, 1)`;
   // Exercise the actual reset statements only, against this disposable database.
   const source = readFileSync(new URL('../src/cli.ts', import.meta.url), 'utf8');
   const reset = source.split("async ['replay-from-genesis']()", 2)[1]!.split('for (let i = 0;', 1)[0]!;
@@ -320,6 +408,7 @@ it('retains decoder identities and invalidates coverage and cursors during a ful
     await sql.unsafe(statement!);
   }
   expect(await sql`SELECT * FROM chain_scan_coverage`).toHaveLength(0);
+  expect(await sql`SELECT * FROM unresolved_app_data`).toHaveLength(1);
   const [decoder] = await sql`SELECT chain_id, last_success_at, covered_through, failed FROM chain_source_fetches`;
   expect(decoder).toMatchObject({ chain_id: 100, last_success_at: null, covered_through: null, failed: true });
   expect((await sql`SELECT count(*)::int AS n FROM settle_scan_cursor`)[0]!.n).toBe(0);

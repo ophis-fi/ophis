@@ -69,7 +69,7 @@ export const PRODUCTION_CHAIN_IDS: readonly number[] = Object.freeze(
   Object.keys(CHAIN_NAME).map(Number).filter(id => id > 0),
 );
 
-export const RETIRED_CHAIN_IDS: readonly number[] = Object.freeze([130]);
+export const RETIRED_CHAIN_IDS: readonly number[] = Object.freeze([130, 59144]);
 export const ACTIVE_PRODUCTION_CHAIN_IDS = Object.freeze(PRODUCTION_CHAIN_IDS.filter(id => !RETIRED_CHAIN_IDS.includes(id)));
 export const PUBLIC_STATS_CHAIN_IDS = [...PRODUCTION_CHAIN_IDS, SOLANA_MAINNET_ID];
 
@@ -148,8 +148,12 @@ export function renderStatsPage(s: PublicStats, query = new URLSearchParams()): 
     const state = source && { fresh: '', pending: 'Catching up', unavailable: 'Unavailable', partial: 'Partial', stale: 'Delayed' }[source.status];
     const date = source?.coveredThrough && esc(source.coveredThrough.slice(0, 16).replace('T', ' ')) + ' UTC';
     const retired = RETIRED_CHAIN_IDS.includes(c.chainId);
+    const pending = source?.unresolvedOrders;
+    const scan = pending && source.scannedThrough
+      ? `Scanned through ${esc(source.scannedThrough.slice(0, 16).replace('T', ' '))} UTC` : '';
     const covered = retired ? 'Retired'
-      : [date || 'First scan pending', state === 'Catching up' && !date ? '' : state].filter(Boolean).join(' · ');
+      : [date || (pending ? 'Coverage pending' : 'First scan pending'), state === 'Catching up' && !date ? '' : state,
+        pending && `${fmtInt(pending)} unresolved order${pending === 1 ? '' : 's'}`, scan].filter(Boolean).join(' · ');
     return `<tr><th scope="row"><span class="chain">${icon ? `<img src="/chain-icons/${c.chainId}" width="24" height="24" alt="" decoding="async">` : ''}${esc(name)}</span></th><td class="num">${fmtUsd(c.volumeUsd)}</td><td class="num">${fmtInt(c.trades)}</td><td class="num">${covered}</td></tr>`;
   }).join('');
   const heading = (key: string, label: string): string => {
@@ -174,7 +178,7 @@ export function renderStatsPage(s: PublicStats, query = new URLSearchParams()): 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="index, follow">
 <title>Ophis: execution model and indexed volume</title>
-<meta name="description" content="How Ophis batch-auction swaps work, their execution limits, and historical indexed volume across ${PRODUCTION_CHAIN_IDS.length} EVM networks, including retired Unichain, and Solana mainnet.">
+<meta name="description" content="How Ophis batch-auction swaps work, their execution limits, and historical indexed volume across ${PRODUCTION_CHAIN_IDS.length} EVM networks, including retired Unichain and Linea, and Solana mainnet.">
 <meta name="theme-color" content="#ffffff">
 <style>
 :root{color-scheme:light}
@@ -243,7 +247,7 @@ ${freshnessWarning}
   <li><strong>Configured routing lanes</strong>Ophis operates its own orderbooks and routing lanes on Robinhood Chain, Optimism, and Arc. These lanes share one operator, with participation varying by token pair and auction. CoW-hosted networks use the ${esc(EXECUTION_FACTS.solverCompetition.hostedChains)}.</li>
 </ul>
 <h2 id="chains">Settled volume by chain</h2>
-<p class="note">This report covers historical records from ${PRODUCTION_CHAIN_IDS.length} EVM networks, including retired Unichain, and Solana mainnet. These are indexed batch-settlement records, not a complete ledger of every swap or bridge route. A missing chain row does not prove there was no activity.</p>
+<p class="note">This report covers historical records from ${PRODUCTION_CHAIN_IDS.length} EVM networks, including retired Unichain and Linea, and Solana mainnet. It includes indexed batch settlements. A missing chain row does not prove there was no activity.</p>
 <form method="get" action="/stats#chains" aria-label="Filter settled volume">
 <div class="filters">
   <label><span>Chain</span><select name="chain"><option value="">All reporting chains</option>${chainOptions}</select></label>
@@ -253,7 +257,7 @@ ${freshnessWarning}
 <div class="actions"><button name="sort" value="${activeSort}">Apply filters</button><a href="/stats#chains">Reset</a><p>Showing ${filtered.length} of ${s.byChain.length} chains with indexed records. Lifetime totals below include all reporting chains.</p></div>
 <div class="table-scroll" role="region" aria-label="Settled volume by chain" tabindex="0">
 <table>
-  <caption>Lifetime indexed volume by chain. Data through shows the last completed scan for the wallets tracked when it began. Publication time can be newer. Select a column heading to sort.</caption>
+  <caption>Lifetime indexed volume by chain. Data through shows verified coverage for the wallets tracked when the scan began. Scans may advance while orders await attribution. Select a column heading to sort.</caption>
   <thead><tr>${heading('chain', 'Chain')}${heading('volume', 'Volume settled')}${heading('trades', 'Trades')}<th scope="col" class="num">Data through</th></tr></thead>
   <tbody>${rows || `<tr><td colspan="4">${s.byChain.length ? 'No chains match these filters.' : 'No settled volume indexed yet.'}</td></tr>`}</tbody>
 </table>
