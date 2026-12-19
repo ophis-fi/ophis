@@ -4,6 +4,8 @@ import { useMemo } from 'react'
 import { DEFAULT_APP_CODE, SAFE_APP_CODE } from '@cowprotocol/common-const'
 import { useIsSafeApp } from '@cowprotocol/wallet'
 
+import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
+
 import { appDataHooksAtom, appDataInfoAtom } from './state/atoms'
 import { AppDataInfo } from './types'
 import { sumVolumeFeeBps } from './utils/sumVolumeFeeBps'
@@ -23,7 +25,10 @@ export function useAppData(): AppDataInfo | null {
  */
 export function useAppDataVolumeFeeBps(): number | undefined {
   const appData = useAtomValue(appDataInfoAtom)
-  return useMemo(() => sumVolumeFeeBps(appData?.doc.metadata.partnerFee), [appData])
+  return useMemo(() => {
+    const metadata = appData?.doc.metadata
+    return sumVolumeFeeBps(metadata?.partnerFee) ?? (getWaitMode(metadata) === 'ophis' ? 0 : undefined)
+  }, [appData])
 }
 
 export function useAppCode(): string | null {

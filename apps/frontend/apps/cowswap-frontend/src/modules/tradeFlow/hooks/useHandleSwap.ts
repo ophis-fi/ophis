@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 
@@ -9,9 +9,15 @@ import { Field } from 'legacy/state/types'
 import { useGetAmountToSignApprove } from 'modules/erc20Approve'
 import { ethFlow, useEthFlowContext } from 'modules/ethFlow'
 import { buildTradeWidgetHookPayload, callWidgetHook } from 'modules/injectedWidget'
-import { TradeWidgetActions, useAmountsToSignFromQuote, useTradePriceImpact, useSwapFundingAmount } from 'modules/trade'
-import { logTradeFlow } from 'modules/trade/utils/logger'
-import { useTradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
+import {
+  logTradeFlow,
+  TradeWidgetActions,
+  useAmountsToSignFromQuote,
+  useTradeFlowAnalytics,
+  useTradePriceImpact,
+  useSwapFundingAmount,
+} from 'modules/trade'
+import type { WaitTiming } from 'modules/waitAndSave'
 
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
 import { useNeedsApproval } from 'common/hooks/useNeedsApproval'
@@ -23,14 +29,14 @@ import { useTradeFlowType } from './useTradeFlowType'
 
 import { safeBundleApprovalFlow, safeBundleEthFlow } from '../services/safeBundleFlow'
 import { swapFlow } from '../services/swapFlow'
-import { FlowType } from '../types/TradeFlowContext'
+import { FlowType, TradeFlowContext } from '../types/TradeFlowContext'
 import { isBridgeQuoteRecipientCurrent } from '../utils/isBridgeQuoteRecipientCurrent.utils'
 
 // eslint-disable-next-line max-lines-per-function
 export function useHandleSwap(
   params: TradeFlowParams,
   actions: TradeWidgetActions,
-): { callback(): Promise<false | void>; contextIsReady: boolean } {
+): { callback(): Promise<false | void>; contextIsReady: boolean; waitTiming?: WaitTiming } {
   const tradeFlowType = useTradeFlowType()
   const amountToApprove = useGetAmountToSignApprove()
   const fundingAmount = useSwapFundingAmount()
@@ -152,5 +158,13 @@ export function useHandleSwap(
     onUserInput,
   ])
 
-  return { callback, contextIsReady }
+  return useMemo(
+    () => ({ callback, contextIsReady, waitTiming: getWaitTiming(tradeFlowContext) }),
+    [callback, contextIsReady, tradeFlowContext],
+  )
+}
+
+function getWaitTiming(context: TradeFlowContext | null): WaitTiming | undefined {
+  const order = context?.orderParams
+  return order?.ophisWaitBatch ? { batch: order.ophisWaitBatch, validTo: order.validTo } : undefined
 }

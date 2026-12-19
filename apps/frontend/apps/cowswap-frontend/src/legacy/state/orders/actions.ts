@@ -65,6 +65,7 @@ export interface BaseOrder extends OrderCreation {
 
   // Additional information from the order available in the API
   apiAdditionalInfo?: EnrichedOrder
+  ophisWaitBatch?: number
   // De-normalizing it as this is known at order placement time as `appData`,
   // but when returned from the api is replaced with the `appDataHash`
   fullAppData?: EnrichedOrder['fullAppData']

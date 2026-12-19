@@ -187,6 +187,13 @@ async fn insert_order(order: &Order, ex: &mut PgConnection) -> Result<(), Insert
                 InsertionError::DbError(err)
             }
         })?;
+    if let Some(start) = order.metadata.ophis_valid_from {
+        sqlx::query("UPDATE orders SET ophis_valid_from = $1 WHERE uid = $2")
+            .bind(i64::from(start))
+            .bind(order_uid)
+            .execute(&mut *ex)
+            .await?;
+    }
     database::orders::insert_interactions(ex, &db_order.uid, &interactions)
         .await
         .map_err(InsertionError::DbError)?;
@@ -618,6 +625,7 @@ fn full_order_with_quote_into_model_order(
         ethflow_data,
         onchain_user,
         onchain_order_data,
+        ophis_valid_from: order.ophis_valid_from.map(u32::try_from).transpose()?,
         full_app_data: order
             .full_app_data
             .map(String::from_utf8)
@@ -733,6 +741,7 @@ mod tests {
             executed_fee: Default::default(),
             executed_fee_token: ByteArray([1; 20]), // TODO surplus token
             full_app_data: Default::default(),
+            ophis_valid_from: None,
         };
 
         // Open - sell (filled - 0%)

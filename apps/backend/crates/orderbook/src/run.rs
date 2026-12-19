@@ -560,6 +560,7 @@ pub async fn run(config: Configuration) {
         app_data.clone(),
         config.active_order_competition_threshold,
         order_simulator,
+        (config.wait_and_save && matches!(chain_id, 10 | 4663 | 5042)).then_some(chain_id),
     ));
 
     check_database_connection(orderbook.as_ref()).await;

@@ -69,6 +69,7 @@ quote-verification = "enforce-when-possible"
 type = "ArcUsdc"
 '''
 orderbook = f'''bind-address = "127.0.0.1:8087"
+wait-and-save = true
 unsupported-tokens = ["{sentinel}"]
 [shared]
 chain-id = 5042

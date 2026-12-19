@@ -6,7 +6,7 @@ import {
   NearIntentsBridgeProvider,
 } from '@cowprotocol/sdk-bridging'
 
-import { getOrderValidTo, getQuoteTimeOffset, isQuoteExpired } from './quoteDeadline'
+import { assertWaitQuoteCurrent, getOrderValidTo, getQuoteTimeOffset, isQuoteExpired } from './quoteDeadline'
 
 import { DEFAULT_TRADE_QUOTE_STATE, TradeQuoteState } from '../state/tradeQuoteAtom'
 
@@ -19,6 +19,21 @@ interface QuoteDeadlineParams {
 
 // 2024-04-16T10:54:01.334Z
 const NOW_TIME = 1713264841334
+
+it('rechecks the corrected clock immediately before signing a scheduled order', () => {
+  const now = Math.floor(Date.now() / 1000)
+  const state = getQuoteState({
+    validFor: 300,
+    localQuoteTimestamp: now,
+    quoteValidTo: now + 290,
+    expiration: new Date((now + 30) * 1000).toISOString(),
+  })
+  expect(() => assertWaitQuoteCurrent(state, now + 20)).not.toThrow()
+  expect(() => assertWaitQuoteCurrent(state, now - 1)).toThrow()
+  expect(() => assertWaitQuoteCurrent(state, now - 10)).toThrow()
+  expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, now + 20)).toThrow()
+  expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, undefined)).not.toThrow()
+})
 
 const getQuoteState = ({
   validFor,

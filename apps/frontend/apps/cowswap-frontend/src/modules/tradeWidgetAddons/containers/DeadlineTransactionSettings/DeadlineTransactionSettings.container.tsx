@@ -6,6 +6,7 @@ import { SettingsInput, SettingsFeedback } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
 
+import { useWaitSelected } from 'common/hooks/useWaitSelected'
 import { getNativeOrderDeadlineTooltip, getNonNativeOrderDeadlineTooltip } from 'common/utils/tradeSettingsTooltips'
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
 
@@ -19,8 +20,12 @@ export function DeadlineTransactionSettings({ deadlineState }: DeadlineSettingsP
   const { viewValue, parseCustomDeadline, error, isDisabled, onBlur, deadlineRangeParams } =
     useCustomDeadline(deadlineState)
   const nativeCurrency = useNativeCurrency()
+  const wait = useWaitSelected()
+  if (wait)
+    return <SettingsFeedback variant="info" message={t`Wait & Save sets the deadline from the batch schedule.`} />
 
-  const deadlineRangeMessage = t`Minimum ${deadlineRangeParams.minMinutes} min, maximum ${deadlineRangeParams.maxMinutes} min.`
+  const { minMinutes, maxMinutes } = deadlineRangeParams
+  const deadlineRangeMessage = t`Minimum ${minMinutes} min, maximum ${maxMinutes} min.`
 
   const footerSlot = error ? (
     <SettingsFeedback variant={error ? 'error' : 'info'} message={deadlineRangeMessage} />

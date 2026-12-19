@@ -6,6 +6,8 @@ import { getCurrencyAddress } from '@cowprotocol/common-utils'
 
 import ms from 'ms.macro'
 
+import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
+
 import { usePollQuoteCallback } from './usePollQuoteCallback'
 import { useQuoteParams } from './useQuoteParams'
 import { useTradeQuote } from './useTradeQuote'
@@ -35,6 +37,7 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
   const amountStr = amount?.quotient.toString()
   const quoteParamsState = useQuoteParams(amountStr, partiallyFillable)
   const { quoteParams, inputCurrency } = quoteParamsState || {}
+  const wait = getWaitMode(quoteParamsState?.appData?.metadata)
 
   const currentAmountRef = useRef<string | null>(null)
   // eslint-disable-next-line react-hooks/refs
@@ -81,7 +84,7 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
     if (pollQuoteRef.current(true)) {
       resetQuoteCounter()
     }
-  }, [isConfirmOpen, isQuoteUpdatePossible, quoteParams, resetQuoteCounter, isWindowVisible, isOnline])
+  }, [isConfirmOpen, isQuoteUpdatePossible, quoteParams, wait, resetQuoteCounter, isWindowVisible, isOnline])
 
   /**
    * Update quote once a QUOTE_POLLING_INTERVAL

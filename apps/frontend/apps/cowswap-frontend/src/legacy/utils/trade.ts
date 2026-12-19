@@ -49,6 +49,7 @@ export type PostOrderParams = {
   sellToken: Token
   buyToken: Token
   validTo: number
+  ophisWaitBatch?: number
   recipient: string
   recipientAddressOrName?: string | null
   allowsOffchainSigning: boolean
@@ -191,6 +192,7 @@ export function mapUnsignedOrderToOrder({ unsignedOrder, additionalParams }: Map
     outputToken: buyToken,
     quoteId,
     class: additionalParams.class,
+    ophisWaitBatch: additionalParams.ophisWaitBatch,
     fullAppData,
     bridgeOutputAmount,
 

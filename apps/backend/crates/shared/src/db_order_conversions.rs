@@ -94,6 +94,7 @@ pub fn full_order_into_model_order(order: database::orders::FullOrder) -> Result
         ethflow_data,
         onchain_user,
         onchain_order_data,
+        ophis_valid_from: order.ophis_valid_from.map(u32::try_from).transpose()?,
         full_app_data: order
             .full_app_data
             .map(String::from_utf8)

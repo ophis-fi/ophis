@@ -15,6 +15,8 @@ import { useQuoteParams, useTradeQuote } from 'modules/tradeQuote'
 import { useSlippageConfig, useTradeSlippageValueAndType } from 'modules/tradeSlippage'
 import { useUsdAmount } from 'modules/usdAmount'
 
+import { isWaitAndSave } from 'common/utils/isWaitAndSave.utils'
+
 import { useCowDepositGas } from './useCowDepositGas'
 import { useDirectOutput } from './useDirectOutput'
 import { useSwapDerivedState } from './useSwapDerivedState'
@@ -59,7 +61,7 @@ function getFees(params: QuoteParams): VolumeFee[] | null {
   const customPreHooks = metadata.hooks?.pre?.filter(
     (hook) => !isReplaceableCowPermit(hook, params.quoteParams?.sellTokenAddress),
   )
-  if ([customPreHooks?.length, metadata.hooks?.post?.length].some(Boolean)) return null
+  if ([isWaitAndSave(metadata), customPreHooks?.length, metadata.hooks?.post?.length].some(Boolean)) return null
   const entries = [metadata.partnerFee].flat().filter(isTruthy)
   // Ophis's CoW auction-improvement fee is inapplicable to a direct AMM quote.
   const volume = entries.filter((fee) => 'volumeBps' in fee)

@@ -22,6 +22,7 @@ import { useVolumeFee } from 'modules/volumeFee'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { useSafeMemo } from 'common/hooks/useSafeMemo'
+import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
 import { quoteSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 import { isNonEvmRecipientChain } from 'common/utils/recipientAddress.utils'
 
@@ -176,7 +177,8 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
 }
 
 function useQuoteVolumeFee(appDataDoc: AppDataInfo['doc'] | undefined): ReturnType<typeof useVolumeFee> {
-  const pipelineVolumeFee = useVolumeFee()
+  const fee = useVolumeFee()
+  const pipelineVolumeFee = getWaitMode(appDataDoc?.metadata) === 'ophis' ? undefined : fee
   // Quote with the flat fee the order will actually SIGN: with a third-party host
   // fee the appData stacks it with the Ophis 1 bp base, and quoting the pipeline's
   // single entry would leave the shown buy amount 1 bp optimistic.

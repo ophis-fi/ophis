@@ -236,6 +236,8 @@ pub struct ValidatedAppData {
 #[cfg_attr(any(test, feature = "test_helpers"), derive(Serialize))]
 #[serde(rename_all = "camelCase")]
 pub struct ProtocolAppData {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ophis_wait_and_save: bool,
     #[serde(default)]
     pub hooks: Hooks,
     pub signer: Option<Address>,
@@ -833,6 +835,7 @@ impl From<BackendAppData> for ProtocolAppData {
     fn from(value: BackendAppData) -> Self {
         Self {
             hooks: value.hooks,
+            ophis_wait_and_save: false,
             wrappers: Vec::new(),
             signer: None,
             replaced_order: None,

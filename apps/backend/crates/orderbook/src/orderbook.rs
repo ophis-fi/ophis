@@ -241,6 +241,7 @@ pub struct Orderbook {
     app_data: Arc<crate::app_data::Registry>,
     active_order_competition_threshold: u32,
     order_simulator: Option<Arc<OrderSimulator>>,
+    pub(crate) wait_and_save_chain: Option<u64>,
 }
 
 impl Orderbook {
@@ -255,6 +256,7 @@ impl Orderbook {
         app_data: Arc<crate::app_data::Registry>,
         active_order_competition_threshold: u32,
         order_simulator: Option<Arc<OrderSimulator>>,
+        wait_and_save_chain: Option<u64>,
     ) -> Self {
         Metrics::initialize();
         Self {
@@ -267,6 +269,7 @@ impl Orderbook {
             app_data,
             active_order_competition_threshold,
             order_simulator,
+            wait_and_save_chain,
         }
     }
 
@@ -287,11 +290,11 @@ impl Orderbook {
             _ => None,
         };
 
-        let replaced_order = self
-            .get_replaced_order(&payload, full_app_data_override.as_deref())
+        let (replaced_order, wait) = self
+            .order_options(&payload, full_app_data_override.as_deref())
             .await?;
 
-        let (order, quote) = self
+        let (mut order, quote) = self
             .order_validator
             .validate_and_construct_order(
                 payload,
@@ -301,6 +304,12 @@ impl Orderbook {
             )
             .await?;
 
+        if wait {
+            order.metadata.ophis_valid_from = Some(
+                crate::wait_and_save::admit(&order, model::time::now_in_epoch_seconds())
+                    .map_err(AddOrderError::InvalidAppData)?,
+            );
+        }
         let order_uid = order.metadata.uid;
 
         // Check if it has to replace an existing order
@@ -404,15 +413,12 @@ impl Orderbook {
         Ok(())
     }
 
-    /// Using the provided app data, finds the order to be replaced.
-    ///
-    /// Validates the provided app data before searching for the order to be
-    /// replaced.
-    async fn get_replaced_order(
+    /// Validate signed options before looking up an order to replace.
+    async fn order_options(
         &self,
         new_order: &OrderCreation,
         app_data_override: Option<&str>,
-    ) -> Result<Option<Order>, AddOrderError> {
+    ) -> Result<(Option<Order>, bool), AddOrderError> {
         let full_app_data = match &new_order.app_data {
             OrderCreationAppData::Hash { .. } => app_data_override,
             OrderCreationAppData::Both { full, .. } | OrderCreationAppData::Full { full } => {
@@ -430,15 +436,24 @@ impl Orderbook {
                 .validate(full_app_data.as_bytes())
                 .map_err(AddOrderError::InvalidAppData)?;
 
-            if let Some(replaced_order) = validated_app_data.protocol.replaced_order {
-                return Ok(Some(
-                    self.find_order_for_cancellation(&replaced_order.uid.into())
-                        .await
-                        .map_err(AddOrderError::OrderNotFound)?,
+            let protocol = validated_app_data.protocol;
+            if protocol.ophis_wait_and_save {
+                crate::wait_and_save::validate(&protocol, self.wait_and_save_chain)
+                    .map_err(AddOrderError::InvalidAppData)?;
+            }
+            if let Some(replaced_order) = protocol.replaced_order {
+                return Ok((
+                    Some(
+                        self.find_order_for_cancellation(&replaced_order.uid.into())
+                            .await
+                            .map_err(AddOrderError::OrderNotFound)?,
+                    ),
+                    protocol.ophis_wait_and_save,
                 ));
             }
+            return Ok((None, protocol.ophis_wait_and_save));
         }
-        Ok(None)
+        Ok((None, false))
     }
 
     /// Replaces the `old_order` with `validated_new_order` in the database
@@ -852,10 +867,140 @@ mod tests {
             )),
             0,
             None,
+            None,
         );
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         // The closed pool would return an error if a stale auction were queried.
         assert!(orderbook.get_auction().await.unwrap().is_none());
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn postgres_wait_and_save_admission_reload_and_cancellation() {
+        use {
+            alloy_signer_local::PrivateKeySigner,
+            database::byte_array::ByteArray,
+            futures::TryStreamExt,
+            model::{signature::EcdsaSigningScheme, time::now_in_epoch_seconds},
+            shared::db_order_conversions::full_order_into_model_order,
+        };
+        let db = crate::database::Postgres::try_new("postgresql://", Default::default()).unwrap();
+        let key = PrivateKeySigner::random();
+        let domain = DomainSeparator::new(10, Address::repeat_byte(1));
+        let full = r#"{"metadata":{"ophisWaitAndSave":true}}"#;
+        let now = now_in_epoch_seconds();
+        let batch = now - now % 300 + 300;
+        let request = OrderCreation {
+            app_data: OrderCreationAppData::Full { full: full.into() },
+            from: Some(key.address()),
+            sell_amount: alloy::primitives::U256::from(1000),
+            buy_amount: alloy::primitives::U256::from(900),
+            valid_to: batch + 360,
+            ..Default::default()
+        }
+        .sign(EcdsaSigningScheme::Eip712, &domain, &key);
+
+        // Stub liquidity and balance checks. Exercise real EIP-712 recovery and
+        // storage.
+        let mut validator = MockOrderValidating::new();
+        validator
+            .expect_validate_and_construct_order()
+            .returning(move |creation, domain, _, _| {
+                let owner = creation.verify_owner(domain, None).unwrap();
+                let data = creation.data();
+                Ok((
+                    Order {
+                        metadata: OrderMetadata {
+                            owner,
+                            uid: data.uid(domain, owner),
+                            creation_date: Utc::now(),
+                            full_app_data: Some(full.into()),
+                            quote: Some(model::order::OrderQuote {
+                                sell_token_price: 1.into(),
+                                ..Default::default()
+                            }),
+                            ..Default::default()
+                        },
+                        data,
+                        signature: creation.signature,
+                        ..Default::default()
+                    },
+                    None,
+                ))
+            });
+        let mut book = Orderbook::new(
+            domain,
+            Address::repeat_byte(1),
+            db.clone(),
+            db.clone(),
+            Arc::new(validator),
+            Arc::new(order_validation::banned::Users::none()),
+            Arc::new(crate::app_data::Registry::new(
+                Validator::permissive(8192),
+                db.clone(),
+                None,
+            )),
+            0,
+            None,
+            None,
+        );
+        assert!(matches!(
+            book.add_order(request.clone()).await,
+            Err(AddOrderError::InvalidAppData(_))
+        ));
+        book.wait_and_save_chain = Some(10);
+        let (uid, _) = book.add_order(request).await.unwrap();
+        let stored = book.get_order(&uid).await.unwrap().unwrap();
+        assert_eq!(
+            serde_json::to_value(&stored).unwrap()["ophisValidFrom"],
+            batch
+        );
+        assert!(matches!(
+            book.get_order_status(&uid).await.unwrap(),
+            dto::order::Status::Scheduled
+        ));
+        let mut connection = db.pool.acquire().await.unwrap();
+        let uids = [ByteArray(uid.0)];
+        let loaded =
+            database::orders::open_orders_by_time_or_uids(&mut connection, &uids, Utc::now())
+                .try_next()
+                .await
+                .unwrap()
+                .unwrap();
+        assert_eq!(
+            full_order_into_model_order(loaded)
+                .unwrap()
+                .metadata
+                .ophis_valid_from,
+            Some(batch)
+        );
+        let open = |rows: Vec<database::orders::FullOrder>| {
+            rows.into_iter()
+                .any(|o| o.uid == uids[0] && o.ophis_valid_from == Some(i64::from(batch)))
+        };
+        assert!(open(
+            database::orders::solvable_orders(&mut connection, i64::from(now))
+                .try_collect()
+                .await
+                .unwrap()
+        ));
+        book.cancel_order(OrderCancellation::for_order(
+            uid,
+            &book.domain_separator,
+            &key,
+        ))
+        .await
+        .unwrap();
+        assert!(!open(
+            database::orders::solvable_orders(&mut connection, i64::from(now))
+                .try_collect()
+                .await
+                .unwrap()
+        ));
+        assert_eq!(
+            book.get_order(&uid).await.unwrap().unwrap().metadata.status,
+            OrderStatus::Cancelled
+        );
     }
 
     #[tokio::test]
@@ -925,6 +1070,7 @@ mod tests {
             app_data,
             active_order_competition_threshold: Default::default(),
             order_simulator: None,
+            wait_and_save_chain: None,
         };
 
         // Different owner

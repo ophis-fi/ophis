@@ -164,6 +164,10 @@ pub struct Configuration {
     #[serde(default)]
     pub pathviz: PathVizConfig,
 
+    /// Enable only after the auction service enforces ophis_valid_from.
+    #[serde(default)]
+    pub wait_and_save: bool,
+
     /// Partner-fee recipient registry. Match autopilot enablement; public
     /// POST /partners is gated by registration-enabled alone.
     #[serde(default)]
@@ -267,6 +271,7 @@ pub mod test_util {
                 }),
                 hide_competition_before_deadline: false,
                 pathviz: Default::default(),
+                wait_and_save: false,
                 partner_fee_registry: Default::default(),
             }
         }
@@ -452,6 +457,7 @@ mod tests {
             price_estimation: Default::default(),
             order_simulation: Default::default(),
             pathviz: Default::default(),
+            wait_and_save: false,
             partner_fee_registry: Default::default(),
         };
 

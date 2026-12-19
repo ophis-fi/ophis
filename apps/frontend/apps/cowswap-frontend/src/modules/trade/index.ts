@@ -7,6 +7,7 @@ export * from './state/isWrapOrUnwrapAtom'
 export * from './state/isEoaEthFlowAtom'
 export {
   useAlternativeOrder,
+  useReplacedOrderUid,
   useHideAlternativeOrderModal,
   useIsAlternativeOrderModalVisible,
 } from './state/alternativeOrder/hooks'
@@ -69,6 +70,7 @@ export * from './hooks/useGetConfirmButtonLabel'
 export * from './hooks/useEstimatedBridgeBuyAmount'
 export * from './hooks/useIsQuoteUpdatePossible'
 export * from './hooks/useShouldHideQuoteAmounts'
+export { shouldHideQuoteAmountsAtom } from './state/shouldHideQuoteAmounts.atom'
 export { useReceiveAmounts } from './hooks/useReceiveAmounts'
 export { useAmountsToSignFromQuote } from './hooks/useAmountsToSignFromQuote'
 export type { AmountsToSign } from './hooks/useAmountsToSignFromQuote'

@@ -4,6 +4,9 @@ import { useCowAnalytics } from '@cowprotocol/analytics'
 
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 
+import { WaitForBatch } from './WaitForBatch.container'
+import { getWaitStart } from './waitStart.utils'
+
 import { FINAL_STATES } from '../../constants'
 import { OrderProgressBarProps, OrderProgressBarStepName } from '../../types'
 import { DebugPanel } from '../DebugPanel'
@@ -68,9 +71,11 @@ export function OrderProgressBar(props: OrderProgressBarProps): ReactNode {
     }
   }, [currentStep, getDuration, analytics])
 
+  const start = stepName === OrderProgressBarStepName.UNFILLABLE ? undefined : getWaitStart(props.order)
+  const step = <OrderProgressStepFactory step={stepName} props={props} />
   return (
     <>
-      <OrderProgressStepFactory step={stepName} props={props} />
+      {start ? <WaitForBatch start={start}>{step}</WaitForBatch> : step}
       {debugMode && <DebugPanel stepName={currentStep} setDebugStep={setDebugStep} />}
     </>
   )

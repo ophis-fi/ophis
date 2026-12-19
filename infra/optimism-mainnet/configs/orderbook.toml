@@ -5,6 +5,7 @@
 # upstream production uses `false` everywhere — we now match.
 eip1271-skip-creation-validation = false
 bind-address = "0.0.0.0:80"
+wait-and-save = true
 
 [shared]
 node-url = "http://rpc-proxy:4000/main/evm/10"

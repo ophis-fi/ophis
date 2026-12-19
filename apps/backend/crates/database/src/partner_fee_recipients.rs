@@ -126,7 +126,13 @@ mod tests {
 
         // Re-registration is immutable: a second insert of the same recipient
         // is a unique violation.
-        let err = insert(&mut db, &recipient, "another-label").await.unwrap_err();
+        // Roll back the expected violation so the next assertion runs in a live
+        // transaction.
+        let mut duplicate = db.begin().await.unwrap();
+        let err = insert(&mut duplicate, &recipient, "another-label")
+            .await
+            .unwrap_err();
+        duplicate.rollback().await.unwrap();
         assert!(
             err.as_database_error()
                 .and_then(|e| e.code())
