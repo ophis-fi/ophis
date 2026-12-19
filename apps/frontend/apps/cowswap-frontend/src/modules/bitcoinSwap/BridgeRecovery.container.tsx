@@ -35,9 +35,20 @@ export function BridgeRecovery({ order, session, run }: Pick<HistoryProps, 'orde
       {order.terms.refundHash ? (
         <>
           <small role="status">
-            {order.terms.refundConfirmed ? 'Refund transfer confirmed' : 'Refund submitted. Do not send again.'}
+            {order.terms.refundConfirmed
+              ? 'Refund transfer confirmed'
+              : 'Refund awaiting confirmation. Do not send another transfer.'}
           </small>
           <code>{order.terms.refundHash}</code>
+          {order.canRebroadcast && (
+            <details>
+              <summary>Transfer missing from the network?</summary>
+              <p>This broadcasts the same signed transaction with the same hash and fee.</p>
+              <button type="button" onClick={() => run(() => session.rebroadcastRefund(order.id))}>
+                Rebroadcast signed refund
+              </button>
+            </details>
+          )}
           {!order.terms.refundConfirmed && (
             <button type="button" onClick={() => run(() => session.checkRefund(order.id))}>
               Check refund transaction

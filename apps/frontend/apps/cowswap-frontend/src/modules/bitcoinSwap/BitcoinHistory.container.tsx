@@ -16,6 +16,7 @@ import type { BitcoinAction } from './bitcoinActions.service'
 import type { OrderView, Session } from './bitcoinSession.service'
 
 const labels: Record<BitcoinAction, string> = {
+  check_funding: 'Check funding transaction',
   claim: 'Claim payout',
   fund: 'Approve and fund',
   refund_collaborative: 'Request early refund',
@@ -137,7 +138,8 @@ function OrderActions({ session, order, run, close }: Omit<HistoryProps, 'saved'
         </label>
       )}
       {order.actions.map((action) => {
-        const evm = !sellBtc && action !== 'claim' && (!terms.depositor || action === 'fund')
+        const evm =
+          !sellBtc && action !== 'claim' && (!terms.depositor || action === 'fund' || action === 'check_funding')
         const network = Number(coin.chain)
         if (evm && !account)
           return (

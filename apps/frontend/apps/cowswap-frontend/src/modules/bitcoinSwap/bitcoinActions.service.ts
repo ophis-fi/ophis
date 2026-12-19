@@ -1,7 +1,7 @@
 import { isBitcoinAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
-import { getAddress, type WalletClient } from 'viem'
+import { getAddress, isHash, publicActions, type WalletClient } from 'viem'
 
 import { matchesOrder, routeFor, verifiedOrder } from './bitcoinOrders.service'
 import { payableInvoice } from './bitcoinRates.service'
@@ -10,7 +10,13 @@ import { assertWallet, bitcoinSigner } from './bitcoinWallet.service'
 import type { BitcoinVault, Instruction } from './bitcoinVault.service'
 import type { StoredSwap, SwapActions } from '@satora/swap'
 
-export type BitcoinAction = 'fund' | 'claim' | 'refund_unilateral' | 'refund_collaborative' | 'recover_cctp_claim'
+export type BitcoinAction =
+  | 'check_funding'
+  | 'fund'
+  | 'claim'
+  | 'refund_unilateral'
+  | 'refund_collaborative'
+  | 'recover_cctp_claim'
 
 function canFund(order: StoredSwap, instruction: Instruction): boolean {
   if (instruction.sellBtc || order.evmFundTxid || order.response.status !== 'pending') return false
@@ -39,12 +45,17 @@ function validRefund(action: BitcoinAction, instruction: Instruction, order: Sto
   return !instruction.depositor || action !== 'refund_collaborative'
 }
 
+function canCheckFunding(order: StoredSwap, instruction: Instruction): boolean {
+  return !instruction.sellBtc && !!instruction.submitted && !order.cctpBurnTxid && order.response.status === 'pending'
+}
+
 export function canAct(
   action: BitcoinAction,
   order: StoredSwap,
   instruction: Instruction,
   actions?: SwapActions,
 ): boolean {
+  if (action === 'check_funding') return canCheckFunding(order, instruction)
   if (action === 'recover_cctp_claim') return canRecoverBurn(order, instruction)
   if (!validRefund(action, instruction, order)) return false
   if (!actions?.actions.some((a) => a.id === action && !a.blockedBy)) return false
@@ -120,10 +131,27 @@ async function execute(
     if (!result.success) throw Error('Claim pending')
     return
   }
+  if (action === 'check_funding') return checkFunding(vault, id, instruction, wallet)
   if (sellBtc) return refundBitcoin(vault, id, action, refundAddress)
   if (instruction.depositor && action !== 'fund')
     return bridgeRecovery(vault, order, instruction, action, refundAddress)
   return executeEvm(vault, order, instruction, action, wallet)
+}
+
+async function checkFunding(
+  vault: BitcoinVault,
+  id: string,
+  instruction: Instruction,
+  wallet?: WalletClient,
+): Promise<void> {
+  const { owner, submitted } = instruction
+  if (!wallet || !owner || !submitted || !isHash(submitted)) throw Error('Missing funding details')
+  const chain = Number(routeFor(instruction).coin.chain)
+  await assertWallet(wallet, owner, chain)
+  const receipt = await wallet.extend(publicActions).getTransactionReceipt({ hash: submitted })
+  await assertWallet(wallet, owner, chain)
+  if (receipt.transactionHash.toLowerCase() !== submitted.toLowerCase()) throw Error('Unexpected receipt')
+  if (receipt.status === 'reverted') await vault.clearRevertedFunding(id, submitted)
 }
 
 async function refundBitcoin(
@@ -182,8 +210,7 @@ async function executeEvm(
     refund: action !== 'fund',
     onReverted: async (hash) => {
       if (refund || instruction.submitted !== hash) return
-      delete instruction.submitted
-      await vault.persist()
+      await vault.clearRevertedFunding(id, hash)
     },
     onSent: async (hash) => {
       if (!refund) instruction.submitted = hash

@@ -1,7 +1,10 @@
 import { webcrypto } from 'node:crypto'
 
+import { forgetFunding } from './bitcoinStorage.service'
 import { VAULT_CONTEXT, VAULT_KEY } from './bitcoinSwap.const'
 import { looksLikeWalletSecret, openVault } from './bitcoinVault.service'
+
+import type { InMemorySwapStorage } from '@satora/swap'
 
 jest.mock('@satora/swap', () => ({
   InMemoryWalletStorage: class {
@@ -158,4 +161,14 @@ it('refuses common wallet secrets when creating a swap password without saving t
     expect(localStorage.getItem(VAULT_KEY)).toBeNull()
   }
   expect(looksLikeWalletSecret(password)).toBe(false)
+})
+
+it('clears the SDK funding marker only for the reverted hash and preserves replacement transactions', async () => {
+  const get = jest.fn().mockResolvedValue({ swapId: 'id', evmFundTxid: '0x1234', updatedAt: 7 })
+  const store = jest.fn()
+  const memory = { get, store } as unknown as InMemorySwapStorage
+  await expect(forgetFunding(memory, 'id', '0xabcd')).rejects.toThrow('Funding replaced')
+  expect(store).not.toHaveBeenCalled()
+  await forgetFunding(memory, 'id', '0x1234')
+  expect(store).toHaveBeenCalledWith({ swapId: 'id', evmFundTxid: undefined, updatedAt: 7 })
 })

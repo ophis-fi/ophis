@@ -2,13 +2,15 @@ import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
 import {
   createPublicClient,
-  createWalletClient,
+  encodeFunctionData,
   erc20Abi,
   formatEther,
   formatUnits,
   getAddress,
   http,
   isHex,
+  keccak256,
+  TransactionReceiptNotFoundError,
   type Address,
 } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
@@ -41,11 +43,17 @@ export async function inspectRefund(vault: BitcoinVault, id: string): Promise<Re
   if (!info.eligible || !info.token || !info.amount || info.token.chain !== '42161') throw Error('Refund unavailable')
   return priceTransfer(
     id,
-    getAddress(terms.depositor),
+    refundAccount(info.smartAccountAddress, terms.depositor),
     getAddress(terms.owner),
     getAddress(info.token.address),
     BigInt(info.amount),
   )
+}
+
+// Satora delegates the depositor address via EIP-7702. Never sign for a different balance holder.
+function refundAccount(holder: string | undefined, depositor: string): Address {
+  if (!holder || !areAddressesEqual(getAddress(holder), depositor)) throw Error('Unexpected refund account')
+  return getAddress(holder)
 }
 
 async function priceTransfer(
@@ -82,12 +90,15 @@ async function priceTransfer(
   }
 }
 
+async function checkChain(rpc: { getChainId(): Promise<number> }): Promise<void> {
+  if ((await rpc.getChainId()) !== arbitrum.id) throw Error('Wrong network')
+}
+
 export async function sendRefund(vault: BitcoinVault, review: RefundTransfer): Promise<void> {
   const { id, from, to, token, amount, gas, gasPrice } = review
+  const current = await inspectRefund(vault, id)
   const terms = vault.instructions[id]
   if (!terms) throw Error('Invalid refund')
-  await vault.persist()
-  const current = await inspectRefund(vault, id)
   if (
     !areAddressesEqual(current.from, from) ||
     !areAddressesEqual(current.to, to) ||
@@ -101,30 +112,47 @@ export async function sendRefund(vault: BitcoinVault, review: RefundTransfer): P
   if (!isHex(privateKey)) throw Error('Invalid depositor')
   const account = privateKeyToAccount(privateKey)
   if (!areAddressesEqual(account.address, from)) throw Error('Unexpected depositor')
-  const wallet = createWalletClient({ chain: arbitrum, transport: http(), account })
-  const hash = await wallet.writeContract({
-    address: token,
-    abi: erc20Abi,
-    functionName: 'transfer',
-    args: [to, amount],
+  const rpc = createPublicClient({ chain: arbitrum, transport: http() })
+  await checkChain(rpc)
+  const signedRefund = await account.signTransaction({
+    type: 'legacy',
+    chainId: arbitrum.id,
+    nonce: await rpc.getTransactionCount({ address: from, blockTag: 'pending' }),
+    to: token,
+    data: encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [to, amount] }),
     gas,
     gasPrice,
   })
-  // A timeout after broadcast must never result in a second transfer.
-  terms.refundHash = hash
-  await vault.persist()
+  // Save the exact transaction before any RPC can accept it, even if its response is lost.
+  const refundHash = keccak256(signedRefund)
+  await vault.persist({ id, terms: { ...terms, refundHash, signedRefund } })
+  await rpc.sendRawTransaction({ serializedTransaction: signedRefund })
+}
+
+export async function rebroadcastRefund(vault: BitcoinVault, id: string): Promise<void> {
+  const terms = vault.instructions[id]
+  if (!terms?.signedRefund || terms.refundConfirmed || keccak256(terms.signedRefund) !== terms.refundHash)
+    throw Error('No signed refund')
+  const rpc = createPublicClient({ chain: arbitrum, transport: http() })
+  await checkChain(rpc)
+  await rpc.sendRawTransaction({ serializedTransaction: terms.signedRefund })
 }
 
 export async function checkRefund(vault: BitcoinVault, id: string): Promise<void> {
   const terms = vault.instructions[id]
   if (!terms?.refundHash || terms.refundConfirmed) throw Error('No pending transfer')
   const rpc = createPublicClient({ chain: arbitrum, transport: http() })
-  if ((await rpc.getChainId()) !== arbitrum.id) throw Error('Wrong network')
-  const receipt = await rpc.getTransactionReceipt({ hash: terms.refundHash })
+  await checkChain(rpc)
+  const receipt = await rpc.getTransactionReceipt({ hash: terms.refundHash }).catch((error: unknown) => {
+    if (error instanceof TransactionReceiptNotFoundError) return null
+    throw error
+  })
+  if (!receipt) return
   if (receipt.transactionHash.toLowerCase() !== terms.refundHash.toLowerCase()) throw Error('Unexpected receipt')
   const next = { ...terms }
   if (receipt.status === 'reverted') delete next.refundHash
   else if (receipt.status === 'success') next.refundConfirmed = true
   else throw Error('Unknown receipt')
+  delete next.signedRefund
   await vault.persist({ id, terms: next })
 }

@@ -58,6 +58,10 @@ function fixture(): BitcoinVault {
   return {
     restored: false,
     instructions,
+    clearRevertedFunding: jest.fn(async (key: string) => {
+      const current = instructions[key]
+      if (current) delete current.submitted
+    }),
     persist: jest.fn(async (change?: { id: string; terms: Instruction }) => {
       if (change) instructions[change.id] = change.terms
     }),
@@ -213,27 +217,33 @@ it('rejects source amount drift and records successful funding before a second r
   expect(vault.instructions[id]?.submitted).toBe('submitted')
 })
 
-it('keeps an uncertain broadcast blocked and clears only a confirmed funding revert', async () => {
+it.each(['immediate', 'delayed'])('clears only a confirmed %s funding revert', async (timing) => {
   const vault = fixture()
   vault.instructions[id] = { ...terms, backupSaved: true }
   const hash = '0x' + '1'.repeat(64)
-  const waitForTransactionReceipt = jest
-    .fn()
-    .mockRejectedValueOnce(Error('timeout'))
-    .mockResolvedValue({ status: 'reverted', transactionHash: hash })
+  const receipt = jest.fn().mockResolvedValue({ status: 'reverted', transactionHash: hash })
   const connected = {
     ...wallet,
-    extend: () => ({ waitForTransactionReceipt }),
+    extend: () => ({ waitForTransactionReceipt: receipt, getTransactionReceipt: receipt }),
     sendTransaction: async () => hash,
   } as unknown as WalletClient
   const fund = vault.client.fundSwap as jest.Mock
   fund.mockImplementationOnce(async (_id, signer) => {
     await signer.sendTransaction({ to: owner, data: '0x1234' })
-    await expect(signer.waitForReceipt(hash)).rejects.toThrow('timeout')
-    expect(vault.instructions[id]?.submitted).toBe(hash)
     await signer.waitForReceipt(hash)
     throw Error('reverted')
   })
-  await expect(bitcoinAction(vault, id, 'fund', () => actions('fund'), connected)).rejects.toThrow('reverted')
+  const act = (action: BitcoinAction): Promise<void> =>
+    bitcoinAction(vault, id, action, () => actions('fund'), connected)
+  if (timing === 'immediate') await expect(act('fund')).rejects.toThrow('reverted')
+  else {
+    receipt
+      .mockRejectedValueOnce(Error('timeout'))
+      .mockResolvedValueOnce({ status: 'reverted', transactionHash: '0xabcd' })
+    await expect(act('fund')).rejects.toThrow('timeout')
+    await expect(act('check_funding')).rejects.toThrow('Unexpected receipt')
+    expect(vault.instructions[id]?.submitted).toBe(hash)
+    await act('check_funding')
+  }
   expect(vault.instructions[id]?.submitted).toBeUndefined()
 })

@@ -1,7 +1,7 @@
 import { Client, InMemorySwapStorage, InMemoryWalletStorage, type StoredSwap, type SwapStorage } from '@satora/swap'
 import { z } from 'zod'
 
-import { saveVault, storedVault } from './bitcoinStorage.service'
+import { forgetFunding, saveVault, storedVault } from './bitcoinStorage.service'
 import { VAULT_CONTEXT } from './bitcoinSwap.const'
 
 import type { BitcoinRail } from './bitcoinRates.service'
@@ -25,6 +25,7 @@ export interface Instruction {
   credit: string
   submitted?: string
   refundHash?: `0x${string}`
+  signedRefund?: `0x${string}`
   refundConfirmed?: boolean
   backupSaved?: boolean
 }
@@ -142,6 +143,24 @@ async function preventDeletion(): Promise<never> {
   throw Error('Recovery records cannot be deleted')
 }
 
+function persistentStorage(memory: InMemorySwapStorage, persist: () => Promise<void>): SwapStorage {
+  return {
+    get: (id) => memory.get(id),
+    list: () => memory.list(),
+    getAll: () => memory.getAll(),
+    store: async (order) => {
+      await memory.store(order)
+      await persist()
+    },
+    update: async (id, response) => {
+      await memory.update(id, response)
+      await persist()
+    },
+    delete: preventDeletion,
+    clear: preventDeletion,
+  }
+}
+
 export async function openVault(password: string, backup?: string): Promise<BitcoinVault> {
   const current = storedVault()
   if (backup !== undefined && current !== null) throw Error('Existing recovery data cannot be replaced')
@@ -188,21 +207,7 @@ export async function openVault(password: string, backup?: string): Promise<Bitc
     queue = write.catch(() => undefined)
     return write
   }
-  const store: SwapStorage = {
-    get: (id) => memory.get(id),
-    list: () => memory.list(),
-    getAll: () => memory.getAll(),
-    store: async (order) => {
-      await memory.store(order)
-      await persist()
-    },
-    update: async (id, response) => {
-      await memory.update(id, response)
-      await persist()
-    },
-    delete: preventDeletion,
-    clear: preventDeletion,
-  }
+  const store = persistentStorage(memory, persist)
   const client = await trackedClient(wallet, store, persist)
   if (backup !== undefined) await persist()
   return {
@@ -210,6 +215,12 @@ export async function openVault(password: string, backup?: string): Promise<Bitc
     restored,
     instructions,
     persist,
+    async clearRevertedFunding(id, hash) {
+      const terms = instructions[id]
+      if (!terms || terms.submitted !== hash) throw Error('Funding changed')
+      await forgetFunding(memory, id, hash)
+      await persist({ id, terms: { ...terms, submitted: undefined } })
+    },
     async backup() {
       await persist()
       if (!previous) throw Error('No recovery data')
@@ -227,6 +238,7 @@ export interface BitcoinVault {
   client: Client
   instructions: Record<string, Instruction>
   persist(change?: PendingInstruction): Promise<void>
+  clearRevertedFunding(id: string, hash: string): Promise<void>
   backup(): Promise<string>
   close(): void
 }

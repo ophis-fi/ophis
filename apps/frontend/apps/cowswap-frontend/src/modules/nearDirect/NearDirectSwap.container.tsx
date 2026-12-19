@@ -54,14 +54,14 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
   )
   const quoteAmount = inputAmount?.toExact() ?? ''
   const disabled = busy || !!preview
-  const resolved = useNearSwapAddresses(source, destination, refundTo, recipient)
+  const resolved = useNearSwapAddresses(source, destination, refundTo, recipient, selection.output?.chainId)
   const addresses = { source, destination, ...resolved }
   const deposit = useBitcoinDepositQuote({ ...selection, ...addresses, amount: quoteAmount, disabled })
   const quoteSelection = useSafeMemoObject({
     input: selection.input,
     output: selection.output,
     amount: inputAmount,
-    recipient: destination ? resolved.recipient : recipient,
+    recipient: resolved.recipient,
     disabled,
     alternative: deposit.alternative,
     alternativeProvider: 'NEAR Intents',

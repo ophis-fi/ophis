@@ -1,6 +1,6 @@
 import { bitcoinAction, canAct, canRecoverBurn, depositFor, type BitcoinAction } from './bitcoinActions.service'
 import { createBitcoinOrder, routeFor, verifiedOrder } from './bitcoinOrders.service'
-import { checkRefund, inspectRefund, sendRefund, type RefundTransfer } from './bitcoinRefund.service'
+import { checkRefund, inspectRefund, rebroadcastRefund, sendRefund, type RefundTransfer } from './bitcoinRefund.service'
 import { VAULT_CONTEXT } from './bitcoinSwap.const'
 import { openVault, type BitcoinVault, type Instruction } from './bitcoinVault.service'
 
@@ -19,6 +19,7 @@ export interface OrderView {
   resume: boolean
   burn?: string
   canRecover: boolean
+  canRebroadcast: boolean
   canResumePayment: boolean
   actions: BitcoinAction[]
   claimBefore?: number
@@ -33,6 +34,7 @@ export interface Session {
   create(estimate: BitcoinEstimate, recipient: string, owner?: string, wallet?: WalletClient): Promise<string>
   read(refresh?: boolean): Promise<HistoryEntry[]>
   checkRefund(id: string): Promise<void>
+  rebroadcastRefund(id: string): Promise<void>
   resumePayment(id: string): Promise<void>
   inspectRefund(id: string): Promise<RefundTransfer>
   sendRefund(review: RefundTransfer): Promise<void>
@@ -69,6 +71,12 @@ function unpaid(order: StoredSwap, terms: Instruction, current?: SwapActions): b
   return !!depositFor(order, { ...terms, submitted: undefined }, current)
 }
 
+function paymentDeadline(r: StoredSwap['response']): number | undefined | null {
+  if (r.direction === 'bitcoin_to_evm') return r.btc_refund_locktime
+  if (r.direction === 'lightning_to_evm') return r.invoice_expires_at
+  return 'evm_refund_locktime' in r ? r.evm_refund_locktime : undefined
+}
+
 function view(
   order: StoredSwap,
   terms: Instruction,
@@ -78,11 +86,14 @@ function view(
 ): OrderView {
   const r = order.response
   const status = statusText(r.status, current)
+  const actions = allowed(order, terms, restored, current)
+  if (online && !restored && canAct('check_funding', order, terms)) actions.push('check_funding')
   return {
     id: order.swapId,
-    terms: { ...terms },
+    terms: { ...terms, signedRefund: undefined },
+    canRebroadcast: !!terms.signedRefund && !terms.refundConfirmed,
     route: routeFor(terms),
-    actions: allowed(order, terms, restored, current),
+    actions,
     status: online ? status.replaceAll('_', ' ') : 'Offline. Check status again before taking action.',
     debit: r.source_amount,
     credit: r.target_amount,
@@ -93,14 +104,7 @@ function view(
     canRecover: online && canRecoverBurn(order, terms),
     canResumePayment: !restored && unpaid(order, terms, current),
     deposit: restored ? undefined : depositFor(order, terms, current),
-    deadline:
-      r.direction === 'bitcoin_to_evm'
-        ? r.btc_refund_locktime
-        : r.direction === 'lightning_to_evm'
-          ? r.invoice_expires_at
-          : 'evm_refund_locktime' in r
-            ? r.evm_refund_locktime
-            : undefined,
+    deadline: paymentDeadline(r),
   }
 }
 
@@ -116,6 +120,7 @@ export function createBitcoinSession(vault: BitcoinVault, release: () => void): 
     inspectRefund: (id) => inspectRefund(vault, id),
     sendRefund: (review) => sendRefund(vault, review),
     checkRefund: (id) => checkRefund(vault, id),
+    rebroadcastRefund: (id) => rebroadcastRefund(vault, id),
     async resumePayment(id) {
       const terms = instructions[id]
       if (!terms || restored) throw Error('Missing local order')
