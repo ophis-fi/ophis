@@ -10,7 +10,7 @@ import {
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { safe, injected } from '@wagmi/connectors'
-import { Chain, custom, defineChain, http } from 'viem'
+import { Chain, defineChain, http } from 'viem'
 import {
   arbitrum,
   avalanche,
@@ -26,6 +26,8 @@ import {
   sepolia,
 } from 'viem/chains'
 import { createConfig, Transport } from 'wagmi'
+
+import { ethereumTransport } from './ethereumTransport'
 
 const SUPPORTED_CHAIN_IDS = Object.values(SupportedChainId).filter((v) => typeof v === 'number')
 
@@ -110,10 +112,7 @@ export const config = createConfig({
       if (chain) {
         acc[chainId] =
           chainId === SupportedChainId.MAINNET && usesEthereumGateway
-            ? custom(
-                { request: ({ method, params }) => getRpcProvider(chainId).send(method, params ?? []) },
-                { retryCount: 0 },
-              )
+            ? ethereumTransport(getRpcProvider(chainId))
             : http(RPC_URLS[chainId])
       }
       return acc
