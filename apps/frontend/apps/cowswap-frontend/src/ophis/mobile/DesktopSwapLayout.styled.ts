@@ -24,7 +24,7 @@ export const Layout = styled.div`
     align-items: start;
     .history,
     .quote-panel {
-      height: var(--pro-height);
+      align-self: stretch;
       min-height: 0;
     }
     .swap-banners {

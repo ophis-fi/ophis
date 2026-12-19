@@ -25,7 +25,7 @@ rpc.pollingInterval = 100
 
 async function main() {
   const wait = process.argv.includes('--wait-and-save')
-  if (wait) assert(manifest.automaticSettlement, 'Use --automatic-settlement for Wait & Save')
+  if (wait) assert(manifest.automaticSettlement, 'Use --automatic-settlement for Smart Save')
   assert(manifest.localOnly && manifest.rpc === 'http://127.0.0.1:8547' && manifest.chainId === 5042)
   assert.equal(await rpc.send('eth_chainId', []), '0x13b2')
   assert.match(await rpc.send('web3_clientVersion', []), /anvil/i)
@@ -120,8 +120,8 @@ async function main() {
     await page.getByPlaceholder('0', {exact:true}).first().fill('10')
     await page.getByRole('button', {name:/Approve and Swap/}).waitFor()
     if (wait) {
-      await page.getByText('Wait & Save', {exact:true}).first().click()
-      assert(await page.getByRole('checkbox', {name:/Wait & Save/}).isChecked())
+      await page.getByText('Smart Save', {exact:true}).first().click()
+      assert(await page.getByRole('checkbox', {name:/Smart Save/}).isChecked())
     }
     const options = page.locator('summary').filter({hasText:'Approval options'})
     if (await options.isVisible()) await options.click()

@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import { useTradeSpenderAddress } from '@cowprotocol/balances-and-allowances'
 import { SWR_NO_REFRESH_OPTIONS } from '@cowprotocol/common-const'
 import { Token } from '@cowprotocol/currency'
+import { readTokenState, useMultiCallRpcProvider } from '@cowprotocol/multicall'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { optimisticAllowancesAtom } from 'entities/optimisticAllowance/optimisticAllowancesAtom'
@@ -30,7 +31,8 @@ export function useTokenAllowance(
   const tokenAddress = token?.address
 
   const { chainId, account } = useWalletInfo()
-  const { contract: erc20Contract } = useTokenContract(tokenAddress)
+  const { contract: erc20Contract } = useTokenContract(tokenAddress, false)
+  const provider = useMultiCallRpcProvider()
   const tradeSpender = useTradeSpenderAddress()
   const [optimisticAllowances, setOptimisticAllowances] = useAtom(optimisticAllowancesAtom)
 
@@ -46,13 +48,15 @@ export function useTokenAllowance(
 
   // Important! Do not add erc20Contract to SWR deps, otherwise it will do unwanted node RPC calls!
   const swrResponse = useSWR(
-    erc20Contract && targetOwner && targetSpender
+    erc20Contract && provider && targetOwner && targetSpender
       ? [targetOwner, targetSpender, chainId, tokenAddress, 'useTokenAllowance']
       : null,
     ([targetOwner, targetSpender]) => {
-      if (!erc20Contract) return undefined
+      if (!erc20Contract || !provider) return undefined
 
-      return erc20Contract.allowance(targetOwner, targetSpender).then((result) => result.toBigInt())
+      return readTokenState(provider, chainId, async (source) =>
+        (await erc20Contract.connect(source).allowance(targetOwner, targetSpender)).toBigInt(),
+      )
     },
     SWR_OPTIONS,
   )

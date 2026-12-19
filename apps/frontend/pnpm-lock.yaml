@@ -1767,6 +1767,9 @@ importers:
       '@cowprotocol/common-const':
         specifier: workspace:*
         version: link:../common-const
+      '@cowprotocol/common-utils':
+        specifier: workspace:*
+        version: link:../common-utils
       '@cowprotocol/cow-sdk':
         specifier: 9.0.2
         version: 9.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)

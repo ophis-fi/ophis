@@ -1,4 +1,4 @@
-import { getMulticallContract, useMultiCallRpcProvider } from '@cowprotocol/multicall'
+import { getMulticallContract, readTokenState, useMultiCallRpcProvider } from '@cowprotocol/multicall'
 import { BigNumber } from '@ethersproject/bignumber'
 
 import ms from 'ms.macro'
@@ -20,15 +20,10 @@ export function useNativeTokenBalance(
 
   return useSWR(
     account && provider ? [account, provider, chainId, 'useNativeTokenBalance'] : null,
-    async ([account, provider, chainId]) => {
-      const providerChainId = (await provider.getNetwork()).chainId
-
-      if (providerChainId !== chainId) return undefined
-
-      const contract = getMulticallContract(provider)
-
-      return contract.callStatic.getEthBalance(account)
-    },
+    ([account, provider, chainId]) =>
+      readTokenState<BigNumber | undefined>(provider, chainId, (source) =>
+        getMulticallContract(source).callStatic.getEthBalance(account),
+      ),
     swrConfig,
   )
 }

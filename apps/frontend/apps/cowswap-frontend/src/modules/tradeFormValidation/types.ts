@@ -34,6 +34,7 @@ export interface TradeFormValidationCommonContext {
   account: string | undefined
   derivedTradeState: TradeDerivedState
   approvalState: ApprovalState
+  allowanceStatus?: 'loading' | 'unavailable'
   tradeQuote: TradeQuoteState
   recipientEnsAddress: string | null
   isWrapUnwrap: boolean
@@ -96,6 +97,8 @@ export enum TradeFormValidation {
   BalanceInsufficient,
 
   // Approve
+  AllowanceLoading,
+  AllowanceUnavailable,
   ApproveAndSwapInBundle,
   ApproveRequired,
 

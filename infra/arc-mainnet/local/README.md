@@ -87,7 +87,7 @@ indexed `fulfilled` status and completed UI. Screenshot/result files are ignored
 under `generated/`. Local order/account links point to the local orderbook API;
 there is no public Arc Ophis explorer deployment.
 
-### Wait & Save
+### Smart Save
 
 The local renderer enables `wait-and-save` on the loopback orderbook. Run the
 lab with `--serve --automatic-settlement`, start the local frontend on port

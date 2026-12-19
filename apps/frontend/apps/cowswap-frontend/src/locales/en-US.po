@@ -8030,8 +8030,8 @@ msgid "Waiting for a matching quote and batch schedule. Go back to change execut
 msgstr "Waiting for a matching quote and batch schedule. Go back to change execution."
 
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
-msgid "CoW waives its volume fee if applicable. Ophis fees still apply."
-msgstr "CoW waives its volume fee if applicable. Ophis fees still apply."
+msgid "Eligible volume fees are waived. Ophis fees still apply."
+msgstr "Eligible volume fees are waived. Ophis fees still apply."
 
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
 msgid "Next batch in {duration}"
@@ -8058,12 +8058,20 @@ msgid "Batches run every five minutes. Prices can move while you wait. Your slip
 msgstr "Batches run every five minutes. Prices can move while you wait. Your slippage limit still applies."
 
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
-msgid "About Wait & Save"
-msgstr "About Wait & Save"
+msgid "About Smart Save"
+msgstr "About Smart Save"
+
+#: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
+msgid "Checking token approval"
+msgstr "Checking token approval"
+
+#: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
+msgid "Couldn't verify token approval"
+msgstr "Couldn't verify token approval"
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
-msgid "Wait & Save sets the deadline from the batch schedule."
-msgstr "Wait & Save sets the deadline from the batch schedule."
+msgid "Smart Save sets the deadline from the batch schedule."
+msgstr "Smart Save sets the deadline from the batch schedule."
 
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
 msgid "Estimated batch at {batch}. Order expires at {expiry}."
@@ -8072,12 +8080,12 @@ msgstr "Estimated batch at {batch}. Order expires at {expiry}."
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/OrderProgressBar/WaitForBatch.container.tsx
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
-msgid "Wait & Save"
-msgstr "Wait & Save"
+msgid "Smart Save"
+msgstr "Smart Save"
 
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
-msgid "Schedule unavailable. Wait for a refresh or turn off Wait & Save."
-msgstr "Schedule unavailable. Wait for a refresh or turn off Wait & Save."
+msgid "Schedule unavailable. Wait for a refresh or turn off Smart Save."
+msgstr "Schedule unavailable. Wait for a refresh or turn off Smart Save."
 
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
 msgid "You can cancel while waiting. Unfilled orders stay in auctions until expiry."

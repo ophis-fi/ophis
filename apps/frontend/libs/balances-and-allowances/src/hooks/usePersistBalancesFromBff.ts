@@ -2,6 +2,7 @@ import { useSetAtom } from 'jotai'
 import { useEffect, useRef } from 'react'
 
 import { BFF_BASE_URL } from '@cowprotocol/common-const'
+import { fetchWithTimeout } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import { BigNumber } from '@ethersproject/bignumber'
@@ -117,25 +118,16 @@ export async function getBffBalances(
   address: string,
   chainId: SupportedChainId,
   skipCache = false,
-): Promise<Record<string, string> | null> {
+): Promise<Record<string, string>> {
   const url = `${BFF_BASE_URL}/${chainId}/address/${address}/balances`
   const queryParams = skipCache ? '?ignoreCache=true' : ''
   const fullUrl = url + queryParams
 
-  try {
-    const res = await fetch(fullUrl)
-    const data: BalanceResponse = await res.json()
+  const res = await fetchWithTimeout(fullUrl, { timeout: 5000 })
+  if (!res.ok) throw new Error(`BFF error: ${res.status} ${res.statusText}`)
 
-    if (!res.ok) {
-      return Promise.reject(new Error(`BFF error: ${res.status} ${res.statusText}`))
-    }
+  const data: BalanceResponse = await res.json()
+  if (!data.balances) throw new Error('Balances unavailable')
 
-    if (!data.balances) {
-      return null
-    }
-
-    return data.balances
-  } catch (error) {
-    return Promise.reject(error)
-  }
+  return data.balances
 }

@@ -2,7 +2,7 @@ import styled from 'styled-components/macro'
 
 export const Details = styled.div`
   width: 100%;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   border-radius: 16px;
   color: ${({ theme }) => theme.text1};
@@ -26,9 +26,8 @@ export const Row = styled.div`
   align-items: center;
   column-gap: 8px;
   small {
-    width: 100%;
-    padding-left: 29px;
-    margin-top: 2px;
+    margin: 0 0 0 auto;
+    white-space: nowrap;
   }
   > span {
     display: flex;

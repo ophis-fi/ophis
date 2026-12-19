@@ -9,6 +9,7 @@ export const PRIORITY_TOKENS_REFRESH_INTERVAL = ms`8s`
 
 // A small gap between balances and allowances refresh intervals is needed to avoid high load to the node at the same time
 const BALANCES_SWR_CONFIG = { ...BASIC_MULTICALL_SWR_CONFIG, refreshInterval: PRIORITY_TOKENS_REFRESH_INTERVAL }
+const PRIORITY_OPTIONS = { priority: true }
 
 export interface PriorityTokensUpdaterProps {
   account: string | undefined
@@ -19,6 +20,7 @@ export interface PriorityTokensUpdaterProps {
 export function PriorityTokensUpdater(props: PriorityTokensUpdaterProps): null {
   usePersistBalancesViaWebCalls({
     ...props,
+    multicallOptions: PRIORITY_OPTIONS,
     balancesSwrConfig: BALANCES_SWR_CONFIG,
   })
 

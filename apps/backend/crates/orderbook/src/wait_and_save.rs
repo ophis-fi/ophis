@@ -40,7 +40,7 @@ pub async fn schedule(State(state): State<Arc<AppState>>) -> Result<impl IntoRes
 }
 
 pub fn validate(data: &ProtocolAppData, chain: Option<u64>) -> Result<()> {
-    ensure!(chain.is_some(), "Wait & Save is disabled");
+    ensure!(chain.is_some(), "Smart Save is disabled");
     // The base fee is omitted from the signed order. Never silently change
     // other fees.
     ensure!(
@@ -48,7 +48,7 @@ pub fn validate(data: &ProtocolAppData, chain: Option<u64>) -> Result<()> {
             .partner_fee
             .iter()
             .any(|fee| fee.recipient == OPHIS_PARTNER_FEE_RECIPIENT),
-        "Wait & Save requires a quote without the Ophis base fee"
+        "Smart Save requires a quote without the Ophis base fee"
     );
     Ok(())
 }
@@ -58,14 +58,14 @@ pub fn admit(order: &Order, now: u32) -> Result<u32> {
         order.signature.scheme().is_ecdsa_scheme()
             && !order.data.partially_fillable
             && order.metadata.quote.is_some(),
-        "Wait & Save requires a quoted, fill-or-kill EOA order"
+        "Smart Save requires a quoted, fill-or-kill EOA order"
     );
     let batch = next_batch(now).ok_or_else(|| anyhow::anyhow!("batch unavailable"))?;
     // The signed expiry binds this order to one batch, even across a slow
     // wallet prompt.
     ensure!(
         order.data.valid_to == batch + WINDOW,
-        "Wait & Save batch changed, refresh the quote"
+        "Smart Save batch changed, refresh the quote"
     );
     Ok(batch)
 }

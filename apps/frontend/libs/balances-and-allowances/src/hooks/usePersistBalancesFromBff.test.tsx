@@ -10,7 +10,7 @@ import fetchMock from 'jest-fetch-mock'
 import useSWR from 'swr'
 
 // Import the function to test after all mocks are set up
-import { PersistBalancesFromBffParams, usePersistBalancesFromBff } from './usePersistBalancesFromBff'
+import { getBffBalances, PersistBalancesFromBffParams, usePersistBalancesFromBff } from './usePersistBalancesFromBff'
 
 import { BFF_BALANCES_SWR_CONFIG } from '../constants/bff-balances-swr-config'
 import { balancesAtom, BalancesState, balancesUpdateAtom } from '../state/balancesAtom'
@@ -86,6 +86,21 @@ describe('usePersistBalancesFromBff - invalidateCacheTrigger', () => {
     mockUseWalletInfo.mockReturnValue(mockWalletInfo)
     ;(isBffFailedAtom.useSetIsBffFailed as jest.Mock).mockReturnValue(mockSetIsBffFailed)
     ;(bffUtils.isBffSupportedNetwork as jest.Mock).mockReturnValue(true)
+  })
+
+  it('keeps refreshing while a wallet popup has focus over the visible swap', () => {
+    const focus = jest.spyOn(document, 'hasFocus').mockReturnValue(false)
+    try {
+      expect(BFF_BALANCES_SWR_CONFIG.isPaused?.()).toBe(false)
+      expect(BFF_BALANCES_SWR_CONFIG.revalidateOnFocus).toBe(true)
+    } finally {
+      focus.mockRestore()
+    }
+  })
+
+  it('lets RPC reads take over when the server returns no balances', async () => {
+    fetchMock.mockResponseOnce(JSON.stringify({ balances: null }))
+    await expect(getBffBalances(mockWalletInfo.account, mockWalletInfo.chainId)).rejects.toThrow('Balances unavailable')
   })
 
   describe('hardcoded SWR config', () => {
