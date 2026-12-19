@@ -38,10 +38,7 @@ async function newestOrders(chainId: SupportedChainId, owner: string, offset = 0
   return [...page, ...(await newestOrders(chainId, owner, offset + 1000))]
 }
 
-// `|| undefined`: an unset GitHub secret renders as '' in the deploy env, and
-// an empty-string apiKey would make the SDK send a blank Bearer header instead
-// of falling back to keyless mode (which works, but carries NEAR's
-// unauthenticated platform appFee — set REACT_APP_NEAR_API_KEY to remove it).
+// Confidential quotes require authentication. Only loopback builds can preview BTC without a key.
 // The Ophis subclass fixes the attestation hash the pinned SDK gets wrong AND
 // adds referral attribution + the 3 bps integrator appFee (see its header).
 export const nearIntentsBridgeProvider = new OphisNearIntentsBridgeProvider({

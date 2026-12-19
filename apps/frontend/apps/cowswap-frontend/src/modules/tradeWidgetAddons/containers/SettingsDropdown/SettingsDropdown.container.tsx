@@ -23,6 +23,7 @@ import { SettingsTabController } from './SettingsTabController.container'
 
 interface SettingsTabProps {
   className?: string
+  onManageBitcoin?: () => void
   recipientToggleState: StatefulValue<boolean>
   hooksEnabledState?: StatefulValue<boolean>
   deadlineState: StatefulValue<number>
@@ -32,6 +33,7 @@ interface SettingsTabProps {
 // eslint-disable-next-line max-lines-per-function
 export function SettingsDropdown({
   className,
+  onManageBitcoin,
   recipientToggleState,
   hooksEnabledState,
   deadlineState,
@@ -140,6 +142,9 @@ export function SettingsDropdown({
                 ) : null}
               </SettingsBoxGroup>
             </SettingsDropdownSection>
+            {onManageBitcoin && (
+              <styledEl.BitcoinMenuItem onSelect={onManageBitcoin}>BTC swaps and backups</styledEl.BitcoinMenuItem>
+            )}
           </styledEl.MenuFlyout>
         </styledEl.StyledMenu>
       </SettingsTabController>

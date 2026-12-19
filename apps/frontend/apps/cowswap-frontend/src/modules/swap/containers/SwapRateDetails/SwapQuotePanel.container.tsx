@@ -1,4 +1,4 @@
-import { ReactNode, useContext, useState } from 'react'
+import { ReactNode, useState } from 'react'
 
 import {
   ExplorerDataType,
@@ -14,12 +14,10 @@ import { TokenLogo } from '@cowprotocol/tokens'
 import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
 import { solverRegistryEnvironment } from 'cowSdk'
-import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
-import { createPortal } from 'react-dom'
 import { Cpu } from 'react-feather'
 
 import { useSolversInfo } from 'common/hooks/useSolversInfo'
-import * as styledEl from 'common/pure/SwapQuotePanel.styled'
+import { QuotePanel, type QuotePanelProps } from 'common/pure/SwapQuotePanel.container'
 import { mergeSolverData } from 'common/utils/mergeSolverData.utils'
 import { reportedSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 
@@ -159,58 +157,22 @@ function SettlementBids({ sell, buy, chainId, data }: PairProps & { data: Settle
 }
 
 export function SwapQuotePanel({
-  sell,
-  buy,
-  metrics,
-  routeChoice,
   quote,
   children,
-}: {
-  sell?: Currency | null
-  buy?: Currency | null
-  metrics?: ReactNode
-  routeChoice?: ReactNode
+  ...props
+}: QuotePanelProps & {
   quote?: QuoteAndPost['quoteResults']['quoteResponse']
   children(feeAccordion: { open: boolean; toggle(): void }): ReactNode
 }): ReactNode {
-  const panel = useContext(SwapQuotePanelContext)
   const [open, setOpen] = useState(false)
-  const details = children({ open, toggle: () => setOpen((previous) => !previous) })
-  if (!panel)
-    return (
-      <>
-        {routeChoice}
-        {details}
-      </>
-    )
+  const { sell, buy } = props
+  const auction =
+    sell && buy && sell.chainId === buy.chainId && isSupportedChainId(sell.chainId) ? (
+      <AuctionPanels sell={sell} buy={buy} chainId={sell.chainId} quote={quote} />
+    ) : null
   return (
-    <>
-      {metrics ? details : null}
-      {createPortal(
-        <styledEl.Panel aria-label="Swap route and quote">
-          {sell && buy && sell.chainId === buy.chainId && isSupportedChainId(sell.chainId) ? (
-            <AuctionPanels sell={sell} buy={buy} chainId={sell.chainId} quote={quote} />
-          ) : (
-            <section>
-              <h2>
-                <Trans>Route</Trans>
-              </h2>
-              <p>
-                {sell?.symbol ?? '—'} → {buy?.symbol ?? '—'}
-              </p>
-              {routeChoice}
-            </section>
-          )}
-          <section className="breakdown">
-            {metrics || ((!sell || !buy || sell.chainId !== buy.chainId) && details) || (
-              <p>
-                <Trans>No quote available.</Trans>
-              </p>
-            )}
-          </section>
-        </styledEl.Panel>,
-        panel,
-      )}
-    </>
+    <QuotePanel {...props} auction={auction}>
+      {children({ open, toggle: () => setOpen((previous) => !previous) })}
+    </QuotePanel>
   )
 }

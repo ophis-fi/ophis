@@ -1,4 +1,6 @@
-import { JSX, useEffect } from 'react'
+import { JSX, useContext, useEffect } from 'react'
+
+import { SwapChartContext } from 'ophis/mobile/swapQuotePanel.context'
 
 import { useTokenSelectorConsentFlow } from 'modules/rwa'
 import { SelectTokenWidget, useSelectTokenWidgetState } from 'modules/tokensList'
@@ -15,6 +17,7 @@ import { useIsTokenSelectWide } from '../../hooks/useIsTokenSelectWide'
 
 export function TradeWidget(props: TradeWidgetProps): JSX.Element {
   const { id, slots, params, confirmModal, genericModal } = props
+  const renderChart = useContext(SwapChartContext)
   const {
     disableQuotePolling = false,
     disableNativeSelling = false,
@@ -44,6 +47,7 @@ export function TradeWidget(props: TradeWidgetProps): JSX.Element {
 
   return (
     <>
+      {renderChart?.(props.inputCurrencyInfo.currency, props.outputCurrencyInfo.currency)}
       <styledEl.Container
         id={id}
         isTokenSelectOpen={isTokenSelectOpen && !isAssetSwapLayout(params, slots)}

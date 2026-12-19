@@ -140,6 +140,10 @@ jobs:
         working-directory: apps/frontend
         run: pnpm exec nx run cowswap-frontend:test --testPathPatterns 'paxosPath|modules/tenet' --passWithNoTests=false --runInBand
 
+      - name: Bitcoin routing, funding, recovery and price charts
+        working-directory: apps/frontend
+        run: pnpm exec nx run cowswap-frontend:test --testPathPatterns 'modules/bitcoinSwap/|ophis/components/PriceChart/|modules/usdAmount/apis/get(BitcoinUsdPrice|DefillamaPriceChart).test|useSmartContractRecipientConfirmed.test|useSetupTradeAmountsFromUrl.test|useQuoteParamsRecipient.test|useBridgeQuoteRecipient.test' --passWithNoTests=false --runInBand
+
       - name: NEAR bidirectional quote, funding and recovery regressions
         working-directory: apps/frontend
         run: pnpm exec nx run cowswap-frontend:test --testPathPatterns 'modules/nearDirect|tradingSdk/bridgingSdk.test|tokensList/containers/SelectTokenWidget/.*test|tokensList/pure/TokenListItem/index.test|useTokensToSelect.test|useOpenTokenSelectWidget.test|useChainsToSelect.test|parameterizeTradeSearch.test' --passWithNoTests=false --runInBand

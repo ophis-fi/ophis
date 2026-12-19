@@ -1,9 +1,14 @@
+import { createElement, type ReactElement, type ReactNode } from 'react'
+
+import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import { useWalletInfo, WalletInfo } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
 
 import { TradeDerivedState, useDerivedTradeState } from 'modules/trade'
+
+import { BitcoinNetworkContext } from 'common/state/bitcoinNetwork'
 
 import { useQuoteParamsRecipient } from './useQuoteParamsRecipient'
 import { useTradeQuote } from './useTradeQuote'
@@ -210,4 +215,20 @@ it.each([
   } as TradeDerivedState)
   rerender()
   expect(result.current).toBe(ANOTHER_VALID_ADDRESS)
+})
+
+it('does not send an existing Bitcoin address to an on-chain quote while Lightning is selected', () => {
+  mockedUseWalletInfo.mockReturnValue({ account: ACCOUNT_ADDRESS } as WalletInfo)
+  mockedUseTradeQuote.mockReturnValue({} as TradeQuoteState)
+  const state: Partial<TradeDerivedState> = {
+    recipient: BITCOIN,
+    recipientAddress: ANOTHER_VALID_ADDRESS,
+    outputCurrency: NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN],
+  }
+  mockedUseDerivedTradeState.mockReturnValue(state as TradeDerivedState)
+  function wrapper({ children }: { children: ReactNode }): ReactElement {
+    return createElement(BitcoinNetworkContext.Provider, { value: ['Lightning', jest.fn()] }, children)
+  }
+  const { result } = renderHook(useQuoteParamsRecipient, { wrapper })
+  expect(result.current).toBeUndefined()
 })

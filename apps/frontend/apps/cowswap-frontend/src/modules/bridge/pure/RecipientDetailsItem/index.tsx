@@ -10,7 +10,7 @@ import { ConfirmDetailsItem } from 'modules/trade'
 import { BRIDGE_QUOTE_ACCOUNT } from 'modules/tradeQuote'
 
 import { AddressLink } from 'common/pure/AddressLink'
-import { isDisplayableRecipient } from 'common/utils/recipientAddress.utils'
+import { isRecipientAddress } from 'common/utils/recipientAddress.utils'
 
 import { RecipientWrapper } from '../../styles'
 
@@ -22,7 +22,7 @@ interface RecipientDetailsItemProps {
 export function RecipientDetailsItem({ recipient, chainId }: RecipientDetailsItemProps): ReactNode {
   return (
     <>
-      {!areAddressesEqual(recipient, BRIDGE_QUOTE_ACCOUNT) && isDisplayableRecipient(recipient) && (
+      {!areAddressesEqual(recipient, BRIDGE_QUOTE_ACCOUNT) && isRecipientAddress(recipient, chainId) && (
         <ConfirmDetailsItem
           withTimelineDot
           label={

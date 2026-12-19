@@ -7,6 +7,7 @@ import { CenteredDots, HelpTooltip, InfoTooltip, TokenSymbol } from '@cowprotoco
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import styled from 'styled-components/macro'
+import { BitcoinQuoteIssue } from 'tradingSdk/bitcoinQuoteIssue'
 
 import { TradeApproveButton } from 'modules/erc20Approve'
 import { CompatibilityIssuesWarning } from 'modules/trade'
@@ -236,6 +237,16 @@ export const tradeButtonsMap: Record<TradeFormValidation, ButtonErrorConfig | Bu
             {errorText}
             {errorTooltipText && <HelpTooltip text={errorTooltipText} />}
           </>
+        </TradeFormBlankButton>
+      )
+    }
+
+    if (quote.error instanceof BitcoinQuoteIssue) {
+      return (
+        <TradeFormBlankButton disabled>
+          {quote.error.reason === 'unavailable'
+            ? t`NEAR could not quote this BTC transfer`
+            : t`BTC swaps are currently unavailable`}
         </TradeFormBlankButton>
       )
     }

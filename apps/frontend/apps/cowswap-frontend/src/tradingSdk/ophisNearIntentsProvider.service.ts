@@ -4,13 +4,14 @@ import {
   registerOphisNearIntentsNetworks,
 } from '@cowprotocol/common-const'
 import { isHypercoreTokenId } from '@cowprotocol/common-utils'
-import { AdditionalTargetChainId, bitcoin } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, bitcoin, BTC_CURRENCY_ADDRESS } from '@cowprotocol/cow-sdk'
 import { BridgeProviderQuoteError, BridgeQuoteErrors, NearIntentsBridgeProvider } from '@cowprotocol/sdk-bridging'
 
 import { QuoteRequest } from '@defuse-protocol/one-click-sdk-typescript'
 import { utils } from 'ethers'
 import jsonStringify from 'json-stringify-deterministic'
 
+import { BitcoinQuoteIssue } from './bitcoinQuoteIssue'
 import { getBridgeTokenLogo } from './bridgeTokenLogo.utils'
 
 /**
@@ -125,20 +126,75 @@ export function withOphisNearQuoteParams<T extends object>(request: T): T {
   }
 }
 
+type NearQuoteRequest = NearQuoteResponse['quoteRequest']
+type GetNearQuote = (request: NearQuoteRequest) => Promise<NearQuoteResponse>
+
+// Local pricing only. Never copy wallet addresses, account metadata or a session into a public request.
+async function previewBitcoin(getQuote: GetNearQuote, request: NearQuoteRequest): Promise<never> {
+  const { originAsset, amount, slippageTolerance, deadline, swapType, depositType, refundType, recipientType } = request
+  const { quoteRequest, quote } = await getQuote({
+    dry: true,
+    originAsset,
+    amount,
+    slippageTolerance,
+    deadline,
+    swapType,
+    depositType,
+    refundType,
+    recipientType,
+    destinationAsset: NEAR_NATIVE_BTC_ASSET_ID,
+    recipient: BTC_CURRENCY_ADDRESS,
+    refundTo: '0x1111111111111111111111111111111111111111',
+    referral: OPHIS_NEAR_REFERRAL,
+    appFees: OPHIS_NEAR_APP_FEES,
+  })
+  if (
+    quoteRequest?.dry !== true ||
+    quoteRequest.destinationAsset !== NEAR_NATIVE_BTC_ASSET_ID ||
+    quoteRequest.originAsset !== originAsset ||
+    quoteRequest.amount !== amount ||
+    typeof quote?.amountOut !== 'string' ||
+    quote.depositAddress ||
+    !/^[1-9]\d{0,15}$/.test(quote.amountOut)
+  ) {
+    throw new BridgeProviderQuoteError(BridgeQuoteErrors.INVALID_API_JSON_RESPONSE)
+  }
+  throw new BitcoinQuoteIssue('preview', quote.amountOut)
+}
+
+async function bitcoinQuote(
+  getQuote: GetNearQuote,
+  request: NearQuoteRequest,
+  preview: boolean,
+): Promise<NearQuoteResponse> {
+  try {
+    if (preview) return await previewBitcoin(getQuote, request)
+    return await getQuote(withOphisNearQuoteParams(request))
+  } catch (error) {
+    // The bridge SDK bundles a different version of the 1Click error class.
+    if (error instanceof Error && 'status' in error) {
+      if (error.status === 401) throw new BitcoinQuoteIssue('authentication')
+      if (error.status === 400) throw new BitcoinQuoteIssue('unavailable')
+    }
+    throw error
+  }
+}
+
 /**
  * Rebinds api.getQuote so every outgoing 1-Click quote request carries the
  * Ophis referral + appFees. Split out so the wrapping mechanics are testable
  * against a fake api (the constructor is the single untested line).
  */
-export function wrapNearApiWithOphisQuoteParams(api: {
-  getQuote(request: NearQuoteResponse['quoteRequest']): Promise<NearQuoteResponse>
-}): void {
+export function wrapNearApiWithOphisQuoteParams(api: { getQuote: GetNearQuote }, preview = false): void {
   const originalGetQuote = api.getQuote.bind(api)
   api.getQuote = async (request) => {
     // 1Click echoes the legacy BTC ID but signs the current ID. Request the signed ID up front.
     const destinationAsset =
       request.destinationAsset === 'nep141:btc.omft.near' ? NEAR_NATIVE_BTC_ASSET_ID : request.destinationAsset
-    const response = await originalGetQuote(withOphisNearQuoteParams({ ...request, destinationAsset }))
+    const response =
+      destinationAsset === NEAR_NATIVE_BTC_ASSET_ID
+        ? await bitcoinQuote(originalGetQuote, { ...request, destinationAsset }, preview)
+        : await originalGetQuote(withOphisNearQuoteParams(request))
     const echoedRequest = response.quoteRequest as NearQuoteResponse['quoteRequest'] & { confidentiality?: string }
     if (
       echoedRequest?.confidentiality !== QuoteRequest.confidentiality.BASIC ||
@@ -153,7 +209,8 @@ export function wrapNearApiWithOphisQuoteParams(api: {
 export class OphisNearIntentsBridgeProvider extends NearIntentsBridgeProvider {
   constructor(options?: ConstructorParameters<typeof NearIntentsBridgeProvider>[0]) {
     super(options)
-    wrapNearApiWithOphisQuoteParams(this.api)
+    const preview = !options?.apiKey && ['127.0.0.1', 'localhost', '[::1]'].includes(globalThis.location?.hostname)
+    wrapNearApiWithOphisQuoteParams(this.api, preview)
     // Idempotent: the provider cannot exist with the Ophis destinations unregistered
     // (a consumer that never imports bridgingSdk.ts would otherwise get no tokens).
     registerOphisNearIntentsNetworks()

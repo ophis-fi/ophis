@@ -11,6 +11,7 @@ import {
 } from '@cowprotocol/sdk-bridging'
 
 import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz.const'
+import { BitcoinPreview, BitcoinQuoteIssue } from 'tradingSdk/bitcoinQuoteIssue'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { AppDataInfo } from 'modules/appData'
@@ -67,6 +68,10 @@ export async function fetchAndProcessQuote(
   }
 
   const processQuoteError = (errorLocation: string, error: unknown): void => {
+    if (error instanceof BitcoinQuoteIssue && error.reason === 'preview' && error.sats) {
+      tradeQuoteManager.onError(new BitcoinPreview(error.sats, quoteParams), chainId, quoteParams, fetchParams)
+      return
+    }
     const parsedError = parseError(errorLocation, error)
 
     console.error(`[fetchAndProcessQuote]:: ${errorLocation} error`, parsedError)

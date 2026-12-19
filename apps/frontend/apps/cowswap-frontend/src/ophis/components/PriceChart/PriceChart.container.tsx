@@ -10,14 +10,16 @@
  */
 import { ReactNode, useState } from 'react'
 
-import { AdditionalTargetChainId, areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { AdditionalTargetChainId, areAddressesEqual } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 
 import { Trans } from '@lingui/react/macro'
 
-import { useDerivedTradeState } from 'modules/trade'
-import { PriceChartRange, PricePoint } from 'modules/usdAmount'
+import type { PriceChartChain, PriceChartRange, PricePoint } from 'modules/usdAmount'
+
+import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 
 import { AreaChart } from './AreaChart.container'
 import { ChartStats } from './ChartStats.pure'
@@ -26,11 +28,19 @@ import { usePriceChartData } from './usePriceChartData'
 
 const RANGES: readonly PriceChartRange[] = ['1H', '1D', '7D', '1M']
 
-export function PriceChart(): ReactNode {
-  const tradeState = useDerivedTradeState()
-  const currency = tradeState?.inputCurrency ?? tradeState?.outputCurrency
+export function PriceChart({ sell, buy }: { sell: Currency | null; buy: Currency | null }): ReactNode {
+  // On-chain and Lightning share the native BTC/USD market, regardless of funding currency.
+  if (isNativeBitcoin(sell) || isNativeBitcoin(buy)) {
+    const bitcoin = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
+    return (
+      <MarketChart chainId={AdditionalTargetChainId.BITCOIN} tokenAddress={bitcoin.address}>
+        <PairTitle sell={bitcoin} />
+      </MarketChart>
+    )
+  }
+  const currency = sell ?? buy
   const tokenAddress = currency?.wrapped?.address
-  const quoteCurrency = pairedCurrency(currency, tradeState?.outputCurrency)
+  const quoteCurrency = pairedCurrency(currency, buy)
   // Take the chain from the CURRENCY, not from useWalletInfo(). The wallet chain
   // lags a URL-driven chain switch (useSetupTradeState.ts:41-44), and a token
   // paired with the wrong chain silently charts a different asset or nothing.
@@ -48,7 +58,7 @@ export function MarketChart({
   quoteAddress,
   children,
 }: {
-  chainId: SupportedChainId | AdditionalTargetChainId.SOLANA | undefined
+  chainId: PriceChartChain | undefined
   tokenAddress: string
   quoteAddress?: string
   children: ReactNode

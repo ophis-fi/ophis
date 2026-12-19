@@ -4,7 +4,7 @@ import { ExplorerDataType, getExplorerLink, isAddress, shortenAddress } from '@c
 
 import styled from 'styled-components/macro'
 
-import { isDisplayableRecipient } from '../../utils/recipientAddress.utils'
+import { isRecipientAddress } from '../../utils/recipientAddress.utils'
 
 const Link = styled.a`
   text-decoration: none;
@@ -22,7 +22,7 @@ interface AddressLinkProps {
 }
 
 export function AddressLink({ address, chainId, className, content }: AddressLinkProps): ReactNode {
-  return isDisplayableRecipient(address) ? (
+  return isRecipientAddress(address, chainId) ? (
     <Link
       className={className}
       href={getExplorerLink(chainId, address, ExplorerDataType.ADDRESS)}

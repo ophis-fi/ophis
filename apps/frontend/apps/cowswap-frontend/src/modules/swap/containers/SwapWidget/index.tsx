@@ -1,7 +1,7 @@
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { getIsNativeToken, getWrappedToken, isSellOrder } from '@cowprotocol/common-utils'
-import { OrderKind } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useTryFindToken } from '@cowprotocol/tokens'
 import { InlineBanner, StatusColorVariant, LinkStyledButton } from '@cowprotocol/ui'
@@ -9,10 +9,13 @@ import { useIsEagerConnectInProgress, useIsSmartContractWallet, useWalletInfo } 
 
 import { t } from '@lingui/core/macro'
 import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
+import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
+import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 
 import { Field } from 'legacy/state/types'
 import { useHooksEnabledManager } from 'legacy/state/user/hooks'
 
+import { useBitcoinRoute } from 'modules/bitcoinSwap'
 import { type BridgeSelection, CctpSwapDetails, CctpSwapRecovery, useCctpSwapRoute } from 'modules/cctp'
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
@@ -22,6 +25,7 @@ import { useTokenSelectorConsentFlow } from 'modules/rwa'
 import { readMesh, TenetDetails, TenetRecovery, useTenetRoute } from 'modules/tenet'
 import { AddIntermediateTokenModal, SelectTokenWidget, TokenPickerOptions } from 'modules/tokensList'
 import {
+  getOrderTypeReceiveAmounts,
   TradeWidget,
   TradeWidgetSlots,
   useGetReceiveAmountInfo,
@@ -31,7 +35,7 @@ import {
 } from 'modules/trade'
 import { useHandleSwap } from 'modules/tradeFlow'
 import { useIsTradeFormValidationPassed, useShouldHideTradeRateDetails } from 'modules/tradeFormValidation'
-import { currentQuoteResponse, useTradeQuote } from 'modules/tradeQuote'
+import { currentQuoteResponse, isQuoteExpired, useTradeQuote } from 'modules/tradeQuote'
 import { SettingsTab } from 'modules/tradeWidgetAddons'
 import { useUsdAmount } from 'modules/usdAmount'
 import { WaitAndSaveControl } from 'modules/waitAndSave'
@@ -41,6 +45,7 @@ import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetwo
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
 import { useSafeMemoObject } from 'common/hooks/useSafeMemo'
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
+import { BitcoinNetworkContext, isNativeBitcoin, type BitcoinNetwork } from 'common/state/bitcoinNetwork'
 import { getBridgeIntermediateTokenAddress } from 'common/utils/getBridgeIntermediateTokenAddress'
 
 import { Container } from './styled'
@@ -104,9 +109,12 @@ export function SwapWidget({ nativeSolana, ...props }: SwapWidgetProps): ReactNo
 
 function EvmAndBridgeSwapWidget(props: SwapWidgetProps): ReactNode {
   const direct = useNearSwapEntry()
+  const [selectedNetwork, setNetwork] = useState<BitcoinNetwork>('Bitcoin')
+  const network = useMemo(() => [selectedNetwork, setNetwork] as const, [selectedNetwork])
+  const standalone = useIsOphisSwap()
   const consentFlow = useTokenSelectorConsentFlow()
   return (
-    <>
+    <BitcoinNetworkContext.Provider value={standalone ? network : null}>
       {!direct.selection && props.standardUpdaters}
       {direct.selection ? (
         <Suspense fallback={<p role="status">Loading swap…</p>}>
@@ -136,7 +144,7 @@ function EvmAndBridgeSwapWidget(props: SwapWidgetProps): ReactNode {
           <NearSwapRecovery allowFunding={direct.enabled} />
         </Suspense>
       )}
-    </>
+    </BitcoinNetworkContext.Provider>
   )
 }
 
@@ -153,6 +161,39 @@ function isQuoteForPair(
     getWrappedToken(info.beforeAllFees.sellAmount.currency).equals(getWrappedToken(sell)) &&
     info.beforeAllFees.buyAmount.currency.wrapped.equals(buy.wrapped)
   )
+}
+
+function getPreviewInput(
+  sell: boolean,
+  info: ReturnType<typeof useGetReceiveAmountInfo>,
+  input: CurrencyInfo['amount'],
+): CurrencyInfo['amount'] {
+  return sell ? (info?.amountsToSign.sellAmount ?? input) : input
+}
+
+function bitcoinSource(output: Currency | null | undefined, options?: TokenPickerOptions): Currency | undefined {
+  return isNativeBitcoin(output) ? options?.tokens.find(isNativeBitcoin) : undefined
+}
+
+function currentBridgePayout(
+  state: ReturnType<typeof useTradeQuote>,
+  info: ReturnType<typeof useGetReceiveAmountInfo>,
+  amount: CurrencyInfo['amount'],
+  output: CurrencyInfo['currency'],
+): { alternative?: CurrencyInfo['amount']; alternativeProvider?: string } {
+  if (
+    !info?.isSell ||
+    !info.costs.bridgeFee ||
+    !state.bridgeQuote ||
+    output?.chainId !== AdditionalTargetChainId.BITCOIN
+  )
+    return {}
+  if (state.hasParamsChanged || state.error || isQuoteExpired(state) !== false) return {}
+  if (!amount || !info.beforeAllFees.sellAmount.currency.equals(amount.currency)) return {}
+  if (state.quote?.quoteResults.tradeParameters.amount !== amount.quotient.toString()) return {}
+  const { amountAfterFees } = getOrderTypeReceiveAmounts(info)
+  if (!amountAfterFees.currency.equals(output)) return {}
+  return { alternative: amountAfterFees, alternativeProvider: state.bridgeQuote.providerInfo.name }
 }
 
 // TODO: Break down this large function into smaller functions
@@ -179,12 +220,6 @@ function StandardSwapWidget({
   const hideQuoteAmount = useShouldHideTradeRateDetails()
   const priceImpact = useTradePriceImpact()
   const standardActions = useSwapWidgetActions()
-  const widgetActions = {
-    ...standardActions,
-    onCurrencySelection: (field: Field, currency: Currency | null) => {
-      if (currency && !enterDirect(field, currency)) standardActions.onCurrencySelection(field, currency)
-    },
-  }
   const receiveAmountInfo = useGetReceiveAmountInfo()
   const { token: intermediateBuyToken, toBeImported } = useTryFindToken(getBridgeIntermediateTokenAddress(bridgeQuote))
   const [{ wrap: nativeWrapAmount, approval: nativeApprovalAmount }, setNativeFunding] = useState<{
@@ -211,6 +246,14 @@ function StandardSwapWidget({
     orderKind,
     isUnlocked,
   } = useSwapDerivedState()
+  const reverseSource = bitcoinSource(outputCurrency, sourceTokens)
+  const widgetActions = {
+    ...standardActions,
+    onSwitchTokens: () => (reverseSource ? enterDirect(Field.INPUT, reverseSource) : standardActions.onSwitchTokens()),
+    onCurrencySelection: (field: Field, currency: Currency | null) => {
+      if (currency && !enterDirect(field, currency)) standardActions.onCurrencySelection(field, currency)
+    },
+  }
   const [otherRoutes, setOtherRoutes] = useState(false)
   useEffect(() => setOtherRoutes(false), [inputCurrency, outputCurrency])
   const bridgeSelection = useSafeMemoObject({
@@ -227,7 +270,16 @@ function StandardSwapWidget({
   const tenet = useTenetRoute(bridgeSelection)
   const walletBridge = [cctp, paxosPath, tenet].find((route) => route.active)
   const preview = useBridgePreview(bridgeSelection, tenet, cctp, walletBridge)
-  const { value: bridgeFiat } = useUsdAmount(preview.output)
+  const bitcoin = useBitcoinRoute({
+    ...bridgeSelection,
+    balance: inputCurrencyBalance,
+    disabled: !isSellOrder(orderKind),
+    comparing: tradeQuote.isLoading,
+    preview: BitcoinPreview.payout(tradeQuote.error, inputCurrencyAmount, outputCurrency, recipient, orderKind),
+    ...currentBridgePayout(tradeQuote, receiveAmountInfo, inputCurrencyAmount, outputCurrency),
+  })
+  const bridgeOutput = bitcoin.output ?? preview.output
+  const { value: bridgeFiat } = useUsdAmount(bridgeOutput)
   const doTrade = useHandleSwap({ deadline: deadlineState[0] }, widgetActions)
   const nativeFundingAmount = useSwapFundingAmount(true)
   const signedFundingAmount = useSwapFundingAmount()
@@ -279,7 +331,7 @@ function StandardSwapWidget({
   })
 
   const inputCurrencyInfo: CurrencyInfo = {
-    label: isSellTrade && outputCurrency?.decimals === 0 ? t`Spend up to` : undefined,
+    label: bitcoin.recipientField || (isSellTrade && outputCurrency?.decimals === 0) ? t`Spend up to` : undefined,
     field: Field.INPUT,
     currency: inputCurrency,
     amount: inputCurrencyAmount,
@@ -289,29 +341,32 @@ function StandardSwapWidget({
     receiveAmountInfo: !isSellTrade ? receiveAmountInfo : null,
   }
 
-  const outputCurrencyInfo: CurrencyInfo = walletBridge
-    ? {
-        field: Field.OUTPUT,
-        currency: outputCurrency,
-        amount: preview.output,
-        isIndependent: false,
-        balance: outputCurrencyBalance,
-        fiatAmount: bridgeFiat,
-        receiveAmountInfo: null,
-      }
-    : {
-        field: Field.OUTPUT,
-        currency: outputCurrency,
-        amount: direct.quote ? direct.output : outputCurrencyAmount,
-        isIndependent: !isSellTrade,
-        balance: outputCurrencyBalance,
-        fiatAmount: direct.quote ? direct.fiat : outputCurrencyFiatAmount,
-        receiveAmountInfo: !direct.quote && isSellTrade ? receiveAmountInfo : null,
-      }
+  const outputCurrencyInfo: CurrencyInfo =
+    walletBridge || bitcoin.active
+      ? {
+          field: Field.OUTPUT,
+          currency: outputCurrency,
+          amount: bridgeOutput,
+          label: bitcoin.label,
+          quoteSource: bitcoin.quoteSource,
+          // Preserve the full satoshi amount of the static payout in the read-only field.
+          isIndependent: bitcoin.active,
+          balance: outputCurrencyBalance,
+          fiatAmount: bridgeFiat,
+          receiveAmountInfo: null,
+        }
+      : {
+          field: Field.OUTPUT,
+          currency: outputCurrency,
+          amount: direct.quote ? direct.output : outputCurrencyAmount,
+          quoteSource: bitcoin.quoteSource,
+          isIndependent: !isSellTrade,
+          balance: outputCurrencyBalance,
+          fiatAmount: direct.quote ? direct.fiat : outputCurrencyFiatAmount,
+          receiveAmountInfo: !direct.quote && isSellTrade ? receiveAmountInfo : null,
+        }
 
-  const previewInput = isSellTrade
-    ? (receiveAmountInfo?.amountsToSign.sellAmount ?? inputCurrencyAmount)
-    : inputCurrencyAmount
+  const previewInput = getPreviewInput(isSellTrade, receiveAmountInfo, inputCurrencyAmount)
   const { value: previewFiat } = useUsdAmount(previewInput)
   const inputCurrencyPreviewInfo = {
     amount: previewInput,
@@ -365,9 +420,11 @@ function StandardSwapWidget({
         <SolanaRecovery enabled={tenet.showMeshRecovery} />
       </>
     ),
+    recipientField: bitcoin.recipientField,
     lockScreen: undefined,
     settingsWidget: (
       <SettingsTab
+        onManageBitcoin={bitcoin.manage}
         recipientToggleState={recipientToggleState}
         hooksEnabledState={hooksEnabledState}
         deadlineState={deadlineState}
@@ -396,6 +453,15 @@ function StandardSwapWidget({
               amount={inputCurrencyAmount ? BigInt(inputCurrencyAmount.quotient.toString()) : undefined}
             />
           )
+        if (bitcoin.active) {
+          return (
+            <>
+              {bottomContent}
+              {bitcoin.panel}
+              {bitcoin.action}
+            </>
+          )
+        }
         if (direct.loading) return <p role="status">{t`Comparing swap routes…`}</p>
         if (direct.quote)
           return (
@@ -421,6 +487,7 @@ function StandardSwapWidget({
               </InlineBanner>
             )}
             <SwapQuotePanel
+              provider={bitcoin.provider}
               routeChoice={
                 otherRoutes && (
                   <LinkStyledButton onClick={() => setOtherRoutes(false)}>{t`Back to direct bridge`}</LinkStyledButton>
@@ -463,6 +530,7 @@ function StandardSwapWidget({
       },
       [
         direct,
+        bitcoin,
         otherRoutes,
         preview,
         bridgeFiat,
@@ -495,6 +563,7 @@ function StandardSwapWidget({
 
   const params = {
     inputTokenOptions: sourceTokens,
+    canReverseExternal: !!reverseSource,
     compactView: true,
     enableSmartSlippage: true,
     disableQuotePolling: direct.reviewed,
@@ -512,6 +581,7 @@ function StandardSwapWidget({
     ...tenet.params,
     connectedRecipient: !!tenet.mesh,
     priceImpact,
+    ...bitcoin.params,
   }
 
   const genericModal = useMemo(
@@ -560,6 +630,7 @@ function StandardSwapWidget({
           genericModal={genericModal}
         />
       )}
+      {bitcoin.modal}
       <BottomBanners />
     </Container>
   )

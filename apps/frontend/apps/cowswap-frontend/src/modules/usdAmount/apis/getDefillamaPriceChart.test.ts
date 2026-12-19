@@ -1,4 +1,37 @@
-import { parseDefillamaPriceChart, pairChartPoints } from './getDefillamaPriceChart'
+import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
+
+import { getDefillamaPriceChart, parseDefillamaPriceChart, pairChartPoints } from './getDefillamaPriceChart'
+
+const mockFetch = jest.fn()
+jest.mock('common/utils/fetch', () => ({ fetchWithRateLimit: () => (url: string) => mockFetch(url) }))
+
+describe('Bitcoin price history', () => {
+  const chain = AdditionalTargetChainId.BITCOIN
+  beforeEach(() => mockFetch.mockReset())
+
+  it.each([
+    ['1H', 'span=12&period=5m'],
+    ['1D', 'span=24&period=1h'],
+    ['7D', 'span=7&period=1d'],
+    ['1M', 'span=30&period=1d'],
+  ] as const)('loads the native BTC/USD feed for %s', async (range, query) => {
+    const prices = [{ timestamp: 100, price: 45000 }]
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ coins: { 'coingecko:bitcoin': { symbol: 'BTC', prices } } }),
+    })
+    expect(await getDefillamaPriceChart(chain, NATIVE_CURRENCIES[chain].address, range)).toEqual([
+      { time: 100, value: 45000 },
+    ])
+    expect(mockFetch).toHaveBeenCalledWith('https://coins.llama.fi/chart/coingecko:bitcoin?' + query)
+  })
+
+  it('ignores unknown assets on the Bitcoin chain', async () => {
+    expect(await getDefillamaPriceChart(chain, 'BTC', '1D')).toEqual([])
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+})
 
 /**
  * Captured from the live API on 2026-07-30 so the parser is pinned to a real

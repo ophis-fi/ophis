@@ -1,8 +1,7 @@
 import { ReactNode } from 'react'
 
-import { CHAIN_INFO } from '@cowprotocol/common-const'
+import { getChainInfo } from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import { Nullish } from '@cowprotocol/types'
 import { UI, BannerOrientation, InlineBanner, NetworkLogo, StatusColorVariant } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
@@ -58,8 +57,7 @@ const NetworkLogoStyled = styled(NetworkLogo)`
 `
 
 interface SmartContractReceiverWarningProps {
-  account: string
-  recipient: Nullish<string>
+  recipient: string
   chainId: SupportedChainId
   checked: boolean
   toggle(state: boolean): void
@@ -68,11 +66,10 @@ interface SmartContractReceiverWarningProps {
 export function SmartContractReceiverWarning({
   checked,
   toggle,
-  account,
   recipient,
   chainId,
 }: SmartContractReceiverWarningProps): ReactNode {
-  const chainName = CHAIN_INFO[chainId].label
+  const chainName = getChainInfo(chainId).label
 
   return (
     <InlineBanner bannerType={StatusColorVariant.Alert} orientation={BannerOrientation.Horizontal} breakWord>
@@ -80,7 +77,7 @@ export function SmartContractReceiverWarning({
         <div>
           <Trans>Recipient</Trans>
           <NetworkLogoStyled chainId={chainId} size={16} />
-          <ChainLink address={recipient ?? account} chainId={chainId} />{' '}
+          <ChainLink address={recipient} chainId={chainId} />{' '}
           <span>
             <Trans>is on {chainName} network</Trans>.
           </span>

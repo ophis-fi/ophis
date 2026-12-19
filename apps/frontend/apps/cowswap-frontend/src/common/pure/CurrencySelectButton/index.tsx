@@ -9,6 +9,7 @@ import { TokenName } from '@cowprotocol/ui'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
+import { Zap } from 'react-feather'
 import { Nullish } from 'types'
 
 import * as styledEl from './styled'
@@ -25,6 +26,7 @@ export interface CurrencySelectButtonProps {
   currency?: Nullish<Currency>
   verification?: Verification
   bridgeChainLabel?: string
+  lightning?: boolean
   loading: boolean
   readonlyMode?: boolean
   displayTokenName?: boolean
@@ -46,6 +48,7 @@ export function CurrencySelectButton(props: CurrencySelectButtonProps): ReactNod
     customSelectTokenButton,
     verification,
     bridgeChainLabel,
+    lightning,
   } = props
 
   const $noCurrencySelected = !currency
@@ -62,7 +65,7 @@ export function CurrencySelectButton(props: CurrencySelectButtonProps): ReactNod
     )
   }
 
-  const selectedToken = t`Selected token:` + ' ' + currency?.symbol || ''
+  const selectedToken = t`Selected token:` + ' ' + currency?.symbol + (lightning ? ' Lightning' : '')
 
   return (
     <styledEl.CurrencySelectWrapper
@@ -79,7 +82,11 @@ export function CurrencySelectButton(props: CurrencySelectButtonProps): ReactNod
       tabIndex={readonlyMode ? -1 : 0}
     >
       {currency ? (
-        <TokenLogo token={currency} size={showDetailedDisplay ? TOKEN_LOGO_SIZE.LARGE : TOKEN_LOGO_SIZE.SMALL} />
+        <TokenLogo
+          token={currency}
+          hideNetworkBadge={lightning}
+          size={showDetailedDisplay ? TOKEN_LOGO_SIZE.LARGE : TOKEN_LOGO_SIZE.SMALL}
+        />
       ) : (
         <div aria-hidden="true" />
       )}
@@ -93,7 +100,11 @@ export function CurrencySelectButton(props: CurrencySelectButtonProps): ReactNod
                 displayTokenName={displayTokenName}
                 displayChainName={displayChainName}
               />
-              <VerifiedAssetBadge verified={verification} token={currency} />
+              {lightning ? (
+                <Zap aria-hidden size={15} fill="currentColor" />
+              ) : (
+                <VerifiedAssetBadge verified={verification} token={currency} />
+              )}
             </span>
 
             {displayTokenName && (
@@ -102,7 +113,7 @@ export function CurrencySelectButton(props: CurrencySelectButtonProps): ReactNod
               </TokenSubText>
             )}
             {displayChainName && currency.chainId && (
-              <TokenSubText>{chainLabel || `ChainID: ${currency.chainId}`}</TokenSubText>
+              <TokenSubText>{lightning ? 'Lightning' : chainLabel || `ChainID: ${currency.chainId}`}</TokenSubText>
             )}
           </>
         ) : (

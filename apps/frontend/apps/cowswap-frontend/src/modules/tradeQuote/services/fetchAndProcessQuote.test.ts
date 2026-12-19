@@ -28,8 +28,10 @@ jest.mock('tradingSdk/bridgingSdk', () => ({
   },
 }))
 
-import { onlyResolvesLast } from '@cowprotocol/common-utils'
-import { OrderKind, PriceQuality, SupportedChainId, QuoteAndPost } from '@cowprotocol/cow-sdk'
+import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { getCurrencyAddress, onlyResolvesLast } from '@cowprotocol/common-utils'
+import { AdditionalTargetChainId, OrderKind, PriceQuality, SupportedChainId, QuoteAndPost } from '@cowprotocol/cow-sdk'
+import { CurrencyAmount } from '@cowprotocol/currency'
 import {
   BridgeProviderError,
   BridgeProviderQuoteError,
@@ -40,6 +42,7 @@ import {
   QuoteBridgeRequest,
 } from '@cowprotocol/sdk-bridging'
 
+import { BitcoinQuoteIssue, BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { ApiErrorCodes } from 'api/cowProtocol/errors/OperatorError'
@@ -523,6 +526,48 @@ describe('fetchAndProcessQuote', () => {
         mockFetchParams,
         crossChainQuoteParams,
       )
+    })
+
+    it('keeps a dry price out of executable quotes and binds it to the amount and recipient', async () => {
+      const btc = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
+      const eth = NATIVE_CURRENCIES[SupportedChainId.MAINNET]
+      const amount = CurrencyAmount.fromRawAmount(eth, '100000000000000000')
+      const receiver = 'bc1qhvdwusu58tyxqak0khsjye7hxk3ggukvajuylr'
+      const request = {
+        ...crossChainQuoteParams,
+        amount: BigInt(amount.quotient.toString()),
+        receiver,
+        sellTokenAddress: getCurrencyAddress(eth),
+        buyTokenChainId: AdditionalTargetChainId.BITCOIN,
+        buyTokenAddress: getCurrencyAddress(btc),
+      }
+      mockBridgingSdk.getBestQuote.mockResolvedValue({
+        providerDappId: 'near',
+        quote: null,
+        error: new BitcoinQuoteIssue('preview', '325678'),
+      })
+      await fetchAndProcessQuote(
+        mockFetchParams,
+        request,
+        tradeQuotePollingParameters,
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+      expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
+      const [issue] = mockTradeQuoteManager.onError.mock.calls[0]
+      const payout = (value: typeof amount, to = receiver): string | undefined =>
+        BitcoinPreview.payout(issue, value, btc, to, OrderKind.SELL)?.toExact()
+      expect(payout(amount)).toBe('0.00325678')
+      expect(payout(amount.add(amount))).toBeUndefined()
+      expect(payout(amount, 'another address')).toBeUndefined()
+      expect(BitcoinPreview.payout(issue, amount, eth, receiver, OrderKind.SELL)).toBeNull()
+      expect(BitcoinPreview.payout(issue, amount, btc, receiver, OrderKind.BUY)).toBeNull()
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 30001)
+      try {
+        expect(payout(amount)).toBeUndefined()
+      } finally {
+        clock.mockRestore()
+      }
     })
 
     it('should handle BridgeProviderQuoteError', async () => {

@@ -5,6 +5,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useDerivedTradeState } from 'modules/trade'
 
+import { useIsLightning } from 'common/hooks/useIsLightning'
 import { isNonEvmRecipientChain, isRecipientAddress } from 'common/utils/recipientAddress.utils'
 
 import { useTradeQuote } from './useTradeQuote'
@@ -23,20 +24,18 @@ export function useQuoteParamsRecipient(): string | undefined {
 
   const { recipient, recipientAddress, outputCurrency } = state || {}
   const recipientChainId = outputCurrency?.chainId
+  const lightning = useIsLightning(outputCurrency)
 
   const isReceiverAccountBridgeProvider = bridgeQuote?.providerInfo.type === 'ReceiverAccountBridgeProvider'
 
-  return useMemo(() => {
+  const receiver = useMemo(() => {
     if (isNonEvmRecipientChain(recipientChainId)) {
       return isRecipientAddress(recipient, recipientChainId) ? recipient || undefined : undefined
     }
 
-    if (isReceiverAccountBridgeProvider) {
-      if (recipient && isAddress(recipient)) {
-        return recipient
-      }
-    }
+    if (isReceiverAccountBridgeProvider && recipient && isAddress(recipient)) return recipient
 
     return (isAddress(recipientAddress) ? recipientAddress : isAddress(recipient) ? recipient : null) || account
   }, [isReceiverAccountBridgeProvider, account, recipient, recipientAddress, recipientChainId])
+  return lightning ? undefined : receiver
 }

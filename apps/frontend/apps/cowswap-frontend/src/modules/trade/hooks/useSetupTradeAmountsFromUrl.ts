@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
 import { FractionUtils, getIntOrFloat, isFractionFalsy, tryParseCurrencyAmount } from '@cowprotocol/common-utils'
@@ -25,6 +25,7 @@ import { TradeType } from '../types/TradeType'
 
 interface SetupTradeAmountsParams {
   onlySell?: boolean
+  hasStoredAmount?: () => boolean
   onAmountsUpdate?: (amounts: TradeAmounts) => void
 }
 
@@ -35,18 +36,17 @@ interface SetupTradeAmountsParams {
  *
  * In case when both sellAmount and buyAmount specified, the price will be automatically calculated
  */
-export function useSetupTradeAmountsFromUrl({ onAmountsUpdate, onlySell }: SetupTradeAmountsParams): void {
+export function useSetupTradeAmountsFromUrl({
+  onAmountsUpdate,
+  onlySell,
+  hasStoredAmount,
+}: SetupTradeAmountsParams): void {
   const navigate = useNavigate()
   const { search } = useLocation()
   const params = useMemo(() => new URLSearchParams(search), [search])
   const { updateState } = useTradeState()
   const state = useDerivedTradeState()
   const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount } = state || {}
-
-  const isAtLeastOneAmountIsSetRef = useRef(false)
-
-  // eslint-disable-next-line react-hooks/refs
-  isAtLeastOneAmountIsSetRef.current = Boolean(inputCurrencyAmount || outputCurrencyAmount)
 
   const cleanParams = useCallback(() => {
     // Using browser API to have synchronous value of URL
@@ -112,7 +112,14 @@ export function useSetupTradeAmountsFromUrl({ onAmountsUpdate, onlySell }: Setup
 
     // Arc's shared quote budget must serve entered amounts, not unsolicited one-token previews.
     const needsEnteredAmount = inputCurrency?.chainId === ARC_CHAIN_ID && state?.tradeType === TradeType.SWAP
-    if (!needsEnteredAmount && !isAtLeastOneAmountIsSetRef.current && !update.inputCurrencyAmount && inputCurrency) {
+    if (
+      !needsEnteredAmount &&
+      !inputCurrencyAmount &&
+      !outputCurrencyAmount &&
+      !update.inputCurrencyAmount &&
+      inputCurrency &&
+      !hasStoredAmount?.()
+    ) {
       update.inputCurrencyAmount = FractionUtils.serializeFractionToJSON(tryParseCurrencyAmount('1', inputCurrency))
     }
 

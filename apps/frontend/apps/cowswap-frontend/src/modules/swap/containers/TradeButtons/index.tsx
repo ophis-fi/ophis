@@ -24,11 +24,9 @@ import { useSafeMemoObject } from 'common/hooks/useSafeMemo'
 
 import { swapTradeButtonsMap } from './swapTradeButtonsMap'
 
+import { useBridgingRecipientToConfirm } from '../../hooks/useBridgingRecipientToConfirm'
 import { useOnCurrencySelection } from '../../hooks/useOnCurrencySelection'
-import {
-  useShouldCheckBridgingRecipient,
-  useSmartContractRecipientConfirmed,
-} from '../../hooks/useSmartContractRecipientConfirmed'
+import { useSmartContractRecipientConfirmed } from '../../hooks/useSmartContractRecipientConfirmed'
 import { buildSwapBridgeClickEvent, useSwapBridgeClickEventData } from '../../hooks/useSwapBridgeClickEvent'
 import { useSwapDerivedState } from '../../hooks/useSwapDerivedState'
 import { useSwapFormState } from '../../hooks/useSwapFormState'
@@ -62,7 +60,7 @@ export function TradeButtons({
   const wrappedToken = useWrappedToken()
   const onCurrencySelection = useOnCurrencySelection()
   const isCurrentTradeBridging = useIsCurrentTradeBridging()
-  const shouldCheckBridgingRecipient = useShouldCheckBridgingRecipient()
+  const recipientToConfirm = useBridgingRecipientToConfirm()
   const smartContractRecipientConfirmed = useSmartContractRecipientConfirmed()
   const isSafeWallet = useIsSafeWallet()
 
@@ -110,7 +108,7 @@ export function TradeButtons({
     !isTradeContextReady ||
     !feeWarningAccepted ||
     !isNoImpactWarningAccepted ||
-    (shouldCheckBridgingRecipient ? !smartContractRecipientConfirmed : false)
+    (!!recipientToConfirm && !smartContractRecipientConfirmed)
 
   if (!tradeFormButtonContext) return null
 
