@@ -45,6 +45,8 @@ describe('SUPPORTED_CHAIN_IDS / orderbookBase — sovereign + hosted routing', (
   it('includes every sovereign Ophis chain', () => {
     expect(SUPPORTED_CHAIN_IDS).toContain(OPTIMISM_CHAIN_ID);
     expect(SUPPORTED_CHAIN_IDS).not.toContain(UNICHAIN_CHAIN_ID); // retired, historical rows stay intact
+    expect(SUPPORTED_CHAIN_IDS).not.toContain(59144);
+    expect(() => orderbookBase(59144)).toThrow(/unsupported chain/);
     expect(SUPPORTED_CHAIN_IDS).toContain(ROBINHOOD_CHAIN_ID);
   });
 

@@ -22,6 +22,7 @@ import { TRADE_EVENT, SETTLE_FN, settlementAddressFor } from './settleAbi.js';
 import { getRpcClient } from '../rpc/client.js';
 import { orderbookBase, getOrder } from './client.js';
 import { ARC_CHAIN_ID } from '../affiliate/rates.js';
+import { RETIRED_CHAIN_IDS } from '../stats-page.js';
 import { resolveAppData } from './appDataResolver.js';
 import { attributeOrder, DECODER_ETHFLOW_OWNERS, type PendingTrade, type PendingDefiLlamaFill } from '../fetcher.js';
 import { logger } from '../logger.js';
@@ -126,7 +127,7 @@ export function settleDecoderChains(): number[] {
     .map((s) => s.trim())
     .filter(Boolean)
     .map(Number)
-    .filter((n) => Number.isInteger(n) && n > 0 && n !== 130);
+    .filter((n) => Number.isInteger(n) && n > 0 && !RETIRED_CHAIN_IDS.includes(n));
 }
 
 /** Provider-advertised maximum block span, when the error exposes one. */

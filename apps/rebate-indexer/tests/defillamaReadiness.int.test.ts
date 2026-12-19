@@ -294,6 +294,11 @@ describe('DefiLlama readiness', () => {
       await sql`UPDATE defillama_fills SET value_usd = 26 WHERE chain_id = 137`;
       expect((await request()).statusCode).toBe(503);
       expect((await request(date, '8453')).statusCode).toBe(200);
+      await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
+        VALUES (8453, decode(${DECODER_UID}, 'hex'), 7, 1)`;
+      expect((await request(date, '8453')).statusCode).toBe(503);
+      await sql`DELETE FROM unresolved_app_data WHERE chain_id = 8453`;
+      expect((await request(date, '8453')).statusCode).toBe(200);
       await sql`UPDATE wallet_chain_fetches SET failed = true WHERE chain_id = 8453`;
       expect((await request(date, '8453')).statusCode).toBe(503);
       await sql`UPDATE wallet_chain_fetches SET failed = false WHERE chain_id = 8453`;

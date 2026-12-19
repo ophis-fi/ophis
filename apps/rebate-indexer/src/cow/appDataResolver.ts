@@ -23,6 +23,7 @@ import {
 } from './client.js';
 import { resolveLegacyAppData } from './legacyAppDataRegistry.js';
 import { readCow } from './requests.js';
+import { RETIRED_CHAIN_IDS } from '../stats-page.js';
 
 const APP_DATA_TIMEOUT_MS = 10_000;
 
@@ -37,7 +38,8 @@ export async function resolveAppData(chainId: number, hash: `0x${string}`): Prom
   // Hosted chains can recover a shared document from the mainnet store.
   const sovereign = [OPTIMISM_CHAIN_ID, ROBINHOOD_CHAIN_ID, ARC_CHAIN_ID];
   const bases = [
-    ...(chainId === UNICHAIN_CHAIN_ID ? sovereign.map(orderbookBase) : [orderbookBase(chainId)]),
+    ...(chainId === UNICHAIN_CHAIN_ID ? sovereign.map(orderbookBase) : []),
+    ...(RETIRED_CHAIN_IDS.includes(chainId) ? [] : [orderbookBase(chainId)]),
     ...(sovereign.includes(chainId) ? sovereign.map(orderbookBase) : [orderbookBase(1)]),
   ].filter((base, index, all) => all.indexOf(base) === index);
 

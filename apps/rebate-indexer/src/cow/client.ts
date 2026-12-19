@@ -15,7 +15,6 @@ const COW_API_PATH: Readonly<Record<number, string>> = {
   137:      'polygon',
   43114:    'avalanche',
   56:       'bnb',
-  59144:    'linea',
   9745:     'plasma',
   57073:    'ink',
   11155111: 'sepolia',

@@ -147,6 +147,27 @@ describe('fetcher.fetchChainTrades', () => {
     expect((await fetchChainTrades(100, owner, {})).map(row => row.tradeUid)).toEqual([badUid, goodUid]);
   });
 
+  it.each([
+    ['2023-08-04T15:38:55Z', false, true],
+    ['2026-01-01T00:00:00Z', false, false],
+    ['2023-08-04T15:38:55Z', true, false],
+    ['invalid', false, false],
+  ] as const)('checks the actual settlement before excluding an old order (%s, partial %s)', async (at, partiallyFillable, exclude) => {
+    const owner = `0x${'ab'.repeat(20)}` as const;
+    const uid = '0x' + 'ff'.repeat(56);
+    handlers.trades.mockReturnValue([sampleTrade(uid, owner)]);
+    handlers.order.mockReturnValue({ ...sampleOrder(uid, owner), creationDate: '2023-08-04T15:38:30Z',
+      fullAppData: null, partiallyFillable });
+    const markNonOphisOrder = vi.fn();
+    const deferAppData = vi.fn();
+    const getSettlementTimestamp = vi.fn(async () => new Date(at));
+    const { fetchChainTrades } = await import('../src/fetcher.js');
+    expect(await fetchChainTrades(100, owner, { markNonOphisOrder, deferAppData, getSettlementTimestamp })).toEqual([]);
+    if (!partiallyFillable) expect(getSettlementTimestamp).toHaveBeenCalledWith(100, 35_000_000n);
+    expect(markNonOphisOrder).toHaveBeenCalledTimes(exclude ? 1 : 0);
+    expect(deferAppData).toHaveBeenCalledTimes(exclude ? 0 : 1);
+  });
+
   it.each(['0', '1'])('skips a legacy appData sentinel %s without blocking the chain', async (sentinel) => {
     const uid = '0x' + 'da'.repeat(56);
     const owner = ('0x' + 'aa'.repeat(20)) as `0x${string}`;

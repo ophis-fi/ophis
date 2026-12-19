@@ -3,7 +3,8 @@ import { getRpcClient } from '../rpc/client.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import { decodeFunctionData } from 'viem';
 import { SETTLE_FN, TRADE_EVENT, settlementAddressFor } from '../cow/settleAbi.js';
-import { getOrder, listTrades } from '../cow/client.js';
+import { getOrder } from '../cow/client.js';
+import { allTradesForUid } from '../cow/orderTrades.js';
 import { resolveAppData } from '../cow/appDataResolver.js';
 import { advertisedLogRangeLimit, isRangeError, isStrongRateLimitError } from '../cow/onchain.js';
 import {
@@ -17,14 +18,12 @@ import {
 } from '../fetcher.js';
 import { affiliateFeeBpsForOrderCreatedAt } from '../affiliate/rates.js';
 import { logger } from '../logger.js';
-import { PRODUCTION_CHAIN_IDS } from '../stats-page.js';
+import { ACTIVE_PRODUCTION_CHAIN_IDS, PRODUCTION_CHAIN_IDS, RETIRED_CHAIN_IDS } from '../stats-page.js';
 import { OPHIS_SAFE_ADDRESS } from '../safe/addresses.js';
 import type { CowTrade } from '../cow/types.js';
 
 const log = logger.child({ module: 'repair-defillama-settlement' });
 const REPAIR_LIMIT = 500;
-const API_PAGE_SIZE = 1_000;
-const MAX_API_PAGES = 100;
 // Completeness scans filter one settlement address and a small UID set, so begin
 // with a wide archive window and halve on provider limits. Starting at the
 // decoder's 2,000-block discovery window would require thousands of RPC calls.
@@ -101,28 +100,6 @@ async function blockTradeLogs(chainId: number, blockNumber: bigint): Promise<Tra
     fromBlock: blockNumber,
     toBlock: blockNumber,
   })) as unknown as TradeEventLog[];
-}
-
-/** Fetch every orderbook settlement for one UID. Exact-UID results are still
- * paginated: stopping after the first page would recreate the partial-fill gap. */
-async function allTradesForUid(chainId: number, orderUid: `0x${string}`): Promise<CowTrade[]> {
-  const bySettlement = new Map<string, CowTrade>();
-  for (let pageNumber = 0; pageNumber < MAX_API_PAGES; pageNumber++) {
-    const page = await listTrades({
-      chainId,
-      orderUid,
-      offset: pageNumber * API_PAGE_SIZE,
-      limit: API_PAGE_SIZE,
-    });
-    for (const trade of page) {
-      if (trade.orderUid.toLowerCase() !== orderUid.toLowerCase()) {
-        throw new Error(`exact-UID response returned a different order: ${trade.orderUid}`);
-      }
-      bySettlement.set(`${trade.blockNumber}:${trade.logIndex}`, trade);
-    }
-    if (page.length < API_PAGE_SIZE) return [...bySettlement.values()];
-  }
-  throw new Error(`exact-UID pagination exceeded ${MAX_API_PAGES} pages for ${orderUid}`);
 }
 
 function sourceFromApi(trade: CowTrade): SettlementSource {
@@ -504,6 +481,9 @@ async function repairDefiLlamaSettlementIdentityBatch(
   repairLimit: number,
   preparedOnchain: PreparedOnchainAudit['byChain'],
 ): Promise<BatchRepairResult> {
+  // Rechecking a retired orderbook without an archive would erase verified counts.
+  const repairChains = PRODUCTION_CHAIN_IDS.filter(id =>
+    !RETIRED_CHAIN_IDS.includes(id) || process.env[`SETTLE_SCAN_START_BLOCK_${id}`]);
   const identityRows = await sql<
     {
       chain_id: number;
@@ -523,7 +503,7 @@ async function repairDefiLlamaSettlementIdentityBatch(
            END AS user_address
     FROM defillama_fills f
     LEFT JOIN trades t ON t.chain_id = f.chain_id AND t.trade_uid = f.trade_uid
-    WHERE f.chain_id = ANY(${[...PRODUCTION_CHAIN_IDS]})
+    WHERE f.chain_id = ANY(${repairChains})
       AND (f.transaction_hash IS NULL OR f.user_address IS NULL)
     ORDER BY f.chain_id, f.block_number, f.log_index
     LIMIT ${repairLimit}
@@ -557,7 +537,7 @@ async function repairDefiLlamaSettlementIdentityBatch(
       FROM defillama_fills f
       WHERE f.chain_id = t.chain_id AND f.trade_uid = t.trade_uid
     ) state ON true
-    WHERE t.chain_id = ANY(${[...PRODUCTION_CHAIN_IDS]})
+    WHERE t.chain_id = ANY(${repairChains})
       AND (t.fee_verified = true OR state.fill_count > 0)
       AND (
         t.defillama_repair_checked_at IS NULL
@@ -989,7 +969,7 @@ async function repairDefiLlamaSettlementIdentityBatch(
            '0x' || encode(buy_token, 'hex') AS buy_token,
            buy_amount::text
     FROM defillama_fills
-    WHERE chain_id = ANY(${[...PRODUCTION_CHAIN_IDS]})
+    WHERE chain_id = ANY(${[...ACTIVE_PRODUCTION_CHAIN_IDS]})
       AND (fee_verified = false OR assessed_fee_bps IS NULL)
       AND transaction_hash IS NOT NULL
       AND buy_token IS NOT NULL
