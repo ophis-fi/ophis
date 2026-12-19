@@ -169,6 +169,12 @@ it('limits dashboard exceptions to reviewed fills and keeps the original coverag
   expect(await ink('current-sources')).toMatchObject({ status: 'partial', unresolvedOrders: 2 });
   expect(await isDefiLlamaBackfillComplete([57073])).toBe(false);
 
+  await sql`DELETE FROM chain_scan_coverage WHERE chain_id = 57073`;
+  await recordCompletedCoverage(sql, new Date().toISOString());
+  expect(await ink()).toMatchObject({ status: 'fresh', coveredThrough: null, scannedThrough: before.scannedThrough });
+  expect(await ink('completed-scan')).toMatchObject({ status: 'partial', coveredThrough: null });
+  await sql`UPDATE wallet_chain_fetches SET covered_through = NULL`;
+  expect((await ink()).status).toBe('pending');
   await sql`UPDATE wallet_chain_fetches SET covered_through = now() - interval '3 hours'`;
   expect((await ink()).status).toBe('stale');
   await sql`UPDATE wallet_chain_fetches SET covered_through = now(), failed = true`;

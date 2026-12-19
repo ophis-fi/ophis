@@ -165,13 +165,13 @@ export async function readPublicDataFreshness(
     const through = coverage === 'current-sources' ? s.covered_through : s.completed_through;
     const unresolved = coverage === 'dashboard' ? s.dashboard_unresolved : s.unresolved;
     const excluded = s.unresolved - unresolved;
-    // Reviewed fills can hold verified coverage back. The dashboard still requires all scans to be current.
-    const staleProof = !excluded && through && Date.parse(through) < nowMs - 2 * refreshIntervalMs();
+    // Exclusions can block even the first verified date after a replay. Show scan progress separately.
+    const freshnessThrough = excluded && !unresolved ? s.covered_through : through;
     return {
       chainId: s.chain_id,
       status: s.total === 0 ? 'pending' : s.failed === s.total ? 'unavailable' : s.failed > 0 || s.unpriced > 0 || unresolved > 0 ? 'partial'
-        : s.checked < s.total || !s.covered_through || !through ? 'pending'
-        : s.overdue > 0 || staleProof ? 'stale' : 'fresh',
+        : s.checked < s.total || !s.covered_through || !freshnessThrough ? 'pending'
+        : s.overdue > 0 || Date.parse(freshnessThrough) < nowMs - 2 * refreshIntervalMs() ? 'stale' : 'fresh',
       lastSuccessAt: s.last_success_at,
       coveredThrough: through ?? null,
       scannedThrough: s.covered_through ?? null,
