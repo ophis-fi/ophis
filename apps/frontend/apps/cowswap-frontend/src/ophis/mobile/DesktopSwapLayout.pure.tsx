@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { lazy, ReactNode, Suspense, useState } from 'react'
+import { type ContextType, lazy, ReactNode, Suspense, useCallback, useState } from 'react'
 
 import { useMediaQuery } from '@cowprotocol/common-hooks'
 
@@ -27,28 +27,28 @@ export function DesktopSwapLayout({
   const [history, setHistory] = useState<HTMLDivElement | null>(null)
   const [quotePanel, setQuotePanel] = useState<HTMLDivElement | null>(null)
   const [bannerHost, setBannerHost] = useState<HTMLDivElement | null>(null)
+  const renderChart = useCallback<NonNullable<ContextType<typeof SwapChartContext>>>(
+    (sell, buy) =>
+      history &&
+      createPortal(
+        <>
+          <Suspense fallback={null}>
+            <PriceChart sell={sell} buy={buy} />
+          </Suspense>
+          <p>
+            <Trans>Price history is unavailable for this token.</Trans>
+          </p>
+        </>,
+        history,
+      ),
+    [history],
+  )
   return (
     <SwapQuotePanelContext.Provider value={pro && wide ? quotePanel : null}>
       <SwapBannerHostContext.Provider value={pro && wide && quotePanel ? bannerHost : null}>
         <styledEl.Layout data-pro={(pro && wide) || undefined}>
           {pro && showChart && <styledEl.History className="history" ref={setHistory} />}
-          <SwapChartContext.Provider
-            value={
-              history &&
-              ((sell, buy) =>
-                createPortal(
-                  <>
-                    <Suspense fallback={null}>
-                      <PriceChart sell={sell} buy={buy} />
-                    </Suspense>
-                    <p>
-                      <Trans>Price history is unavailable for this token.</Trans>
-                    </p>
-                  </>,
-                  history,
-                ))
-            }
-          >
+          <SwapChartContext.Provider value={history && renderChart}>
             <div className="trade-ticket">{children}</div>
           </SwapChartContext.Provider>
           {pro && wide && <div className="quote-panel" ref={setQuotePanel} />}
