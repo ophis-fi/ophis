@@ -1,4 +1,12 @@
-import { ARC_CHAIN_ID, ARC_ENABLED_CHAIN_IDS, ARC_LABEL, ARC_RPC_URL, RPC_URLS } from '@cowprotocol/common-const'
+import {
+  ARC_CHAIN_ID,
+  ARC_ENABLED_CHAIN_IDS,
+  ARC_LABEL,
+  ARC_RPC_URL,
+  RPC_URLS,
+  getRpcProvider,
+  usesEthereumGateway,
+} from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { safe, injected } from '@wagmi/connectors'
@@ -18,6 +26,8 @@ import {
   sepolia,
 } from 'viem/chains'
 import { createConfig, Transport } from 'wagmi'
+
+import { ethereumTransport } from './ethereumTransport'
 
 const SUPPORTED_CHAIN_IDS = Object.values(SupportedChainId).filter((v) => typeof v === 'number')
 
@@ -100,7 +110,10 @@ export const config = createConfig({
     (acc, chainId) => {
       const chain = SUPPORTED_CHAINS[chainId]
       if (chain) {
-        acc[chainId] = http(RPC_URLS[chainId])
+        acc[chainId] =
+          chainId === SupportedChainId.MAINNET && usesEthereumGateway
+            ? ethereumTransport(getRpcProvider(chainId))
+            : http(RPC_URLS[chainId])
       }
       return acc
     },

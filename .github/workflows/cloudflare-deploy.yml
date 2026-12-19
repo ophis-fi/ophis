@@ -180,9 +180,8 @@ jobs:
           # to override.
           REACT_APP_NETWORK_URL_10: ${{ secrets.REACT_APP_NETWORK_URL_10 }}
           REACT_APP_NETWORK_URL_4663: ${{ secrets.REACT_APP_NETWORK_URL_4663 }}
-          # The Alchemy key exhausted its monthly quota (HTTP 429 without CORS).
-          # Use the public mainnet RPC, verified with browser reads and MPS simulations.
-          REACT_APP_NETWORK_URL_1: https://eth.drpc.org
+          # Current Ethereum reads use the existing same-origin gateway.
+          REACT_APP_NETWORK_URL_1: https://swap.ophis.fi/rpc
           # Ophis fork: ensure the production build is detected as the
           # production environment by lib/common-utils/environments.ts.
           # Without this, production runs as "local" env and defaults to
@@ -398,7 +397,7 @@ jobs:
           REACT_APP_ARC_SETTLEMENT: ${{ vars.REACT_APP_ARC_SETTLEMENT }}
           REACT_APP_ARC_VAULT_RELAYER: ${{ vars.REACT_APP_ARC_VAULT_RELAYER }}
           REACT_APP_ARC_ORDERBOOK_URL: ${{ vars.REACT_APP_ARC_ORDERBOOK_URL }}
-          # Same mainnet RPC as the swap build.
+          # The explorer runs on a separate origin and needs historical state.
           REACT_APP_NETWORK_URL_1: https://eth.drpc.org
           NODE_OPTIONS: --max-old-space-size=6144
           # Maps `SupportedChainId → orderbook host` for every chain the

@@ -1,12 +1,12 @@
+import { getRpcProvider } from '@cowprotocol/common-const'
 import { useENSName } from '@cowprotocol/ens'
-import { JsonRpcProvider } from '@ethersproject/providers'
 
 import { renderHook, waitFor } from '@testing-library/react'
 
 const mockLookup = jest.fn()
-jest.mock('@ethersproject/providers', () => ({
-  ...jest.requireActual('@ethersproject/providers'),
-  JsonRpcProvider: jest.fn(() => ({ lookupAddress: (address: string) => mockLookup(address) })),
+jest.mock('@cowprotocol/common-const', () => ({
+  ...jest.requireActual('@cowprotocol/common-const'),
+  getRpcProvider: jest.fn(() => ({ lookupAddress: (address: string) => mockLookup(address) })),
 }))
 
 it('keeps Ethereum identity stable across rerenders and clears it when the wallet changes or disconnects', async () => {
@@ -16,7 +16,7 @@ it('keeps Ethereum identity stable across rerenders and clears it when the walle
   const { result, rerender, unmount } = renderHook(({ address }) => useENSName(address), {
     initialProps: { address: alice },
   })
-  expect(JsonRpcProvider).toHaveBeenCalledWith(expect.any(String), 1)
+  expect(getRpcProvider).toHaveBeenCalledWith(1)
   await waitFor(() => expect(result.current.ENSName).toBe('alice.eth'))
   const settled = result.current
   rerender({ address: alice })

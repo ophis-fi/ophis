@@ -1,4 +1,4 @@
-import { RPC_URLS } from '@cowprotocol/common-const'
+import { getRpcProvider } from '@cowprotocol/common-const'
 import {
   contenthashToUri,
   fetchWithTimeout,
@@ -8,15 +8,12 @@ import {
   uriToHttp,
 } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import { JsonRpcProvider } from '@ethersproject/providers'
 import { TokenList } from '@uniswap/token-lists'
 
 import { OPHIS_TOKENS_LIST_SOURCE, UNISWAP_TOKENS_LIST } from '../const/tokensLists'
 import { ListSourceConfig, ListState } from '../types'
 import { isExcludedListToken } from '../utils/excludedListTokens'
 import { validateTokenList } from '../utils/validateTokenList'
-
-const MAINNET_PROVIDER = new JsonRpcProvider(RPC_URLS[SupportedChainId.MAINNET])
 
 /**
  * Refactored version of apps/cowswap-frontend/src/lib/hooks/useTokenList/fetchTokenList.ts
@@ -35,7 +32,7 @@ async function fetchTokenListByUrl(list: ListSourceConfig): Promise<ListState> {
 }
 
 async function fetchTokenListByEnsName(list: ListSourceConfig): Promise<ListState> {
-  const contentHashUri = await resolveENSContentHash(list.source, MAINNET_PROVIDER)
+  const contentHashUri = await resolveENSContentHash(list.source, getRpcProvider(SupportedChainId.MAINNET))
   const translatedUri = contenthashToUri(contentHashUri)
   const urls = uriToHttp(translatedUri)
 

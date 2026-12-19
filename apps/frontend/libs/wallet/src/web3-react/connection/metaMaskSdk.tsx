@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
 
-import { RPC_URLS } from '@cowprotocol/common-const'
+import { RPC_URLS, WALLET_RPC_URLS } from '@cowprotocol/common-const'
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { initializeConnector } from '@web3-react/core'
 
 import { onError } from './onError'
@@ -29,7 +30,10 @@ const [web3MetaMask, web3MetaMaskHooks] = initializeConnector<MetaMaskSDK>(
           url: 'https://ophis.fi',
         },
         readonlyRPCMap: Object.fromEntries(
-          Object.entries(RPC_URLS).map(([chainId, url]) => [`0x${Number(chainId).toString(16)}`, url]),
+          Object.entries(RPC_URLS).map(([chainId, url]) => [
+            `0x${Number(chainId).toString(16)}`,
+            Number(chainId) === SupportedChainId.MAINNET ? WALLET_RPC_URLS[SupportedChainId.MAINNET] : url,
+          ]),
         ),
       },
       onError,
