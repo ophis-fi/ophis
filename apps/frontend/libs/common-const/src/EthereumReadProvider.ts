@@ -15,15 +15,30 @@ function needsArchive(method: string, params: unknown[]): boolean {
 }
 
 function isUnavailable(error: unknown): boolean {
-  const { code, reason, status } = (error ?? {}) as { code?: string; reason?: string; status?: number }
-  return (
-    code === 'TIMEOUT' ||
-    (code === 'SERVER_ERROR' &&
-      (reason === 'missing response' ||
-        reason === 'failed response' ||
-        status === 429 ||
-        (status !== undefined && status >= 500)))
-  )
+  const {
+    code,
+    reason,
+    status,
+    error: rpc,
+  } = (error ?? {}) as {
+    code?: string
+    reason?: string
+    status?: number
+    error?: { code?: number; message?: string; data?: unknown }
+  }
+  if (code === 'TIMEOUT') return true
+  if (code !== 'SERVER_ERROR') return false
+  // The gateway sanitizes upstream JSON-RPC errors even on HTTP 200 responses.
+  if (rpc) {
+    if (rpc.code === 3 || rpc.data !== undefined) return false
+    return rpc.message === 'RPC rate or quota limit reached' || rpc.message === 'request timed out'
+  }
+  return isTransportFailure(reason, status)
+}
+
+function isTransportFailure(reason?: string, status?: number): boolean {
+  if (status !== undefined) return status === 408 || status === 429 || status >= 500
+  return reason === 'missing response' || reason === 'failed response'
 }
 
 // The gateway is pinned to mainnet. Browsing must work even when every read endpoint is down.

@@ -43,9 +43,16 @@ it.each([
 
 it.each([
   { code: 'TIMEOUT' },
+  { code: 'SERVER_ERROR', status: 408 },
   { code: 'SERVER_ERROR', status: 429 },
   { code: 'SERVER_ERROR', status: 503 },
   { code: 'SERVER_ERROR', reason: 'missing response' },
+  {
+    code: 'SERVER_ERROR',
+    reason: 'processing response error',
+    error: { code: -32005, message: 'RPC rate or quota limit reached' },
+  },
+  { code: 'SERVER_ERROR', reason: 'processing response error', error: { code: -32000, message: 'request timed out' } },
 ])('retries a failed latest read once on PublicNode for %j', async (failure) => {
   const send = jest.spyOn(JsonRpcProvider.prototype, 'send').mockRejectedValueOnce(failure).mockResolvedValue('0x1')
   await expect(new EthereumReadProvider(archiveUrl).send('eth_call', call)).resolves.toBe('0x1')
@@ -58,6 +65,13 @@ it.each([
 
 it.each([
   ['eth_call', { code: 'SERVER_ERROR', reason: 'processing response error', error: { code: 3 } }],
+  ['eth_call', { code: 'SERVER_ERROR', error: { code: -32005, message: 'execution reverted', data: '0x1234' } }],
+  ['eth_call', { code: 'SERVER_ERROR', error: { code: 3, message: 'RPC rate or quota limit reached' } }],
+  ['eth_call', { code: 'SERVER_ERROR', error: { code: -32602, message: 'invalid RPC parameters' } }],
+  [
+    'eth_sendRawTransaction',
+    { code: 'SERVER_ERROR', error: { code: -32005, message: 'RPC rate or quota limit reached' } },
+  ],
   ['eth_getBalance', { code: 'SERVER_ERROR', status: 403 }],
   ['eth_sendRawTransaction', { code: 'TIMEOUT' }],
   ['personal_sign', { code: 'TIMEOUT' }],
