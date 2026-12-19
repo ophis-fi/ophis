@@ -1,5 +1,5 @@
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import { JsonRpcProvider } from '@ethersproject/providers'
+import { JsonRpcProvider, StaticJsonRpcProvider } from '@ethersproject/providers'
 
 export const ETHEREUM_GATEWAY = 'https://swap.ophis.fi/rpc'
 export const ETHEREUM_READ_FALLBACK = 'https://ethereum-rpc.publicnode.com'
@@ -26,7 +26,8 @@ function isUnavailable(error: unknown): boolean {
   )
 }
 
-export class EthereumReadProvider extends JsonRpcProvider {
+// The gateway is pinned to mainnet. Browsing must work even when every read endpoint is down.
+export class EthereumReadProvider extends StaticJsonRpcProvider {
   private readonly archive: JsonRpcProvider
   private readonly backup = new JsonRpcProvider(
     { url: ETHEREUM_READ_FALLBACK, timeout: 2000, throttleLimit: 1 },
