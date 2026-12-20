@@ -68,6 +68,8 @@ paths:
         "200":
           description: The next five-minute boundary and the required order expiry
           headers:
+            X-Trace-Id:
+              $ref: "#/components/headers/TraceId"
             Cache-Control:
               schema:
                 type: string
@@ -94,8 +96,14 @@ paths:
                     format: int64
                     description: Unix expiry in seconds, exactly 360 seconds after nextBatch
         "404":
+          headers:
+            X-Trace-Id:
+              $ref: "#/components/headers/TraceId"
           description: Smart Save is disabled on this orderbook
         "503":
+          headers:
+            X-Trace-Id:
+              $ref: "#/components/headers/TraceId"
           description: The orderbook cannot calculate a valid schedule
   /api/v1/orders:
     post:

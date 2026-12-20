@@ -7,7 +7,7 @@
 SDK source and hosted MCP cover 13 EVM mainnets, including Arc.
 
 - [AI agent integration](https://docs.ophis.fi/ai-agents): connect to the hosted MCP server at https://mcp.ophis.fi/mcp to parse requests, resolve tokens, quote, build orders and submit wallet-signed trades.
-- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. Use it to quote, swap and bridge from the terminal (`npm install -g @ophis/cli`, Node.js 20+), with wallet approval over WalletConnect.
+- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. CLI 0.1.11 cannot request an Across bridge quote. Check the installed version before bridging. Use it to quote, swap and bridge from the terminal (`npm install -g @ophis/cli`, Node.js 20+), with wallet approval over WalletConnect.
 - [SDK integration](https://docs.ophis.fi/partners): use chain-specific orderbooks, signing domains and fee helpers to build and submit orders.
 - [Intent API](https://docs.ophis.fi/intent-api): `POST https://ophis.fi/api/intent` with `{"text": "swap 100 USDC for ETH on Base"}` returns `{ok, data: {intent, entities}}`. OpenAPI spec: https://ophis.fi/openapi.json
 - [Swap widget](https://docs.ophis.fi/widget): embed the swap interface in a React or JavaScript app.

@@ -37,7 +37,7 @@ curl -X POST https://swap.ophis.fi/api/intent \
 
 ## Ophis CLI
 
-- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. Use it to quote, swap and bridge in your terminal. Install or update with `npm install -g @ophis/cli` (Node.js 20 or later), or run once with `npx @ophis/cli help`.
+- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. CLI 0.1.11 cannot request an Across bridge quote. Check the installed version before bridging. Use it to quote, swap and bridge in your terminal. Install or update with `npm install -g @ophis/cli` (Node.js 20 or later), or run once with `npx @ophis/cli help`.
 - Run `ophis connect` and scan the QR code with your wallet app's own WalletConnect scanner. Your keys stay in your wallet. Try `ophis quote 5 USDC ETH` to see a price without signing, then `ophis swap 5 USDC ETH` to confirm in the terminal and approve in your wallet.
 - Base is the default chain. Use `on arbitrum` to trade on Arbitrum or `to arbitrum` to receive there. `ophis bridge 25 USDC to arbitrum` moves tokens through Across; bridges start from Ethereum, Arbitrum or Base. Run `ophis chains` for all 14 chains, including the Sepolia testnet.
 

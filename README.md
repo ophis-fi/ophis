@@ -47,7 +47,7 @@ See [network and funding coverage](https://docs.ophis.fi/networks-assets).
 
 **Standard batch-auction fees**
 
-Ophis charges a **0.01% (1 bp)** base fee, plus
+On every supported chain, Ophis charges a **0.01% (1 bp)** base fee for standard batch orders, plus
 80% of improvement over the reference quote on volatile pairs (99 bps cap),
 or 50% on stable pairs (20 bps cap).
 Hosted chains encode that policy in CIP-75 appData and separately pay
@@ -93,7 +93,10 @@ program on these networks is unverified. See the
 [backend rollout requirements](apps/backend/README.md#ophis-settlement-attribution).
 See the [SDK integration notes](packages/sdk/README.md#base-builder-attribution).
 
-Use CLI 0.1.12 or later for Across bridges. The Ethereum swap app uses the
+CLI 0.1.11 cannot request an Across bridge quote. Use the [swap app](https://swap.ophis.fi/)
+for bridges until you have [CLI 0.1.12 or later](https://docs.ophis.fi/cli/).
+
+The Ethereum swap app uses the
 Ophis RPC gateway for current reads, with PublicNode as a fallback for selected
 requests. Historical queries and external clients use separate providers.
 See [balance troubleshooting](https://docs.ophis.fi/faq/#ethereum-balances).

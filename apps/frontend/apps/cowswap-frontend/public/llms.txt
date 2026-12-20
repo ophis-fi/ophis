@@ -37,7 +37,7 @@ The standalone app supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X L
 - [DEX quote comparison](https://ophis.fi/learn/intent-based-dex-aggregator/): compare executable quotes and understand settlement.
 - [Stablecoin swaps](https://ophis.fi/stablecoin-swaps/): USDC vs USDT and supported routes.
 - [Agentic wallets vs exchange API keys](https://ophis.fi/learn/api-keys-vs-wallet-signatures/): custody and authorization comparison.
-- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. Use it to quote, swap and bridge by typing commands. Install with `npm install -g @ophis/cli` (Node.js 20 or later), run `ophis connect` to link your wallet, then try `ophis quote 5 USDC ETH`. Base is the default chain. Your keys stay in your wallet.
+- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. CLI 0.1.11 cannot request an Across bridge quote. Check the installed version before bridging. Use it to quote, swap and bridge by typing commands. Install with `npm install -g @ophis/cli` (Node.js 20 or later), run `ophis connect` to link your wallet, then try `ophis quote 5 USDC ETH`. Base is the default chain. Your keys stay in your wallet.
 - [/#/swap](https://swap.ophis.fi/#/swap): Trade, standard swap UI (token A → token B, subject to an executable quote and solver settlement).
 - [/#/limit](https://swap.ophis.fi/#/limit): Limit orders, sign-once orders that solvers fill when your target price is reachable.
 - [/#/advanced](https://swap.ophis.fi/#/advanced): Advanced trading. TWAP / programmable order types.

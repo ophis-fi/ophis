@@ -10,7 +10,7 @@ named phase tags for major milestones.
 
 ### CLI
 
-- CLI 0.1.12 sends the current Across adapter with quote requests. Status checks recognize deposits made through both the previous and current adapters. Users of 0.1.11 should upgrade before bridging. [CLI guide](https://docs.ophis.fi/cli/) · [Adapter change](https://github.com/ophis-fi/ophis/pull/1819)
+- The [CLI 0.1.12 tag](https://github.com/ophis-fi/ophis/tree/cli-v0.1.12) includes the current Across adapter in quote requests. Status checks recognize deposits made through both the previous and current adapters. CLI 0.1.11 cannot request an Across bridge quote. Check the installed version before bridging. [CLI guide](https://docs.ophis.fi/cli/) · [Adapter change](https://github.com/ophis-fi/ophis/pull/1819)
 
 ### Swap app
 
