@@ -72,7 +72,7 @@ export const NEAR_NETWORK_LIST = new Intl.ListFormat('en', {
 //   - program and fee terms: packages/solana-sdk/src/api.ts (OPHIS_MAINNET_PROGRAM,
 //     and checkedQuoteAppData, which refuses a mainnet quote with other terms);
 //   - wallets and order flow: cowswap-frontend/src/modules/nativeSolana.
-export const SOLANA_SWAP_URL = 'https://swap.ophis.fi/'
+export const SOLANA_SWAP_URL = 'https://swap.ophis.fi/#/swap?network=solana'
 export const SOLANA_PROGRAM = 'BJZ5yma22Km3fsfrEEdZVGygdrcwoschb6uUNqQWaQ9h'
 /** Venues the Ophis Solana solver prices directly. It can also route through Jupiter. */
 export const SOLANA_VENUE_LIST = 'Raydium, Orca, Meteora, Manifest, PumpSwap, Saros and DOOAR'
