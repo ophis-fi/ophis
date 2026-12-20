@@ -1,6 +1,6 @@
 // The canonical fact pages (pricing, supported chains, security) and the
-// evergreen /learn guides. Shared by the pages themselves (visible "Last
-// updated" date) and src/pages/sitemap.xml.ts (lastmod), so the two cannot
+// evergreen /learn guides. Shared by the pages themselves (metadata or visible
+// update date) and src/pages/sitemap.xml.ts (lastmod), so the two cannot
 // drift. Bump `updated` when a page's content changes materially.
 
 export interface CanonicalPage {
@@ -40,7 +40,7 @@ export const CANONICAL_PAGES: CanonicalPage[] = [
   { path: '/tokenized-stocks-rwa/', updated: new Date('2026-11-22') },
   { path: '/ai-agent-crypto-swap-api/', updated: new Date('2026-12-11') },
   { path: '/swap/robinhood-chain/', updated: new Date('2026-09-27') },
-  { path: '/swap/solana/', updated: new Date('2026-12-11') },
+  { path: '/swap/solana/', updated: new Date('2026-12-20') },
   { path: '/migrate/odos-api/', updated: new Date('2026-11-22') },
   { path: '/learn/', updated: new Date('2026-12-11') },
   { path: '/learn/intent-based-dex-aggregator/', updated: new Date('2026-12-11') },

@@ -109,7 +109,7 @@ const PAGES = [
 ]
 
 for (const p of PAGES) {
-  test(`${p.route} renders with canonical, breadcrumb + FAQ schema, and a Last updated date`, async ({ page }) => {
+  test(`${p.route} renders with canonical, breadcrumb and FAQ schema`, async ({ page }) => {
     await page.goto(p.route)
     await expect(page.locator('main h1')).toHaveText(p.h1)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', p.canonical)
@@ -123,7 +123,11 @@ for (const p of PAGES) {
     expect(types).toContain('BreadcrumbList')
     expect(types).toContain('FAQPage')
 
-    await expect(page.locator('.updated time')).toBeVisible()
+    if (p.route === '/swap/solana') {
+      await expect(page.locator('main')).not.toContainText('Last updated')
+    } else {
+      await expect(page.locator('.updated time')).toBeVisible()
+    }
   })
 }
 

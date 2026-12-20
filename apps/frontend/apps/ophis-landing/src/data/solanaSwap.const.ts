@@ -10,7 +10,7 @@ import {
 export const STEPS = [
   {
     name: 'Connect a Solana wallet',
-    text: 'Open the Ophis swap app, choose Solana and connect a browser wallet that supports the Wallet Standard, such as Phantom, Solflare or Backpack. A mobile wallet can connect by QR code through WalletConnect.',
+    text: 'Open the swap app from this page to start on Solana. Connect a browser wallet that supports the Wallet Standard, such as Phantom, Solflare or Backpack. A mobile wallet can connect by QR code through WalletConnect.',
   },
   {
     name: 'Choose the tokens and the amount',
@@ -41,7 +41,7 @@ export const FEES = [
 export const FAQS = [
   {
     q: 'Can I swap on Solana with Ophis?',
-    a: 'Yes. Ophis swaps SOL and SPL tokens natively on Solana in the swap app at swap.ophis.fi. Choose Solana in the same swap app, connect a Solana wallet, review a quote and confirm the market swap. With atomic execution, both transfers settle in one transaction, with the accepted minimum enforced by the Ophis program.',
+    a: 'Yes. Ophis swaps SOL and SPL tokens natively on Solana. The swap buttons on this page open the app on Solana. If you open swap.ophis.fi directly, choose Solana first. Connect a Solana wallet, review a quote and confirm the market swap. With atomic execution, both transfers settle in one transaction, with the accepted minimum enforced by the Ophis program.',
   },
   {
     q: 'Which Solana DEXes does Ophis route through?',

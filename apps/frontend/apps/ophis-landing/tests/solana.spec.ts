@@ -8,8 +8,8 @@ test('Solana has its own page, and the fee, chain and AI surfaces agree with it'
   await page.goto('/swap/solana')
   const body = page.locator('main')
   // All three calls to action open the same swap app: the hero, the steps and the closing band.
-  await expect(body.locator('.hero .cta-primary')).toHaveAttribute('href', 'https://swap.ophis.fi/')
-  await expect(body.locator('a[href="https://swap.ophis.fi/"]')).toHaveCount(3)
+  await expect(body.locator('.hero .cta-primary')).toHaveAttribute('href', 'https://swap.ophis.fi/#/swap?network=solana')
+  await expect(body.locator('a[href="https://swap.ophis.fi/#/swap?network=solana"]')).toHaveCount(3)
   await expect(body).toContainText(SOLANA_PROGRAM)
   await expect(body).toContainText(SOLANA_FEE_ANSWER)
   await expect(body.locator('ol > li')).toHaveCount(5)
