@@ -7,12 +7,12 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
     <div class="landing-wrap">
       <div class="sec-head">
         <h2>Your next swap starts here,<br><em>across networks.</em></h2>
-        <p class="lead" style="--d:1;max-width:380px">EVM chains, Solana and Bitcoin, from the same swap box.</p>
+        <p class="lead" style="--d:1;max-width:380px">{EVM_CHAIN_COUNT} EVM chains, Solana and Bitcoin, from the same swap box.</p>
       </div>
       <div class="prod">
         <article class="pc" data-panel="ethereum">
           <div class="vis" aria-hidden="true"><div class="evm" id="evm"><div class="ring1"></div><div class="rot" aria-hidden="true">{orbit.map((logo, i) => <img class="logo" src={logo} alt="" style={`left:${50 + 43 * Math.cos(i * 2 * Math.PI / orbit.length)}%;top:${50 + 43 * Math.sin(i * 2 * Math.PI / orbit.length)}%`} />)}</div><div class="core"><img class="logo" src="/logos/chain-ethereum.png" alt="Ethereum"></div></div></div>
-          <div class="txt"><div class="net"><img class="logo" src="/logos/chain-ethereum.png" alt="">EVM</div><h3><a href="/supported-chains/">Ethereum and <em>{EVM_CHAIN_COUNT - 1} more</em></a></h3><p>Sign one order. Solvers compete to fill it, and tokens land in your wallet.</p></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/chain-ethereum.png" alt="">EVM</div><h3><a href="/swap/ethereum/">Swap on <em>Ethereum</em></a></h3><p>Check the allowance, sign an order and track it through settlement.</p></div>
         </article>
         <article class="pc" data-panel="solana">
           <div class="vis" aria-hidden="true"><div class="route" id="route">
@@ -29,7 +29,7 @@ const orbit = ['/logos/chain-base.png','/logos/chain-arbitrum.jpg','/logos/chain
             <div class="steps3"><div>Quote</div><div>Deposit</div><div>Received</div></div>
             <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>Example deposit</span><b style="color:var(--ink)" id="depst">Quote</b></div>
           </div></div>
-          <div class="txt"><div class="net"><img class="logo" src="/logos/bitcoin.svg" alt="">Bitcoin</div><h3><a href="/supported-chains/">Native BTC, <em>by deposit</em></a></h3><p>Get a quote and a one-time address, send from your own wallet, receive on the other side.</p></div>
+          <div class="txt"><div class="net"><img class="logo" src="/logos/bitcoin.svg" alt="">Bitcoin</div><h3><a href="/swap/bitcoin/">Receive <em>Bitcoin</em></a></h3><p>Compare supported stablecoin routes to onchain BTC or Lightning.</p></div>
         </article>
       </div>
     </div>

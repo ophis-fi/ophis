@@ -96,7 +96,7 @@ for (const width of [320, 390, 768, 850, 851, 1024, 1100, 1440, 1920]) {
 test('the three execution models have visible cards and working guide links', async ({ page }) => {
   await page.goto('/')
   const product = page.locator('#product')
-  for (const [panel, destination] of [['ethereum', '/supported-chains/'], ['solana', '/swap/solana/'], ['bitcoin', '/supported-chains/']]) {
+  for (const [panel, destination] of [['ethereum', '/swap/ethereum/'], ['solana', '/swap/solana/'], ['bitcoin', '/swap/bitcoin/']]) {
     const card = product.locator(`[data-panel="${panel}"]`)
     await expect(card).toBeVisible()
     await expect(card.getByRole('link')).toHaveAttribute('href', destination)

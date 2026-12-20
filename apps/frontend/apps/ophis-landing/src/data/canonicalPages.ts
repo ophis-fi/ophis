@@ -13,6 +13,8 @@ export interface CanonicalPage {
     | '/tokenized-stocks-rwa/'
     | '/ai-agent-crypto-swap-api/'
     | '/swap/robinhood-chain/'
+    | '/swap/ethereum/'
+    | '/swap/bitcoin/'
     | '/swap/solana/'
     | '/migrate/odos-api/'
     | '/learn/'
@@ -34,12 +36,14 @@ export interface CanonicalPage {
 
 export const CANONICAL_PAGES: CanonicalPage[] = [
   { path: '/pricing/', updated: new Date('2026-12-20') },
-  { path: '/supported-chains/', updated: new Date('2026-12-20') },
+  { path: '/supported-chains/', updated: new Date('2026-12-21') },
   { path: '/security/', updated: new Date('2026-12-20') },
   { path: '/stablecoin-swaps/', updated: new Date('2026-12-11') },
   { path: '/tokenized-stocks-rwa/', updated: new Date('2026-11-22') },
   { path: '/ai-agent-crypto-swap-api/', updated: new Date('2026-12-11') },
   { path: '/swap/robinhood-chain/', updated: new Date('2026-09-27') },
+  { path: '/swap/ethereum/', updated: new Date('2026-12-21') },
+  { path: '/swap/bitcoin/', updated: new Date('2026-12-21') },
   { path: '/swap/solana/', updated: new Date('2026-12-20') },
   { path: '/migrate/odos-api/', updated: new Date('2026-11-22') },
   { path: '/learn/', updated: new Date('2026-12-11') },

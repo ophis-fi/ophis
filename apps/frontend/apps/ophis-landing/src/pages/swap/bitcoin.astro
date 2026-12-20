@@ -1,0 +1,54 @@
+---
+import ContentPage from '../../layouts/ContentPage.astro'
+import { canonicalPage } from '../../data/canonicalPages'
+
+const path = '/swap/bitcoin/'
+const { updated } = canonicalPage(path)
+// The last path segment is the SDK's native BTC token ID. The recipient stays empty.
+const swapUrl = 'https://swap.ophis.fi/#/42161/swap/0xaf88d065e77c8cc2239327c5edb3a432268e5831/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa?targetChainId=1000000000&sellAmount=50'
+const FAQS = [
+  {
+    q: 'Can I swap BTC for stablecoins?',
+    a: 'Check the reverse direction in the app. Availability depends on the network, asset, amount and live quote. If the route uses a BTC deposit, follow the amount, address, refund details and deadline for that order only.',
+  },
+  {
+    q: 'How do I receive BTC over Lightning?',
+    a: 'Choose Bitcoin Lightning when available. Create an unexpired Bitcoin mainnet invoice for the required fixed amount in whole sats. Use that invoice in the app. An onchain Bitcoin address is for a different payment network.',
+  },
+  {
+    q: 'Is WBTC the same as receiving bitcoin?',
+    a: 'WBTC is a token on another blockchain. To receive native BTC in a Bitcoin wallet, select the Bitcoin network and check that the quoted output is BTC.',
+  },
+]
+---
+
+<ContentPage
+  title="Swap USDC to Bitcoin and compare Lightning routes | Ophis"
+  description="Check a USDC to BTC quote, choose onchain Bitcoin or Lightning, and review the recipient, fees, payment deadline and backup steps before funding."
+  path={path}
+  heading="Swap USDC to Bitcoin"
+  lede="Preview a swap from 50 USDC on Arbitrum to BTC in your Bitcoin wallet. Change the example amount to see the routes and costs available to you."
+  updated={updated}
+  action={{ href: swapUrl, label: 'Preview 50 USDC in BTC' }}
+  faqs={FAQS}
+>
+  <h2>Receiving BTC on the Bitcoin network</h2>
+  <ol>
+    <li>Check that you’re selling USDC on Arbitrum. Edit the amount as needed and select Bitcoin · On-chain for the receiving network.</li>
+    <li>Review the provider, amount of BTC, fees, minimum received if shown and payment deadline. Check the receiving address against the one in your Bitcoin wallet.</li>
+    <li>If the route uses swap keys, download the encrypted backup before funding. Keep the password separately. Ophis cannot reset it.</li>
+    <li>Follow the instructions for that order once. Check its status and verify receipt in your Bitcoin wallet.</li>
+  </ol>
+  <h2>If the payment is pending</h2>
+  <p>
+    Check the original transaction before sending anything else. For a key-based order, open
+    <strong>BTC swaps and backups</strong> in the app. For a NEAR Intents deposit, use that order’s
+    tracking and refund instructions. Recovery depends on the provider and order state.
+    Read the <a href="https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning">payment and recovery guide</a>.
+  </p>
+  {FAQS.map(({ q, a }) => <section><h2>{q}</h2><p>{a}</p></section>)}
+  <p>
+    Compare <a href="/blog/crosschain-swap/">cross-chain fees</a> or explore
+    <a href="/swap/ethereum/">Ethereum</a> and <a href="/swap/solana/">Solana</a> swaps.
+  </p>
+</ContentPage>
