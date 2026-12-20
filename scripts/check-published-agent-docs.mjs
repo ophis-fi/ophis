@@ -92,10 +92,14 @@ async function fetchPublishedManifest(packageName, registryUrl, version) {
         // or otherwise invalid 200 response must not escape as an uncaught
         // rejected promise.
         const packument = await response.json();
-        const target = version === 'latest' ? packument['dist-tags']?.latest : version;
-        const published = packument.versions?.[target];
-        if (published && published.version === target) return published;
-        lastStatus = `${lastStatus}; ${packageName}@${version} is absent`;
+        const published = packument.versions?.[version];
+        // The CLI guide installs @latest. A staged upload alone is insufficient.
+        if (published) {
+          if (packageName !== cliPackage.name || packument['dist-tags']?.latest === version) return published;
+          lastStatus = `npm latest for ${packageName} is ${packument['dist-tags']?.latest}`;
+        } else {
+          lastStatus = `${lastStatus}; ${packageName}@${version} is absent`;
+        }
       }
     } catch (error) {
       lastStatus = error instanceof Error ? error.message : String(error);
@@ -167,7 +171,7 @@ const publishedPackages = await Promise.all([
   fetchPublishedManifest(
     '@ophis/cli',
     'https://registry.npmjs.org/%40ophis%2Fcli',
-    'latest',
+    cliPackage.version,
   ),
   fetchPublishedManifest(
     '@ophis/widget-react',
@@ -183,32 +187,16 @@ for (const [index, manifest] of packages.entries()) {
     manifest.name,
     `npm returned the wrong package for ${manifest.name}`,
   );
-  // The unpinned CLI install resolves to npm latest. During a release gap,
-  // require an explicit warning about that exact broken version on every surface.
-  if (manifest === cliPackage && published.version !== manifest.version) {
-    const warning = `CLI ${published.version} cannot request an Across bridge quote.`;
-    for (const path of [
-      'README.md',
-      'apps/docs-ophis/docs/cli.md',
-      'apps/docs-ophis/static/llms.txt',
-      'apps/frontend/apps/ophis-landing/public/llms.txt',
-      'apps/frontend/apps/cowswap-frontend/public/llms.txt',
-    ]) {
-      assert.ok(read(path).includes(warning), `${path} must warn about @ophis/cli@${published.version}`);
-    }
-    console.warn(`npm latest is @ophis/cli@${published.version}. Verified the Across warning.`);
-  } else {
-    assert.equal(
-      published.version,
-      manifest.version,
-      `npm version for ${manifest.name} does not match the documented manifest`,
-    );
-  }
+  assert.equal(
+    published.version,
+    manifest.version,
+    `npm version for ${manifest.name} does not match the documented manifest`,
+  );
   if (manifest === widgetPackage) {
     assert.deepEqual(published.peerDependencies, manifest.peerDependencies, 'npm widget peer requirements changed');
   }
 }
 
 console.log(
-  `OK: ${publishedPackages.map(({ name, version }) => `${name}@${version}`).join(', ')} exist in the public npm registry.`,
+  `OK: ${packages.map(({ name, version }) => `${name}@${version}`).join(', ')} exist in the public npm registry.`,
 );
