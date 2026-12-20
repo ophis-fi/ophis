@@ -8,6 +8,7 @@ import { createPublicClient, decodeFunctionData, encodeAbiParameters, encodeEven
 import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts'
 import { bridgeStatus, checkEarlierHooks, checkLeftover, openBridge, placeBridge, saidStatus, same, shedOf } from '../src/bridge.ts'
 import { network } from '../src/network.ts'
+import { ACROSS_V5_RECEIPT_ADAPTERS, ACROSS_V5_STORED } from '../../../functions/_shared/acrossV5.ts'
 import type { Signer, TxRequest, TypedDataJson } from '../src/phone.ts'
 import { checkRecovery, recover, recoveryCalls, shedHoldings, signRecovery, type Holding, type Recovery, type ShedCall } from '../src/recover.ts'
 import { checkFunds, findToken, fund, priceTx, sendTx, status, WRAPPED, type Token } from '../src/trade.ts'
@@ -150,12 +151,13 @@ describe('the bridge account address', () => {
       data: encodeAbiParameters([{ type: 'uint256' }], [25_000_000n]),
       blockNumber: '0x10', blockHash: `0x${'11'.repeat(32)}`, transactionHash: tx, transactionIndex: '0x0', logIndex: '0x0', removed: false,
     }
-    const settled = (logs: unknown[]) =>
+    const settled = (logs: unknown[], quoteBody?: string) =>
       serve(
         { eth_getTransactionReceipt: () => ({ transactionHash: tx, blockNumber: '0x10', blockHash: `0x${'11'.repeat(32)}`, status: '0x1', logs }) }, // no deposit
         {
-          [`/api/v1/orders/${uid}`]: { owner: owner.toLowerCase(), receiver: shed, buyToken: USDC.address.toLowerCase(), fullAppData: JSON.stringify({ metadata: { bridging } }) },
+          [`/api/v1/orders/${uid}`]: { owner: owner.toLowerCase(), receiver: shed, buyToken: USDC.address.toLowerCase(), fullAppData: JSON.stringify({ metadata: { bridging: { ...bridging, quoteBody } } }) },
           '/api/v1/trades': [{ txHash: tx }],
+          '/api/across/status?orderId=': { status: 'executed' },
         },
       )
     await withAdapter(undefined, async () => {
@@ -167,6 +169,24 @@ describe('the bridge account address', () => {
       for (const logs of [[], [trade(`0x${'ab'.repeat(56)}`)], [trade(uid, X)]]) {
         settled(logs)
         expect(await bridgeStatus(network('base', 'http://127.0.0.1:9'), uid)).toBeUndefined()
+      }
+      // Earlier V5 receipts remain readable, but a transfer and store must share one adapter.
+      const witness = `0x${'ab'.repeat(32)}` as Hex
+      const quoteBody = JSON.stringify({ version: 5, orderId: witness, recipient: owner, amount: '25000000', minimumOutput: '24000000', originValidUntil: 1700000000 })
+      const stored = parseAbi([ACROSS_V5_STORED])
+      expect(ACROSS_V5_RECEIPT_ADAPTERS).toContain('0x794dbdbdbfd3f8a3b887f4513bf5ff29edd04a94')
+      for (const to of ACROSS_V5_RECEIPT_ADAPTERS) {
+        const transfer = { ...paidOut, topics: encodeEventTopics({ abi: erc20Abi, eventName: 'Transfer', args: { from: getAddress(shed), to } }) }
+        for (const address of ACROSS_V5_RECEIPT_ADAPTERS) {
+          const event = {
+            ...paidOut, address,
+            topics: encodeEventTopics({ abi: stored, eventName: 'PrefundingStored', args: { witness } }),
+            data: encodeAbiParameters(stored[0].inputs.slice(1), [USDC.address, 25_000_000n]),
+          }
+          settled([trade(uid), paidOut, transfer, event], quoteBody)
+          const result = await bridgeStatus(network('base', 'http://127.0.0.1:9'), uid)
+          expect(result?.status).toBe(to === address ? 'executed' : 'not_deposited')
+        }
       }
       // A deposit counts only if it pulled its input out of the shed: anyone can name the shed as depositor.
       const SPOKE = '0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64' // Across SpokePool on Base

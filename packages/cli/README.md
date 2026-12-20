@@ -8,6 +8,10 @@ there.
 
 Requires Node.js 20 or later.
 
+Use **0.1.12 or later** for Across bridges. Version 0.1.11 sends an outdated
+quote request. Update with `npm install -g @ophis/cli@latest` and check
+`ophis --version`. You can still check earlier transfers with `ophis status`.
+
 ```sh
 npm install -g @ophis/cli
 ophis help
@@ -21,6 +25,7 @@ Or run it once without installing: `npx @ophis/cli help`.
 ophis connect                      # link your wallet app: scan the QR code with it
 ophis quote 5 USDC ETH             # see the price; nothing is signed
 ophis swap 5 USDC ETH              # say yes here, then approve in your wallet
+ophis quote 25 USDC USDC to arbitrum  # preview the bridge without signing
 ophis bridge 25 USDC to arbitrum   # move 25 USDC from Base to Arbitrum
 ```
 
