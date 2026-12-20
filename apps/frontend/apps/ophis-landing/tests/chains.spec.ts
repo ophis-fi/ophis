@@ -68,7 +68,7 @@ test('FAQ and machine-readable summaries match the supported destinations', asyn
   const plugin = await (await page.request.get('/.well-known/ai-plugin.json')).json()
   expect(plugin.description_for_model).toContain('Arc uses the same capped backend improvement policy for in-market orders')
   expect(await (await page.request.get('/.well-known/agent-skills/swap-via-ophis/SKILL.md')).text()).toContain('Arc uses the same backend improvement policy for in-market orders')
-  expect(software.description).toContain('SDK v0.4.3 and hosted MCP server include Arc')
+  expect(software.description).toContain('SDK v0.4.3 or later and hosted MCP server include Arc')
   expect(howTo.description).toContain('including Arc with SDK v0.4.3')
   expect(howTo.step[0].text).toContain('npm i @ophis/sdk @cowprotocol/cow-sdk')
   expect(howTo.step[1].text).toContain('Use SDK v0.4.3 or later for Arc (5042)')

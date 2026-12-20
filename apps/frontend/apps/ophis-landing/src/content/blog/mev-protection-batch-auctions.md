@@ -145,7 +145,7 @@ still require gas. See the [docs FAQ](https://docs.ophis.fi/faq).
 
 ### Which chains support it?
 
-The app supports 13 EVM chains, including Arc. SDK v0.4.3 and hosted MCP mappings also cover
+The app supports 13 EVM chains, including Arc. SDK v0.4.3 or later and hosted MCP mappings also cover
 all 13 chains. Venue liquidity, bridge coverage and wallet requirements
 vary; see the [current network matrix](https://docs.ophis.fi/networks-assets).
 

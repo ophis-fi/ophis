@@ -33,7 +33,31 @@ export const faqLd = {
       "name": "Which networks are supported?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The swap app and CLI support 13 EVM chains on mainnet, plus the Sepolia testnet. The swap app also swaps SOL and SPL tokens natively on Solana. The standalone app also accepts NEAR Intents sources and destinations. Interface: Networks. App and CLI: 14 EVM networks, including Sepolia. EVM mainnets: Ethereum, Arbitrum One, Avalanche, Base, BNB Smart Chain, Gnosis Chain, Ink, Linea, Optimism, Plasma, Polygon, Robinhood Chain, Arc. Solana, native swaps: SOL and SPL tokens with a Solana wallet. NEAR Intents: Bitcoin, Solana, Monad, X Layer, Sui, Tron, Hyperliquid (Hypercore), Starknet, Zcash. SDK source and hosted MCP: 13 EVM mainnets, including Arc."
+        "text": "The swap app and CLI support 13 EVM chains on mainnet, plus the Sepolia testnet. The swap app also swaps SOL and SPL tokens natively on Solana. The standalone app also supports Bitcoin and Lightning, TENET transfers and NEAR Intents routes for eligible pairs. Interface: Networks. App and CLI: 14 EVM networks, including Sepolia. EVM mainnets: Ethereum, Arbitrum One, Avalanche, Base, BNB Smart Chain, Gnosis Chain, Ink, Linea, Optimism, Plasma, Polygon, Robinhood Chain, Arc. Solana, native swaps: SOL and SPL tokens with a Solana wallet. NEAR Intents: Bitcoin, Solana, Monad, X Layer, Sui, Tron, Hyperliquid (Hypercore), Starknet, Zcash. SDK source and hosted MCP: 13 EVM mainnets, including Arc."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is Smart Save missing?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Connect a personal wallet that supports offchain signing and select an ERC-20 sell token for a same-chain swap. Smart Save requires a current batch schedule. It is unavailable on Linea and Sepolia, for smart contract wallets, and for native-token sales, wrapping, custom hooks and bridges. If the schedule cannot load, you can still request a standard quote."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do I see a quote while balances are loading?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Quotes, token balances and spending approvals come from separate requests. The Ethereum swap app uses the Ophis RPC gateway for current reads and can retry selected reads through PublicNode. If both fail, the app keeps the swap disabled. Check the network and connected account, then retry. A missing Smart Save schedule affects the option separately."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I recover a Bitcoin or Lightning order?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open BTC swaps and backups and unlock your swap keys. On another device, use Restore backup with the encrypted file for that order and your password. Check the payment status and the available claim or refund action. Never fund a restored order again. Ophis cannot reset the password."
       }
     },
     {
@@ -49,7 +73,7 @@ export const faqLd = {
       "name": "What happens if no solver matches my intent?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "An unfilled standard ERC-20 order expires, leaving unsold funds in your wallet. Native-token deposits require an onchain refund, and bridge routes use provider recovery. Soft cancellation can race an in-flight settlement. Order setting: Value. Default validity window: 30 minutes."
+        "text": "An unfilled standard ERC-20 order expires, leaving unsold funds in your wallet. Native-token deposits require an onchain refund, and bridge routes use provider recovery. Soft cancellation can race an in-flight settlement. Order setting: Value. Default validity window for standard orders: 30 minutes."
       }
     },
     {
@@ -65,7 +89,7 @@ export const faqLd = {
       "name": "How are partner fees collected?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Batch-auction orders carry Ophis's 1 bp base. The app and SDK put the base fee in appData. The Ophis backend applies improvement capture on operated chains; appData carries both components on partner-hosted chains. Ophis fee component: Rate. Base: 1 bp. Volatile-pair improvement capture: 80%, capped at 99 bps. Stable-pair improvement capture: 50%, capped at 20 bps."
+        "text": "Standard batch orders include a 1 bp Ophis base fee in appData. Smart Save waives that base on Optimism, Robinhood Chain and Arc. On eligible hosted networks, it waives the applicable upstream volume fee and keeps the Ophis fee. Improvement fees can still apply. Standard Ophis fee component: Rate. Base: 1 bp. Volatile-pair improvement capture: 80%, capped at 99 bps. Stable-pair improvement capture: 50%, capped at 20 bps."
       }
     },
     {
@@ -114,7 +138,7 @@ Connect an EVM wallet for batch-auction orders, or a Solana wallet for native So
 <details id="which-networks-are-supported">
 <summary>Which networks are supported?</summary>
 
-The swap app and CLI support 13 EVM chains on mainnet, plus the Sepolia testnet. The swap app also swaps SOL and SPL tokens natively on Solana. The standalone app also accepts NEAR Intents sources and destinations.
+The swap app and CLI support 13 EVM chains on mainnet, plus the Sepolia testnet. The swap app also swaps SOL and SPL tokens natively on Solana. The standalone app also supports Bitcoin and Lightning, TENET transfers and NEAR Intents routes for eligible pairs.
 
 | Interface | Networks |
 | --- | --- |
@@ -123,6 +147,27 @@ The swap app and CLI support 13 EVM chains on mainnet, plus the Sepolia testnet.
 | Solana, native swaps | SOL and SPL tokens with a Solana wallet |
 | NEAR Intents | Bitcoin, Solana, Monad, X Layer, Sui, Tron, Hyperliquid (Hypercore), Starknet, Zcash |
 | SDK source and hosted MCP | 13 EVM mainnets, including Arc |
+
+</details>
+
+<details id="smart-save-availability">
+<summary>Why is Smart Save missing?</summary>
+
+Connect a personal wallet that supports offchain signing and select an ERC-20 sell token for a same-chain swap. Smart Save requires a current batch schedule. It is unavailable on Linea and Sepolia, for smart contract wallets, and for native-token sales, wrapping, custom hooks and bridges. If the schedule cannot load, you can still request a standard quote.
+
+</details>
+
+<details id="ethereum-balances">
+<summary>Why do I see a quote while balances are loading?</summary>
+
+Quotes, token balances and spending approvals come from separate requests. The Ethereum swap app uses the Ophis RPC gateway for current reads and can retry selected reads through PublicNode. If both fail, the app keeps the swap disabled. Check the network and connected account, then retry. A missing Smart Save schedule affects the option separately.
+
+</details>
+
+<details id="bitcoin-recovery">
+<summary>How do I recover a Bitcoin or Lightning order?</summary>
+
+Open BTC swaps and backups and unlock your swap keys. On another device, use Restore backup with the encrypted file for that order and your password. Check the payment status and the available claim or refund action. Never fund a restored order again. Ophis cannot reset the password.
 
 </details>
 
@@ -140,7 +185,7 @@ An unfilled standard ERC-20 order expires, leaving unsold funds in your wallet. 
 
 | Order setting | Value |
 | --- | --- |
-| Default validity window | 30 minutes |
+| Default validity window for standard orders | 30 minutes |
 
 </details>
 
@@ -158,9 +203,9 @@ The solver operator depends on the network. Ophis runs the solver on Optimism, R
 <details id="how-are-partner-fees-collected">
 <summary>How are partner fees collected?</summary>
 
-Batch-auction orders carry Ophis's **1 bp base**. The app and SDK put the base fee in appData. The Ophis backend applies improvement capture on operated chains; appData carries both components on partner-hosted chains.
+Standard batch orders include a 1 bp Ophis base fee in appData. Smart Save waives that base on Optimism, Robinhood Chain and Arc. On eligible hosted networks, it waives the applicable upstream volume fee and keeps the Ophis fee. Improvement fees can still apply.
 
-| Ophis fee component | Rate |
+| Standard Ophis fee component | Rate |
 | --- | --- |
 | Base | 1 bp |
 | Volatile-pair improvement capture | 80%, capped at 99 bps |

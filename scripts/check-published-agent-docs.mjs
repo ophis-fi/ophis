@@ -24,7 +24,14 @@ const adapterPackagePaths = [
 const adapterPackages = adapterPackagePaths.map(readJson);
 const skillsPackage = readJson('packages/agent-skills/package.json');
 const safeSwapPackage = readJson('packages/safe-swap/package.json');
-const packages = [sdkPackage, ...adapterPackages, skillsPackage, safeSwapPackage];
+const cliPackage = readJson('packages/cli/package.json');
+const widgetPackage = readJson('packages/widget-react/package.json');
+const packages = [sdkPackage, ...adapterPackages, skillsPackage, safeSwapPackage, cliPackage, widgetPackage];
+const widgetDocs = read('apps/docs-ophis/docs/widget.md');
+for (const peer of ['react', 'react-dom']) {
+  const spec = `${peer}@${widgetPackage.peerDependencies[peer]}`;
+  assert.ok(widgetDocs.includes(spec), `Widget install instructions must include ${spec}`);
+}
 
 const documentedAdapterVersions = aiAgents.split('\n').flatMap((line) => {
   const row = line.match(
@@ -111,6 +118,8 @@ assert.deepEqual(
     '@ophis/plugin-elizaos',
     '@ophis/agent-skills',
     '@ophis/safe-swap',
+    '@ophis/cli',
+    '@ophis/widget-react',
   ],
   'npm registry allowlist drifted from the package manifests',
 );
@@ -153,6 +162,16 @@ const publishedPackages = await Promise.all([
     '@ophis/safe-swap',
     'https://registry.npmjs.org/%40ophis%2Fsafe-swap',
     safeSwapPackage.version,
+  ),
+  fetchPublishedManifest(
+    '@ophis/cli',
+    'https://registry.npmjs.org/%40ophis%2Fcli',
+    cliPackage.version,
+  ),
+  fetchPublishedManifest(
+    '@ophis/widget-react',
+    'https://registry.npmjs.org/%40ophis%2Fwidget-react',
+    widgetPackage.version,
   ),
 ]);
 

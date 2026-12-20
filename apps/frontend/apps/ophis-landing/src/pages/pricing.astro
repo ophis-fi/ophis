@@ -34,7 +34,7 @@ const FAQS = [
   },
   {
     q: 'What do integrators pay, and what can they charge?',
-    a: `SDK v0.4.3 and hosted MCP integrations charge a 1 bp base on supported chains, including Arc. All supported chains also apply the standard capped improvement policy. On CoW-hosted chains, integrators can charge an onboarded own-fee of up to 90 bps on top. CoW pays it weekly, after its service fee, when the weekly amount reaches 0.001 WETH. Ophis's registered hosted configuration reserves a 190 bps aggregate ceiling.`,
+    a: `Standard SDK and hosted MCP batch orders carry a 1 bp base on supported chains. The SDK has supported Arc since v0.4.3. All supported chains also apply the standard capped improvement policy. On CoW-hosted chains, integrators can charge an onboarded own-fee of up to 90 bps on top. CoW pays it weekly, after its service fee, when the weekly amount reaches 0.001 WETH. Ophis's registered hosted configuration reserves a 190 bps aggregate ceiling.`,
   },
   {
     q: 'Are the APIs free?',
@@ -104,11 +104,24 @@ const FAQS = [
     </section>
   ))}
 
+  <h2 id="smart-save">What does Smart Save waive?</h2>
+  <p>
+    On Optimism, Robinhood Chain and Arc, Smart Save removes the 0.01% Ophis base fee.
+    That saves 0.10 USDC on a 1,000 USDC order. On eligible hosted networks, Ophis fees
+    remain and the upstream volume fee is waived if it applies. If the pair already has
+    no upstream volume fee, Smart Save gives no additional discount. Linea has no Smart Save schedule.
+  </p>
+  <p>
+    Batches run every five minutes. Check the countdown and minimum received before signing.
+    Prices can move, and an order can expire without filling. Price-improvement fees can still apply.
+    See <a href="https://docs.ophis.fi/fees/#smart-save">eligible networks and fee details</a>.
+  </p>
+
   <h2>Arc price-improvement policy</h2>
   <p>
     Arc uses the same backend market-order policy: 80% of reference-quote improvement capped
     at 99 bps, or 50% capped at 20 bps for recognized stablecoin pairs such as USDC/EURC,
-    plus the separate 1 bp base. It applies only to in-market orders; out-of-market limit
+    plus the 1 bp base on standard orders. It applies only to in-market orders; out-of-market limit
     orders pay the signed base without this backend improvement fee. Eligibility follows
     the order's price relative to its reference quote, not the frontend's market/limit
     label. Historical base-only trades retain their original fees.
@@ -120,6 +133,9 @@ const FAQS = [
     These rates are not a total execution-cost estimate. Pool fees, price impact and wallet
     gas can affect net output. NEAR quotes include a 3 bps Ophis app fee and provider costs;
     direct Circle bridge and WBTC-conversion routes are separate from batch-auction pricing.
+    Bitcoin and Lightning quotes show protocol and network fees in sats. Claims and refunds
+    can cost extra. For TENET transfers, review the delivery fee, source gas and any
+    destination gas you request.
     Read <a href="https://docs.ophis.fi/networks-assets">route restrictions and recovery rules</a>
     and review the final quote before authorizing a transfer.
   </p>

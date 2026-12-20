@@ -7,7 +7,7 @@
 SDK source and hosted MCP cover 13 EVM mainnets, including Arc.
 
 - [AI agent integration](https://docs.ophis.fi/ai-agents): connect to the hosted MCP server at https://mcp.ophis.fi/mcp to parse requests, resolve tokens, quote, build orders and submit wallet-signed trades.
-- [Ophis CLI](https://docs.ophis.fi/cli): quote, swap and bridge from the terminal (`npm install -g @ophis/cli`, Node.js 20+), with wallet approval over WalletConnect.
+- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. Use it to quote, swap and bridge from the terminal (`npm install -g @ophis/cli`, Node.js 20+), with wallet approval over WalletConnect.
 - [SDK integration](https://docs.ophis.fi/partners): use chain-specific orderbooks, signing domains and fee helpers to build and submit orders.
 - [Intent API](https://docs.ophis.fi/intent-api): `POST https://ophis.fi/api/intent` with `{"text": "swap 100 USDC for ETH on Base"}` returns `{ok, data: {intent, entities}}`. OpenAPI spec: https://ophis.fi/openapi.json
 - [Swap widget](https://docs.ophis.fi/widget): embed the swap interface in a React or JavaScript app.
@@ -16,6 +16,13 @@ SDK source and hosted MCP cover 13 EVM mainnets, including Arc.
 The standalone app supports externally funded NEAR swaps. Select the source in You sell, review the quote and source-chain refund address, then fund the deposit before its deadline with any required memo. Keep the transfer record until delivery or refund completes.
 
 Private mode uses RAILGUN shielded pools on Ethereum, Arbitrum and BNB Chain. Deposits must synchronize and become Spendable. Private swaps charge 0.1% of output plus pool, broadcaster and applicable deposit/withdrawal costs; they do not use the public batch-auction fee schedule. Public native gas credit is operator-held and custodial; refunds depend on its enabled signing service and processing allowance. Ophis does not require PPOI checks, while other RAILGUN services may. Deposits, withdrawals, pool trades and fee-credit transfers are public; the gateway and Cloudflare can see the client's IP.
+
+## Swap app routes
+
+- [Smart Save](https://docs.ophis.fi/fees/#smart-save) schedules eligible same-chain orders in five-minute batches. Optimism, Robinhood Chain and Arc waive the Ophis base fee. On eligible hosted networks the applicable upstream volume fee is waived and Ophis fees remain. Linea has no schedule. Price-improvement fees may still apply.
+- [Bitcoin and Lightning](https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning) support eligible BTC and stablecoin pairs. Save the encrypted order backup before funding when the route uses recovery keys. A restored order is for recovery only.
+- [TENET](https://docs.ophis.fi/networks-assets/#tenet) supports selected EVM transfers and USDT routes between Solana and Ethereum or Arbitrum. The public SDK and CLI do not provide dedicated controls for these app routes.
+- [Ethereum balances](https://docs.ophis.fi/faq/#ethereum-balances) use the Ophis gateway in the swap app, with PublicNode as a fallback for selected reads. External clients configure their own RPC providers.
 
 ## Fees
 

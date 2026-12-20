@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project loosely follows [Semantic Versioning](https://semver.org) with
 named phase tags for major milestones.
 
+## 2026-12-20
+
+### CLI
+
+- CLI 0.1.12 sends the current Across adapter with quote requests. Status checks recognize deposits made through both the previous and current adapters. Users of 0.1.11 should upgrade before bridging. [CLI guide](https://docs.ophis.fi/cli/) · [Adapter change](https://github.com/ophis-fi/ophis/pull/1819)
+
+### Swap app
+
+- [Smart Save](https://docs.ophis.fi/fees/#smart-save) schedules eligible orders in five-minute batches. The waiver depends on the network. The app hides the option without a valid schedule, including on Linea. [Schedule](https://github.com/ophis-fi/ophis/pull/1829) · [Balances and layout](https://github.com/ophis-fi/ophis/pull/1830)
+- [Ethereum balance reads](https://github.com/ophis-fi/ophis/pull/1832) now use the Ophis gateway. Selected reads can fall back to PublicNode when the gateway is unavailable.
+- [Bitcoin and Lightning](https://github.com/ophis-fi/ophis/pull/1833) add network selection, encrypted order backups, payout claims and refund tracking for eligible pairs.
+- [TENET](https://github.com/ophis-fi/ophis/pull/1802) adds supported EVM transfers and [USDT routes with Solana](https://github.com/ophis-fi/ophis/pull/1804). [Sunrise stock orders](https://github.com/ophis-fi/ophis/pull/1821) include a review step in the swap form.
+
+### Reporting
+
+- Wallet scans isolate [missing order metadata](https://github.com/ophis-fi/ophis/pull/1831). Reviewed reporting exceptions apply [only to the rebate dashboard](https://github.com/ophis-fi/ophis/pull/1834).
+
 ## [Unreleased]
 
 ### Added

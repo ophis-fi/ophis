@@ -36,11 +36,11 @@ const homeFaqs: { q: string; a: string }[] = [
   },
   {
     q: 'What does Ophis charge?',
-    a: 'The standard batch-auction schedule charges a 1 bp base fee. Ophis retains 80% of reference-quote improvement on volatile pairs, capped at 99 bps of volume, or 50% on stablecoin pairs, capped at 20 bps. CoW-hosted chains additionally apply CoW Protocol upstream fees. Bridge costs and wallet transaction gas are separate. The public Intent API and MCP server are free.',
+    a: 'The standard batch-auction schedule charges a 1 bp base fee. Ophis retains 80% of reference-quote improvement on volatile pairs, capped at 99 bps of volume, or 50% on stablecoin pairs, capped at 20 bps. CoW-hosted chains additionally apply CoW Protocol upstream fees. For eligible swaps, Smart Save waives the Ophis base on Optimism, Robinhood Chain and Arc, or the applicable upstream volume fee on hosted networks. Bridge costs and wallet transaction gas are separate. The public Intent API and MCP server are free.',
   },
   {
     q: 'Which chains does Ophis support?',
-    a: `The app covers ${EVM_CHAIN_COUNT} EVM chains, with ${sovereignList} as its operated networks, and swaps natively on Solana with a Solana wallet. SDK v0.4.3 and the hosted MCP server include Arc. The standalone app also supports ${nearNetworkList} as NEAR sources and destinations where assets and quotes permit. External-source swaps use a deposit and refund address; SDK/MCP order builders remain scoped to EVM orderbooks.`,
+    a: `The app covers ${EVM_CHAIN_COUNT} EVM chains, with ${sovereignList} as its operated networks, and swaps natively on Solana with a Solana wallet. The hosted MCP server and SDK v0.4.3 or later include Arc. Eligible routes include Bitcoin, Lightning and TENET transfers. The standalone app also supports ${nearNetworkList} as NEAR sources and destinations where assets and quotes permit. External-source swaps use a deposit and refund address; SDK/MCP order builders remain scoped to EVM orderbooks.`,
   },
   {
     q: 'Is MEV protection guaranteed?',

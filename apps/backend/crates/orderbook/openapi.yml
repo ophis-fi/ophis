@@ -50,6 +50,53 @@ servers:
   - description: Local
     url: "http://localhost:8080"
 paths:
+  /api/v1/ophis/wait_and_save:
+    get:
+      operationId: getOphisSmartSaveSchedule
+      summary: Get the next Smart Save batch on an Ophis-operated network
+      servers:
+        - url: https://optimism-mainnet.ophis.fi
+        - url: https://robinhood-mainnet.ophis.fi
+        - url: https://arc-mainnet.ophis.fi
+      description: |
+        For eligible quoted, fill-or-kill market orders signed by an EOA, set
+        metadata.ophisWaitAndSave to true in appData and omit the Ophis base fee.
+        Use nextBatchValidTo as the signed validTo. The orderbook checks the
+        batch again at admission. A missed boundary requires a fresh signature.
+        This schedule controls auction entry and does not guarantee settlement.
+      responses:
+        "200":
+          description: The next five-minute boundary and the required order expiry
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [chainId, intervalSeconds, nextBatch, nextBatchValidTo]
+                properties:
+                  chainId:
+                    type: integer
+                    enum: [10, 4663, 5042]
+                  intervalSeconds:
+                    type: integer
+                    enum: [300]
+                  nextBatch:
+                    type: integer
+                    format: int64
+                    description: Next batch start in Unix seconds
+                    multipleOf: 300
+                  nextBatchValidTo:
+                    type: integer
+                    format: int64
+                    description: Unix expiry in seconds, exactly 360 seconds after nextBatch
+        "404":
+          description: Smart Save is disabled on this orderbook
+        "503":
+          description: The orderbook cannot calculate a valid schedule
   /api/v1/orders:
     post:
       operationId: createOrder

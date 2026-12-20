@@ -91,7 +91,15 @@ Scan the code inside your wallet app. Keep the wallet open while the CLI waits f
 
 ## Bridge tokens
 
-Move USDC from Base to Arbitrum through Across:
+Use CLI **0.1.12 or later** for Across. Version 0.1.11 sends an outdated quote request. Run `ophis --version` to check your installation. If needed, update with `npm install -g @ophis/cli@latest`.
+
+Preview a transfer of 25 USDC from Base to Arbitrum without signing.
+
+```sh
+ophis quote 25 USDC USDC to arbitrum
+```
+
+To proceed, review the new quote and approve the bridge in your wallet.
 
 ```sh
 ophis bridge 25 USDC to arbitrum
@@ -102,7 +110,7 @@ ophis bridge 25 USDC to arbitrum
 | Supported sources | Ethereum, Arbitrum, Base |
 | Default source | Base |
 
-Confirm the route in the terminal and approve in your wallet. Use `ophis status <order id>` to follow the transfer.
+Use `ophis status <order id> on base` to follow this transfer. You can also check deposits made with the previous Across adapter. Check the status of an existing transfer before starting another.
 
 ## Choose the chain
 
