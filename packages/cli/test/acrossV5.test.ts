@@ -3,7 +3,7 @@ import {
   ACROSS_V5_ADAPTER, acrossV5Request, acrossStoreData, acrossV5FixedAmount, checkAcrossV5Deposit,
   parseAcrossV5Quote, parseAcrossV5Status,
 } from '../../../functions/_shared/acrossV5.ts'
-import { acrossV5BridgeQuote, readAcrossV5Order } from '../../../functions/_shared/acrossV5Client.ts'
+import { acrossV5Api, acrossV5BridgeQuote, readAcrossV5Order } from '../../../functions/_shared/acrossV5Client.ts'
 
 const originChainId = 8453
 const destinationChainId = 5042
@@ -31,6 +31,20 @@ const response = () => ({
     { id: 'approval', kind: 'approve_token', ecosystem: 'evm', chainId: originChainId, tokenAddress: inputToken, spender: ACROSS_V5_ADAPTER, amount },
     { id: 'prefunded-store', kind: 'send_transaction', ecosystem: 'evm', chainId: originChainId, to: ACROSS_V5_ADAPTER, value: '0', data: acrossStoreData(orderId, inputToken, amount) },
   ],
+})
+
+test('the CLI quote request passes the production proxy adapter check', async () => {
+  const original = globalThis.fetch
+  try {
+    globalThis.fetch = (async (_url, init) => {
+      expect(init?.method).toBe('POST')
+      return Response.json(acrossV5Request(JSON.parse(String(init?.body))))
+    }) as typeof fetch
+    const sent = await acrossV5Api('https://swap.ophis.fi/api/across', 'quote', request)
+    expect(sent).toEqual({ ...request, adapter: ACROSS_V5_ADAPTER })
+  } finally {
+    globalThis.fetch = original
+  }
 })
 
 test('binds clients, approval and deposit to the current Across deployment', () => {
