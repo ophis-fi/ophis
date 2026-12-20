@@ -32,8 +32,11 @@ sign orders.
 
 - **Same-chain swaps:** signed batch-auction orders with solver-based execution
   and user-defined limits.
-- **Cross-chain trading:** quotes and funding flows across supported bridge
-  providers, including Relay. Availability depends on the asset and route.
+- **Smart Save** lets eligible swaps wait for the next five-minute batch.
+  Review the [fee waiver](https://docs.ophis.fi/fees/#smart-save) and signed limit before choosing it.
+- **Cross-chain trading** includes NEAR Intents, Across, Circle, Relay and
+  TENET routes. The standalone app also supports [Bitcoin and Lightning](https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning)
+  for eligible pairs. Save the encrypted order backup before funding a swap that uses recovery keys.
 - **Private swaps:** a separate RAILGUN flow with its own network coverage and
   funding requirements. See the [Privacy pools and private swaps guide](https://docs.ophis.fi/privacy-pools).
 
@@ -42,12 +45,18 @@ native-token trades, bridges and private swaps can require onchain transactions
 or deposits. The app shows the applicable quote and funding steps before signing.
 See [network and funding coverage](https://docs.ophis.fi/networks-assets).
 
-**Batch-auction fees:**
-On every supported chain, Ophis charges a **0.01% (1 bp)** base fee, plus
+**Standard batch-auction fees**
+
+On every supported chain, Ophis charges a **0.01% (1 bp)** base fee for standard batch orders, plus
 80% of improvement over the reference quote on volatile pairs (99 bps cap),
 or 50% on stable pairs (20 bps cap).
 Hosted chains encode that policy in CIP-75 appData and separately pay
-CoW Protocol's upstream fees. See the [fee guide](https://docs.ophis.fi/fees).
+CoW Protocol's upstream fees.
+
+Smart Save waives the Ophis base on Optimism, Robinhood Chain and Arc.
+On eligible hosted networks it waives the applicable upstream volume fee.
+Ophis fees remain on those networks. Other costs can apply in both cases.
+See the [fee guide](https://docs.ophis.fi/fees).
 
 ## Networks
 
@@ -58,7 +67,9 @@ The EVM order infrastructure supports **13 mainnets** across two settlement mode
 | **Ophis-operated** orderbooks, solvers and settlement contracts | Optimism (10), Robinhood Chain (4663), Arc (5042)                   |
 | **CoW-hosted** settlement and solver network                    | Ethereum, BNB Chain, Gnosis, Polygon, Base, Plasma, Arbitrum, Avalanche, Ink, Linea |
 
-The swap app also offers NEAR-powered routes to supported non-EVM networks.
+The swap app also supports native Solana swaps, [Sunrise stock orders](https://ophis.fi/blog/how-to-trade-tokenized-stocks-on-solana/)
+and [TENET USDT transfers](https://docs.ophis.fi/networks-assets/#tenet) between Solana and Ethereum or Arbitrum.
+The app also offers NEAR-powered routes to supported non-EVM networks.
 Those deposit flows have separate asset, deadline and refund requirements.
 Use the [network guide](https://docs.ophis.fi/networks-assets) for coverage and
 [service status](https://status.ophis.fi/) for operational details.
@@ -82,7 +93,15 @@ program on these networks is unverified. See the
 [backend rollout requirements](apps/backend/README.md#ophis-settlement-attribution).
 See the [SDK integration notes](packages/sdk/README.md#base-builder-attribution).
 
-For example, parse a request without submitting a trade:
+CLI 0.1.11 cannot request an Across bridge quote. Use the [swap app](https://swap.ophis.fi/)
+for bridges until you have [CLI 0.1.12 or later](https://docs.ophis.fi/cli/).
+
+The Ethereum swap app uses the
+Ophis RPC gateway for current reads, with PublicNode as a fallback for selected
+requests. Historical queries and external clients use separate providers.
+See [balance troubleshooting](https://docs.ophis.fi/faq/#ethereum-balances).
+
+Parse a request without submitting a trade.
 
 ```sh
 curl -sS https://ophis.fi/api/intent \

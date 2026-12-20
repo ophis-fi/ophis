@@ -4,11 +4,8 @@ import { assertValidChainId } from './guards.js';
  * Orderbook base URLs by chainId. MUST stay in sync with the frontend map in
  * apps/frontend/apps/cowswap-frontend/src/cowSdk.ts (`OPHIS_ORDERBOOK_BASE_URLS`).
  *
- * IMPORTANT: Optimism (10) is the one chain that does NOT follow the
- * `api.cow.fi/<slug>` pattern — Ophis self-hosts its OP orderbook. Posting an
- * OP order to `api.cow.fi/optimism-mainnet` (a host that does not serve Ophis)
- * silently bypasses the Ophis solver and the Ophis partner fee. Always resolve
- * the host through `getOphisOrderbookUrl` rather than assembling it by slug.
+ * Optimism (10), Robinhood Chain (4663) and Arc (5042) use Ophis-operated
+ * orderbooks. Resolve the host with `getOphisOrderbookUrl` for every chain.
  */
 export const OPHIS_ORDERBOOK_URLS: Readonly<Partial<Record<number, string>>> = Object.freeze({
   1: 'https://api.cow.fi/mainnet',

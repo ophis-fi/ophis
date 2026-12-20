@@ -3,7 +3,7 @@
 // Fail closed before deploying docs that advertise an npm package version.
 // Source/manifest drift is covered by check-network-docs-invariant.mjs; this
 // deployment gate covers the second boundary: every claimed artifact must
-// already exist in the public npm registry. Successful agent release workflows
+// already exist in the public npm registry. Successful package release workflows
 // retrigger docs-deploy.yml, so a delayed release leaves the previous truthful
 // docs live and publishes the new docs automatically once all artifacts exist.
 
@@ -24,7 +24,14 @@ const adapterPackagePaths = [
 const adapterPackages = adapterPackagePaths.map(readJson);
 const skillsPackage = readJson('packages/agent-skills/package.json');
 const safeSwapPackage = readJson('packages/safe-swap/package.json');
-const packages = [sdkPackage, ...adapterPackages, skillsPackage, safeSwapPackage];
+const cliPackage = readJson('packages/cli/package.json');
+const widgetPackage = readJson('packages/widget-react/package.json');
+const packages = [sdkPackage, ...adapterPackages, skillsPackage, safeSwapPackage, cliPackage, widgetPackage];
+const widgetDocs = read('apps/docs-ophis/docs/widget.md');
+for (const peer of ['react', 'react-dom']) {
+  const spec = `${peer}@${widgetPackage.peerDependencies[peer]}`;
+  assert.ok(widgetDocs.includes(spec), `Widget install instructions must include ${spec}`);
+}
 
 const documentedAdapterVersions = aiAgents.split('\n').flatMap((line) => {
   const row = line.match(
@@ -86,8 +93,13 @@ async function fetchPublishedManifest(packageName, registryUrl, version) {
         // rejected promise.
         const packument = await response.json();
         const published = packument.versions?.[version];
-        if (published) return published;
-        lastStatus = `${lastStatus}; ${packageName}@${version} is absent`;
+        // The CLI guide installs @latest. A staged upload alone is insufficient.
+        if (published) {
+          if (packageName !== cliPackage.name || packument['dist-tags']?.latest === version) return published;
+          lastStatus = `npm latest for ${packageName} is ${packument['dist-tags']?.latest}`;
+        } else {
+          lastStatus = `${lastStatus}; ${packageName}@${version} is absent`;
+        }
       }
     } catch (error) {
       lastStatus = error instanceof Error ? error.message : String(error);
@@ -111,6 +123,8 @@ assert.deepEqual(
     '@ophis/plugin-elizaos',
     '@ophis/agent-skills',
     '@ophis/safe-swap',
+    '@ophis/cli',
+    '@ophis/widget-react',
   ],
   'npm registry allowlist drifted from the package manifests',
 );
@@ -154,6 +168,16 @@ const publishedPackages = await Promise.all([
     'https://registry.npmjs.org/%40ophis%2Fsafe-swap',
     safeSwapPackage.version,
   ),
+  fetchPublishedManifest(
+    '@ophis/cli',
+    'https://registry.npmjs.org/%40ophis%2Fcli',
+    cliPackage.version,
+  ),
+  fetchPublishedManifest(
+    '@ophis/widget-react',
+    'https://registry.npmjs.org/%40ophis%2Fwidget-react',
+    widgetPackage.version,
+  ),
 ]);
 
 for (const [index, manifest] of packages.entries()) {
@@ -168,6 +192,9 @@ for (const [index, manifest] of packages.entries()) {
     manifest.version,
     `npm version for ${manifest.name} does not match the documented manifest`,
   );
+  if (manifest === widgetPackage) {
+    assert.deepEqual(published.peerDependencies, manifest.peerDependencies, 'npm widget peer requirements changed');
+  }
 }
 
 console.log(

@@ -16,7 +16,7 @@ Ophis compares available routes for your trade. Public swaps can use a signed ba
 
 1. **Choose the trade.** Select tokens, networks and an amount in the swap app, or build an order with the SDK.
 2. **Sign the order.** Your wallet authorizes the sell amount and minimum output using EIP-712 for EOAs or ERC-1271 for smart-contract wallets.
-3. **Enter the auction.** Solvers compare onchain liquidity and peer-to-peer matches, then bid to settle the batch.
+3. **Enter the auction.** With [Smart Save](/getting-started#smart-save), the order waits for its scheduled batch. Solvers compare onchain liquidity and peer-to-peer matches, then bid to settle the batch.
 4. **Settle the trade.** The winning solver submits the batch onchain with uniform clearing prices per token pair and enforced order limits.
 
 </Steps>
@@ -31,6 +31,12 @@ Offchain order submission, uniform clearing prices and peer matching reduce fron
 | Ethereum, Arbitrum, Avalanche, Base, BNB Chain, Gnosis, Ink, Linea, Plasma, Polygon | Partner-operated orderbooks and solver network |
 
 The onchain `GPv2AllowListAuthentication` contract controls which solvers can settle orders. Each settlement enforces your signed limit price.
+
+### Smart Save on Ophis-operated networks
+
+The [orderbook API](https://github.com/ophis-fi/ophis/blob/main/apps/backend/crates/orderbook/openapi.yml) exposes `GET /api/v1/ophis/wait_and_save` on Optimism, Robinhood Chain and Arc when scheduling is enabled. Check the returned chain ID and use the fresh schedule from the orderbook for that chain. A missing or stale schedule cannot authorize a scheduled order.
+
+The app quotes a fill-or-kill market order for a personal wallet. It sets `metadata.ophisWaitAndSave` to `true`, omits the Ophis base fee, and signs the returned `nextBatchValidTo` as `validTo`. The orderbook rechecks the next batch at admission. If the boundary has passed, the user must review and sign a fresh order. Hosted networks use a different schedule and fee policy. [Compare the two fee waivers](/fees#smart-save).
 
 ## Other swap paths
 
@@ -77,6 +83,8 @@ A Cloudflare Pages Function holds the LibertAI API key server-side and validates
 | NEAR Intents | Source order or external deposit followed by destination delivery |
 | Circle | Direct asset bridging with transfer tracking and recovery |
 | Across | Bridging through supported source and destination networks |
+| [Bitcoin and Lightning](/networks-assets#bitcoin-and-lightning) | BTC payments and payouts with order-specific recovery |
+| [TENET](/networks-assets#tenet) | Supported token transfers between EVM networks and USDT transfers to or from Solana |
 
 For an external NEAR source, select the route in the standalone app, provide the destination and source refund addresses, then fund the quoted deposit. Keep the transfer record until delivery or refund completes.
 

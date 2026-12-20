@@ -65,7 +65,7 @@ export const NEAR_NETWORK_LIST = new Intl.ListFormat('en', {
 }).format(NEAR_NETWORKS)
 
 // Native Solana swaps (swap app, route /#/solana). Solana also stays in
-// NEAR_NETWORKS: moving between Solana and another network is still a NEAR route.
+// NEAR_NETWORKS: eligible USDT pairs can also use TENET.
 // These are bare strings on purpose: check-chain-count.mjs reads every `name:`
 // key in this file as an EVM chain.
 // Sources, to update together with this block:

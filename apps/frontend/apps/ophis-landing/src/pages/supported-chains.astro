@@ -31,7 +31,7 @@ const FAQS = [
   },
   {
     q: 'Does Ophis support Solana?',
-    a: `Yes, in two ways. A native Solana swap starts and ends on Solana and is authorized by a Solana wallet. With atomic execution, both transfers settle in one transaction. The Ophis program enforces the accepted minimum. Moving between Solana and another network uses a supported NEAR Intents cross-chain route, with separate funding and delivery.`,
+    a: `Yes. A native Solana swap starts and ends on Solana and is authorized by a Solana wallet. With atomic execution, both transfers settle in one transaction. The Ophis program enforces the accepted minimum. Cross-chain options include NEAR Intents and eligible TENET USDT routes between Solana and Ethereum or Arbitrum.`,
   },
   {
     q: 'What are EVM-compatible chains?',
@@ -130,6 +130,26 @@ const itemListLd = {
     </tbody>
   </table>
 
+  <h2>Smart Save on EVM networks</h2>
+  <p>
+    For eligible same-chain swaps, Smart Save waits for the next five-minute batch.
+    The Ophis base fee is waived on Optimism, Robinhood Chain and Arc. On the other
+    eligible networks the applicable upstream volume fee is waived. Linea has no
+    Smart Save schedule. Check <a href="/pricing/#smart-save">which fees still apply</a>.
+  </p>
+  <h2>Bitcoin, Lightning and TENET</h2>
+  <p>
+    In the standalone app, choose on-chain Bitcoin or Lightning for supported stablecoin pairs.
+    When receiving BTC, use an on-chain address or a fixed-amount Lightning invoice for the selected network.
+    If your order uses swap keys, save the encrypted backup before funding.
+    See <a href="https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning">payment and recovery steps</a>.
+  </p>
+  <p>
+    <a href="https://docs.ophis.fi/networks-assets/#tenet">TENET</a> connects supported USDT0, XAUT0
+    and USAT pairs on EVM networks. USDT transfers between Solana and Ethereum or Arbitrum
+    require both wallets. Review the route and costs before sending.
+  </p>
+
   {FAQS.map((f) => (
     <section>
       <h2>{f.q}</h2>
@@ -155,7 +175,7 @@ const itemListLd = {
     External NEAR deposits and native Solana swaps are separate app flows, not orders built by these SDK/MCP tools. Bridge coverage remains route-specific; settled Arc trades are indexed for routed volume and referral attribution.
   </p>
   <p>
-    SDK v0.4.3 already supports Arc trading. Upgrade to v0.4.4 to include referral codes on Arc orders.
+    Arc trading requires SDK v0.4.3 or later. Arc referral codes require v0.4.4 or later.
   </p>
   <p><code>npm install @ophis/sdk@{sdkPackage.version}</code></p>
   <p>

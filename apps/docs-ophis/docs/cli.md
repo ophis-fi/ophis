@@ -9,6 +9,12 @@ sidebar_label: Ophis CLI
 
 Use the Ophis CLI to check prices, swap tokens and bridge between networks by typing commands in your terminal.
 
+:::warning[Check your CLI version before bridging]
+
+**CLI 0.1.11 cannot request an Across bridge quote.** Run `ophis --version` to check your installation. Use the [swap app](https://swap.ophis.fi/) for bridges until you have CLI 0.1.12 or later. This issue affects Across bridges. You can still request same-chain quotes.
+
+:::
+
 ## Before you start
 
 | Requirement | Details |
@@ -91,7 +97,15 @@ Scan the code inside your wallet app. Keep the wallet open while the CLI waits f
 
 ## Bridge tokens
 
-Move USDC from Base to Arbitrum through Across:
+The examples below require CLI **0.1.12 or later**. Check the version available on npm with `npm view @ophis/cli version`. If it meets that requirement, run `npm install -g @ophis/cli@latest` and confirm the installed version with `ophis --version` before proceeding.
+
+Preview a transfer of 25 USDC from Base to Arbitrum without signing.
+
+```sh
+ophis quote 25 USDC USDC to arbitrum
+```
+
+To proceed, review the new quote and approve the bridge in your wallet.
 
 ```sh
 ophis bridge 25 USDC to arbitrum
@@ -102,7 +116,7 @@ ophis bridge 25 USDC to arbitrum
 | Supported sources | Ethereum, Arbitrum, Base |
 | Default source | Base |
 
-Confirm the route in the terminal and approve in your wallet. Use `ophis status <order id>` to follow the transfer.
+Use `ophis status <order id> on base` to follow this transfer. You can also check deposits made with the previous Across adapter. Check the status of an existing transfer before starting another.
 
 ## Choose the chain
 

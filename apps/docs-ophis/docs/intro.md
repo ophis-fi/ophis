@@ -27,7 +27,7 @@ Ophis is a multichain DEX aggregator that brings token swaps, cross-chain transf
 <Card icon="wallet" title="Wallet authorization">Review and authorize the order, transaction or deposit required by your route.</Card>
 <Card icon="scale" title="Signed limits">The settlement contract enforces the minimum amount you accept.</Card>
 <Card icon="layers" title="Batch auctions">For batch-auction orders, solvers find routes and settle at uniform clearing prices.</Card>
-<Card icon="globe" title="Cross-chain swaps" href="/networks-assets">Use NEAR Intents, Circle or Across routes in the swap app.</Card>
+<Card icon="globe" title="Cross-chain swaps" href="/networks-assets">Compare bridge routes, including TENET, Bitcoin and Lightning.</Card>
 </Cards>
 
 Standard signed ERC-20 orders keep funds in your wallet until settlement. Direct swaps use wallet transactions; native-token and bridge routes have their own funding steps. Private mode uses a separate shielded wallet; see [Privacy pools and private swaps](/privacy-pools) for deposits, fees, recovery and privacy limits.
@@ -41,7 +41,7 @@ Standard signed ERC-20 orders keep funds in your wallet until settlement. Direct
 | Stable-pair improvement capture | 50% of reference-quote improvement, capped at 20 bps of volume |
 | Partner-hosted batch auctions | Upstream settlement fees also apply |
 
-This table describes public batch-auction orders. See [Fees](/fees) for order eligibility, direct routes, private swaps and bridge costs.
+This table describes standard batch-auction orders. [Smart Save](/getting-started#smart-save) lets eligible users wait for a scheduled batch to save a volume fee. See [Fees](/fees) for the network-specific waiver, direct routes, private swaps and bridge costs.
 
 ## Build with Ophis
 

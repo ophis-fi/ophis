@@ -37,6 +37,8 @@ on:
       - 'Publish @ophis agent plugins to npm'
       - 'Publish @ophis/agent-skills to npm'
       - 'Publish @ophis/safe-swap to npm'
+      - 'Publish @ophis/cli to npm'
+      - 'Publish @ophis/widget-react to npm'
     types: [completed]
   workflow_dispatch: {}
   # PR build only (job `build` below): the deploy job stays main-only, so a

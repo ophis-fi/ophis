@@ -59,7 +59,7 @@ Direct wallet routes and [private mode](/networks-assets#private-swaps) have dif
 
 ## Fee comparison
 
-Ophis charges a 1 bp (0.01%) base fee plus a capped share of price improvement: 80% up to 99 bps on volatile pairs, 50% up to 20 bps on stable pairs. Partner-hosted batch auctions add upstream fees, and bridge routes add provider costs and gas. See [Fees](/fees) for the full table.
+Standard batch orders carry a 1 bp (0.01%) Ophis base fee plus a capped share of price improvement. Ophis keeps 80% up to 99 bps on volatile pairs and 50% up to 20 bps on stable pairs. [Smart Save](/fees#smart-save) can waive a volume fee. Partner-hosted batch auctions add upstream fees, and bridge routes add provider costs and gas. See [Fees](/fees) for the full table.
 
 To compare venues, compare the final amount received for the same token pair and trade size.
 

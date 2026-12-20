@@ -100,7 +100,7 @@ not all wallet operations. Keep gas available for approvals and other required t
 
 **Multichain traders.** The Ophis app supports 13 chains: Ethereum, Optimism, BNB,
 Gnosis, Robinhood Chain, Polygon, Base, Plasma, Arbitrum, Avalanche,
-Ink, Linea, and Arc. SDK v0.4.3 and the hosted MCP server also include Arc.
+Ink, Linea, and Arc. SDK v0.4.3 or later and the hosted MCP server also include Arc.
 They do not all share one gas token. Pre-funding a native balance on every
 chain you might trade on is dead capital and friction; signed orders
 remove settlement-gas payment by the trader, not approval or other transaction gas.

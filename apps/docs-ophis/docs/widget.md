@@ -20,10 +20,10 @@ Embed the Ophis swap app so users can trade from your site.
 
 <Steps>
 
-1. **Install the package.** Add the widget and its React dependencies.
+1. **Install the package.** The wrapper requires React and React DOM 19.1.2. If your app uses another release, use the [JavaScript integration](#vanilla-js).
 
    ```bash
-   npm install @ophis/widget-react react react-dom
+   npm install @ophis/widget-react react@19.1.2 react-dom@19.1.2
    ```
 
 2. **Render the widget.** Add `OphisWidget` to your page.

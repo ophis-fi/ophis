@@ -23,6 +23,8 @@ Published packages from before retirement can still map chain 130. Reject it exp
 | Intent parser | 13 chain slugs, including `arc` |
 | Swap app, native Solana swaps | SOL and SPL tokens with a Solana wallet; see [Native Solana swaps](#native-solana-swaps) |
 | Standalone app through NEAR Intents | Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash |
+| Standalone app, [Bitcoin and Lightning](#bitcoin-and-lightning) | BTC and supported stablecoins, subject to the live pair and direction |
+| Standalone app, [TENET](#tenet) | Supported EVM token transfers and USDT routes between Solana and Ethereum or Arbitrum |
 
 | Orderbook operator | Networks |
 | --- | --- |
@@ -62,7 +64,26 @@ Temporary storage deposits return to your wallet in the same market swap. Older 
 
 You can buy or sell by mint address when Ophis finds enough liquidity for your amount. Orca routes support ordinary Token-2022 transfers, including PYUSD and USDG while their transfer fees are zero and their transfer hooks are inactive. Mints that charge a transfer fee or invoke a custom transfer program are currently unavailable.
 
-To move between Solana and another network, use a [NEAR Intents swap](#externally-funded-swaps-through-near-intents).
+For cross-chain transfers, check the selected quote for [NEAR Intents](#externally-funded-swaps-through-near-intents) or [TENET USDT](#tenet).
+
+## Bitcoin and Lightning
+
+In the standalone [swap app](https://swap.ophis.fi/), select Bitcoin and choose **Bitcoin · On-chain** or **Bitcoin Lightning**. Available pairs depend on the stablecoin, network, amount and direction. If the app quotes a [NEAR Intents deposit](#externally-funded-swaps-through-near-intents), use its deposit instructions instead.
+
+1. **Check the payment network.** To receive BTC on-chain, supply a Bitcoin mainnet address. To receive over Lightning, paste an unexpired Bitcoin mainnet invoice with a fixed amount in whole sats. When paying over Lightning, pay the invoice shown for this order.
+2. **Protect the recovery keys.** For a route that asks you to encrypt swap keys, create a separate password. Ophis cannot reset it. Select **Download encrypted backup** for the new order before you pay. Keep the backup and password safe and separate.
+3. **Fund once.** Verify the destination, amount, [fees](/fees#bridge-and-conversion-routes) and deadline. Follow the order’s payment instructions. Keep the panel open to track it. If payment is pending or uncertain, check the transaction in your wallet before doing anything else.
+4. **Recover a transfer.** Open **BTC swaps and backups**. Unlock the stored keys or choose **Restore backup** with your encrypted file and password. A restored order is for recovery only. Never pay it again. Check the order status and use **Claim payout**, **Request early refund** or **Refund after timeout** when offered.
+
+Some USDC transfers settle through an Arbitrum account. Save an updated backup if prompted. Check the asset and network of any refund. Transferring a settled refund from Arbitrum requires ETH there.
+
+## TENET
+
+The standalone swap app can bridge supported USDT0, XAUT0 and USAT pairs. The token name can vary by network. For example, Ethereum uses USDT where Arbitrum uses USDT0. Choose an exact amount to sell and check the destination token and the receiving wallet.
+
+- **EVM transfers.** Connect your wallet on the source network. Review the delivery fee, source gas and optional destination gas. If the route starts with a swap, wait for it to settle, then review the refreshed bridge fee and sign the transfer separately.
+- **Solana USDT.** For routes between Solana and Ethereum or Arbitrum, connect both the Solana wallet and a personal EVM wallet. Check both addresses, the received amount and the network costs before authorizing the source transaction. Availability depends on liquidity and the route checks.
+- **Follow delivery.** Save your source transaction hash. If you close the page, reopen the route with the same wallets and check the saved transfer. If the app asks for a missing hash, use the transaction from your wallet history. Confirm destination delivery before starting another transfer.
 
 ## NEAR Intents swaps {/* #externally-funded-swaps-through-near-intents */}
 
@@ -136,6 +157,8 @@ The app also uses Relay for supported cross-chain routes, for example Plasma XPL
 | Robinhood Stock Tokens | Canonical-registry and corporate-action multiplier checks |
 
 In the Solana token picker, hover over or tap the blue check beside the symbol to see what Ophis matched. On AAPL, **Listed on Sunrise** links to the [AAPL stock listing](https://app.sunrise.xyz/tokens/AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8). On USDC, **Official Circle token** links to [Circle’s USDC addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses), where you can compare the Solana mint.
+
+For an eligible Sunrise order, follow [How to trade tokenized stocks on Solana](https://ophis.fi/blog/how-to-trade-tokenized-stocks-on-solana/) to review the USDC quote, wallet approval and order status.
 
 Check the token contract, issuer disclosures and trading restrictions before swapping. Ophis displays Robinhood Stock Token restrictions and multipliers in the swap form.
 

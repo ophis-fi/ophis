@@ -37,7 +37,7 @@ The Ophis app supports thirteen chains: Ethereum, Optimism, BNB, Gnosis, Robinho
 
 On the ten hosted chains, an Ophis order is an order in CoW's orderbook, settled by the same contracts CoW Swap uses there. On Optimism, [Robinhood Chain](/blog/swap-on-robinhood-chain/) and Arc, Ophis runs the stack itself: its own orderbook and its own settlement deployment. On Optimism that contract is 0x310784c7FCE12d578dA6f53460777bAc9718B859.
 
-The practical consequence for anyone integrating: never hardcode api.cow.fi or the canonical settlement domain. Resolve supported orderbooks and signing domains with `@ophis/sdk` or MCP `list_chains`. SDK v0.4.3 and the hosted MCP server include Arc (5042). Signing against the wrong domain is the classic fork failure mode, and the tooling exists so you never have to guess.
+The practical consequence for anyone integrating: never hardcode api.cow.fi or the canonical settlement domain. Resolve supported orderbooks and signing domains with `@ophis/sdk` or MCP `list_chains`. SDK v0.4.3 or later and the hosted MCP server include Arc (5042). Signing against the wrong domain is the classic fork failure mode, and the tooling exists so you never have to guess.
 
 ## What Ophis adds
 
@@ -67,7 +67,7 @@ Upstream CoW audits cover relevant shared code, not every Ophis modification or 
 
 ### Can I keep my CoW workflow on Ophis?
 
-Mostly, yes. You still build and sign a CoW Protocol order: same order struct, same EIP-712 signing flow. On the ten hosted chains your existing tooling already targets the right orderbook, because it is CoW's. On Optimism, Robinhood Chain and Arc you must use the Ophis orderbook and non-canonical settlement domain. SDK v0.4.3 and the hosted MCP server resolve all three.
+Mostly, yes. You still build and sign a CoW Protocol order: same order struct, same EIP-712 signing flow. On the ten hosted chains your existing tooling already targets the right orderbook, because it is CoW's. On Optimism, Robinhood Chain and Arc you must use the Ophis orderbook and non-canonical settlement domain. SDK v0.4.3 or later and the hosted MCP server resolve all three.
 
 ### Why fork CoW Protocol at all?
 

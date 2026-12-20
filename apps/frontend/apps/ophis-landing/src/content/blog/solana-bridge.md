@@ -5,7 +5,7 @@ slug: "solana-bridge"
 primaryKeyword: "solana bridge"
 author: "Ophis"
 pubDate: 2026-11-26
-updatedDate: 2026-12-11
+updatedDate: 2026-12-20
 tags: [solana, bridging, cross-chain, near-intents]
 draft: false
 cover: ./solana-bridge.cover.jpg
@@ -25,6 +25,10 @@ The bridge takes funds on the source network and arranges delivery on the destin
 | Cross-chain swap | The token you selected on the destination. NEAR Intents gets competing quotes from market makers and tracks delivery after the source deposit. |
 
 Check the full token and network names on the quote. Several tokens can use the same ticker, and an app or exchange may accept only one version. For USDC, use Circle’s list to verify the token on the destination. [Circle’s bridge documentation](https://developers.circle.com/cctp) · [Circle’s official USDC addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) · [NEAR Intents cross-chain swap documentation](https://docs.near-intents.org/integration/distribution-channels/1click-api/about-1click-api)
+
+## Moving USDT with TENET
+
+For USDT between Solana and Ethereum or Arbitrum, the app may offer [TENET](https://docs.ophis.fi/networks-assets/#tenet). Connect both wallets and verify the receiving address, delivery fee and source gas. Keep the source transaction reference until delivery. Follow the selected route’s instructions. The deposit steps below apply to NEAR Intents.
 
 ## How to bridge from Solana to Ethereum, Base or Arbitrum
 

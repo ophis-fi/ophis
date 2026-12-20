@@ -7,9 +7,16 @@
 - **Intent-based**, not router-based: users sign their *desired outcome*, solvers compete on *how* to deliver it.
 - **MEV-aware batch execution**: signed intents are auctioned off-chain and settle on-chain; uniform clearing and solver competition reduce common sandwich-attack exposure without promising that every execution is immune to every form of MEV.
 - **Wallet-authorized**: standard ERC-20 orders use EIP-712 signatures, ERC-1271 validation or onchain presigning. Funds remain in the wallet until settlement. Native-token, bridge and external OTC flows can require deposits with separate recovery rules.
-- **Published batch-auction pricing**: every supported orderbook chain uses a 1 bp base. Orders also carry 80% of reference-quote improvement on volatile pairs (99 bps cap) or 50% on stable pairs (20 bps cap). On Ophis-operated chains, including Arc, the trader keeps the remainder and all improvement above Ophis's cap; hosted settlement additionally applies CoW Protocol's separate upstream policy.
-- **Hosted-chain upstream pricing**: CoW-hosted swaps additionally pay CoW Protocol's separate upstream volume and price-improvement fees.
+- **Published batch-auction pricing**: standard batch orders use a 1 bp base. Orders also carry 80% of reference-quote improvement on volatile pairs (99 bps cap) or 50% on stable pairs (20 bps cap). On Ophis-operated chains, including Arc, the trader keeps the remainder and all improvement above Ophis's cap; hosted settlement additionally applies CoW Protocol's separate upstream policy.
+- **Hosted-chain upstream pricing**: Standard hosted swaps additionally pay CoW Protocol's separate upstream volume and price-improvement fees.
 - **Open**: full frontend, intent-parser proxy, and infra runbooks are public.
+
+## Swap app routes
+
+- [Smart Save](https://docs.ophis.fi/fees/#smart-save) schedules eligible same-chain orders in five-minute batches. Optimism, Robinhood Chain and Arc waive the Ophis base fee. On eligible hosted networks the applicable upstream volume fee is waived and Ophis fees remain. Linea has no schedule. Price-improvement fees may still apply.
+- [Bitcoin and Lightning](https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning) support eligible BTC and stablecoin pairs. Save the encrypted order backup before funding when the route uses recovery keys. A restored order is for recovery only.
+- [TENET](https://docs.ophis.fi/networks-assets/#tenet) supports selected EVM transfers and USDT routes between Solana and Ethereum or Arbitrum. The public SDK and CLI do not provide dedicated controls for these app routes.
+- [Ethereum balances](https://docs.ophis.fi/faq/#ethereum-balances) use the Ophis gateway in the swap app, with PublicNode as a fallback for selected reads. External clients configure their own RPC providers.
 
 ## Native Solana swaps
 
@@ -30,7 +37,7 @@ The standalone app supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X L
 - [DEX quote comparison](https://ophis.fi/learn/intent-based-dex-aggregator/): compare executable quotes and understand settlement.
 - [Stablecoin swaps](https://ophis.fi/stablecoin-swaps/): USDC vs USDT and supported routes.
 - [Agentic wallets vs exchange API keys](https://ophis.fi/learn/api-keys-vs-wallet-signatures/): custody and authorization comparison.
-- [Ophis CLI](https://docs.ophis.fi/cli): quote, swap and bridge by typing commands. Install with `npm install -g @ophis/cli` (Node.js 20 or later), run `ophis connect` to link your wallet, then try `ophis quote 5 USDC ETH`. Base is the default chain. Your keys stay in your wallet.
+- [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. CLI 0.1.11 cannot request an Across bridge quote. Check the installed version before bridging. Use it to quote, swap and bridge by typing commands. Install with `npm install -g @ophis/cli` (Node.js 20 or later), run `ophis connect` to link your wallet, then try `ophis quote 5 USDC ETH`. Base is the default chain. Your keys stay in your wallet.
 - [/#/swap](https://swap.ophis.fi/#/swap): Trade, standard swap UI (token A → token B, subject to an executable quote and solver settlement).
 - [/#/limit](https://swap.ophis.fi/#/limit): Limit orders, sign-once orders that solvers fill when your target price is reachable.
 - [/#/advanced](https://swap.ophis.fi/#/advanced): Advanced trading. TWAP / programmable order types.

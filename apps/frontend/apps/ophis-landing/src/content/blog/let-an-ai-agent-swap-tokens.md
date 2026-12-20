@@ -253,7 +253,7 @@ cap), or 50% on stable pairs (20 bps cap). CoW-hosted orders encode the same
 Ophis base and capped improvement capture in appData; CoW Protocol's own fees
 apply upstream. Use `buildOphisAppDataPartnerFee(chainId, isStablePair)` for the
 complete partner fee, not a volume-only entry. Pool costs, price impact and gas
-are additional. SDK v0.4.3 and hosted MCP include Arc, which applies the same
+are additional. SDK v0.4.3 or later and hosted MCP include Arc, which applies the same
 [capped backend improvement policy](https://docs.ophis.fi/fees). Settled Arc trades are indexed for routed volume
 and referral attribution. For Arc referrals, MCP clients pass `referrerCode` to
 `build_order`; direct SDK integrations use v0.4.4 or later.

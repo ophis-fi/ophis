@@ -13,7 +13,6 @@ export const howToLd = {
   '@type': 'HowTo',
   name: 'How to make a batch-auction swap on Ophis',
   description: 'Choose tokens and an amount, review and sign your order, then follow settlement.',
-  totalTime: 'PT2M',
   supply: [
     { '@type': 'HowToSupply', name: 'An EVM wallet' },
     { '@type': 'HowToSupply', name: 'A token balance to swap from on a supported chain' },
@@ -36,7 +35,7 @@ export const howToLd = {
       '@type': 'HowToStep',
       name: 'Track settlement',
       url: 'https://docs.ophis.fi/getting-started#3--settle-on-chain-mev-protected',
-      text: 'Follow the order in the app. A solver finds a route and settles the trade within your signed limits. For a cross-chain route, follow the transfer until the destination receives the tokens.',
+      text: 'Follow the order in the app. A solver can settle the trade within your signed limits, or the order can expire unfilled. For a cross-chain route, follow the transfer until the destination receives the tokens.',
     },
   ],
 };
@@ -55,7 +54,7 @@ Choose your tokens, review the quote and authorize your first swap in your walle
 
 1. **Choose tokens and amount.** <span id="1--intent-parse-the-request" /> Open [swap.ophis.fi/#/swap](https://swap.ophis.fi/#/swap) and connect your EVM wallet. Select the token and network in **You sell**, enter an amount, then select the token and network in **You receive**.
 2. **Review and sign.** <span id="2--auction-solver-competition" /> Check the quote, fees, destination address and spending limit. Approve the displayed token amount if requested, then sign the order in your wallet.
-3. **Track settlement.** <span id="3--settle-on-chain-mev-protected" /> Follow the order in the app. A solver finds a route and settles the trade within your signed limits. For a cross-chain route, follow the transfer until the destination receives the tokens.
+3. **Track settlement.** <span id="3--settle-on-chain-mev-protected" /> Follow the order in the app. A solver can settle the trade within your signed limits, or the order can expire unfilled. For a cross-chain route, follow the transfer until the destination receives the tokens.
 
 </Steps>
 
@@ -65,9 +64,17 @@ Signing an ERC-20 order is gasless. Token approvals, wrapping and deposits requi
 
 :::
 
+## Smart Save
+
+1. Connect a personal wallet and choose two assets on the same network. Sell an ERC-20 token and enter the amount.
+2. If **Smart Save** appears, switch it on. Check **Next batch in**, the updated quote, the minimum you will receive and [which fee is waived](/fees#smart-save).
+3. Sign after reviewing the new terms. The countdown shows when your order can enter a batch. It does not guarantee a fill. If the batch changes before you finish, review the refreshed quote before signing again.
+
+Batches run every five minutes. Prices can move while you wait, and your slippage limit still applies. To use the standard timing, leave Smart Save off. [Why is the option missing?](/faq#smart-save-availability)
+
 ## Fund an external swap
 
-Use the standalone app to swap from a NEAR Intents source such as Bitcoin or Solana.
+These steps apply when the quote names NEAR Intents. For an on-chain Bitcoin or Lightning order that uses swap keys, follow [Bitcoin and Lightning](/networks-assets#bitcoin-and-lightning). For a TENET transfer, follow [TENET](/networks-assets#tenet).
 
 <Steps>
 

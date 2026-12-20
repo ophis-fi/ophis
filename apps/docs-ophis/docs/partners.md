@@ -156,7 +156,7 @@ Use the Ophis host, settlement, and relayer on Ophis-operated chains. Resolve al
 | Improvement cap | 99 bps | 20 bps |
 | Maximum Ophis charge | 100 bps | 21 bps |
 
-Ophis-operated backends apply improvement capture separately from the appData base fee. On partner-hosted chains, the SDK includes both entries in appData; upstream fees also apply. See [Fees](/fees).
+These SDK defaults apply to standard orders. [Smart Save](/fees#smart-save) is an option in the swap app. Neither the public SDK nor the CLI exposes a dedicated Smart Save option. Ophis-operated backends apply improvement capture separately from the appData base fee. On partner-hosted chains, the SDK includes both entries in appData; upstream fees also apply. See [Fees](/fees).
 
 ## Optimism setup {/* #optimism-integration */}
 
