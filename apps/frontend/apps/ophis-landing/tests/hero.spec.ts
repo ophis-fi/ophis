@@ -5,7 +5,7 @@ test('hero has redesign headline and two working CTAs', async ({ page }) => {
   const h1 = page.locator('.hero h1')
   await expect(h1).toContainText('Every swap,')
   await expect(page.locator('.hero h1 em')).toContainText('settled on your terms.')
-  await expect(page.locator('.hero .lede')).toContainText('intent-based DEX aggregator')
+  await expect(page.locator('.hero .lede')).toContainText('Ethereum and Solana or get a Bitcoin quote')
   const primary = page.locator('.hero .cta-primary')
   await expect(primary).toContainText(/Swap now/)
   await expect(primary).toHaveAttribute('href', 'https://swap.ophis.fi/#/swap')

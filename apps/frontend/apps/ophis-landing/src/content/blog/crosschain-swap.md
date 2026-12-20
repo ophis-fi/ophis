@@ -5,7 +5,7 @@ slug: "crosschain-swap"
 primaryKeyword: "crosschain swap"
 author: "Ophis"
 pubDate: 2026-09-06
-updatedDate: 2026-12-20
+updatedDate: 2026-12-21
 tags: [crosschain-swap, cross-chain, swaps, bridging]
 draft: false
 cover: ./crosschain-swap.cover.webp
@@ -60,7 +60,7 @@ Ophis connects its swap experience to cross-chain providers including Across, Re
 
 The app covers the supported EVM mainnets, including Arc, and native swaps on Solana. The SDK and hosted MCP server build ERC-20 orders for the supported EVM mainnets only. The standalone app also supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet and Zcash as NEAR sources and destinations where assets and quotes permit. External-source deposits are a separate flow from SDK/MCP orders. See the [Ophis supported-chain list](https://ophis.fi/supported-chains/).
 
-For [Bitcoin and Lightning](https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning), choose the payment network before entering a destination. Save the encrypted backup if the app asks you to create swap keys. The order panel shows when to claim a payout or request a refund.
+See [how to swap USDC on Arbitrum for BTC](/swap/bitcoin/) for a step-by-step example. For [Bitcoin and Lightning](https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning), choose the payment network before entering a destination. Save the encrypted backup if the app asks you to create swap keys. The order panel shows when to claim a payout or request a refund.
 
 For [TENET](https://docs.ophis.fi/networks-assets/#tenet), review delivery fees and network gas. If your route swaps tokens first, the bridge needs separate confirmation after the swap settles.
 

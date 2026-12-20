@@ -2,7 +2,7 @@
 title: "Gasless token swaps: who pays settlement gas"
 description: "For approved ERC-20 tokens, sign an off-chain order and a solver pays settlement gas. Approvals, native-token orders and other transactions can still need gas."
 pubDate: 2026-07-10
-updatedDate: 2026-10-04
+updatedDate: 2026-12-21
 author: Ophis
 tags: [gasless, swaps, intents, defi]
 draft: false
@@ -97,6 +97,8 @@ an existing allowance or a supported permit flow before gasless signing can help
 **AI agents.** Signed orders remove the need to fund settlement transactions,
 not all wallet operations. Keep gas available for approvals and other required transactions; the integration pattern is in
 [how to let an AI agent swap tokens](/blog/let-an-ai-agent-swap-tokens/).
+
+For a practical example, follow the [Ethereum token swap guide](/swap/ethereum/) from token approval to settlement.
 
 **Multichain traders.** The Ophis app supports 13 chains: Ethereum, Optimism, BNB,
 Gnosis, Robinhood Chain, Polygon, Base, Plasma, Arbitrum, Avalanche,

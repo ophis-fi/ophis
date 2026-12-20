@@ -5,7 +5,7 @@ slug: "solana-dex-aggregator"
 primaryKeyword: "solana dex aggregator"
 author: "Ophis"
 pubDate: 2026-11-26T12:00:00Z
-updatedDate: 2026-12-11
+updatedDate: 2026-12-21
 tags: [dex-aggregator, solana, swaps, cross-chain]
 draft: false
 cover: ./solana-dex-aggregator.cover.jpg
@@ -40,7 +40,7 @@ The price can move beyond the quote’s limit, the wallet can run short of SOL f
 
 ## When should you use Ophis for Solana swaps?
 
-**When both tokens stay on Solana**, open the [Ophis swap app](https://swap.ophis.fi/), choose Solana, connect a Solana wallet and select the tokens and amount you sell. Review the quoted output, minimum received and displayed fees, then confirm the swap in your wallet. With atomic execution, both swap transfers settle in one transaction, and the Ophis settlement program enforces the minimum received. If an atomic swap transaction is included but fails, the swap transfers revert but the network fee still applies. Non-atomic orders use a separate order account. Cancel an open order or reclaim eligible account rent in the receipt after fulfillment, cancellation or expiry. The [Solana swap guide](/swap/solana/) covers the steps and wallets, and the [Solana fee policy](https://docs.ophis.fi/fees/#solana-fee-policy) explains the charges in SOL.
+**When both tokens stay on Solana**, open [Ophis on Solana](https://swap.ophis.fi/#/swap?network=solana), connect a Solana wallet and select the tokens and amount you sell. Review the quoted output, minimum received and displayed fees, then confirm the swap in your wallet. With atomic execution, both swap transfers settle in one transaction, and the Ophis settlement program enforces the minimum received. If an atomic swap transaction is included but fails, the swap transfers revert but the network fee still applies. Non-atomic orders use a separate order account. Cancel an open order or reclaim eligible account rent in the receipt after fulfillment, cancellation or expiry. The [Solana swap guide](/swap/solana/) covers the steps and wallets, and the [Solana fee policy](https://docs.ophis.fi/fees/#solana-fee-policy) explains the charges in SOL.
 
 **When the token you want is on another network**, choose a [cross-chain swap](/blog/crosschain-swap/). You pick the source token and the asset you want on the destination, and NEAR Intents quotes the cross-chain route. From Solana, you fund the quoted deposit with your Solana wallet and provide a Solana refund address. From an Ethereum-compatible network, you follow your source wallet’s prompts and enter the Solana address where you want to receive funds. In both cases, check the minimum received and follow the transfer through delivery. The [Solana bridge guide](/blog/solana-bridge/) walks through both directions. [Ophis cross-chain funding and tracking](https://docs.ophis.fi/networks-assets/#externally-funded-swaps-through-near-intents)
 
