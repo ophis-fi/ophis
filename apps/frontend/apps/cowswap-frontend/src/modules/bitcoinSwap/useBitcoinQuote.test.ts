@@ -193,15 +193,15 @@ it('labels the selected provider, distinguishes previews and hides recovery on f
 })
 
 it('shows both net payouts and quoted costs, while keeping a better preview outside review', async () => {
-  const preview = CurrencyAmount.fromRawAmount(btc, '60000')
+  const preview = CurrencyAmount.fromRawAmount(btc, '50001')
   const initialProps: Selection = { ...sell, preview, withdrawal: '93', seconds: 119 }
   const { result, rerender } = renderHook(useBitcoinRoute, { initialProps })
   await waitFor(() => expect(result.current.routes).toBeTruthy())
   const rows = render(createElement('div', null, result.current.routes))
   expect(rows.container.querySelector('[data-btc-route]')?.getAttribute('data-btc-route')).toBe('NEAR Intents')
-  expect(rows.container.textContent).toMatch(/0\.0006 BTC.*93 sats.*2 min/)
+  expect(rows.container.textContent).toMatch(/0\.00050001 BTC.*93 sats.*2 min/)
   expect(rows.container.textContent).toMatch(/0\.0005 BTC.*8 sats.*5 sats.*Delivery estimate unavailable/)
-  expect(result.current.output?.toExact()).toBe('0.0006')
+  expect(result.current.output?.toExact()).toBe('0.00050001')
   expect(result.current.label).toBe('Estimated payout')
   rerender({ ...sell, recipient: 'valid destination', preview })
   expect(result.current.output?.toExact()).toBe('0.0005')

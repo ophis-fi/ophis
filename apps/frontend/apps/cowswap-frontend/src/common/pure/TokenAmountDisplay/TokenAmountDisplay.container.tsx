@@ -10,6 +10,7 @@ export interface TokenAmountDisplayProps {
   currencyAmount: CurrencyAmount<Currency> | Fraction | null
   symbol?: string
   displaySymbol?: boolean
+  fullPrecision?: boolean
   usdValue?: Fraction | null
   status?: styledEl.StatusColor
   libTokenAmountProps?: Omit<LibTokenAmountProps, 'amount' | 'tokenSymbol' | 'hideTokenSymbol'>
@@ -21,6 +22,7 @@ export function TokenAmountDisplay({
   currencyAmount,
   symbol,
   displaySymbol,
+  fullPrecision,
   usdValue,
   status,
   libTokenAmountProps,
@@ -41,6 +43,7 @@ export function TokenAmountDisplay({
         amount={currencyAmount}
         tokenSymbol={displaySymbol ? (token ?? { symbol }) : undefined}
         hideTokenSymbol={false}
+        fullPrecision={fullPrecision}
         {...libTokenAmountProps}
       />
       {usdValue && <FiatAmount amount={usdValue} withParentheses />}

@@ -24,7 +24,8 @@ type BitcoinValueProps = { amount: CurrencyAmount<Currency>; withToken?: boolean
 export function BitcoinFiatValue({ amount, withToken }: BitcoinValueProps): ReactNode {
   const { data: price, error, isLoading } = useAtomValue(bitcoinUsdPriceAtom)
   const dollars = !error && price ? price.multiply(amount.quotient).divide(100_000_000) : null
-  if (withToken) return <TokenAmountDisplay currencyAmount={amount} usdValue={dollars} displaySymbol hideTokenIcon />
+  if (withToken)
+    return <TokenAmountDisplay currencyAmount={amount} usdValue={dollars} displaySymbol hideTokenIcon fullPrecision />
   if (isLoading) return null
   if (!dollars || !price) return <small>USD price unavailable</small>
   return (

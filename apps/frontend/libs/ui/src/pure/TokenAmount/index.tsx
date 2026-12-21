@@ -45,6 +45,7 @@ export interface TokenAmountProps {
   className?: string
   hideTokenSymbol?: boolean
   round?: boolean
+  fullPrecision?: boolean
   opacitySymbol?: boolean
   clickable?: boolean
   noTitle?: boolean
@@ -62,6 +63,7 @@ export function TokenAmount({
   className,
   tokenSymbol,
   round,
+  fullPrecision,
   hideTokenSymbol,
   opacitySymbol,
   clickable,
@@ -82,7 +84,8 @@ export function TokenAmount({
   const roundedAmount = round ? FractionUtils.round(amount) : amount
   return (
     <Wrapper title={title} className={className} clickable={clickable}>
-      {formatTokenAmount(roundedAmount) || defaultValue}
+      {(fullPrecision ? FractionUtils.fractionLikeToExactString(amount) : formatTokenAmount(roundedAmount)) ||
+        defaultValue}
       <SymbolElement opacitySymbol={opacitySymbol}>{tokenSymbolElement}</SymbolElement>
     </Wrapper>
   )
