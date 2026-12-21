@@ -67,6 +67,8 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
     recipient: resolved.recipient,
     disabled,
     alternative: deposit.alternative,
+    seconds: deposit.transfer?.response.quote.timeEstimate,
+    withdrawal: deposit.transfer?.response.quote.withdrawFee,
     alternativeProvider: 'NEAR Intents',
     comparing: deposit.comparing,
   })

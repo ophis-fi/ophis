@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 
-import { CurrencyAmount } from '@cowprotocol/currency'
+import { type Currency, CurrencyAmount } from '@cowprotocol/currency'
 
+import { BitcoinFiatValue, useUsdAmount } from 'modules/usdAmount'
+
+import { TokenAmountDisplay } from 'common/pure/TokenAmountDisplay'
 import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 
 import { feeBreakdown } from './bitcoinFees.utils'
@@ -14,10 +17,14 @@ function delivery(seconds?: number): string {
   return 'Est. bridge time ' + (seconds < 60 ? Math.ceil(seconds) + ' sec' : Math.ceil(seconds / 60) + ' min')
 }
 
-interface BitcoinRoutesProps {
-  quote: ReturnType<typeof useBitcoinQuote>
-  selection: Selection
+function Payout({ value }: { value: CurrencyAmount<Currency> }): ReactNode {
+  const btc = isNativeBitcoin(value.currency)
+  const usd = useUsdAmount(btc ? null : value)
+  if (btc) return <BitcoinFiatValue amount={value} withToken />
+  return <TokenAmountDisplay currencyAmount={value} usdValue={usd.value} displaySymbol hideTokenIcon />
 }
+
+type BitcoinRoutesProps = { quote: ReturnType<typeof useBitcoinQuote>; selection: Selection }
 
 export function BitcoinRoutes({ quote, selection }: BitcoinRoutesProps): ReactNode {
   const { output, alternative, preview, alternativeProvider, seconds, bridgeFee, withdrawal } = selection
@@ -44,8 +51,8 @@ export function BitcoinRoutes({ quote, selection }: BitcoinRoutesProps): ReactNo
       </small>
     )
   const payout = CurrencyAmount.fromRawAmount(output, estimate.quote.net_target_amount)
-  const primary = { name: 'Satora', payout, fees: feeBreakdown(estimate), timing: delivery() }
-  const secondary = { name, payout: other, fees: cost, timing: delivery(seconds) }
+  const primary = { name: 'Satora', payout, fees: feeBreakdown(estimate) + ' · ' + delivery() }
+  const secondary = { name, payout: other, fees: cost + ' · ' + delivery(seconds) }
   const rows = quote.active ? [primary, secondary] : [secondary, primary]
   return (
     <styledEl.Routes aria-label="Bitcoin route comparison" role="group">
@@ -54,13 +61,9 @@ export function BitcoinRoutes({ quote, selection }: BitcoinRoutesProps): ReactNo
         <div key={row.name} data-btc-route={row.name}>
           <div>
             <strong>{row.name}</strong>
-            <strong>
-              {row.payout.toExact()} {output.symbol}
-            </strong>
+            <Payout value={row.payout} />
           </div>
-          <small>
-            {row.fees} · {row.timing}
-          </small>
+          <small>{row.fees}</small>
         </div>
       ))}
       <small>Wallet gas and claim costs may apply.</small>

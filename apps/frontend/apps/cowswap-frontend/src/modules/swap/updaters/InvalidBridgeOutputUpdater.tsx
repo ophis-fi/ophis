@@ -71,15 +71,14 @@ function syncUrlAfterPatch(params: {
   navigate({ pathname: nextPathname, search: nextSearch }, { replace: true })
 }
 
-function validTarget(rawTargetChainId: SwapRawState['targetChainId']): BuyTokensParams['buyChainId'] | undefined {
-  const isValidTargetChain =
-    rawTargetChainId != null &&
-    (isSupportedChainId(rawTargetChainId) ||
-      isAdditionalTargetChain(rawTargetChainId) ||
-      // Bridge-only destinations (Monad, X Layer) are valid targets too, so a
-      // persisted trade to them is validated and reset like any other.
-      isBridgeOnlyDestinationChain(rawTargetChainId))
-  return isValidTargetChain ? rawTargetChainId : undefined
+function useBitcoinCctp(raw: SwapRawState, input: ReturnType<typeof useSwapDerivedState>['inputCurrency']): boolean {
+  return (
+    useIsOphisSwap() &&
+    raw.targetChainId === AdditionalTargetChainId.BITCOIN &&
+    input?.chainId === raw.chainId &&
+    isBitcoinCctpToken(input) &&
+    (!raw.outputCurrencyId || raw.outputCurrencyId === BTC_CURRENCY_ADDRESS)
+  )
 }
 
 export function InvalidBridgeOutputUpdater(): null {
@@ -95,17 +94,20 @@ export function InvalidBridgeOutputUpdater(): null {
   const tradeRoute = tradeTypeInfo?.route
 
   const rawChainId = rawState.chainId ?? undefined
+  const rawTargetChainId = rawState.targetChainId ?? undefined
   const sourceChainId = isSupportedChainId(rawChainId) ? rawChainId : undefined
-  const targetChainId = validTarget(rawState.targetChainId)
+  const isValidTargetChain =
+    rawTargetChainId !== undefined &&
+    (isSupportedChainId(rawTargetChainId) ||
+      isAdditionalTargetChain(rawTargetChainId) ||
+      // Bridge-only destinations (Monad, X Layer) are valid targets too, so a
+      // persisted trade to them is validated and reset like any other.
+      isBridgeOnlyDestinationChain(rawTargetChainId))
+  const targetChainId = isValidTargetChain ? rawTargetChainId : undefined
 
   const { data: bridgeSupportedNetworks, isLoading: isBridgeSupportedNetworksLoading } = useBridgeSupportedNetworks()
 
-  const bitcoinCctp =
-    useIsOphisSwap() &&
-    targetChainId === AdditionalTargetChainId.BITCOIN &&
-    inputCurrency?.chainId === sourceChainId &&
-    isBitcoinCctpToken(inputCurrency) &&
-    (!rawState.outputCurrencyId || rawState.outputCurrencyId === BTC_CURRENCY_ADDRESS)
+  const bitcoinCctp = useBitcoinCctp(rawState, inputCurrency)
   const unsupportedBridgePairPatch = useMemo(
     () =>
       inputCurrency

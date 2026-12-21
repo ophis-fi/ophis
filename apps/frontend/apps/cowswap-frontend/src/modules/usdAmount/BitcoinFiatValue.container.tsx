@@ -6,6 +6,8 @@ import { FiatAmount } from '@cowprotocol/ui'
 
 import { atomWithQuery } from 'jotai-tanstack-query'
 
+import { TokenAmountDisplay } from 'common/pure/TokenAmountDisplay'
+
 import { getBitcoinUsdPrice } from './apis/getDefillamaUsdPrice'
 
 const bitcoinUsdPriceAtom = atomWithQuery(() => ({
@@ -16,12 +18,15 @@ const bitcoinUsdPriceAtom = atomWithQuery(() => ({
   retry: false,
 }))
 
+type BitcoinValueProps = { amount: CurrencyAmount<Currency>; withToken?: boolean }
+
 // BTC has no wrapped token or USD settlement token here. This reference price is for display only.
-export function BitcoinFiatValue({ amount }: { amount: CurrencyAmount<Currency> }): ReactNode {
+export function BitcoinFiatValue({ amount, withToken }: BitcoinValueProps): ReactNode {
   const { data: price, error, isLoading } = useAtomValue(bitcoinUsdPriceAtom)
+  const dollars = !error && price ? price.multiply(amount.quotient).divide(100_000_000) : null
+  if (withToken) return <TokenAmountDisplay currencyAmount={amount} usdValue={dollars} displaySymbol hideTokenIcon />
   if (isLoading) return null
-  if (error || !price) return <small>USD price unavailable</small>
-  const dollars = price.multiply(amount.quotient).divide(100_000_000)
+  if (!dollars || !price) return <small>USD price unavailable</small>
   return (
     <div aria-label="Bitcoin value in USD">
       <FiatAmount amount={dollars} />{' '}
