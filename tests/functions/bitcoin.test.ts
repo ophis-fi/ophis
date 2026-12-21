@@ -94,3 +94,18 @@ test('SDK middleware covers both quote paths and four creates, leaving tracking 
     Reflect.deleteProperty(globalThis, 'window')
   }
 })
+
+test('preserves a base override and forwards only bounded validation messages without credentials', async (t) => {
+  const rates = { extra_fee_rate: 0.0025, base_fee_rate: 0 }
+  const fn = t.mock.method(globalThis, 'fetch', (url: URL) => url.pathname === '/referral-fee'
+    ? Response.json(rates)
+    : Response.json({ error: 'Amount below minimum', debug: 'private' }, { status: 422 }))
+  assert.deepEqual(await (await call('/referral-fee')).json(), rates)
+  const response = await call('/quote')
+  assert.equal(response.status, 422)
+  assert.deepEqual(await response.json(), { error: 'Amount below minimum' })
+  fn.mock.mockImplementation(() => Response.json({ error: 'Invalid key ' + key }, { status: 400 }))
+  assert.equal((await call('/quote')).status, 502)
+  fn.mock.mockImplementation(() => Response.json({ ...rates, base_fee_rate: -1 }))
+  assert.equal((await call('/referral-fee')).status, 503)
+})

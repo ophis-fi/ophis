@@ -28,12 +28,18 @@ async function order(request: Request, key: string): Promise<string> {
   return JSON.stringify({ ...data, referral_code: key })
 }
 
-async function upstream(url: URL, headers: Headers, body?: string): Promise<Record<string, unknown>> {
+async function upstream(url: URL, headers: Headers, key: string, body?: string): Promise<Record<string, unknown> | Response> {
   const response = await fetch(url, {
     method: body ? 'POST' : 'GET', headers, body, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000),
   })
-  if (!response.ok) throw Error('Provider unavailable')
-  return JSON.parse(await readLimitedBody(response, 131072))
+  const data = JSON.parse(await readLimitedBody(response, 131072))
+  if (!data || JSON.stringify(data).includes(key)) return json({}, 502)
+  if (response.ok) return data
+  if (response.status >= 400 && response.status < 500) {
+    const error = data.error
+    return json(typeof error === 'string' && error.length <= 512 ? { error } : {}, response.status)
+  }
+  return json({}, 502)
 }
 
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
@@ -81,12 +87,15 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     // An unrecognized key can return HTTP 200 with a zero fee.
     const fee = new URL('/referral-fee', API)
     fee.searchParams.set('ref', key)
-    const { extra_fee_rate } = await upstream(fee, headers)
+    const rates = await upstream(fee, headers, key)
+    if (rates instanceof Response) return rates
+    const { extra_fee_rate, base_fee_rate } = rates
     if (typeof extra_fee_rate !== 'number' || !(extra_fee_rate > 0 && extra_fee_rate < 1)) return json({}, 503)
-    if (path === '/referral-fee') return json({ extra_fee_rate })
-    const data = await upstream(target, headers, body)
-    if (!data || JSON.stringify(data).includes(key)) return json({}, 502)
-    return json(data)
+    if (base_fee_rate != null && (typeof base_fee_rate !== 'number' || base_fee_rate < 0 ||
+        base_fee_rate + extra_fee_rate >= 1)) return json({}, 503)
+    if (path === '/referral-fee') return json({ extra_fee_rate, base_fee_rate })
+    const data = await upstream(target, headers, key, body)
+    return data instanceof Response ? data : json(data)
   } catch {
     return json({}, 502)
   }
