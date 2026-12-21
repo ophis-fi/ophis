@@ -160,7 +160,7 @@
       "minimatch@>=7.0.0 <11.0.9": "^11.0.9",
       "brace-expansion@<2.0.0": "^1.1.21",
       "brace-expansion@>=2.0.0 <3.0.0": "^2.1.7",
-      "probe-image-size": "^7.4.0",
+      "probe-image-size": "^7.5.0",
       "http-cache-semantics": "^4.3.0",
       "compression": "1.8.2",
       "proxy-addr": "2.0.8",
