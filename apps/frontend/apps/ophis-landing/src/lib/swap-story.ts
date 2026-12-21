@@ -15,6 +15,7 @@ const get = (id: string): Visual => {
   return node;
 };
 const svg = get('playground'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = matchMedia('(max-width: 850px)');
 const changing = ['source-logo', 'destination-logo', 'source-chain-logo', 'destination-chain-logo', 'intent-label', 'venue-logo-1', 'venue-name-1'].map(get);
 changing.filter(node => node.namespaceURI !== 'http://www.w3.org/2000/svg').forEach(node => { const host = document.createElement('span'); host.style.display = 'inline-grid'; node.before(host); host.append(node); });
 const venueNodes = [0, 1, 2].map(i => ({card: get(`venue-${i}`), path: get(`venue-path-${i}`), active: get(`venue-active-${i}`), quote: get(`quote-${i}`)}));
@@ -133,7 +134,7 @@ function layoutLabels(): void {
   get('solver-heading').setAttribute('y', String(state.small ? 333 : 96));
 }
 function layout(): void {
-  state.small = matchMedia('(max-width: 850px)').matches;
+  state.small = narrow.matches;
   const source: Point = state.small ? [180, 130] : [85, 285];
   const center: Point = state.small ? [180, 565] : [755, 285];
   const destination: Point = state.small ? [180, 760] : [995, 285];
@@ -234,7 +235,7 @@ root.addEventListener('keydown', event => {
 get('story-scene').addEventListener('click', togglePause);
 reduced.addEventListener('change', sync);
 document.addEventListener('visibilitychange', sync);
-new ResizeObserver(layout).observe(root);
+narrow.addEventListener('change', layout);
 new IntersectionObserver(entries => { state.visible = entries.some(entry => entry.isIntersecting); sync(); }).observe(svg);
 layout(); updateExample(0); sync();
 export {};
