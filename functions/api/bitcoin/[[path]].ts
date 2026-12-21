@@ -30,8 +30,10 @@ async function order(request: Request, key: string): Promise<string> {
 
 async function upstream(url: URL, headers: Headers, key: string, body?: string): Promise<Record<string, unknown> | Response> {
   const response = await fetch(url, {
-    method: body ? 'POST' : 'GET', headers, body, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000),
+    method: body ? 'POST' : 'GET', headers, body, redirect: 'manual', signal: AbortSignal.timeout(15000),
+    cf: { cacheTtlByStatus: { '100-599': -1 } },
   })
+  if (response.status >= 300 && response.status < 400) return json({}, 502)
   const data = JSON.parse(await readLimitedBody(response, 131072))
   if (!data || JSON.stringify(data).includes(key)) return json({}, 502)
   if (response.ok) return data
