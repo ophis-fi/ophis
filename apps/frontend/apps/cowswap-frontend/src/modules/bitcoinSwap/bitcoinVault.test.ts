@@ -45,9 +45,13 @@ jest.mock('@satora/swap', () => ({
         withBitcoinMinConfirmations() {
           return this
         },
+        withReferralCode(code: string) {
+          expect(code).toBe('ophis')
+          return this
+        },
         async build() {
           if (!(await storage.getMnemonic())) await storage.setMnemonic('mock wallet secret')
-          return { stopTracking: jest.fn() }
+          return { api: { use: jest.fn() }, stopTracking: jest.fn() }
         },
       }
     },

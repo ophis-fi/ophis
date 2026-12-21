@@ -1,6 +1,7 @@
 import { Client, InMemorySwapStorage, InMemoryWalletStorage, type StoredSwap, type SwapStorage } from '@satora/swap'
 import { z } from 'zod'
 
+import { buildBitcoinClient } from './bitcoinPricing.service'
 import { forgetFunding, saveVault, storedVault } from './bitcoinStorage.service'
 import { VAULT_CONTEXT } from './bitcoinSwap.const'
 
@@ -104,7 +105,7 @@ async function trackedClient(
   store: SwapStorage,
   persist: () => Promise<void>,
 ): Promise<Client> {
-  return Client.builder()
+  const builder = Client.builder()
     .withSignerStorage({
       getMnemonic: () => wallet.getMnemonic(),
       setMnemonic: async (phrase) => {
@@ -128,7 +129,7 @@ async function trackedClient(
     .withSwapStorage(store)
     .withChainVerifiedTracking()
     .withBitcoinMinConfirmations(2)
-    .build()
+  return buildBitcoinClient(builder)
 }
 
 // Guard common accidental pastes without reading a wallet or looking up any words.

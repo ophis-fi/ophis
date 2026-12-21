@@ -18,6 +18,8 @@ import { formatUnits, isAddress, zeroAddress } from 'viem'
 
 import type { BitcoinNetwork } from 'common/state/bitcoinNetwork'
 
+import { buildBitcoinClient } from './bitcoinPricing.service'
+
 export type BitcoinRail = BitcoinNetwork
 export interface Stablecoin {
   chain: Chain
@@ -140,7 +142,7 @@ export function destinationValid(route: BitcoinRoute, address: string): boolean 
 }
 
 export async function discoverBitcoinPairs(): Promise<{ client: Client; pairs: SwapPairInfo[] }> {
-  const client = await Client.builder().withoutTracking().build()
+  const client = await buildBitcoinClient(Client.builder().withoutTracking())
   const [tokens, { pairs }] = await Promise.all([client.getTokens(), client.getSwapPairs()])
   if (tokens.bitcoin_network !== 'bitcoin') throw Error('Bitcoin mainnet unavailable')
   return {

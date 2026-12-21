@@ -349,6 +349,7 @@ jobs:
       - name: deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
         env:
+          SATORA_API_KEY: ${{ secrets.SATORA_API_KEY }}
           ACROSS_V5_API_KEY: ${{ secrets.ACROSS_V5_API_KEY }}
           ACROSS_APP_FEE_BPS: ${{ vars.ACROSS_APP_FEE_BPS }}
           GOLDSKY_FEEDS_API_KEY: ${{ secrets.GOLDSKY_FEEDS_API_KEY }}
@@ -360,6 +361,8 @@ jobs:
           packageManager: npm
           # Pages runtime bindings stay outside both browser builds.
           preCommands: |
+            test -n "$SATORA_API_KEY"
+            printf '%s' "$SATORA_API_KEY" | npm exec -- wrangler pages secret put SATORA_API_KEY --project-name=greg
             test -n "$ACROSS_V5_API_KEY" && test -n "$ACROSS_APP_FEE_BPS"
             printf '%s' "$ACROSS_V5_API_KEY" | npm exec -- wrangler pages secret put ACROSS_API_KEY --project-name=greg
             printf '%s' "$ACROSS_APP_FEE_BPS" | npm exec -- wrangler pages secret put ACROSS_APP_FEE_BPS --project-name=greg
