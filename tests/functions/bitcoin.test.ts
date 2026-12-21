@@ -35,13 +35,22 @@ test('quote fallback and all four order directions use the same server default o
   for (const req of calls) {
     const url = new URL(req.url)
     assert.equal(url.origin, 'https://api.satora.io')
-    assert.equal(req.redirect, 'error')
+    assert.equal(req.redirect, 'manual')
     assert.equal(req.headers.get('cookie'), null)
     assert.equal(req.headers.get('x-satora-evm-erc20-htlc-version'), '2')
     if (req.method === 'POST') assert.deepEqual(await req.json(), { ...order, referral_code: key })
     else assert.equal(url.searchParams.get('ref'), key)
     assert.equal(url.searchParams.has('extra_fees'), false)
   }
+})
+
+test('rejects upstream redirects without forwarding credentials or returning a redirect location', async (t) => {
+  const fn = t.mock.method(globalThis, 'fetch', () => Response.redirect('https://example.org/', 307))
+  const res = await call('/swap/evm/bitcoin', order)
+  assert.equal(fn.mock.callCount(), 1)
+  assert.equal(res.status, 502)
+  assert.equal(res.headers.has('location'), false)
+  assert.deepEqual(await res.json(), {})
 })
 
 test('no forwarding of overrides, cross-site orders, recovery, missing keys or excess traffic', async (t) => {
