@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 
 import { DEFAULT_APP_CODE } from '@cowprotocol/common-const'
-import { useDebounce } from '@cowprotocol/common-hooks'
+import { useDebounce, useFeatureFlags } from '@cowprotocol/common-hooks'
 import { COW_PROTOCOL_ETH_FLOW_ADDRESS, getCurrencyAddress } from '@cowprotocol/common-utils'
 import { getPartnerFeeBps, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
@@ -11,6 +11,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import { useWalletProvider } from '@cowprotocol/wallet-provider'
 
 import ms from 'ms.macro'
+import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { OPHIS_PARTNER_FEE_RECIPIENT } from 'ophis/partnerFeeDefault'
 import { Nullish } from 'types'
 
@@ -19,6 +20,7 @@ import { useIsWrapOrUnwrap, useDerivedTradeState } from 'modules/trade'
 import { useTradeSlippageValueAndType } from 'modules/tradeSlippage'
 import { useVolumeFee } from 'modules/volumeFee'
 
+import { useIsLightning } from 'common/hooks/useIsLightning'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { useSafeMemo } from 'common/hooks/useSafeMemo'
@@ -61,6 +63,20 @@ function getQuoteCurrencies(state: ReturnType<typeof useDerivedTradeState>): {
   }
 }
 
+function useBitcoinPreview(output: Currency | null | undefined, kind?: OrderKind, receiver?: string): boolean {
+  const { isNearIntentsBridgeProviderEnabled } = useFeatureFlags()
+  const standalone = useIsOphisSwap()
+  const lightning = useIsLightning(output)
+  return (
+    isNearIntentsBridgeProviderEnabled !== false &&
+    standalone &&
+    isNativeBitcoin(output) &&
+    !lightning &&
+    kind === OrderKind.SELL &&
+    !receiver
+  )
+}
+
 export function useQuoteParams(amount: Nullish<string>, partiallyFillable = false): QuoteParams | undefined {
   const { account } = useWalletInfo()
   // TODO M-6 COW-573
@@ -89,6 +105,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
   const { inputCurrency, outputCurrency, orderKind, isTokenPolicyAllowed } = getQuoteCurrencies(state)
 
   const receiver = useQuoteParamsRecipient()
+  const bitcoinPreview = useBitcoinPreview(outputCurrency, orderKind, receiver)
   const appDataDoc = appData?.doc
   const volumeFee = useQuoteVolumeFee(appDataDoc)
 
@@ -97,8 +114,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
     if (isWrapOrUnwrap || isProviderNetworkUnsupported || isProviderNetworkDeprecated || !isTokenPolicyAllowed) return
     if (!inputCurrency || !outputCurrency || !orderKind || !provider) return
     if (isNativeBitcoin(outputCurrency) && isBitcoinCctpToken(inputCurrency)) return
-    // Never let the SDK default a non-EVM destination to the connected EVM account.
-    if (isNonEvmRecipientChain(outputCurrency.chainId) && !receiver) return
+    if (isNonEvmRecipientChain(outputCurrency.chainId) && !receiver && !bitcoinPreview) return
 
     const sellCurrency = quoteSellCurrency(inputCurrency, outputCurrency, orderKind)
     const sellTokenAddress = getCurrencyAddress(sellCurrency)
@@ -117,8 +133,8 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
      * Whe real one is not connected
      * See `SocketVerifier.callStatic.validateRotueId` in BridgingSDK
      */
-    const signer = account ? provider.getSigner() : getBridgeQuoteSigner(inputCurrency.chainId)
-    const owner = (account || BRIDGE_QUOTE_ACCOUNT) as `0x${string}`
+    const signer = account && !bitcoinPreview ? provider.getSigner() : getBridgeQuoteSigner(inputCurrency.chainId)
+    const owner = (bitcoinPreview ? BRIDGE_QUOTE_ACCOUNT : account || BRIDGE_QUOTE_ACCOUNT) as `0x${string}`
 
     const quoteParams: QuoteBridgeRequest = {
       kind: orderKind,
@@ -152,12 +168,8 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
       ...(typeof userSlippageBps === 'number' ? { swapSlippageBps: userSlippageBps } : undefined),
     }
 
-    return {
-      quoteParams,
-      inputCurrency,
-      appData: appDataDoc,
-      hasSmartSlippage: typeof smartSlippageBpsRef.current === 'number',
-    }
+    const hasSmartSlippage = typeof smartSlippageBpsRef.current === 'number'
+    return { quoteParams, inputCurrency, appData: appDataDoc, hasSmartSlippage }
   }, [
     provider,
     inputCurrency,
@@ -167,6 +179,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
     orderKind,
     appDataDoc,
     receiver,
+    bitcoinPreview,
     account,
     isWrapOrUnwrap,
     isProviderNetworkUnsupported,

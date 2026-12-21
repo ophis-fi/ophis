@@ -1,8 +1,11 @@
 import { createStore, PrimitiveAtom } from 'jotai'
 
+import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId, BTC_CURRENCY_ADDRESS, PriceQuality } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 import { BridgeProviderQuoteError, BridgeQuoteErrors } from '@cowprotocol/sdk-bridging'
+
+import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 
 import { derivedTradeStateAtom } from 'modules/trade/state/derivedTradeStateAtom'
 import { shouldHideQuoteAmountsAtom } from 'modules/trade/state/shouldHideQuoteAmounts.atom'
@@ -223,4 +226,17 @@ it('hides non-EVM amounts when switching back to EVM until the new quote arrives
   store.set(tradeQuotesAtom, { [EVM_TOKEN.address]: evmQuote })
   expect(store.get(currentTradeQuoteAtom)).toBe(evmQuote)
   expect(store.get(shouldHideQuoteAmountsAtom)).toBe(false)
+})
+
+it('passes only dry pricing through the empty Bitcoin recipient gate and discards any cached order', () => {
+  const error = new BitcoinPreview('10', {
+    amount: 10n,
+    sellTokenChainId: 1,
+    sellTokenAddress: EVM_TOKEN.address,
+  } as ConstructorParameters<typeof BitcoinPreview>[1])
+  const store = setup(
+    { outputCurrency: NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN], recipient: null },
+    { ...QUOTE, error },
+  )
+  expect(store.get(currentTradeQuoteAtom)).toMatchObject({ error, quote: null, bridgeQuote: null })
 })

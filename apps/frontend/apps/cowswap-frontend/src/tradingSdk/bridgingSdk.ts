@@ -45,6 +45,16 @@ export const nearIntentsBridgeProvider = new OphisNearIntentsBridgeProvider({
   apiKey: process.env.REACT_APP_NEAR_API_KEY || undefined,
 })
 
+// Isolate dry requests from every provider capable of returning a posting callback.
+let previewSdk: BridgingSdk | undefined
+export function bitcoinPreviewSdk(): BridgingSdk {
+  return (previewSdk ??= new BridgingSdk({
+    providers: [new OphisNearIntentsBridgeProvider({ apiKey: process.env.REACT_APP_NEAR_API_KEY || undefined }, true)],
+    tradingSdk,
+    orderBookApi,
+  }))
+}
+
 const relayTokens: { list?: Promise<TokenInfo[]> } = {}
 export const relayBridgeProvider = new RelayBridgeProvider({
   // Plasma's Shed/Weiroll path is verified for Relay independently of Across.

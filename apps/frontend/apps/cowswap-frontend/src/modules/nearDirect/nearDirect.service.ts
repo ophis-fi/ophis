@@ -1,5 +1,5 @@
 import { isHypercoreTokenId } from '@cowprotocol/common-utils'
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, BTC_CURRENCY_ADDRESS } from '@cowprotocol/cow-sdk'
 import { parseUnits } from '@ethersproject/units'
 
 import {
@@ -9,7 +9,7 @@ import {
   QuoteRequest,
   verifyQuoteSignature,
 } from '@defuse-protocol/one-click-sdk-typescript'
-import { withOphisNearQuoteParams } from 'tradingSdk/ophisNearIntentsProvider.service'
+import { readBitcoinPreview, withOphisNearQuoteParams } from 'tradingSdk/ophisNearIntentsProvider.service'
 import { z } from 'zod'
 
 import { isRecipientAddress } from 'common/utils/recipientAddress.utils'
@@ -146,19 +146,16 @@ export function assertNearRequest(response: NearQuote, request: QuoteRequest): v
   }
 }
 
-export async function requestNearQuote(
+function nearRequest(
   source: NearToken,
   destination: NearToken,
   amount: string,
   recipient: string,
   refundTo: string,
-): Promise<NearTransfer> {
-  if (!isNearAddress(source.blockchain, refundTo) || !isNearAddress(destination.blockchain, recipient)) {
-    throw new Error('Enter valid receiving and refund addresses on their selected networks.')
-  }
-  if (source.assetId === destination.assetId) throw new Error('Select different assets.')
-  const request = withOphisNearQuoteParams<QuoteRequest>({
-    dry: false,
+  dry: boolean,
+): QuoteRequest {
+  return withOphisNearQuoteParams<QuoteRequest>({
+    dry,
     swapType: QuoteRequest.swapType.EXACT_INPUT,
     slippageTolerance: 100,
     originAsset: source.assetId,
@@ -172,6 +169,36 @@ export async function requestNearQuote(
     // External wallets and UTXO confirmations need more time than EVM signing.
     deadline: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
   })
+}
+
+export async function previewBitcoinDeposit(
+  source: NearToken,
+  destination: NearToken,
+  amount: string,
+): Promise<{ amountOut: string; timeEstimate: number; withdrawFee?: string }> {
+  const request = nearRequest(
+    source,
+    destination,
+    amount,
+    '0x1111111111111111111111111111111111111111',
+    BTC_CURRENCY_ADDRESS,
+    true,
+  )
+  return readBitcoinPreview(request, await OneClickService.getQuote(request))
+}
+
+export async function requestNearQuote(
+  source: NearToken,
+  destination: NearToken,
+  amount: string,
+  recipient: string,
+  refundTo: string,
+): Promise<NearTransfer> {
+  if (!isNearAddress(source.blockchain, refundTo) || !isNearAddress(destination.blockchain, recipient)) {
+    throw new Error('Enter valid receiving and refund addresses on their selected networks.')
+  }
+  if (source.assetId === destination.assetId) throw new Error('Select different assets.')
+  const request = nearRequest(source, destination, amount, recipient, refundTo, false)
   const response = verifyNearQuote(await OneClickService.getQuote(request))
   assertNearRequest(response, request)
   const transfer: NearTransfer = {
