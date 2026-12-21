@@ -11,7 +11,9 @@ import { BitcoinNetworkContext } from 'common/state/bitcoinNetwork'
 import { useBitcoinDepositQuote } from './useBitcoinDepositQuote'
 
 const mockRequest = jest.fn()
+const mockPreview = jest.fn()
 jest.mock('../nearDirect.service', () => ({
+  previewBitcoinDeposit: (...args: unknown[]) => mockPreview(...args),
   requestNearQuote: (...args: unknown[]) => mockRequest(...args),
   getNearFundingDeadline: () => Date.now() + 120000,
   isNearAddress: (_chain: string, value: string) => !!value,
@@ -31,6 +33,7 @@ const selection = {
 beforeEach(() => {
   jest.useFakeTimers()
   jest.replaceProperty(process, 'env', { ...process.env, REACT_APP_NEAR_API_KEY: 'test' })
+  mockPreview.mockReset().mockResolvedValue({ amountOut: '51789000', timeEstimate: 30 })
   mockRequest.mockReset().mockResolvedValue({ response: { quote: { amountOut: '51789000' } } })
 })
 
@@ -41,8 +44,14 @@ afterEach(() => {
 
 it('only compares a current quote with both addresses and drops it on edits and expiry', async () => {
   const { result, rerender } = renderHook(useBitcoinDepositQuote, { initialProps: { ...selection, refundTo: '' } })
-  expect(result.current.comparing).toBe(false)
+  expect(result.current.comparing).toBe(true)
+  await act(async () => jest.advanceTimersByTimeAsync(500))
+  expect(mockRequest).not.toHaveBeenCalled()
+  expect(mockPreview).toHaveBeenCalledWith(selection.source, selection.destination, '0.001')
+  expect(result.current.preview?.toExact()).toBe('51.789')
+  expect(result.current.transfer).toBeUndefined()
   rerender(selection)
+  expect(result.current.preview).toBeUndefined()
   expect(result.current.comparing).toBe(true)
   await act(async () => jest.advanceTimersByTimeAsync(500))
   expect(mockRequest).toHaveBeenCalledWith(selection.source, selection.destination, '0.001', 'receiver', 'refund')
@@ -67,6 +76,7 @@ it('never requests a Bitcoin deposit on Lightning', async () => {
   const { result } = renderHook(useBitcoinDepositQuote, { initialProps: selection, wrapper })
   await act(async () => jest.advanceTimersByTimeAsync(500))
   expect(result.current.eligible).toBe(false)
+  expect(mockPreview).not.toHaveBeenCalled()
   expect(mockRequest).not.toHaveBeenCalled()
 })
 

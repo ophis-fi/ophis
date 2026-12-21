@@ -21,7 +21,9 @@ jest.mock('cowSdk', () => ({
   orderBookApi: {},
 }))
 
+const mockPreview = jest.fn()
 jest.mock('tradingSdk/bridgingSdk', () => ({
+  bitcoinPreviewSdk: () => ({ getBestQuote: mockPreview }),
   bridgingSdk: {
     getQuote: jest.fn(),
     getBestQuote: jest.fn(),
@@ -526,6 +528,34 @@ describe('fetchAndProcessQuote', () => {
         mockFetchParams,
         crossChainQuoteParams,
       )
+    })
+
+    it('sends an unaddressed Bitcoin price only to the isolated dry provider and ignores posting callbacks', async () => {
+      const btc = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
+      const request = {
+        ...crossChainQuoteParams,
+        receiver: undefined,
+        buyTokenChainId: AdditionalTargetChainId.BITCOIN,
+        buyTokenAddress: getCurrencyAddress(btc),
+      }
+      mockPreview.mockImplementationOnce(async ({ options }) => {
+        options.onQuoteResult({ quote: {} })
+        return { error: new BitcoinQuoteIssue('preview', '20000', 60, '50') }
+      })
+      await fetchAndProcessQuote(
+        mockFetchParams,
+        request,
+        tradeQuotePollingParameters,
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+      expect(mockBridgingSdk.getBestQuote).not.toHaveBeenCalled()
+      expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
+      expect(mockTradeQuoteManager.onError.mock.calls[0][0]).toMatchObject({
+        sats: '20000',
+        seconds: 60,
+        withdrawal: '50',
+      })
     })
 
     it('keeps a dry price out of executable quotes and binds it to the amount and recipient', async () => {

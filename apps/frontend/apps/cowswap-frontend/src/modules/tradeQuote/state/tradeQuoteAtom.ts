@@ -7,10 +7,12 @@ import { BridgeProviderQuoteError, BridgeQuoteResults } from '@cowprotocol/sdk-b
 
 import { isProviderNetworkDeprecatedAtom } from 'entities/common/isProviderNetworkDeprecated.atom'
 import { isProviderNetworkUnsupportedAtom } from 'entities/common/isProviderNetworkUnsupported.atom'
+import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 
 import { derivedTradeStateAtom } from 'modules/trade/state/derivedTradeStateAtom'
 
 import { QuoteApiError } from 'api/cowProtocol/errors/QuoteError'
+import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 import { isNonEvmRecipientChain, isRecipientAddress } from 'common/utils/recipientAddress.utils'
 
 import { TradeQuoteFetchParams } from '../types'
@@ -106,7 +108,8 @@ function filterNonEvmQuote(
   const bridgeParams = currentQuote.bridgeQuote?.tradeParameters
   const isNonEvmDestination = isNonEvmRecipientChain(outputCurrency.chainId)
   if (![outputCurrency.chainId, bridgeParams?.buyTokenChainId].some(isNonEvmRecipientChain)) return currentQuote
-  if (isNonEvmDestination && !isRecipientAddress(recipient, outputCurrency.chainId)) return DEFAULT_TRADE_QUOTE_STATE
+  if (isNonEvmDestination && !isRecipientAddress(recipient, outputCurrency.chainId))
+    return emptyRecipientQuote(currentQuote, outputCurrency, recipient)
 
   // Quotes are cached by sell token. Never relabel an earlier quote's amounts
   // when switching to or from a non-EVM destination while its quote is pending.
@@ -130,4 +133,20 @@ function filterNonEvmQuote(
         localQuoteTimestamp: null,
         isStaleDestination: true,
       }
+}
+
+function emptyRecipientQuote(
+  currentQuote: TradeQuoteState,
+  outputCurrency: Currency,
+  recipient?: string | null,
+): TradeQuoteState {
+  if (!recipient && isNativeBitcoin(outputCurrency)) {
+    // Never return the cached posting callback, even when this sell token has a live bridge quote.
+    return {
+      ...DEFAULT_TRADE_QUOTE_STATE,
+      isLoading: currentQuote.isLoading,
+      error: currentQuote.error instanceof BitcoinPreview ? currentQuote.error : null,
+    }
+  }
+  return DEFAULT_TRADE_QUOTE_STATE
 }

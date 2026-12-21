@@ -8,8 +8,10 @@ import { useDerivedTradeState } from 'modules/trade'
 import { useQuoteParams } from './useQuoteParams'
 import { useQuoteParamsRecipient } from './useQuoteParamsRecipient'
 
+jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true }))
 jest.mock('@cowprotocol/common-hooks', () => ({
   ...jest.requireActual('@cowprotocol/common-hooks'),
+  useFeatureFlags: () => ({}),
   useDebounce: (value: unknown) => value,
 }))
 jest.mock('@cowprotocol/wallet', () => ({
@@ -102,4 +104,25 @@ it('preserves the native settlement currency for cross-chain quotes', () => {
   jest.mocked(useQuoteParamsRecipient).mockReturnValue(undefined)
   const { result } = renderHook(() => useQuoteParams('10000000'))
   expect(result.current?.quoteParams?.sellTokenAddress).toBe(NATIVE_CURRENCIES[1].address)
+})
+
+it('previews a sell into native on-chain Bitcoin without a wallet', () => {
+  const state: Partial<ReturnType<typeof useDerivedTradeState>> = {
+    inputCurrency: USDC_MAINNET,
+    outputCurrency: NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN],
+    orderKind: OrderKind.SELL,
+  }
+  jest.mocked(useDerivedTradeState).mockReturnValue(state as ReturnType<typeof useDerivedTradeState>)
+  jest.mocked(useQuoteParamsRecipient).mockReturnValue(undefined)
+  const { result, rerender } = renderHook(() => useQuoteParams('10000000'))
+  expect(result.current?.quoteParams).toMatchObject({
+    receiver: undefined,
+    buyTokenChainId: AdditionalTargetChainId.BITCOIN,
+  })
+  expect(result.current?.quoteParams?.owner).not.toBe('0x1111111111111111111111111111111111111111')
+  jest
+    .mocked(useDerivedTradeState)
+    .mockReturnValue({ ...state, orderKind: OrderKind.BUY } as ReturnType<typeof useDerivedTradeState>)
+  rerender()
+  expect(result.current).toBeUndefined()
 })

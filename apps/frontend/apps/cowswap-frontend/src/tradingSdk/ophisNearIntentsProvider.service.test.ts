@@ -171,21 +171,24 @@ describe('ophisNearIntentsProvider', () => {
       expect(sent).not.toHaveProperty('customRecipientMsg')
     })
 
-    it.each([{ depositAddress: QUOTE.depositAddress }, { amountOut: '0' }, { amountOut: '1.2' }])(
-      'rejects invalid dry responses %o',
-      async (override) => {
-        const getQuote = jest.fn(async (quoteRequest: NearQuoteRequest) => ({
-          ...QUOTE_RESPONSE,
-          quoteRequest,
-          quote: { ...QUOTE, depositAddress: undefined, ...override },
-        }))
-        const api = { getQuote }
-        wrapNearApiWithOphisQuoteParams(api, true)
-        await expect(api.getQuote({ ...QUOTE_REQUEST, destinationAsset: 'nep141:btc.omft.near' })).rejects.toThrow(
-          BridgeQuoteErrors.INVALID_API_JSON_RESPONSE,
-        )
-      },
-    )
+    it.each([
+      { depositAddress: QUOTE.depositAddress },
+      { depositMemo: '123' },
+      { amountIn: '123' },
+      { amountOut: '0' },
+      { amountOut: '1.2' },
+    ])('rejects invalid dry responses %o', async (override) => {
+      const getQuote = jest.fn(async (quoteRequest: NearQuoteRequest) => ({
+        ...QUOTE_RESPONSE,
+        quoteRequest,
+        quote: { ...QUOTE, depositAddress: undefined, ...override },
+      }))
+      const api = { getQuote }
+      wrapNearApiWithOphisQuoteParams(api, true)
+      await expect(api.getQuote({ ...QUOTE_REQUEST, destinationAsset: 'nep141:btc.omft.near' })).rejects.toThrow(
+        BridgeQuoteErrors.INVALID_API_JSON_RESPONSE,
+      )
+    })
 
     it.each([
       [400, 'unavailable'],

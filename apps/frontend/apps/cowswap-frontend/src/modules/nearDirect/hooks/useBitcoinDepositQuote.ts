@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
 
 import { useIsLightning } from 'common/hooks/useIsLightning'
+import { isNonEvmRecipientChain } from 'common/utils/recipientAddress.utils'
 
-import { getNearFundingDeadline, isNearAddress, requestNearQuote } from '../nearDirect.service'
+import { getNearFundingDeadline, isNearAddress, previewBitcoinDeposit, requestNearQuote } from '../nearDirect.service'
 
 import type { NearToken, NearTransfer } from '../nearDirect.schemas'
 
@@ -30,21 +31,31 @@ function canCompare({ disabled, source, destination, output }: Deposit, lightnin
   )
 }
 
+interface Result {
+  request: object
+  transfer?: NearTransfer
+  preview?: Awaited<ReturnType<typeof previewBitcoinDeposit>>
+}
+
 export function useBitcoinDepositQuote(deposit: Deposit): {
   eligible: boolean
   comparing: boolean
   transfer?: NearTransfer
   alternative?: CurrencyAmount<Currency>
+  preview?: CurrencyAmount<Currency>
+  seconds?: number
+  withdrawal?: string
 } {
   const { input, source, destination, output, amount, recipient, refundTo } = deposit
   const eligible = canCompare(deposit, useIsLightning(input))
   const request = useMemo(() => {
     if (!eligible || !source || !destination || !amount) return
-    if (!isNearAddress('btc', refundTo) || !isNearAddress(destination.blockchain, recipient)) return
-    return { source, destination, amount, recipient, refundTo }
-  }, [eligible, source, destination, amount, recipient, refundTo])
+    const dry = !isNearAddress('btc', refundTo) || !isNearAddress(destination.blockchain, recipient)
+    if (dry && isNonEvmRecipientChain(output?.chainId)) return
+    return { source, destination, amount, recipient, refundTo, dry }
+  }, [eligible, source, destination, output, amount, recipient, refundTo])
   const [revision, refresh] = useState(0)
-  const [result, setResult] = useState<{ request: object; transfer?: NearTransfer }>()
+  const [result, setResult] = useState<Result>()
   useEffect(() => {
     if (!request) return
     let cancelled = false
@@ -57,18 +68,16 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
         expire()
         cancelled = true
       }, 10000)
-      void requestNearQuote(
-        request.source,
-        request.destination,
-        request.amount,
-        request.recipient,
-        request.refundTo,
-      ).then((transfer) => {
+      const { source, destination, amount, recipient, refundTo } = request
+      const price: Promise<Result> = request.dry
+        ? previewBitcoinDeposit(source, destination, amount).then((preview) => ({ request, preview }))
+        : requestNearQuote(source, destination, amount, recipient, refundTo).then((transfer) => ({ request, transfer }))
+      void price.then((next) => {
         if (cancelled) return
         clearTimeout(timer)
-        const remaining = getNearFundingDeadline(transfer.response) - Date.now() - 60000
+        const remaining = next.transfer ? getNearFundingDeadline(next.transfer.response) - Date.now() - 60000 : 25000
         if (!Number.isFinite(remaining) || remaining <= 0) return expire()
-        setResult({ request, transfer })
+        setResult(next)
         timer = setTimeout(() => {
           if (cancelled) return
           setResult(undefined)
@@ -84,14 +93,18 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
   }, [request, revision])
   const current = request && result?.request === request ? result : undefined
   const transfer = current?.transfer
+  const price = current?.preview ?? transfer?.response.quote
   return useMemo(
     () => ({
       eligible,
       comparing: !!request && !current,
       transfer,
+      withdrawal: price?.withdrawFee,
+      seconds: price?.timeEstimate,
+      preview: current?.preview && output ? CurrencyAmount.fromRawAmount(output, current.preview.amountOut) : undefined,
       alternative:
         transfer && output ? CurrencyAmount.fromRawAmount(output, transfer.response.quote.amountOut) : undefined,
     }),
-    [eligible, request, current, transfer, output],
+    [eligible, request, current, transfer, output, price],
   )
 }

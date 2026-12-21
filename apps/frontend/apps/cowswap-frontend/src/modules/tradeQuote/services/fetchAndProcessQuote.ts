@@ -1,6 +1,12 @@
 import { COW_API_UNSUPPORTED_CHAIN_IDS, readAcrossV5Order } from '@cowprotocol/common-const'
 import { onlyResolvesLast } from '@cowprotocol/common-utils'
-import { PriceQuality, SwapAdvancedSettings, QuoteAndPost } from '@cowprotocol/cow-sdk'
+import {
+  AdditionalTargetChainId,
+  BTC_CURRENCY_ADDRESS,
+  PriceQuality,
+  SwapAdvancedSettings,
+  QuoteAndPost,
+} from '@cowprotocol/cow-sdk'
 import {
   BridgeProviderQuoteError,
   BridgeQuoteErrors,
@@ -12,7 +18,7 @@ import {
 
 import { PATH_VIZ_CHAIN_ID } from 'ophis/pathViz.const'
 import { BitcoinPreview, BitcoinQuoteIssue } from 'tradingSdk/bitcoinQuoteIssue'
-import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+import { bitcoinPreviewSdk, bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { AppDataInfo } from 'modules/appData'
 
@@ -29,7 +35,9 @@ import { getBridgeQuoteSigner } from '../utils/getBridgeQuoteSigner'
 
 const getFastQuote = onlyResolvesLast<CrossChainQuoteAndPost>(getSwapQuote)
 const getOptimalQuote = onlyResolvesLast<CrossChainQuoteAndPost>(getSwapQuote)
-const getBestQuote = onlyResolvesLast<MultiQuoteResult | null>(bridgingSdk.getBestQuote.bind(bridgingSdk))
+const getBestQuote = onlyResolvesLast<MultiQuoteResult | null>((request: MultiQuoteRequest, preview: boolean) =>
+  (preview ? bitcoinPreviewSdk() : bridgingSdk).getBestQuote(request),
+)
 
 function slippageSuggestion(
   enabled: boolean,
@@ -117,6 +125,10 @@ async function fetchSwapQuote(
   }
 }
 
+function bridgeSlippage(settings: SwapAdvancedSettings, params: QuoteBridgeRequest): number | undefined {
+  return settings.appData?.metadata?.quote?.slippageBips ?? params.swapSlippageBps
+}
+
 async function fetchBridgingQuote(
   fetchParams: TradeQuoteFetchParams,
   quoteParams: QuoteBridgeRequest,
@@ -126,16 +138,18 @@ async function fetchBridgingQuote(
 ): Promise<void> {
   let isRequestCancelled = false
 
+  const preview = quoteParams.buyTokenChainId === AdditionalTargetChainId.BITCOIN && !quoteParams.receiver
   const multiQuoteRequest: MultiQuoteRequest = {
     // The SDK funds the bridge from this minimum; posting recalculates it from signed appData.
     quoteBridgeRequest: {
       ...quoteParams,
-      swapSlippageBps: advancedSettings.appData?.metadata?.quote?.slippageBips ?? quoteParams.swapSlippageBps,
+      receiver: preview ? BTC_CURRENCY_ADDRESS : quoteParams.receiver,
+      swapSlippageBps: bridgeSlippage(advancedSettings, quoteParams),
     },
     advancedSettings,
     options: {
       onQuoteResult(result: MultiQuoteResult) {
-        if (isRequestCancelled) return
+        if (isRequestCancelled || preview) return
 
         if (result.quote) {
           const { swap, bridge, postSwapOrderFromQuote } = result.quote
@@ -161,7 +175,7 @@ async function fetchBridgingQuote(
   }
 
   try {
-    const { cancelled, data } = await getBestQuote(multiQuoteRequest)
+    const { cancelled, data } = await getBestQuote(multiQuoteRequest, preview)
 
     if (cancelled) {
       isRequestCancelled = true
@@ -173,6 +187,7 @@ async function fetchBridgingQuote(
     if (error) {
       throw error
     }
+    if (preview) throw new BitcoinQuoteIssue('unavailable')
     // bridgingSdk.getBestQuote() is not supposed to throw any error
     // we only expect error to be returned as promise result
   } catch (error) {

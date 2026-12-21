@@ -21,7 +21,7 @@ function Payout({ value }: { value: CurrencyAmount<Currency> }): ReactNode {
   const btc = isNativeBitcoin(value.currency)
   const usd = useUsdAmount(btc ? null : value)
   if (btc) return <BitcoinFiatValue amount={value} withToken />
-  return <TokenAmountDisplay currencyAmount={value} usdValue={usd.value} displaySymbol hideTokenIcon />
+  return <TokenAmountDisplay currencyAmount={value} usdValue={usd.value} displaySymbol hideTokenIcon fullPrecision />
 }
 
 type BitcoinRoutesProps = { quote: ReturnType<typeof useBitcoinQuote>; selection: Selection }
