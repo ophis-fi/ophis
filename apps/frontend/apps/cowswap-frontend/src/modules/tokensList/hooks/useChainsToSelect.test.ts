@@ -1,8 +1,10 @@
 import { TokenWithLogo } from '@cowprotocol/common-const'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useWalletInfo, WalletInfo } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
+
+jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true }))
 
 import { Field } from 'legacy/state/types'
 
@@ -498,4 +500,25 @@ describe('useChainsToSelect hook', () => {
     expect(result.current?.chains?.some((chain) => chain.id === SupportedChainId.MAINNET)).toBe(true)
     expect(result.current?.chains?.some((chain) => chain.id === SupportedChainId.GNOSIS_CHAIN)).toBe(true)
   })
+})
+
+it('keeps only Bitcoin available when native USDC uses a separate CCTP source', () => {
+  const btc = AdditionalTargetChainId.BITCOIN
+  const base = createChainInfoForTests(SupportedChainId.BASE)
+  const bitcoin = createChainInfoForTests(SupportedChainId.BASE, { id: btc })
+  const unavailable = new Set([base.id, btc])
+  const state = createOutputChainsState({
+    chainId: SupportedChainId.INK,
+    currentChainInfo: createChainInfoForTests(SupportedChainId.INK),
+    selectedTargetChainId: btc,
+    bridgeSupportedNetworks: [],
+    supportedChains: [bitcoin, base],
+    isLoading: false,
+    routesAvailability: { unavailableChainIds: unavailable, loadingChainIds: unavailable, isLoading: false },
+    bitcoinCctp: true,
+  })
+  expect(state.defaultChainId).toBe(btc)
+  expect(state.disabledChainIds).toEqual(new Set([base.id]))
+  expect(state.loadingChainIds).toEqual(new Set([base.id]))
+  expect(unavailable.has(btc)).toBe(true)
 })

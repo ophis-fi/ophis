@@ -32,11 +32,12 @@ export function ReviewButton({
 }
 
 export function PreviewButton({ selection }: { selection: Selection }): ReactNode {
-  const { amount, balance } = selection
+  const { amount, balance, recipient } = selection
   const insufficient = amount && balance?.currency.equals(amount.currency) && balance.lessThan(amount)
+  const reason = !recipient ? 'Enter a recipient to refresh quotes' : 'Preview only'
   return (
     <ButtonPrimary disabled>
-      {insufficient ? 'Insufficient ' + amount.currency.symbol + ' balance' : 'Preview only'}
+      {insufficient ? 'Insufficient ' + amount.currency.symbol + ' balance' : reason}
     </ButtonPrimary>
   )
 }

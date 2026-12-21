@@ -1,9 +1,9 @@
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 
-import { TokenWithLogo } from '@cowprotocol/common-const'
+import { NATIVE_CURRENCIES, TokenWithLogo } from '@cowprotocol/common-const'
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
-import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { AdditionalTargetChainId, areAddressesEqual, getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
 import { useTokensByAddressMapForChain } from '@cowprotocol/tokens'
 
@@ -11,7 +11,10 @@ import { arcOutboundBuyTokens, cctpBuyTokens, useIsCctpEnabled } from 'entities/
 import { paxosPathBuyTokens } from 'entities/paxosPath'
 import { tenetBuyTokens } from 'entities/tenet'
 import { atomWithQuery } from 'jotai-tanstack-query'
+import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+
+import { BITCOIN_CCTP_TOKENS } from 'common/state/bitcoinNetwork'
 
 import { isDeprecatedBridgeToken } from './deprecatedBridgeToken'
 import { useBridgeProvidersIds } from './useBridgeProvidersIds'
@@ -28,6 +31,15 @@ function walletBridgeBuyTokens(params: BuyTokensParams | undefined): TokenWithLo
   ]
 }
 
+function bitcoinPayout(params?: BuyTokensParams): boolean {
+  return (
+    params?.buyChainId === AdditionalTargetChainId.BITCOIN &&
+    BITCOIN_CCTP_TOKENS.some(
+      (t) => t.chainId === params.sellChainId && areAddressesEqual(t.address, params.sellTokenAddress),
+    )
+  )
+}
+
 export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
   data: BridgeSupportedToken | undefined
   isLoading: boolean
@@ -40,6 +52,7 @@ export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
   // Get token map from token lists for the destination chain to fallback for missing logos
   const tokensByAddress = useTokensByAddressMapForChain(params?.buyChainId as SupportedChainId | undefined)
   const { sellChainId, buyChainId, sellTokenAddress } = params ?? {}
+  const bitcoin = useIsOphisSwap() && isBridgingEnabled && bitcoinPayout(params)
   const tokenListSize = Object.keys(tokensByAddress).length
 
   const cctpTokens = useMemo(
@@ -57,7 +70,7 @@ export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
     () =>
       atomWithQuery(() => ({
         queryKey: ['bridgeBuyTokens', sellChainId, buyChainId, sellTokenAddress, key, tokenListSize],
-        enabled: isBridgingEnabled && buyChainId !== undefined,
+        enabled: isBridgingEnabled && !bitcoin && buyChainId !== undefined,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         queryFn: async () => {
@@ -70,11 +83,12 @@ export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
           }
         },
       })),
-    [isBridgingEnabled, sellChainId, buyChainId, sellTokenAddress, key, tokenListSize],
+    [bitcoin, isBridgingEnabled, sellChainId, buyChainId, sellTokenAddress, key, tokenListSize],
   )
   const query = useAtomValue(queryAtom)
   const result = isBridgingEnabled ? query.data : undefined
   const data = useMemo(() => {
+    if (bitcoin) return { tokens: [NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]], isRouteAvailable: true }
     if (!result && !cctpTokens.length) return undefined
     const tokens = (result?.tokens ?? []).reduce<TokenWithLogo[]>((acc, token) => {
       if (!token || token.chainId === undefined || !token.address) {
@@ -111,7 +125,7 @@ export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
       tokens: [...tokensById.values()],
       isRouteAvailable: cctpTokens.length > 0 || (!!result?.isRouteAvailable && tokens.length > 0),
     }
-  }, [result, cctpTokens, tokensByAddress])
+  }, [bitcoin, result, cctpTokens, tokensByAddress])
   return useMemo(
     () => ({ data, isLoading: isBridgingEnabled && query.isLoading }),
     [data, isBridgingEnabled, query.isLoading],

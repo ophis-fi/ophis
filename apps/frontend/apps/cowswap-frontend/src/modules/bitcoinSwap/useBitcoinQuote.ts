@@ -15,6 +15,9 @@ export interface Selection {
   balance?: CurrencyAmount<Currency> | null
   alternative?: CurrencyAmount<Currency> | null
   alternativeProvider?: string
+  seconds?: number
+  bridgeFee?: CurrencyAmount<Currency> | null
+  withdrawal?: string
   preview?: CurrencyAmount<Currency> | null
   disabled?: boolean
   comparing?: boolean
@@ -25,14 +28,16 @@ function rawAmount({ input, amount }: Selection): bigint | undefined {
   return
 }
 
-function beatsBridge({ estimate }: Price, { output, alternative }: Selection): boolean {
+function beatsBridge({ estimate }: Price, { output, alternative, preview }: Selection, valid: boolean): boolean {
   if (!estimate || !output) return false
-  return !alternative?.currency.equals(output) || alternative.lessThan(estimate.quote.net_target_amount)
+  // A dry price must never displace a route the customer can already review.
+  const other = alternative ?? (valid ? undefined : preview)
+  return !other?.currency.equals(output) || other.lessThan(estimate.quote.net_target_amount)
 }
 
 function waitingForPrice(routes: ReturnType<typeof useBitcoinRoutes>, price: Price, selection: Selection): boolean {
   if (routes.loading || (routes.route && !price.failed && !price.estimate)) return true
-  return !!price.estimate && !!selection.comparing && !selection.alternative
+  return !!price.estimate && !!selection.comparing && !selection.alternative && !selection.preview
 }
 
 export function useBitcoinQuote(selection: Selection): {
@@ -60,7 +65,7 @@ export function useBitcoinQuote(selection: Selection): {
     !lightning && !!units && waitingForPrice(routes, price, selection),
     pairKey + ':' + units + ':' + selection.recipient,
   )
-  const active = lightning || beatsBridge(price, selection)
+  const active = lightning || beatsBridge(price, selection, valid)
   const supported = !!route
   return useMemo(
     () => ({

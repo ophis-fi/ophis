@@ -1,4 +1,4 @@
-import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, USDC_INK, USDC_LINEA } from '@cowprotocol/common-const'
 import { bitcoin, type ChainInfo } from '@cowprotocol/cow-sdk'
 
 import { renderHook } from '@testing-library/react'
@@ -7,6 +7,7 @@ import { cctpToken, useIsCctpEnabled } from 'entities/cctp'
 import { useBridgeSupportedNetwork, useBridgeSupportedNetworks } from './useBridgeSupportedNetworks'
 import { useBridgeSupportedTokens } from './useBridgeSupportedTokens'
 
+jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true }))
 jest.mock('entities/cctp/useIsCctpEnabled', () => ({ useIsCctpEnabled: jest.fn(() => true) }))
 
 jest.mock('@cowprotocol/common-hooks', () => ({ useIsBridgingEnabled: () => true }))
@@ -90,4 +91,12 @@ it('keeps the Bitcoin receipt explorer consistent when the bridge advertises its
   } finally {
     advertised.restore()
   }
+})
+
+it.each([USDC_INK, USDC_LINEA])('offers native Bitcoin only for native USDC on $chainId', (token) => {
+  const params = { sellChainId: token.chainId, buyChainId: bitcoin.id, sellTokenAddress: token.address }
+  const { result, rerender } = renderHook(useBridgeSupportedTokens, { initialProps: params })
+  expect(result.current.data?.tokens.map((t) => t.address)).toEqual([bitcoin.nativeCurrency.address])
+  rerender({ ...params, sellTokenAddress: '0x1111111111111111111111111111111111111111' })
+  expect(result.current.data?.isRouteAvailable).toBeFalsy()
 })

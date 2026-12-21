@@ -148,3 +148,31 @@ export const Dialog = styled.dialog`
     padding-left: 8px;
   }
 `
+
+export const Routes = styled.div`
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(${UI.COLOR_PAPER_DARKER});
+  color: var(${UI.COLOR_TEXT});
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  > div + div {
+    border-top: 1px solid var(${UI.COLOR_BORDER});
+    padding-top: 8px;
+  }
+  > div > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  small {
+    font-size: 12px;
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+  }
+`

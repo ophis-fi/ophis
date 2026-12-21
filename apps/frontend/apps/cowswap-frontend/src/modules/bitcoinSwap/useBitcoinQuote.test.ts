@@ -24,7 +24,7 @@ jest.mock('./bitcoinRates.service', () => ({
   coinId: (coin: { chain: string; tokenId: string }) => coin.chain + ':' + coin.tokenId,
   discoverBitcoinPairs: mockDiscover,
   pairFor: () => true,
-  destinationValid: () => true,
+  destinationValid: (_: unknown, recipient: string) => !!recipient,
   payableInvoice: () => true,
   estimateBitcoin: mockEstimate,
 }))
@@ -32,7 +32,10 @@ jest.mock('./bitcoinRates.service', () => ({
 const btc = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
 const usdc = new Token(1, '0x1111111111111111111111111111111111111111', 6, 'USDC')
 const sell: Selection = { input: usdc, output: btc, amount: CurrencyAmount.fromRawAmount(usdc, '50000000') }
-const quote = (): unknown => ({ at: Date.now(), quote: { net_target_amount: '50000' } })
+const quote = (): unknown => ({
+  at: Date.now(),
+  quote: { net_target_amount: '50000', protocol_fee: 8, network_fee: 4, gasless_network_fee: 1 },
+})
 
 beforeEach(() => {
   getDefaultStore().get(queryClientAtom).clear()
@@ -71,7 +74,7 @@ it('automatically picks the larger net payout for the same sell amount and curre
   rerender({ ...sell, alternative: CurrencyAmount.fromRawAmount(usdc, '999999') })
   expect(result.current.active).toBe(true)
   rerender({ ...sell, preview: CurrencyAmount.fromRawAmount(btc, '999999') })
-  expect(result.current.active).toBe(true)
+  expect(result.current.active).toBe(false)
   rerender({ ...sell, comparing: true })
   expect(result.current.comparing).toBe(true)
   rerender(sell)
@@ -160,7 +163,7 @@ it('ranks reverse quotes in stablecoin base units', async () => {
   expect(result.current.active).toBe(true)
 })
 
-it('labels only the winning provider, distinguishes previews and hides recovery on first use', async () => {
+it('labels the selected provider, distinguishes previews and hides recovery on first use', async () => {
   let panel: HTMLDivElement | null = document.createElement('div')
   const wrapper = ({ children }: { children: ReactNode }): ReactElement =>
     createElement(SwapQuotePanelContext.Provider, { value: panel }, children)
@@ -187,4 +190,30 @@ it('labels only the winning provider, distinguishes previews and hides recovery 
   expect(result.current.provider).toBeNull()
   view.rerender(createElement('div', null, result.current.quoteSource))
   expect(view.container.textContent).toBe('Estimate from NEAR Intents')
+})
+
+it('shows both net payouts and quoted costs, while keeping a better preview outside review', async () => {
+  const preview = CurrencyAmount.fromRawAmount(btc, '60000')
+  const initialProps: Selection = { ...sell, preview, withdrawal: '93', seconds: 119 }
+  const { result, rerender } = renderHook(useBitcoinRoute, { initialProps })
+  await waitFor(() => expect(result.current.routes).toBeTruthy())
+  const rows = render(createElement('div', null, result.current.routes))
+  expect(rows.container.querySelector('[data-btc-route]')?.getAttribute('data-btc-route')).toBe('NEAR Intents')
+  for (const text of [
+    '0.0006 BTC',
+    '93 sats',
+    '2 min',
+    '0.0005 BTC',
+    '8 sats',
+    '5 sats',
+    'Delivery estimate unavailable',
+  ])
+    expect(rows.container.textContent).toContain(text)
+  expect(result.current.output?.toExact()).toBe('0.0006')
+  expect(result.current.label).toBe('Estimated payout')
+  rerender({ ...sell, recipient: 'valid destination', preview })
+  expect(result.current.output?.toExact()).toBe('0.0005')
+  rerender({ ...sell, alternative: preview, alternativeProvider: 'NEAR Intents' })
+  expect(result.current.active).toBe(false)
+  expect(result.current.routes).toBeTruthy()
 })

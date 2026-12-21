@@ -180,7 +180,12 @@ function currentBridgePayout(
   info: ReturnType<typeof useGetReceiveAmountInfo>,
   amount: CurrencyInfo['amount'],
   output: CurrencyInfo['currency'],
-): { alternative?: CurrencyInfo['amount']; alternativeProvider?: string } {
+): {
+  alternative?: CurrencyInfo['amount']
+  alternativeProvider?: string
+  seconds?: number
+  bridgeFee?: CurrencyInfo['amount']
+} {
   if (
     !info?.isSell ||
     !info.costs.bridgeFee ||
@@ -193,7 +198,12 @@ function currentBridgePayout(
   if (state.quote?.quoteResults.tradeParameters.amount !== amount.quotient.toString()) return {}
   const { amountAfterFees } = getOrderTypeReceiveAmounts(info)
   if (!amountAfterFees.currency.equals(output)) return {}
-  return { alternative: amountAfterFees, alternativeProvider: state.bridgeQuote.providerInfo.name }
+  return {
+    alternative: amountAfterFees,
+    alternativeProvider: state.bridgeQuote.providerInfo.name,
+    seconds: state.bridgeQuote.expectedFillTimeSeconds,
+    bridgeFee: info.costs.bridgeFee.amountInDestinationCurrency,
+  }
 }
 
 // TODO: Break down this large function into smaller functions
@@ -275,6 +285,7 @@ function StandardSwapWidget({
     balance: inputCurrencyBalance,
     disabled: !isSellOrder(orderKind),
     comparing: tradeQuote.isLoading,
+    ...BitcoinPreview.details(tradeQuote.error),
     preview: BitcoinPreview.payout(tradeQuote.error, inputCurrencyAmount, outputCurrency, recipient, orderKind),
     ...currentBridgePayout(tradeQuote, receiveAmountInfo, inputCurrencyAmount, outputCurrency),
   })
@@ -489,9 +500,10 @@ function StandardSwapWidget({
             <SwapQuotePanel
               provider={bitcoin.provider}
               routeChoice={
-                otherRoutes && (
+                bitcoin.routes ??
+                (otherRoutes && (
                   <LinkStyledButton onClick={() => setOtherRoutes(false)}>{t`Back to direct bridge`}</LinkStyledButton>
-                )
+                ))
               }
               sell={inputCurrency}
               buy={outputCurrency}

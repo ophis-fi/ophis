@@ -7,6 +7,7 @@ import { useToggleWalletModal } from 'legacy/state/application/hooks'
 
 import { useBridgeWallet } from 'modules/cctp'
 
+import { feeBreakdown } from './bitcoinFees.utils'
 import { displayAmount, type BitcoinEstimate } from './bitcoinRates.service'
 
 import type { Session } from './bitcoinSession.service'
@@ -38,11 +39,7 @@ export function BitcoinQuote(props: Props): ReactNode {
       <section>
         <span>Pay {displayAmount(quote.net_source_amount, sellBtc, coin)}</span>
         <strong>Estimated payout {displayAmount(quote.net_target_amount, !sellBtc, coin)}</strong>
-        <small>
-          Protocol {quote.protocol_fee} sats · Network {quote.network_fee + quote.gasless_network_fee} sats
-          {!!quote.bridge_fee && ' · Bridge ' + displayAmount(String(quote.bridge_fee), false, coin)}. Wallet gas and
-          final claim costs may apply.
-        </small>
+        <small>{feeBreakdown(estimate)}. Wallet gas and final claim costs may apply.</small>
         <small>Recipient</small>
         <code>{destination}</code>
       </section>
