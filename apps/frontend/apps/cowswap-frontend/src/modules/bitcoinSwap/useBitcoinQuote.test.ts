@@ -199,16 +199,8 @@ it('shows both net payouts and quoted costs, while keeping a better preview outs
   await waitFor(() => expect(result.current.routes).toBeTruthy())
   const rows = render(createElement('div', null, result.current.routes))
   expect(rows.container.querySelector('[data-btc-route]')?.getAttribute('data-btc-route')).toBe('NEAR Intents')
-  for (const text of [
-    '0.0006 BTC',
-    '93 sats',
-    '2 min',
-    '0.0005 BTC',
-    '8 sats',
-    '5 sats',
-    'Delivery estimate unavailable',
-  ])
-    expect(rows.container.textContent).toContain(text)
+  expect(rows.container.textContent).toMatch(/0\.0006 BTC.*93 sats.*2 min/)
+  expect(rows.container.textContent).toMatch(/0\.0005 BTC.*8 sats.*5 sats.*Delivery estimate unavailable/)
   expect(result.current.output?.toExact()).toBe('0.0006')
   expect(result.current.label).toBe('Estimated payout')
   rerender({ ...sell, recipient: 'valid destination', preview })

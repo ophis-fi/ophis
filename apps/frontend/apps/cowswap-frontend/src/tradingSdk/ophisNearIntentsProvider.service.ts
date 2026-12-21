@@ -129,6 +129,10 @@ export function withOphisNearQuoteParams<T extends object>(request: T): T {
 type NearQuoteRequest = NearQuoteResponse['quoteRequest']
 type GetNearQuote = (request: NearQuoteRequest) => Promise<NearQuoteResponse>
 
+function withdrawalFee(quote: NearQuoteResponse['quote']): string | undefined {
+  return 'withdrawFee' in quote && typeof quote.withdrawFee === 'string' ? quote.withdrawFee : undefined
+}
+
 // Local pricing only. Never copy wallet addresses, account metadata or a session into a public request.
 async function previewBitcoin(getQuote: GetNearQuote, request: NearQuoteRequest): Promise<never> {
   const { originAsset, amount, slippageTolerance, deadline, swapType, depositType, refundType, recipientType } = request
@@ -159,7 +163,7 @@ async function previewBitcoin(getQuote: GetNearQuote, request: NearQuoteRequest)
   ) {
     throw new BridgeProviderQuoteError(BridgeQuoteErrors.INVALID_API_JSON_RESPONSE)
   }
-  throw new BitcoinQuoteIssue('preview', quote.amountOut)
+  throw new BitcoinQuoteIssue('preview', quote.amountOut, quote.timeEstimate, withdrawalFee(quote))
 }
 
 async function bitcoinQuote(

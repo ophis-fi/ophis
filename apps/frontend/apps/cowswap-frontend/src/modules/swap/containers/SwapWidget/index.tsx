@@ -15,7 +15,7 @@ import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 import { Field } from 'legacy/state/types'
 import { useHooksEnabledManager } from 'legacy/state/user/hooks'
 
-import { useBitcoinRoute } from 'modules/bitcoinSwap'
+import { type BitcoinSelection, useBitcoinRoute } from 'modules/bitcoinSwap'
 import { type BridgeSelection, CctpSwapDetails, CctpSwapRecovery, useCctpSwapRoute } from 'modules/cctp'
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
@@ -180,12 +180,7 @@ function currentBridgePayout(
   info: ReturnType<typeof useGetReceiveAmountInfo>,
   amount: CurrencyInfo['amount'],
   output: CurrencyInfo['currency'],
-): {
-  alternative?: CurrencyInfo['amount']
-  alternativeProvider?: string
-  seconds?: number
-  bridgeFee?: CurrencyInfo['amount']
-} {
+): Pick<BitcoinSelection, 'alternative' | 'alternativeProvider' | 'seconds' | 'bridgeFee'> {
   if (
     !info?.isSell ||
     !info.costs.bridgeFee ||

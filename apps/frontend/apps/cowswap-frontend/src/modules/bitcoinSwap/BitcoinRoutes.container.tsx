@@ -5,7 +5,7 @@ import { CurrencyAmount } from '@cowprotocol/currency'
 import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 
 import { feeBreakdown } from './bitcoinFees.utils'
-import { Routes } from './bitcoinSwap.styled'
+import * as styledEl from './bitcoinSwap.styled'
 
 import type { Selection, useBitcoinQuote } from './useBitcoinQuote'
 
@@ -14,20 +14,18 @@ function delivery(seconds?: number): string {
   return 'Est. bridge time ' + (seconds < 60 ? Math.ceil(seconds) + ' sec' : Math.ceil(seconds / 60) + ' min')
 }
 
-export function BitcoinRoutes({
-  quote,
-  selection,
-}: {
+interface BitcoinRoutesProps {
   quote: ReturnType<typeof useBitcoinQuote>
   selection: Selection
-}): ReactNode {
-  const { output, alternative, preview, alternativeProvider, seconds, bridgeFee } = selection
+}
+
+export function BitcoinRoutes({ quote, selection }: BitcoinRoutesProps): ReactNode {
+  const { output, alternative, preview, alternativeProvider, seconds, bridgeFee, withdrawal } = selection
   const other = alternative ?? preview
   const { estimate } = quote.price
   if (!output || !other) return null
   const name =
     alternativeProvider && alternativeProvider.toLowerCase() !== 'near intents' ? alternativeProvider : 'NEAR Intents'
-  const withdrawal = selection.withdrawal
   const cost =
     withdrawal && /^\d{1,27}$/.test(withdrawal) && !bridgeFee
       ? 'Withdrawal ' +
@@ -50,7 +48,7 @@ export function BitcoinRoutes({
   const secondary = { name, payout: other, fees: cost, timing: delivery(seconds) }
   const rows = quote.active ? [primary, secondary] : [secondary, primary]
   return (
-    <Routes aria-label="Bitcoin route comparison" role="group">
+    <styledEl.Routes aria-label="Bitcoin route comparison" role="group">
       <small>{alternative ? 'Estimated net payouts' : 'Preview · Net payouts'}</small>
       {rows.map((row) => (
         <div key={row.name} data-btc-route={row.name}>
@@ -66,6 +64,6 @@ export function BitcoinRoutes({
         </div>
       ))}
       <small>Wallet gas and claim costs may apply.</small>
-    </Routes>
+    </styledEl.Routes>
   )
 }

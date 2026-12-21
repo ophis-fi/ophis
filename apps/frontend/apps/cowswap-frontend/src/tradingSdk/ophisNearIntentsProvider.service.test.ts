@@ -154,11 +154,12 @@ describe('ophisNearIntentsProvider', () => {
       const underlying = jest.fn(async (quoteRequest: NearQuoteRequest) => ({
         ...QUOTE_RESPONSE,
         quoteRequest,
-        quote: { ...QUOTE, depositAddress: undefined },
+        quote: { ...QUOTE, depositAddress: undefined, withdrawFee: '93' },
       }))
       const api = { getQuote: underlying }
       wrapNearApiWithOphisQuoteParams(api, true)
-      await expect(api.getQuote(request)).rejects.toMatchObject({ reason: 'preview', sats: QUOTE.amountOut })
+      const expected = { reason: 'preview', sats: QUOTE.amountOut, seconds: 47, withdrawal: '93' }
+      await expect(api.getQuote(request)).rejects.toMatchObject(expected)
       const [sent] = underlying.mock.calls[0]
       expect(sent).toMatchObject({
         dry: true,
