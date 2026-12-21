@@ -47,7 +47,10 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
   const destination = findNearToken(tokens ?? [], selection.output)
   const fundingBalance = useNearFundingBalance(source, selection.input, refundTo)
   const tokenOptions = useMemo(() => nearTokenPickerOptions(tokens ?? [], true), [tokens])
-  const buyTokenOptions = useMemo(() => nearTokenPickerOptions(tokens ?? []), [tokens])
+  const buyTokenOptions = useMemo(
+    () => nearTokenPickerOptions(tokens ?? [], false, selection.input),
+    [tokens, selection.input],
+  )
   const inputAmount = useMemo(
     () => tryParseCurrencyAmount(selection.amount, selection.input) ?? null,
     [selection.amount, selection.input],
@@ -64,6 +67,8 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
     recipient: resolved.recipient,
     disabled,
     alternative: deposit.alternative,
+    seconds: deposit.transfer?.response.quote.timeEstimate,
+    withdrawal: deposit.transfer?.response.quote.withdrawFee,
     alternativeProvider: 'NEAR Intents',
     comparing: deposit.comparing,
   })

@@ -8,6 +8,8 @@ export class BitcoinQuoteIssue extends BridgeProviderQuoteError {
   constructor(
     readonly reason: 'authentication' | 'unavailable' | 'preview',
     readonly sats?: string,
+    readonly seconds?: number,
+    readonly withdrawal?: string,
   ) {
     super(BridgeQuoteErrors.QUOTE_ERROR)
   }
@@ -17,9 +19,18 @@ export class BitcoinPreview extends BitcoinQuoteIssue {
   private readonly received = Date.now()
   private readonly source: Pick<QuoteBridgeRequest, 'sellTokenChainId' | 'sellTokenAddress' | 'amount' | 'receiver'>
 
-  constructor(sats: string, { sellTokenChainId, sellTokenAddress, amount, receiver }: QuoteBridgeRequest) {
-    super('preview', sats)
+  constructor(
+    sats: string,
+    { sellTokenChainId, sellTokenAddress, amount, receiver }: QuoteBridgeRequest,
+    seconds?: number,
+    withdrawal?: string,
+  ) {
+    super('preview', sats, seconds, withdrawal)
     this.source = { sellTokenChainId, sellTokenAddress, amount, receiver }
+  }
+
+  static details(issue: unknown): { seconds?: number; withdrawal?: string } {
+    return issue instanceof BitcoinPreview ? { seconds: issue.seconds, withdrawal: issue.withdrawal } : {}
   }
 
   static payout(
@@ -42,7 +53,7 @@ export class BitcoinPreview extends BitcoinQuoteIssue {
       amount.currency.chainId === issue.source.sellTokenChainId,
       areAddressesEqual(getCurrencyAddress(amount.currency), issue.source.sellTokenAddress),
       amount.quotient.toString() === issue.source.amount.toString(),
-      !!recipient && areAddressesEqual(issue.source.receiver, recipient),
+      issue.source.receiver ? !!recipient && areAddressesEqual(issue.source.receiver, recipient) : !recipient,
     ]
     return matched.every(Boolean) ? CurrencyAmount.fromRawAmount(output, issue.sats) : null
   }

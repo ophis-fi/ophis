@@ -9,6 +9,7 @@ import { isNearNativeBtc } from 'tradingSdk/ophisNearIntentsProvider.service'
 
 import { mapChainInfo, TokenPickerOptions } from 'modules/tokensList'
 
+import { BITCOIN_CCTP_TOKENS, isNativeBitcoin } from 'common/state/bitcoinNetwork'
 import { isNonEvmRecipientChain } from 'common/utils/recipientAddress.utils'
 
 import { DIRECT_NEAR_CHAINS } from './nearDirect.constants'
@@ -51,7 +52,11 @@ export function findNearToken(tokens: NearToken[], currency: Currency | null): N
   return token?.decimals === currency.decimals ? token : undefined
 }
 
-export function nearTokenPickerOptions(tokens: NearToken[], includeDefaultTokens = false): TokenPickerOptions {
+export function nearTokenPickerOptions(
+  tokens: NearToken[],
+  includeDefaultTokens = false,
+  input?: Currency,
+): TokenPickerOptions {
   const candidates = tokens.flatMap((token) => {
     const currency = nearTokenCurrency(token)
     return currency ? [currency] : []
@@ -62,6 +67,7 @@ export function nearTokenPickerOptions(tokens: NearToken[], includeDefaultTokens
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   const currencies = candidates.filter((currency) => counts.get(currencyKey(currency)) === 1)
+  if (isNativeBitcoin(input)) currencies.push(...BITCOIN_CCTP_TOKENS.filter((token) => !counts.has(currencyKey(token))))
   // Source networks remain discoverable while the live asset catalogue is unavailable.
   const chainIds = includeDefaultTokens
     ? Object.values(DIRECT_NEAR_CHAINS).map(({ id }) => id)

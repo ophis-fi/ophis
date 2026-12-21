@@ -7,6 +7,7 @@ import { useBridgeSupportedTokens } from './useBridgeSupportedTokens'
 
 let mockPaxosPath = true
 let mockListed: Record<string, object> = {}
+jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true }))
 jest.mock('entities/cctp/useIsCctpEnabled', () => ({ useIsCctpEnabled: () => true }))
 jest.mock('@cowprotocol/common-hooks', () => ({ useIsBridgingEnabled: () => true }))
 jest.mock('common/constants/featureFlags', () => ({

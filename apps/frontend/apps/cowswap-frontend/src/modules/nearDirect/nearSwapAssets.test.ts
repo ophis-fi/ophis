@@ -1,4 +1,4 @@
-import { NATIVE_CURRENCIES, STARKNET_CHAIN_ID, ZCASH_CHAIN_ID } from '@cowprotocol/common-const'
+import { USDC_INK, USDC_LINEA, NATIVE_CURRENCIES, STARKNET_CHAIN_ID, ZCASH_CHAIN_ID } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
@@ -113,4 +113,10 @@ it('preserves the bundled native artwork when the provider lists its contract ad
 it('does not assign canonical artwork to an unknown contract with a familiar symbol', () => {
   const unknown = { ...fixture.source, contractAddress: '0x1111111111111111111111111111111111111111' }
   expect(nearTokenCurrency(unknown)?.logoURI).toBeUndefined()
+})
+
+it('offers the two additional USDC payouts exclusively for Bitcoin sources', () => {
+  const options = nearTokenPickerOptions([], false, NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN])
+  expect(options.tokens).toEqual([USDC_INK, USDC_LINEA])
+  expect(nearTokenPickerOptions([], false, NATIVE_CURRENCIES[1]).tokens).toEqual([])
 })

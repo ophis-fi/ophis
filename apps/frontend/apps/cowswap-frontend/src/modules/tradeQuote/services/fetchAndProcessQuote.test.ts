@@ -544,7 +544,7 @@ describe('fetchAndProcessQuote', () => {
       mockBridgingSdk.getBestQuote.mockResolvedValue({
         providerDappId: 'near',
         quote: null,
-        error: new BitcoinQuoteIssue('preview', '325678'),
+        error: new BitcoinQuoteIssue('preview', '325678', 47, '93'),
       })
       await fetchAndProcessQuote(
         mockFetchParams,
@@ -558,6 +558,7 @@ describe('fetchAndProcessQuote', () => {
       const payout = (value: typeof amount, to = receiver): string | undefined =>
         BitcoinPreview.payout(issue, value, btc, to, OrderKind.SELL)?.toExact()
       expect(payout(amount)).toBe('0.00325678')
+      expect(BitcoinPreview.details(issue)).toEqual({ seconds: 47, withdrawal: '93' })
       expect(payout(amount.add(amount))).toBeUndefined()
       expect(payout(amount, 'another address')).toBeUndefined()
       expect(BitcoinPreview.payout(issue, amount, eth, receiver, OrderKind.SELL)).toBeNull()

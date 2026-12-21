@@ -69,7 +69,8 @@ export async function fetchAndProcessQuote(
 
   const processQuoteError = (errorLocation: string, error: unknown): void => {
     if (error instanceof BitcoinQuoteIssue && error.reason === 'preview' && error.sats) {
-      tradeQuoteManager.onError(new BitcoinPreview(error.sats, quoteParams), chainId, quoteParams, fetchParams)
+      const preview = new BitcoinPreview(error.sats, quoteParams, error.seconds, error.withdrawal)
+      tradeQuoteManager.onError(preview, chainId, quoteParams, fetchParams)
       return
     }
     const parsedError = parseError(errorLocation, error)

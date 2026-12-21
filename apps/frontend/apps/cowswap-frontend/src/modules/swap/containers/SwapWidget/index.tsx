@@ -15,7 +15,7 @@ import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 import { Field } from 'legacy/state/types'
 import { useHooksEnabledManager } from 'legacy/state/user/hooks'
 
-import { useBitcoinRoute } from 'modules/bitcoinSwap'
+import { type BitcoinSelection, useBitcoinRoute } from 'modules/bitcoinSwap'
 import { type BridgeSelection, CctpSwapDetails, CctpSwapRecovery, useCctpSwapRoute } from 'modules/cctp'
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
@@ -180,7 +180,7 @@ function currentBridgePayout(
   info: ReturnType<typeof useGetReceiveAmountInfo>,
   amount: CurrencyInfo['amount'],
   output: CurrencyInfo['currency'],
-): { alternative?: CurrencyInfo['amount']; alternativeProvider?: string } {
+): Pick<BitcoinSelection, 'alternative' | 'alternativeProvider' | 'seconds' | 'bridgeFee'> {
   if (
     !info?.isSell ||
     !info.costs.bridgeFee ||
@@ -193,7 +193,12 @@ function currentBridgePayout(
   if (state.quote?.quoteResults.tradeParameters.amount !== amount.quotient.toString()) return {}
   const { amountAfterFees } = getOrderTypeReceiveAmounts(info)
   if (!amountAfterFees.currency.equals(output)) return {}
-  return { alternative: amountAfterFees, alternativeProvider: state.bridgeQuote.providerInfo.name }
+  return {
+    alternative: amountAfterFees,
+    alternativeProvider: state.bridgeQuote.providerInfo.name,
+    seconds: state.bridgeQuote.expectedFillTimeSeconds,
+    bridgeFee: info.costs.bridgeFee.amountInDestinationCurrency,
+  }
 }
 
 // TODO: Break down this large function into smaller functions
@@ -275,6 +280,7 @@ function StandardSwapWidget({
     balance: inputCurrencyBalance,
     disabled: !isSellOrder(orderKind),
     comparing: tradeQuote.isLoading,
+    ...BitcoinPreview.details(tradeQuote.error),
     preview: BitcoinPreview.payout(tradeQuote.error, inputCurrencyAmount, outputCurrency, recipient, orderKind),
     ...currentBridgePayout(tradeQuote, receiveAmountInfo, inputCurrencyAmount, outputCurrency),
   })
@@ -489,9 +495,10 @@ function StandardSwapWidget({
             <SwapQuotePanel
               provider={bitcoin.provider}
               routeChoice={
-                otherRoutes && (
+                bitcoin.routes ??
+                (otherRoutes && (
                   <LinkStyledButton onClick={() => setOtherRoutes(false)}>{t`Back to direct bridge`}</LinkStyledButton>
-                )
+                ))
               }
               sell={inputCurrency}
               buy={outputCurrency}

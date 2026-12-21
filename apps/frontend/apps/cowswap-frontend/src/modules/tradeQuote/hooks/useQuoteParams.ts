@@ -22,6 +22,7 @@ import { useVolumeFee } from 'modules/volumeFee'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { useSafeMemo } from 'common/hooks/useSafeMemo'
+import { isBitcoinCctpToken, isNativeBitcoin } from 'common/state/bitcoinNetwork'
 import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
 import { quoteSellCurrency } from 'common/utils/quoteSellCurrency.utils'
 import { isNonEvmRecipientChain } from 'common/utils/recipientAddress.utils'
@@ -95,6 +96,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
   const params = useSafeMemo(() => {
     if (isWrapOrUnwrap || isProviderNetworkUnsupported || isProviderNetworkDeprecated || !isTokenPolicyAllowed) return
     if (!inputCurrency || !outputCurrency || !orderKind || !provider) return
+    if (isNativeBitcoin(outputCurrency) && isBitcoinCctpToken(inputCurrency)) return
     // Never let the SDK default a non-EVM destination to the connected EVM account.
     if (isNonEvmRecipientChain(outputCurrency.chainId) && !receiver) return
 

@@ -22,6 +22,7 @@ export interface CreateOutputChainsOptions {
     isLoading: boolean
   }
   additionalChainIds?: Set<number>
+  bitcoinCctp?: boolean
 }
 
 export function computeDisabledChainIds(
@@ -55,6 +56,10 @@ export function createInputChainsState(
   }
 }
 
+function nonempty(ids: Set<number>): Set<number> | undefined {
+  return ids.size ? ids : undefined
+}
+
 export function createOutputChainsState({
   selectedTargetChainId,
   chainId,
@@ -64,6 +69,7 @@ export function createOutputChainsState({
   isLoading,
   routesAvailability,
   cctpEnabled = false,
+  bitcoinCctp = false,
 }: CreateOutputChainsOptions): ChainsToSelectState {
   const chainSet = new Set(supportedChains.map((c) => c.id))
   const chainsWithCurrent = chainSet.has(chainId) ? supportedChains : [...supportedChains, currentChainInfo]
@@ -76,7 +82,8 @@ export function createOutputChainsState({
   // would offer bridging FROM destination-only chains (Ink/Linea before
   // their source flags are enabled) where every quote fails.
   const sourceSupported =
-    BRIDGE_SOURCE_CHAIN_IDS.has(chainId) || (cctpEnabled && [...destinationIds].some((id) => hasWalletBridgeRoute(chainId, id)))
+    BRIDGE_SOURCE_CHAIN_IDS.has(chainId) ||
+    (cctpEnabled && [...destinationIds].some((id) => hasWalletBridgeRoute(chainId, id)))
 
   const baseDisabledChainIds = computeDisabledChainIds(
     orderedChains,
@@ -88,14 +95,19 @@ export function createOutputChainsState({
 
   const disabledChainIds = new Set([...baseDisabledChainIds, ...routesAvailability.unavailableChainIds])
 
+  const loadingChainIds = new Set(routesAvailability.loadingChainIds)
+  if (bitcoinCctp) {
+    disabledChainIds.delete(AdditionalTargetChainId.BITCOIN)
+    loadingChainIds.delete(AdditionalTargetChainId.BITCOIN)
+  }
   const resolvedDefaultChainId = resolveDefaultChainId(orderedChains, selectedTargetChainId, chainId, disabledChainIds)
 
   return {
     defaultChainId: resolvedDefaultChainId,
     chains: orderedChains,
     isLoading,
-    disabledChainIds: disabledChainIds.size > 0 ? disabledChainIds : undefined,
-    loadingChainIds: routesAvailability.loadingChainIds.size > 0 ? routesAvailability.loadingChainIds : undefined,
+    disabledChainIds: nonempty(disabledChainIds),
+    loadingChainIds: nonempty(loadingChainIds),
   }
 }
 

@@ -3,11 +3,17 @@ import { useEffect, useMemo } from 'react'
 
 import { isBridgeOnlyDestinationChain } from '@cowprotocol/common-const'
 import { getCurrencyAddress, isSupportedChainId } from '@cowprotocol/common-utils'
-import { getAddressKey, isAdditionalTargetChain } from '@cowprotocol/cow-sdk'
+import {
+  AdditionalTargetChainId,
+  BTC_CURRENCY_ADDRESS,
+  getAddressKey,
+  isAdditionalTargetChain,
+} from '@cowprotocol/cow-sdk'
 import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
 
 import { useBridgeSupportedNetworks, useBridgeSupportedTokens } from 'entities/bridgeProvider'
 import { useIsCctpEnabled } from 'entities/cctp'
+import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { useLocation } from 'react-router'
 
 import {
@@ -19,6 +25,7 @@ import {
 
 import type { RoutesValues } from 'common/constants/routes'
 import { useNavigate } from 'common/hooks/useNavigate'
+import { isBitcoinCctpToken } from 'common/state/bitcoinNetwork'
 
 import { getInvalidBridgeOutputPatch, getUnsupportedBridgePairPatch } from './InvalidBridgeOutputUpdater.utils'
 
@@ -64,6 +71,16 @@ function syncUrlAfterPatch(params: {
   navigate({ pathname: nextPathname, search: nextSearch }, { replace: true })
 }
 
+function useBitcoinCctp(raw: SwapRawState, input: ReturnType<typeof useSwapDerivedState>['inputCurrency']): boolean {
+  return (
+    useIsOphisSwap() &&
+    raw.targetChainId === AdditionalTargetChainId.BITCOIN &&
+    input?.chainId === raw.chainId &&
+    isBitcoinCctpToken(input) &&
+    (!raw.outputCurrencyId || raw.outputCurrencyId === BTC_CURRENCY_ADDRESS)
+  )
+}
+
 export function InvalidBridgeOutputUpdater(): null {
   const cctpEnabled = useIsCctpEnabled()
   const rawState = useAtomValue(swapRawStateAtom)
@@ -90,6 +107,7 @@ export function InvalidBridgeOutputUpdater(): null {
 
   const { data: bridgeSupportedNetworks, isLoading: isBridgeSupportedNetworksLoading } = useBridgeSupportedNetworks()
 
+  const bitcoinCctp = useBitcoinCctp(rawState, inputCurrency)
   const unsupportedBridgePairPatch = useMemo(
     () =>
       inputCurrency
@@ -139,6 +157,7 @@ export function InvalidBridgeOutputUpdater(): null {
   const { data: bridgeRouteData, isLoading: isBridgeRouteLoading } = useBridgeSupportedTokens(bridgeRouteParams)
 
   const patch = useMemo(() => {
+    if (bitcoinCctp) return null
     return (
       unsupportedBridgePairPatch ??
       getInvalidBridgeOutputPatch({
@@ -150,6 +169,7 @@ export function InvalidBridgeOutputUpdater(): null {
       })
     )
   }, [
+    bitcoinCctp,
     sourceChainId,
     targetChainId,
     rawState.outputCurrencyId,

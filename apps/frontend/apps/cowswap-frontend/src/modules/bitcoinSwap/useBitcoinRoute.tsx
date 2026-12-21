@@ -6,7 +6,9 @@ import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 
 import { QuotePanel } from 'common/pure/SwapQuotePanel.container'
 
+import { feeBreakdown } from './bitcoinFees.utils'
 import { PreviewButton, ReviewButton } from './BitcoinRoute.container'
+import { BitcoinRoutes } from './BitcoinRoutes.container'
 import { storedVault } from './bitcoinStorage.service'
 import { Invoice, Provider, Recovery } from './bitcoinSwap.styled'
 import { useBitcoinQuote, type Selection } from './useBitcoinQuote'
@@ -22,12 +24,6 @@ function hasHistory(): boolean {
   } catch {
     return false
   }
-}
-
-function fees({ quote }: BitcoinEstimate): string {
-  return (
-    'Protocol ' + quote.protocol_fee + ' sats · Network ' + (quote.network_fee + quote.gasless_network_fee) + ' sats'
-  )
 }
 
 interface BitcoinView {
@@ -47,6 +43,7 @@ interface BitcoinView {
   manage?: () => void
   recipientField?: ReactNode
   panel?: ReactNode
+  routes?: ReactNode
   action?: ReactNode
   recovery?: ReactNode
   modal?: ReactNode
@@ -106,7 +103,7 @@ function quoteDetails(
           ' ' +
           input.symbol +
           ' · '}
-      {fees(estimate)}
+      {feeBreakdown(estimate)} · Delivery estimate unavailable
     </small>
   )
 }
@@ -121,17 +118,28 @@ function quoteLayout(
   visible: boolean,
   preview: Selection['preview'],
   inPanel: boolean,
-): Pick<BitcoinView, 'panel' | 'provider' | 'quoteSource'> {
+): Pick<BitcoinView, 'panel' | 'provider' | 'quoteSource' | 'routes'> {
   const provider = providerLabel(quote, selection, inPanel)
   const summary = visible ? preview : selection.alternative
+  const other = selection.alternative ?? selection.preview
+  const compared =
+    !quote.comparing &&
+    quote.standalone &&
+    !quote.lightning &&
+    !!(quote.price.estimate || preview) &&
+    !!selection.output &&
+    !!other?.currency.equals(selection.output)
+  const routes = compared ? <BitcoinRoutes quote={quote} selection={selection} /> : null
   return {
+    routes,
     provider: inPanel ? provider : null,
     quoteSource: inPanel ? null : provider,
-    panel: (visible || (inPanel && provider)) && (
+    panel: (visible || routes || (inPanel && provider)) && (
       <QuotePanel
         sell={selection.input}
         buy={selection.output}
         provider={provider}
+        routeChoice={routes}
         metrics={
           summary && (
             <p>
@@ -140,7 +148,7 @@ function quoteLayout(
           )
         }
       >
-        {quote.active && quoteDetails(quote, selection)}
+        {quote.active && !compared && quoteDetails(quote, selection)}
       </QuotePanel>
     ),
   }
@@ -156,14 +164,14 @@ export function useBitcoinRoute(selection: Selection): BitcoinView {
     const { active, price, destination, pairKey } = quote
     const { estimate } = price
     const { output } = selection
-    const preview = active || quote.comparing ? null : selection.preview
+    const preview = active || quote.comparing || selection.alternative ? null : selection.preview
     const payout = quotedPayout(estimate, output)
     const key = pairKey + ':' + selection.amount?.quotient.toString()
     const review = currentReview(dialog, key, quote)
     const visible = active || quote.comparing || !!preview
     return {
       active: visible,
-      label: preview ? 'Estimated BTC' : undefined,
+      label: preview ? 'Estimated payout' : undefined,
       params: visible
         ? {
             isPriceStatic: true,
