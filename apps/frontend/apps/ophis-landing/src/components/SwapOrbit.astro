@@ -1,10 +1,9 @@
 ---
-/* The Solana swap in one moving picture: SOL leaves the wallet on the left, the Ophis
-   solver in the centre asks the six venues on the ring, one of them wins, and USDC
-   arrives on the right. Every position is a percentage of the square and every size a
-   container unit, so the picture scales with its column while the names stay readable.
-   The loop is CSS only. The hidden checkbox pauses it (click, tap or Space), as on the
-   home page; with reduced motion there is no loop and the resting picture is shown. */
+import type { SwapPage } from '../data/swapPages'
+
+interface Props { page: SwapPage }
+const { sell, buy, slug, name } = Astro.props.page
+
 const RING = 36.54 // ring radius, in % of the square
 const point = (deg: number) => {
   const a = (deg * Math.PI) / 180
@@ -15,17 +14,45 @@ const place = (deg: number, order: number) => {
   return `left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--i:${order}`
 }
 
-// `fill` marks a logo that comes as a full square and is shown as a disc, as on the home wall.
-const venues = [
-  { name: 'Raydium', logo: '/logos/protocols/raydium.png', deg: 225, fill: true },
-  { name: 'Orca', logo: '/logos/protocols/orca.png', deg: 270, fill: true },
-  { name: 'Meteora', logo: '/logos/protocols/meteora.png', deg: 315, fill: true },
-  { name: 'PumpSwap', logo: '/logos/protocols/pumpswap.png', deg: 45, fill: false },
-  { name: 'Jupiter', logo: '/logos/protocols/jupiter.png', deg: 90, fill: true },
-  { name: 'Manifest', logo: '/logos/protocols/manifest.svg', deg: 135, fill: false },
-].map((venue) => ({ ...venue, ...point(venue.deg) }))
+// The same ring shows liquidity sources on Solana and order checks elsewhere.
+type Node = { name: string } & ({ logo: string; fill?: boolean } | { path: string; color: string })
+const clock = { path: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2', color: '#b45521' }
+const receipt = { name: 'Receipt', path: 'M5 22V2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2zM9 9h6m-6 5h4', color: '#4759ae' }
+const nodes: Record<SwapPage['slug'], Node[]> = {
+  ethereum: [
+    { name: 'Wallet', path: 'M20 8V5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1 0-4M21 13h-5v4h5z', color: '#6853b8' },
+    { name: 'Signed limit', path: 'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4M13 21h8', color: '#12658e' },
+    { name: 'Expiry', ...clock },
+    { name: 'Receiver', path: 'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5', color: '#17725a' },
+    receipt,
+    { name: 'CoW Protocol', logo: '/logos/partners/cow-icon.svg' },
+  ],
+  bitcoin: [
+    { name: 'Arbitrum', logo: '/logos/chain-arbitrum.jpg', fill: true },
+    { name: 'Fees', path: 'M5 19 19 5M10 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0', color: '#12658e' },
+    { name: 'Deadline', ...clock },
+    { name: 'Address', path: 'M3 9V3h6v6zM15 9V3h6v6zM3 21v-6h6v6zM15 15h2v2h-2zM21 15v6h-6', color: '#17725a' },
+    receipt,
+    { name: 'Backup', path: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3', color: '#6853b8' },
+  ],
+  solana: [
+    { name: 'Raydium', logo: '/logos/protocols/raydium.png', fill: true },
+    { name: 'Orca', logo: '/logos/protocols/orca.png', fill: true },
+    { name: 'Meteora', logo: '/logos/protocols/meteora.png', fill: true },
+    { name: 'PumpSwap', logo: '/logos/protocols/pumpswap.png' },
+    { name: 'Jupiter', logo: '/logos/protocols/jupiter.png', fill: true },
+    { name: 'Manifest', logo: '/logos/protocols/manifest.svg' },
+  ],
+}
+const venues = nodes[slug].map((node, i) => {
+  const deg = [225, 270, 315, 45, 90, 135][i]
+  return { node, deg, ...point(deg) }
+})
+const description = slug === 'solana'
+  ? 'A Solana swap on Ophis: SOL goes in, the Ophis solver prices five venues and can route through Jupiter, USDC comes out.'
+  : `${sell.name} to ${buy.name} on Ophis. Review the ${name} order details and check the receipt.`
 ---
-<figure class="orbit" aria-label="A Solana swap on Ophis: SOL goes in, the Ophis solver prices five venues and can route through Jupiter, USDC comes out.">
+<figure class="orbit" aria-label={description}>
   <input class="pause" id="orbitPause" type="checkbox" aria-label="Pause the animation" />
   <label class="stage" for="orbitPause">
     <span class="motion-help" aria-hidden="true">Tap, click or press Space to pause</span>
@@ -41,26 +68,32 @@ const venues = [
       <line class="flow" x1="13.46" y1="50" x2="50" y2="50" stroke="url(#orbitIn)" />
       <line class="flow" x1="50" y1="50" x2="86.54" y2="50" stroke="url(#orbitOut)" />
       {venues.map(({ x, y }, index) => <circle class="quote" r="0.9" style={`--x:${x.toFixed(2)}px;--y:${y.toFixed(2)}px;--i:${index}`} />)}
-      <g class="packet packet-in"><circle r="4.3" /><image href="/logos/solana.svg" x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
-      <g class="packet packet-out"><circle r="4.3" /><image href="/logos/swap-story/usdc.svg" x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
+      <g class="packet packet-in"><circle r="4.3" /><image href={sell.logo} x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
+      <g class="packet packet-out"><circle r="4.3" /><image href={buy.logo} x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
     </svg>
 
     <span class="hub"><img src="/logos/swap-story/ophis.svg" alt="Ophis" width="64" height="64" /></span>
 
     <span class="node token" style={place(180, 0)}>
-      <span class="disc"><img src="/logos/solana.svg" alt="" width="66" height="66" /></span>
-      <span class="name"><small>You sell</small>SOL</span>
+      <span class="disc"><img src={sell.logo} alt="" width="66" height="66" /></span>
+      <span class="name"><small>You sell</small>{sell.name}</span>
     </span>
-    {venues.map(({ name, logo, deg, fill }, index) => (
+    {venues.map(({ node, deg }, index) => (
       <span class="node venue" style={`${place(deg, index + 1)};--w:${index}`}>
-        <span class="disc"><img class:list={[{ fill }]} src={logo} alt={`${name} logo`} width="56" height="56" /></span>
-        <span class="name">{name}</span>
+        <span class="disc" style={'color' in node ? `background:${node.color}` : undefined}>
+          {'logo' in node ? (
+            <img class:list={[{ fill: node.fill }]} src={node.logo} alt={`${node.name} logo`} width="56" height="56" />
+          ) : (
+            <svg viewBox="0 0 24 24" width="54%" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={node.path} /></svg>
+          )}
+        </span>
+        <span class="name">{node.name}</span>
       </span>
     ))}
     <span class="node token receive" style={place(0, venues.length + 1)}>
-      <span class="disc"><img src="/logos/swap-story/usdc.svg" alt="" width="66" height="66" /></span>
+      <span class="disc"><img src={buy.logo} alt="" width="66" height="66" /></span>
       <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></svg></span>
-      <span class="name"><small>You receive</small>USDC</span>
+      <span class="name"><small>You receive</small>{buy.name}</span>
     </span>
   </label>
 </figure>
@@ -135,9 +168,7 @@ const venues = [
     .check svg { width: 12px; height: 12px; }
   }
 
-  /* The loop, one swap every --t: the order travels to the solver, quotes go out to the
-     six venues and come back, one venue wins (each in turn), USDC travels to the wallet
-     and is confirmed. Positions inside the drawing are in its own units (0 to 100). */
+  /* One swap per cycle, highlighting a different node each time. */
   @media (prefers-reduced-motion: no-preference) {
     .orbit { --t: 5.2s; --start: 0.9s; }
     .stage { cursor: pointer; }
@@ -177,7 +208,6 @@ const venues = [
     59%, 100% { transform: translate(50px, 50px); opacity: 0; }
   }
   @keyframes orbit-think { 0%, 21%, 60%, 100% { scale: 1; } 40% { scale: 1.05; } }
-  /* One sixth of this longer loop is a venue's own swap; it wins from about 60% to 92% of it. */
   @keyframes orbit-win {
     0%, 9.6%, 15.8%, 100% { box-shadow: 0 0 0 0 rgba(200, 150, 120, 0); }
     10.2%, 15.2% { box-shadow: 0 0 0 3px var(--ophis-peach), 0 0 0 4.5px #c89678; }
