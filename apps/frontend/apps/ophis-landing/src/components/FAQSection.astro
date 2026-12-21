@@ -21,7 +21,7 @@ import { jsonLdSafe } from '../lib/jsonld'
 
 export interface Props {
   /** Questions to show instead of the home page's; the markup and the schema read the same array. */
-  faqs?: { q: string; a: string }[]
+  faqs?: { q: string; a: string; id?: string }[]
   /** @id of the FAQPage node. A page that shows the section passes its own. */
   schemaId?: string
   /** Heading: plain start, italic end. */
@@ -29,7 +29,7 @@ export interface Props {
   emphasis?: string
 }
 
-const homeFaqs: { q: string; a: string }[] = [
+const homeFaqs: Props['faqs'] = [
   {
     q: 'What is Ophis?',
     a: `Ophis is an intent-based, MEV-protected DEX aggregator for agents and tokenized markets. Traders can route supported stablecoins, Stock Tokens, tokenized stocks, and other onchain assets; builders can integrate through MCP, SDK, or API. Ophis batch-settles on supported EVM chains, swaps SOL and SPL tokens natively on Solana, and adds NEAR sources and destinations including ${nearNetworkList}. External-source swaps use a deposit flow in the standalone app. Standard swaps are non-custodial, and Ophis is a CoW Protocol fork.`,
@@ -80,7 +80,7 @@ const faqSchema = {
     <div class="faq-list stagger">
       {
         faqs.map((f) => (
-          <details name={home ? 'home-faq' : undefined} class="faq-item reveal-up" data-reveal>
+          <details id={f.id} name={home ? 'home-faq' : undefined} class="faq-item reveal-up" data-reveal>
             <summary>
               <h3 class="faq-q">{f.q}</h3>
               {home && <span class="pm" aria-hidden="true"></span>}
@@ -117,6 +117,7 @@ const faqSchema = {
     font-size: 40px;
     margin: 0 0 50px;
   }
+  .faq-item[id] { scroll-margin-top: 92px; }
   .faq-list { display: flex; flex-direction: column; gap: 12px; }
   .faq-item {
     background: var(--ophis-surface);

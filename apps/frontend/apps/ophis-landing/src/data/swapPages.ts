@@ -1,4 +1,4 @@
-import { SOLANA_PROGRAM, SOLANA_SWAP_URL } from './chains'
+import { EVM_CHAIN_COUNT, SOLANA_PROGRAM, SOLANA_SWAP_URL } from './chains'
 import { FAQS, FEES, STEPS } from './solanaSwap.const'
 
 const settlement = '0x9008D19f58AAbD9eD0D60971565AA8510560ab41'
@@ -156,3 +156,16 @@ const solana = {
 
 export const swapPages = [ethereum, bitcoin, solana].map(page => ({ ...page, logo: page.slug === 'bitcoin' ? page.buy.logo : page.sell.logo }))
 export type SwapPage = (typeof swapPages)[number]
+
+export const networkDirectory = {
+  slug: 'chains' as const, crumb: 'Supported chains', logo: '/logos/swap-story/ophis.svg',
+  eyebrow: 'Network coverage', headline: 'Supported', emphasis: 'chains',
+  intro: `Check chain IDs and settlement for your treasury across ${EVM_CHAIN_COUNT} EVM chains. See what your wallet needs for Solana swaps and Bitcoin payments.`,
+  wallets: { label: 'Wallet integration' },
+  facts: [
+    { href: '#chains', title: `${EVM_CHAIN_COUNT} EVM chains`, text: 'Look up each chain ID and who runs its batch auctions.' },
+    { href: '#solana', title: 'Solana', text: 'Swap SOL and SPL tokens directly with a Solana wallet.' },
+    { href: '#bitcoin', title: 'Bitcoin & Lightning', text: 'Check which address or invoice you need to receive BTC.' },
+    { href: '#cross-chain', title: 'Cross-chain routes', text: 'Find deposit networks and check the requirements for each route.' },
+  ],
+}

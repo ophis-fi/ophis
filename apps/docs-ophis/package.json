@@ -46,7 +46,7 @@
     ]
   },
   "engines": {
-    "node": ">=20.0"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "pnpm": {
     "ignoredBuiltDependencies": [
@@ -87,7 +87,8 @@
       "tinypool": "2.1.2",
       "postcss-selector-parser@<7.1.6": "^7.1.6",
       "follow-redirects": "^1.16.2",
-      "cross-spawn": "^7.1.0"
+      "cross-spawn": "^7.1.0",
+      "parse5@>=7.0.0 <8.1.1": "8.1.1"
     },
     "patchedDependencies": {
       "picomatch@2.3.2": "../../patches/picomatch@2.3.2.patch",

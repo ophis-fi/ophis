@@ -100,7 +100,8 @@
       "fast-copy@>=3.0.0 <3.1.0": "^3.1.0",
       "@solana/web3.js>jayson": "5.0.0",
       "follow-redirects": "^1.16.2",
-      "cross-spawn": "^7.1.0"
+      "cross-spawn": "^7.1.0",
+      "parse5@>=7.0.0 <8.1.1": "8.1.1"
     },
     "patchedDependencies": {
       "picomatch@2.3.2": "patches/picomatch@2.3.2.patch",

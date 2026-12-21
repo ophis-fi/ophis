@@ -35,6 +35,18 @@ test('native animation rotates crosschain, same-chain and stock examples without
   await expect(story).toHaveAttribute('data-example', example ?? '')
 })
 
+test('open swap examples adapt when crossing the mobile breakpoint', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/supported-chains')
+  await page.getByText('Explore other swap examples', { exact: true }).click()
+  for (const width of [850, 851, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(page.locator('#playground')).toHaveAttribute('viewBox', width <= 850 ? '0 80 360 790' : '0 70 1080 450')
+  }
+  expect(errors).toEqual([])
+})
+
 for (const width of [320, 390, 768, 850, 851, 1024, 1100, 1440, 1920]) {
   test(`component fits the landing at ${width}px with local artwork and static reduced motion`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })

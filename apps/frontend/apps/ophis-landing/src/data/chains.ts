@@ -59,6 +59,22 @@ export const SOVEREIGN_CHAIN_LIST = new Intl.ListFormat('en', {
 /** Additional networks available through the standalone app's NEAR source/deposit and destination flows. */
 export const NEAR_NETWORKS = ['Solana', 'Bitcoin', 'Monad', 'Hyperliquid', 'X Layer', 'Sui', 'Tron', 'Starknet', 'Zcash'] as const
 
+export const destinationLogos: Record<(typeof NEAR_NETWORKS)[number], string> = {
+  Solana: '/logos/solana.svg',
+  Bitcoin: '/logos/bitcoin.svg',
+  Monad: '/logos/chain-monad.png',
+  Hyperliquid: '/logos/chain-hyperliquid.svg',
+  'X Layer': '/logos/chain-xlayer.png',
+  Sui: '/logos/chain-sui.png',
+  Tron: '/logos/chain-tron.svg',
+  Starknet: '/logos/chain-starknet.svg',
+  Zcash: '/logos/chain-zcash.svg',
+}
+export const chainMarks = [
+  ...EVM_CHAINS.map((c) => ({ name: c.shortName, logo: c.logo })),
+  ...NEAR_NETWORKS.map((name) => ({ name, logo: destinationLogos[name] })),
+]
+
 export const NEAR_NETWORK_LIST = new Intl.ListFormat('en', {
   style: 'long',
   type: 'conjunction',

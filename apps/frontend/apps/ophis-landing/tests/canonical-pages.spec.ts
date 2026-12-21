@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SOVEREIGN_CHAINS } from '../src/data/chains'
+import { EVM_CHAINS, NEAR_NETWORKS, SOVEREIGN_CHAINS } from '../src/data/chains'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const dist = (f: string) => join(__dirname, '..', 'dist', f)
@@ -163,7 +163,7 @@ for (const p of PAGES) {
     expect(types).toContain('BreadcrumbList')
     expect(types).toContain('FAQPage')
 
-    if (['/swap/ethereum', '/swap/bitcoin', '/swap/solana'].includes(p.route)) {
+    if (['/supported-chains', '/swap/ethereum', '/swap/bitcoin', '/swap/solana'].includes(p.route)) {
       await expect(page.locator('main')).not.toContainText('Last updated')
     } else {
       await expect(page.locator('.updated time')).toBeVisible()
@@ -230,11 +230,28 @@ test('search-intent guides answer the target questions and link the unified swap
 
 test('supported-chains lists every chain from the canonical data, sovereigns badged', async ({ page }) => {
   await page.goto('/supported-chains')
-  const table = page.locator('.prose table').first()
-  for (const name of ['Ethereum', 'Robinhood Chain', 'Optimism', 'Plasma', 'Solana', 'Bitcoin']) {
-    await expect(table).toContainText(name)
+  const table = page.getByRole('table', { name: 'EVM networks.' })
+  await expect(table.locator('tbody tr')).toHaveCount(EVM_CHAINS.length)
+  for (const chain of EVM_CHAINS) {
+    const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: chain.name, exact: true }) })
+    await expect(row.locator('code')).toHaveText(String(chain.chainId))
+    await expect(row.locator('td').last()).toHaveText(chain.sovereign ? 'Ophis-operated' : 'CoW Protocol')
   }
   await expect(table.locator('.badge')).toHaveCount(SOVEREIGN_CHAINS.length)
+  await expect(page.locator('.destinations li')).toHaveText([...NEAR_NETWORKS])
+  await expect(page.locator('.orbit .node')).toHaveCount(8)
+  await expect(page.locator('.hero .cta-primary')).toHaveAttribute('href', 'https://business.ophis.fi/')
+  for (const target of ['chains', 'solana', 'bitcoin', 'cross-chain']) {
+    await expect(page.locator(`.facts a[href="#${target}"]`)).toBeVisible()
+    await expect(page.locator(`#${target}`)).toBeVisible()
+  }
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.hero .example').click()
+  await expect(table).toBeInViewport()
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto')
+  await expect(table.locator('code').first()).toHaveCSS('white-space', 'nowrap')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('supported-chains explains the current SDK, Arc referrals and enrollment', async ({ page, request }) => {
@@ -253,10 +270,12 @@ test('supported-chains explains the current SDK, Arc referrals and enrollment', 
   await expect(body).toContainText('Registration alone does not establish partner affiliation')
   await expect(body).toContainText('register the actual order owner for trade indexing and the USDG trade-rewards campaign.')
   await expect(body).toContainText('Track routed volume by appCode in the earnings report at rebates.ophis.fi/earnings/<appCode>.')
+  await body.getByText('Order registration and referrals', { exact: true }).click()
   await expect(body.locator('a[href="https://swap.ophis.fi/#/rewards"]')).toBeVisible()
-  await expect(page.locator('.updated time')).toHaveAttribute('datetime', /2026-12-21/)
   const ldBlocks = await page.locator('script[type="application/ld+json"]').allTextContents()
-  const faq = ldBlocks.map((block) => JSON.parse(block)).find((block) => block['@type'] === 'FAQPage')
+  const schemas = ldBlocks.map(block => JSON.parse(block))
+  expect(schemas.find(block => block['@type'] === 'WebPage').dateModified).toBe('2026-12-21')
+  const faq = schemas.find(block => block['@type'] === 'FAQPage')
   expect(JSON.stringify(faq)).toContain(`SDK v${sdk.version} and hosted MCP include Arc (5042)`)
   const guide = await request.get('/.well-known/agent-skills/ophis/SKILL.md')
   expect(guide.ok()).toBe(true)
