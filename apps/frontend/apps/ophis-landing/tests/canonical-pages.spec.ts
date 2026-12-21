@@ -35,8 +35,8 @@ const PAGES = [
     canonical: 'https://ophis.fi/swap/robinhood-chain/',
     h1: 'Swap on Robinhood Chain',
   },
-  { route: '/swap/ethereum', canonical: 'https://ophis.fi/swap/ethereum/', h1: 'Swap tokens on Ethereum' },
-  { route: '/swap/bitcoin', canonical: 'https://ophis.fi/swap/bitcoin/', h1: 'Swap USDC to Bitcoin' },
+  { route: '/swap/ethereum', canonical: 'https://ophis.fi/swap/ethereum/', h1: 'Swap on Ethereum. Set your limits.' },
+  { route: '/swap/bitcoin', canonical: 'https://ophis.fi/swap/bitcoin/', h1: 'From USDC to native Bitcoin.' },
   { route: '/swap/solana', canonical: 'https://ophis.fi/swap/solana/', h1: 'Swap on Solana. On your terms.' },
   {
     route: '/migrate/odos-api',
@@ -117,11 +117,36 @@ test('swap guides open the selected network with a labeled BTC example and no re
     ['solana', '#/swap?network=solana'],
   ]) {
     await page.goto('/swap/' + network)
-    const action = page.locator('main a.cta-primary').first()
+    const action = page.locator('.hero a[href^="https://swap.ophis.fi/"]')
     await expect(action).toHaveAttribute('href', 'https://swap.ophis.fi/' + target)
     if (network === 'bitcoin') await expect(action).toHaveText('Preview 50 USDC in BTC')
   }
 })
+
+for (const network of ['ethereum', 'bitcoin']) {
+  test(`${network} presents business, wallet and swap paths in order`, async ({ page }) => {
+    await page.goto('/swap/' + network)
+    const links = page.locator('.hero a')
+    await expect(links).toHaveText(['Ophis for Business', network === 'ethereum' ? 'Wallet integration' : 'Link from your app', /Swap on Ethereum|Preview 50 USDC in BTC/])
+    await expect(links.first()).toHaveAttribute('href', 'https://business.ophis.fi/')
+    await links.nth(1).click()
+    await expect(page.locator('#wallets')).toBeInViewport()
+    await expect(page.locator('.facts li')).toHaveCount(4)
+    await expect(page.locator('.fees tbody tr')).toHaveCount(3)
+    await expect(page.locator('.guide')).toHaveCount(2)
+    await expect(page.locator('.guide .pair')).toHaveCSS('display', 'flex')
+    const blocks = await page.locator('script[type="application/ld+json"]').allTextContents()
+    const how = blocks.map(block => JSON.parse(block)).find(block => block['@type'] === 'HowTo')
+    expect(how.step).toHaveLength(5)
+    await expect(page.locator('.steps h3')).toHaveText(how.step.map((step: { name: string }) => step.name))
+    await page.locator('#orbitPause').press('Space')
+    await expect(page.locator('.packet-in')).toHaveCSS('animation-play-state', 'paused')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('.packet-in')).toHaveCSS('animation-name', 'none')
+    await page.setViewportSize({ width: 320, height: 640 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  })
+}
 
 for (const p of PAGES) {
   test(`${p.route} renders with canonical, breadcrumb and FAQ schema`, async ({ page }) => {

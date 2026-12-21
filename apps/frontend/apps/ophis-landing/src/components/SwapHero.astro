@@ -1,9 +1,12 @@
 ---
-/* Top of /swap/solana/: breadcrumb, the headline with its two actions, the
-   wallets that connect, the moving picture, and four facts a visitor or an answer
-   engine gets without scrolling far. */
-import SolanaOrbit from './SolanaOrbit.astro'
-import { SOLANA_SWAP_URL, SOLANA_VENUE_LIST as venues } from '../data/chains'
+import SwapOrbit from './SwapOrbit.astro'
+import { SOLANA_VENUE_LIST as venues } from '../data/chains'
+import type { SwapPage } from '../data/swapPages'
+
+interface Props { page: SwapPage }
+const { page } = Astro.props
+const solana = page.slug === 'solana'
+const primary = solana ? page.app : { href: 'https://business.ophis.fi/', label: 'Ophis for Business' }
 
 const wallets = [
   { name: 'Phantom', logo: '/logos/wallets/phantom.svg' },
@@ -11,45 +14,51 @@ const wallets = [
   { name: 'Backpack', logo: '/logos/wallets/backpack.png' },
   { name: 'WalletConnect', logo: '/logos/wallets/walletconnect.svg' },
 ]
-const facts = [
+const solanaFacts = [
   { title: 'Base fees from 0.01%', text: '0.01% on stablecoin pairs and on SOL against a stablecoin. 0.05% on other pairs.' },
   { title: 'Multiple liquidity sources', text: `${venues} quoted directly, plus available routes through Jupiter.` },
   { title: 'Your minimum, enforced', text: 'The Ophis program on Solana rejects any settlement below the minimum you accept.' },
   { title: 'Your wallet, your keys', text: 'Ophis prepares the market swap and your wallet signs the transaction.' },
 ]
+const facts = solana ? solanaFacts : page.facts
 ---
 <nav class="crumbs" aria-label="Breadcrumb">
   <a href="/">Home</a>
   <span class="sep" aria-hidden="true">/</span>
-  <span aria-current="page">Swap on Solana</span>
+  <span aria-current="page">{page.crumb}</span>
 </nav>
 
 <section class="hero" aria-labelledby="heroTitle">
   <div class="hero-copy">
-    <p class="eyebrow"><img src="/logos/solana.svg" alt="" width="20" height="20" />Native Solana swaps</p>
-    <h1 class="serif" id="heroTitle">Swap on Solana. <br /><em>On your terms.</em></h1>
-    <p class="lede">
-      Swap SOL and SPL tokens from your wallet. Review the minimum you’ll receive before you
-      confirm. With atomic execution, both transfers settle in one transaction.
-    </p>
+    <p class="eyebrow"><img src={page.logo} alt="" width="20" height="20" />{page.eyebrow}</p>
+    <h1 class="serif" id="heroTitle">{page.headline} <br /><em>{page.emphasis}</em></h1>
+    <p class="lede">{page.intro}</p>
     <div class="ctas">
-      <a class="cta-primary" href={SOLANA_SWAP_URL}>Swap on Solana</a>
-      <a class="cta-secondary" href="#how">How it works</a>
+      <a class="cta-primary" href={primary.href}>{primary.label}</a>
+      <a class="cta-secondary" href={solana ? '#how' : '#wallets'}>{solana ? 'How it works' : page.wallets.label}</a>
     </div>
-    <div class="wallets">
-      <span id="walletsLabel">Works with</span>
-      <ul aria-labelledby="walletsLabel">
-        {wallets.map(({ name, logo }) => (
-          <li><img src={logo} alt="" width="22" height="22" />{name}</li>
-        ))}
-      </ul>
-    </div>
+    {solana ? (
+      <div class="wallets">
+        <span id="walletsLabel">Works with</span>
+        <ul aria-labelledby="walletsLabel">
+          {wallets.map(({ name, logo }) => (
+            <li><img src={logo} alt="" width="22" height="22" />{name}</li>
+          ))}
+        </ul>
+      </div>
+    ) : (
+      <a class="example" href={page.app.href}>
+        <img src={page.sell.logo} alt="" width="24" height="24" />
+        <img src={page.buy.logo} alt="" width="24" height="24" />
+        {page.app.label}
+      </a>
+    )}
   </div>
-  <SolanaOrbit />
+  <SwapOrbit page={page} />
 </section>
 
 <section class="facts" aria-labelledby="factsTitle">
-  <h2 class="sr-only" id="factsTitle">Solana swaps at a glance</h2>
+  <h2 class="sr-only" id="factsTitle">{page.name} swaps at a glance</h2>
   <ul>
     {facts.map(({ title, text }) => (
       <li>
@@ -89,6 +98,10 @@ const facts = [
   .cta-secondary { color: var(--ophis-fg); border-color: var(--ophis-border); }
   .cta-secondary:hover { background: var(--ophis-surface); }
 
+  .example { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; color: inherit; font-size: 15px; font-weight: 500; text-underline-offset: 4px; }
+  .example img { border-radius: 50%; }
+  .example img + img { margin: 0 10px 0 -7px; outline: 2px solid var(--ophis-bg); }
+
   .wallets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 28px; font-size: 14px; color: var(--ophis-fg-muted); }
   .wallets ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
   .wallets li {
@@ -112,6 +125,8 @@ const facts = [
   @media (max-width: 640px) {
     .crumbs { padding: 20px 16px 0; }
     .hero { padding: 24px 16px 0; }
+    .ctas:has(+ .example) { gap: 8px; }
+    .ctas:has(+ .example) a { padding-inline: 14px; font-size: 14px; }
     .facts { padding: 40px 16px 0; }
     .facts ul { gap: 20px 16px; }
     .facts h3 { font-size: 16px; }

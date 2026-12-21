@@ -30,13 +30,12 @@ export interface Props {
   heading: string
   lede: string
   updated: Date
-  action?: { href: string; label: string }
   faqs?: Faq[]
   /** Additional page-specific JSON-LD payloads (e.g. an ItemList). */
   extraLd?: object[]
 }
 
-const { title, description, path, heading, lede, updated, action, faqs = [], extraLd = [] } = Astro.props
+const { title, description, path, heading, lede, updated, faqs = [], extraLd = [] } = Astro.props
 const url = `https://ophis.fi${path}`
 // timeZone UTC: dates are date-only ISO strings (UTC midnight); without it a
 // build machine west of UTC renders the visible date one day earlier than the
@@ -85,13 +84,9 @@ const faqLd = faqs.length
       <header class="page-header">
         <h1 class="serif">{heading}</h1>
         <p class="lede">{lede}</p>
-        {action ? (
-          <a class="cta-primary" href={action.href}>{action.label}</a>
-        ) : (
-          <p class="updated">
-            Last updated: <time datetime={updated.toISOString().slice(0, 10)}>{fmtDate}</time>
-          </p>
-        )}
+        <p class="updated">
+          Last updated: <time datetime={updated.toISOString().slice(0, 10)}>{fmtDate}</time>
+        </p>
       </header>
       <div class="prose">
         <slot />
@@ -164,16 +159,6 @@ const faqLd = faqs.length
     font-size: 19px;
     line-height: 1.55;
     margin: 0 0 14px;
-  }
-  .cta-primary {
-    display: inline-block;
-    margin-top: 8px;
-    padding: 14px 22px;
-    border-radius: 100px;
-    background: var(--ophis-saffron-60);
-    color: #fff;
-    font-weight: 500;
-    text-decoration: none;
   }
   .updated {
     font-size: 13px;
