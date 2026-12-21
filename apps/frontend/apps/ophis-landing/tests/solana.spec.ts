@@ -80,7 +80,7 @@ test('Solana has its own page, and the fee, chain and AI surfaces agree with it'
 
   await page.goto('/supported-chains')
   await expect(page.locator('main')).toContainText('Does Ophis support Solana?')
-  await expect(page.locator('.prose table a[href="/swap/solana/"]')).toBeVisible()
+  await expect(page.locator('#solana a[href="/swap/solana/"]')).toBeVisible()
 
   await page.goto('/')
   await expect(page.locator('#faq')).toContainText('swaps natively on Solana with a Solana wallet')

@@ -8,22 +8,38 @@
  */
 import SwapStory from '../components/SwapStory.astro'
 import ProtocolsSection from '../components/ProtocolsSection.astro'
-import ContentPage from '../layouts/ContentPage.astro'
+import Base from '../layouts/Base.astro'
+import Nav from '../components/Nav.astro'
+import Footer from '../components/Footer.astro'
+import SwapHero from '../components/SwapHero.astro'
+import FAQSection from '../components/FAQSection.astro'
+import FinalCTA from '../components/FinalCTA.astro'
+import { networkDirectory } from '../data/swapPages'
+import { jsonLdSafe } from '../lib/jsonld'
 import sdkPackage from '../../../../../../packages/sdk/package.json'
 import { canonicalPage } from '../data/canonicalPages'
 import {
   EVM_CHAINS,
   EVM_CHAIN_COUNT,
-  SOVEREIGN_CHAINS,
+  destinationLogos,
   SOVEREIGN_CHAIN_LIST as sovereignList,
   NEAR_NETWORKS,
   NEAR_NETWORK_LIST as nearNetworkList,
 } from '../data/chains'
 
-const { updated } = canonicalPage('/supported-chains/')
+const { path, updated } = canonicalPage('/supported-chains/')
+const url = `https://ophis.fi${path}`
+const title = `Supported chains: ${EVM_CHAIN_COUNT} EVM chains and Solana | Ophis`
+const description = 'Find chain IDs and settlement operators for EVM networks. Check native Solana swaps, Bitcoin and Lightning payments, and cross-chain routes on Ophis.'
+const guides: Record<string, string> = {
+  ethereum: '/swap/ethereum/',
+  arc: '/blog/swap-on-arc/',
+  robinhood: '/swap/robinhood-chain/',
+}
 // Alphabetical for the reference table (the homepage strip keeps display order).
 const tableChains = [...EVM_CHAINS].sort((a, b) => a.name.localeCompare(b.name))
 
+// Preserve links from the former article navigation.
 const FAQS = [
   {
     q: 'Which chains does Ophis support?',
@@ -61,175 +77,264 @@ const FAQS = [
     q: 'Is there a testnet?',
     a: `Yes. The Sepolia testnet is available for integration testing. This page lists production chains only.`,
   },
-]
+].map((faq, i) => ({ ...faq, id: `article-section-${i + 3}` }))
 
 const itemListLd = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
-  '@id': 'https://ophis.fi/supported-chains/#chains',
+  '@id': `${url}#chains`,
   name: `EVM chains supported by Ophis`,
   numberOfItems: EVM_CHAIN_COUNT,
-  itemListElement: EVM_CHAINS.map((c, i) => ({
+  itemListElement: tableChains.map((c, i) => ({
     '@type': 'ListItem',
     position: i + 1,
     name: c.name,
   })),
 }
+
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  '@id': `${url}#breadcrumb`,
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://ophis.fi/' },
+    { '@type': 'ListItem', position: 2, name: networkDirectory.crumb, item: url },
+  ],
+}
+const webPage = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${url}#webpage`,
+  url, name: title, description,
+  dateModified: updated.toISOString().slice(0, 10),
+  breadcrumb: { '@id': breadcrumb['@id'] },
+  mainEntity: { '@id': itemListLd['@id'] },
+}
 ---
-
-<ContentPage
-  title={`Supported chains: ${EVM_CHAIN_COUNT} EVM chains and Solana | Ophis`}
-  description={`Ophis EVM chains list: ${EVM_CHAIN_COUNT} mainnets, native Solana swaps and supported bridge networks. Compare chain choices, fees and settlement modes.`}
-  path="/supported-chains/"
-  heading="Supported chains"
-  lede={`Ophis settles MEV-protected batch auctions on ${EVM_CHAIN_COUNT} EVM chains, swaps natively on Solana, and supports ${nearNetworkList} through NEAR Intents, including externally funded source swaps. Availability depends on the live assets and quote.`}
-  updated={updated}
-  faqs={FAQS}
-  extraLd={[itemListLd]}
->
-  <p>
-    <strong>The short version:</strong> {EVM_CHAIN_COUNT} EVM chains, {SOVEREIGN_CHAINS.length} of
-    them Ophis-operated ({sovereignList}), native swaps on Solana, plus {nearNetworkList} as NEAR sources and destinations in the standalone app.
-    The full table with chain IDs and settlement mode:
-  </p>
-
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Chain</th>
-        <th scope="col">Chain ID</th>
-        <th scope="col">Settlement</th>
-      </tr>
-    </thead>
-    <tbody>
-      {tableChains.map((c) => (
-        <tr>
-          <td>{c.name}</td>
-          <td><code>{c.chainId}</code></td>
-          <td>
-            {c.sovereign ? (
-              <span class="badge">Ophis-operated</span>
-            ) : (
-              'Batch-auction settlement'
-            )}
-          </td>
-        </tr>
-      ))}
-      <tr>
-        <td><a href="/swap/solana/">Solana</a></td>
-        <td>n/a</td>
-        <td>Native swaps with a Solana wallet, settled by the Ophis program on Solana</td>
-      </tr>
-      {NEAR_NETWORKS.map((d) => (
-        <tr>
-          <td>{d === 'Solana' ? 'Solana, to or from another network' : d}</td>
-          <td>n/a</td>
-          <td>NEAR source deposit or destination; route-dependent</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-
-  <h2>Smart Save on EVM networks</h2>
-  <p>
-    For eligible same-chain swaps, Smart Save waits for the next five-minute batch.
-    The Ophis base fee is waived on Optimism, Robinhood Chain and Arc. On the other
-    eligible networks the applicable upstream volume fee is waived. Linea has no
-    Smart Save schedule. Check <a href="/pricing/#smart-save">which fees still apply</a>.
-  </p>
-  <h2>Bitcoin, Lightning and TENET</h2>
-  <p>
-    In the standalone app, choose on-chain Bitcoin or Lightning for supported stablecoin pairs.
-    When receiving BTC, use an on-chain address or a fixed-amount Lightning invoice for the selected network.
-    If your order uses swap keys, save the encrypted backup before funding.
-    See <a href="https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning">payment and recovery steps</a>.
-  </p>
-  <p>
-    <a href="https://docs.ophis.fi/networks-assets/#tenet">TENET</a> connects supported USDT0, XAUT0
-    and USAT pairs on EVM networks. USDT transfers between Solana and Ethereum or Arbitrum
-    require both wallets. Review the route and costs before sending.
-  </p>
-
-  {FAQS.map((f) => (
-    <section>
-      <h2>{f.q}</h2>
-      <p>{f.a}</p>
-    </section>
+<Base title={title} description={description} canonical={url}>
+  {[breadcrumb, webPage, itemListLd].map(data => (
+    <script slot="head" type="application/ld+json" is:inline set:html={jsonLdSafe(data)} />
   ))}
+  <Nav />
+  <main id="main" tabindex="-1">
+    <SwapHero page={networkDirectory} />
 
-  <p>
-    Explore <a href="/swap/ethereum/">Ethereum token swaps</a>, <a href="/swap/solana/">native Solana swaps</a>
-    and <a href="/swap/bitcoin/">USDC to Bitcoin routes</a>.
-    For Arc, see <a href="/blog/swap-on-arc/">how to swap on Arc</a>.
-    For Stock Token markets, see <a href="/swap/robinhood-chain/">swapping on Robinhood Chain</a>.
-    Compare <a href="/blog/crosschain-swap/">cross-chain swap and bridge fees</a> and review
-    <a href="/pricing/">Ophis fees</a>. For network fee mechanics, see
-    <a href="https://ethereum.org/gas/">Ethereum gas</a>,
-    <a href="https://polygon.technology/blog/matic-to-pol-migration-is-99-complete-everything-you-need-to-know">Polygon gas</a> and
-    <a href="https://ethereum.org/developers/docs/scaling/optimistic-rollups/">Ethereum rollup fees</a>.
-    <a href="https://swap.ophis.fi/">Open the Ophis swap app</a> to check token support and executable liquidity.
-  </p>
+    <div class="band">
+      <section class="split" id="chains" aria-labelledby="evmTitle">
+        <div class="intro">
+          <p class="eyebrow">Batch auctions</p>
+          <h2 class="serif" id="evmTitle">EVM networks.</h2>
+          <p class="lede">Match the chain ID in your wallet to the network that holds your assets. Ophis runs settlement on {sovereignList}. CoW Protocol hosts the other auctions.</p>
+          <a class="more" href="/pricing/">Compare settlement fees <span aria-hidden="true">→</span></a>
+          <details id="article-section-1">
+            <summary>Smart Save on EVM networks</summary>
+            <p>For eligible same-chain swaps, Smart Save waits for the next five-minute batch.
+              Ophis waives its base fee on {sovereignList}. Other eligible networks waive the upstream volume fee when it applies.
+              Linea has no Smart Save schedule. Check <a href="/pricing/#smart-save">which fees still apply</a>.</p>
+          </details>
+        </div>
+        <table aria-labelledby="evmTitle">
+          <thead>
+            <tr><th scope="col">Network</th><th scope="col">Chain ID</th><th scope="col">Settlement</th></tr>
+          </thead>
+          <tbody>
+            {tableChains.map(chain => (
+              <tr>
+                <th scope="row">
+                  <div class="mark">
+                    <img src={chain.logo} alt="" width="32" height="32" />
+                    {guides[chain.slug] ? <a href={guides[chain.slug]}>{chain.name}</a> : chain.name}
+                  </div>
+                </th>
+                <td><code>{chain.chainId}</code></td>
+                <td>{chain.sovereign ? <span class="badge">Ophis-operated</span> : 'CoW Protocol'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
 
-  <h2>For agents and integrators</h2>
-  <p>
-    SDK v{sdkPackage.version} and the hosted MCP server cover the EVM chains above, including Arc (5042).
-    External NEAR deposits and native Solana swaps are separate app flows, not orders built by these SDK/MCP tools. Bridge coverage remains route-specific; settled Arc trades are indexed for routed volume and referral attribution.
-  </p>
-  <p>
-    Arc trading requires SDK v0.4.3 or later. Arc referral codes require v0.4.4 or later.
-  </p>
-  <p><code>npm install @ophis/sdk@{sdkPackage.version}</code></p>
-  <p>
-    Before every order submission, register the actual order owner for trade indexing and the USDG trade-rewards campaign.
-    Registering only when the wallet connects is not sufficient. If a Safe owns the order, register the Safe address,
-    not its curator's or signer's wallet.
-  </p>
-  <p><code>{"await enrollOphisTrader(orderOwner, { blocking: true })"}</code></p>
-  <p>
-    If registration fails, retry registration before submitting the order. Do not submit an already accepted order
-    again just to fix registration. Registration alone does not establish partner affiliation: keep
-    <code>appCode</code> set to <code>'ophis'</code> and include your valid referral code separately in the order's metadata.
-    See the <a href="https://docs.ophis.fi/partners">partner integration guide</a> for the complete flow.
-  </p>
-  <p>
-    Create referral codes in the <a href="https://swap.ophis.fi/#/affiliate">swap app</a>.
-    MCP clients pass <code>referrerCode</code> to <code>build_order</code>.
-    Track routed volume by <code>appCode</code> in the earnings report at
-    <code>rebates.ophis.fi/earnings/&lt;appCode&gt;</code>.
-    View the USDG campaign on the <a href="https://swap.ophis.fi/#/rewards">trade rewards page</a>.
-  </p>
-  <p>
-    The machine-readable per-chain contract-pinning policy (settlement addresses, vault relayers,
-    EIP-712 domains, orderbook hosts) ships in the
-    <a href="https://ophis.fi/.well-known/agent-skills/ophis/SKILL.md">Ophis agent skill</a>
-    for the chains listed in that policy. For all supported EVM chains, including Arc,
-    the <a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">@ophis/sdk</a> v{sdkPackage.version} helpers
-    resolve the correct settlement domain per chain, and the
-    <a href="https://docs.ophis.fi/ai-agents">MCP server</a> exposes the same data through the
-    <code>list_chains</code> tool. Fee detail per chain lives on the
-    <a href="/pricing/">pricing page</a>.
-  </p>
+    <section class="split" aria-labelledby="routesTitle">
+      <div class="intro">
+        <p class="eyebrow">Wallets and payments</p>
+        <h2 class="serif" id="routesTitle">Solana and Bitcoin.</h2>
+        <p class="lede">Check the wallet, receiving address and payment method for your route in the Ophis app.</p>
+        <a class="more" href="https://swap.ophis.fi/">Open the swap app <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="routes">
+        <section id="solana">
+          <h3 class="mark"><img src={destinationLogos.Solana} width="36" height="36" alt="" />Native Solana</h3>
+          <p>Sign with a Solana wallet to swap SOL and SPL tokens. For atomic swaps, both transfers settle in one transaction. The Ophis program enforces your accepted minimum.</p>
+          <a class="more" href="/swap/solana/">Explore Solana swaps <span aria-hidden="true">→</span></a>
+        </section>
+        <section id="bitcoin">
+          <h3 class="mark" id="article-section-2"><img src={destinationLogos.Bitcoin} width="36" height="36" alt="" />Bitcoin and Lightning</h3>
+          <p>For supported stablecoin pairs, receive BTC at an on-chain Bitcoin address or with a fixed-amount Lightning invoice. If the route uses swap keys, save the encrypted backup before funding.</p>
+          <div class="links">
+            <a class="more" href="/swap/bitcoin/">Explore Bitcoin swaps <span aria-hidden="true">→</span></a>
+            <a class="more" href="https://docs.ophis.fi/networks-assets/#bitcoin-and-lightning">Payment and recovery <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+      </div>
+    </section>
 
-  <h2>Arc bridges and liquidity venues</h2>
-  <p>
-    Arc uses USDC for gas. The app includes Circle routes where both networks and assets
-    have configured mappings; consult the linked coverage guide and the live quote.
-    Eligible routes are exact-input, same-wallet transfers from an EOA without smart-account
-    code. Ethereum WBTC conversion follows Ethereum WBTC → Ethereum cirBTC → Arc cirBTC;
-    it is not a native Bitcoin bridge or a single atomic swap.
-  </p>
-  <p>
-    Arc routing lanes are configured for Uniswap v3, KyberSwap, Archery, Aero, Uniswap v4 and SushiSwap v3.
-    A venue name identifies liquidity used by a lane; the operator can still be Ophis.
-    Configuration does not guarantee a live quote or fill for every pair. See
-    <a href="https://docs.ophis.fi/networks-assets">networks, assets and feature availability</a>
-    for bridge recovery, confidentiality and institutional-feature boundaries.
-  </p>
-  <div slot="examples" class="examples">
-    <details class="more"><summary>Explore other swap examples</summary><SwapStory /></details>
-    <details class="more"><summary>Explore supported liquidity venues</summary><ProtocolsSection /></details>
-  </div>
-</ContentPage>
+    <div class="band">
+      <section class="split" id="cross-chain" aria-labelledby="crossTitle">
+        <div class="intro">
+          <p class="eyebrow">Transfers</p>
+          <h2 class="serif" id="crossTitle">Cross-chain routes.</h2>
+          <p class="lede">Check the asset, direction and receiving network in a live quote. A route can be available in only one direction.</p>
+          <a class="more" href="/blog/crosschain-swap/">Compare bridge fees <span aria-hidden="true">→</span></a>
+        </div>
+        <div>
+          <h3>NEAR Intents</h3>
+          <p>These networks can serve as sources or destinations in the standalone app. For deposits, verify the refund address and any required memo before sending.</p>
+          <ul class="destinations">
+            {NEAR_NETWORKS.map(name => (
+              <li class="mark"><img src={destinationLogos[name]} alt="" width="28" height="28" />{name}</li>
+            ))}
+          </ul>
+          <p class="note">Hyperliquid uses Hypercore spot balances. Zcash requires a transparent t1 or t3 address.</p>
+          <h3>TENET</h3>
+          <p>Transfer supported USDT0, XAUT0 and USAT pairs on EVM networks. USDT transfers between Solana and Ethereum or Arbitrum require both wallets.</p>
+          <a class="more" href="https://docs.ophis.fi/networks-assets/#tenet">TENET requirements <span aria-hidden="true">↗</span></a>
+          <details id="article-section-13">
+            <summary>Arc bridges and liquidity venues</summary>
+            <p>
+              Arc uses USDC for gas. The app includes Circle routes where both networks and assets
+              have configured mappings; consult the linked coverage guide and the live quote.
+              Eligible routes are exact-input, same-wallet transfers from an EOA without smart-account
+              code. Ethereum WBTC conversion follows Ethereum WBTC → Ethereum cirBTC → Arc cirBTC;
+              it is not a native Bitcoin bridge or a single atomic swap.
+            </p>
+            <p>
+              Arc routing lanes are configured for Uniswap v3, KyberSwap, Archery, Aero, Uniswap v4 and SushiSwap v3.
+              A venue name identifies liquidity used by a lane; the operator can still be Ophis.
+              Configuration does not guarantee a live quote or fill for every pair. See
+              <a href="https://docs.ophis.fi/networks-assets">networks, assets and feature availability</a>
+              for bridge recovery, confidentiality and institutional-feature boundaries.
+            </p>
+
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <section class="split" id="wallets" aria-labelledby="walletsTitle">
+      <div class="intro">
+        <p class="eyebrow" id="article-section-12">Wallet integration</p>
+        <h2 class="serif" id="walletsTitle">Integrate EVM swaps.</h2>
+        <p class="lede">Use the chain ID to select the signing domain and orderbook for each wallet order.</p>
+        <a class="more" href="https://docs.ophis.fi/partners">Partner integration guide <span aria-hidden="true">↗</span></a>
+      </div>
+      <div>
+        <h3>SDK and MCP coverage</h3>
+        <p>SDK v{sdkPackage.version} and the hosted MCP server cover the EVM chains above, including Arc (5042).
+          Native Solana swaps and external NEAR deposits use separate app flows.</p>
+        <p class="command"><code>npm install @ophis/sdk@{sdkPackage.version}</code></p>
+        <details>
+          <summary>Signing domains and orderbooks</summary>
+          <p>The <a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">@ophis/sdk</a> v{sdkPackage.version} helpers
+            resolve the settlement domain per chain. The <a href="https://docs.ophis.fi/ai-agents">MCP server</a> exposes the same data through <code>list_chains</code>.
+            See the <a href="/.well-known/agent-skills/ophis/SKILL.md">Ophis agent skill</a> for contract addresses, vault relayers, EIP-712 domains and orderbook hosts on the chains in its policy.</p>
+          <p>Arc trading requires SDK v0.4.3 or later. Arc referral codes require v0.4.4 or later.
+            Ophis indexes settled Arc trades for routed volume and referral attribution.</p>
+        </details>
+        <details>
+          <summary>Order registration and referrals</summary>
+          <p>Before every order submission, register the actual order owner for trade indexing and the USDG trade-rewards campaign.
+            If a Safe owns the order, register the Safe address. Registration at wallet connection alone is insufficient.</p>
+          <p class="command"><code>{"await enrollOphisTrader(orderOwner, { blocking: true })"}</code></p>
+          <p>If registration fails, retry it before submission. Never resubmit an accepted order to fix registration.</p>
+          <p>Registration alone does not establish partner affiliation. Keep <code>appCode</code> set to <code>'ophis'</code>
+            and include a valid referral code in the order metadata. Create codes in the <a href="https://swap.ophis.fi/#/affiliate">swap app</a>.
+            MCP clients pass <code>referrerCode</code> to <code>build_order</code>.</p>
+          <p>Track routed volume by <code>appCode</code> in the earnings report at <code>rebates.ophis.fi/earnings/&lt;appCode&gt;</code>.
+            View the <a href="https://swap.ophis.fi/#/rewards">USDG trade rewards</a>.</p>
+        </details>
+        <details>
+          <summary>Network fee references</summary>
+          <p>Check <a href="https://ethereum.org/gas/">Ethereum gas</a>,
+            <a href="https://polygon.technology/blog/matic-to-pol-migration-is-99-complete-everything-you-need-to-know">Polygon gas</a> and
+            <a href="https://ethereum.org/developers/docs/scaling/optimistic-rollups/">Ethereum rollup fees</a>.</p>
+        </details>
+      </div>
+    </section>
+
+    <div class="examples">
+      <details><summary>Explore other swap examples</summary><SwapStory /></details>
+      <details><summary>Explore supported liquidity venues</summary><ProtocolsSection /></details>
+    </div>
+    <FAQSection faqs={FAQS} schemaId={`${url}#faq`} lead="Questions about" emphasis="networks." />
+    <FinalCTA
+      lead="Swaps for" emphasis="your treasury."
+      text="Tell us which networks your team uses and how you approve transfers."
+      primary={{ href: 'https://swap.ophis.fi/#/contact', label: 'Talk to us' }}
+      secondary={{ href: 'https://docs.ophis.fi/networks-assets/', label: 'Read the docs' }}
+    />
+  </main>
+  <Footer />
+</Base>
 <style>
-  .examples{grid-column:1/-1;min-width:0;width:min(1080px,calc(100vw - 48px));margin-left:50%;transform:translateX(-50%)}.more{margin:18px auto}.more summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .band { margin-top: 64px; background: var(--ophis-fog); border-block: 1px solid var(--ophis-border); }
+  .split, .examples { max-width: 1200px; margin: 0 auto; padding: 72px 24px 0; }
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 64px; align-items: start; }
+  .band .split { padding-bottom: 72px; }
+  .intro { position: sticky; top: 96px; }
+  [id] { scroll-margin-top: 92px; }
+  .eyebrow { margin: 0 0 12px; }
+  h2 { font-size: clamp(32px, 3.6vw, 44px); margin: 0; }
+  h3 { font-size: 22px; font-weight: 500; letter-spacing: -.025em; margin: 0; }
+  .split p:not(.eyebrow) { margin: 12px 0 0; color: var(--ophis-fg-muted); }
+  a { color: var(--ophis-fg); text-underline-offset: 3px; }
+  .more { display: inline-block; font-size: 14px; font-weight: 500; text-decoration: none; margin-top: 18px; }
+  .more:hover { text-decoration: underline; }
+  .links { display: flex; flex-wrap: wrap; column-gap: 24px; }
+  .routes section { border-top: 1px solid var(--ophis-fg); padding-top: 24px; }
+  .routes section + section, .note + h3 { margin-top: 36px; }
+  .mark { display: flex; align-items: center; gap: 12px; font-weight: 500; }
+  .mark img { border-radius: 50%; object-fit: contain; flex: none; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
+  th, td { padding: 12px 0; border-bottom: 1px solid var(--ophis-border); font-weight: 400; }
+  thead th { padding-top: 0; border-color: var(--ophis-fg); font-weight: 500; font-size: 14px; }
+  td { color: var(--ophis-fg-muted); }
+  td code { white-space: nowrap; font-size: 14px; }
+  tr > :last-child { text-align: right; }
+  .badge { display: inline-block; padding: 4px 10px; font-size: 13px; font-weight: 500; color: var(--ophis-fg); background: var(--ophis-peach); border-radius: 9999px; }
+  .destinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px 0 0; padding: 0; border-top: 1px solid var(--ophis-fg); }
+  .destinations li { padding: 16px 0; border-bottom: 1px solid var(--ophis-border); font-size: 15px; }
+  .note { font-size: 14px; }
+  details { margin-top: 24px; border-top: 1px solid var(--ophis-border); }
+  details + details { margin: 0; }
+  details[open] { padding-bottom: 22px; }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; cursor: pointer; font-weight: 500; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; width: 8px; height: 8px; margin-right: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); flex: none; }
+  details[open] summary::after { transform: rotate(225deg); }
+  details p { font-size: 15px; overflow-wrap: anywhere; }
+  .command { padding: 16px; background: var(--ophis-surface); border: 1px solid var(--ophis-border); border-radius: 14px; overflow-wrap: anywhere; font-size: 14px; }
+  .examples details:first-child { margin: 0; border-color: var(--ophis-fg); }
+  .examples details:last-child { border-bottom: 1px solid var(--ophis-border); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:root) { scroll-behavior: auto; }
+  }
+  @media (max-width: 960px) {
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .intro { position: static; }
+  }
+  @media (max-width: 640px) {
+    .band { margin-top: 48px; }
+    .split, .examples { padding: 48px 16px 0; }
+    .band .split { padding-bottom: 48px; }
+    .destinations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mark { gap: 8px; }
+    .destinations li { font-size: 14px; }
+    table { font-size: 13px; }
+    table img { width: 24px; height: 24px; }
+    thead th, td code, .badge { font-size: 12px; }
+    th[scope="row"] { width: 47%; padding-right: 6px; }
+    .badge { padding: 4px 7px; }
+  }
 </style>

@@ -1,9 +1,9 @@
 ---
 import SwapOrbit from './SwapOrbit.astro'
-import { SOLANA_VENUE_LIST as venues } from '../data/chains'
-import type { SwapPage } from '../data/swapPages'
+import { destinationLogos, SOLANA_VENUE_LIST as venues } from '../data/chains'
+import type { SwapPage, networkDirectory } from '../data/swapPages'
 
-interface Props { page: SwapPage }
+interface Props { page: SwapPage | typeof networkDirectory }
 const { page } = Astro.props
 const solana = page.slug === 'solana'
 const primary = solana ? page.app : { href: 'https://business.ophis.fi/', label: 'Ophis for Business' }
@@ -20,7 +20,7 @@ const solanaFacts = [
   { title: 'Your minimum, enforced', text: 'The Ophis program on Solana rejects any settlement below the minimum you accept.' },
   { title: 'Your wallet, your keys', text: 'Ophis prepares the market swap and your wallet signs the transaction.' },
 ]
-const facts = solana ? solanaFacts : page.facts
+const facts: { title: string; text: string; href?: string }[] = solana ? solanaFacts : page.facts
 ---
 <nav class="crumbs" aria-label="Breadcrumb">
   <a href="/">Home</a>
@@ -46,6 +46,12 @@ const facts = solana ? solanaFacts : page.facts
           ))}
         </ul>
       </div>
+    ) : page.slug === 'chains' ? (
+      <a class="example" href="#chains">
+        <img src={destinationLogos.Solana} alt="" width="24" height="24" />
+        <img src={destinationLogos.Bitcoin} alt="" width="24" height="24" />
+        Browse networks
+      </a>
     ) : (
       <a class="example" href={page.app.href}>
         <img src={page.sell.logo} alt="" width="24" height="24" />
@@ -54,16 +60,16 @@ const facts = solana ? solanaFacts : page.facts
       </a>
     )}
   </div>
-  <SwapOrbit page={page} />
+  <SwapOrbit page={page.slug === 'chains' ? undefined : page} />
 </section>
 
 <section class="facts" aria-labelledby="factsTitle">
-  <h2 class="sr-only" id="factsTitle">{page.name} swaps at a glance</h2>
+  <h2 class="sr-only" id="factsTitle">{page.slug === 'chains' ? page.crumb : `${page.name} swaps`} at a glance</h2>
   <ul>
-    {facts.map(({ title, text }) => (
+    {facts.map(fact => (
       <li>
-        <h3>{title}</h3>
-        <p>{text}</p>
+        <h3>{fact.href ? <a href={fact.href}>{fact.title} <span aria-hidden="true">↓</span></a> : fact.title}</h3>
+        <p>{fact.text}</p>
       </li>
     ))}
   </ul>
@@ -114,6 +120,8 @@ const facts = solana ? solanaFacts : page.facts
   .facts ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; list-style: none; margin: 0; padding: 0; }
   .facts li { border-top: 1px solid var(--ophis-fg); padding-top: 16px; }
   .facts h3 { margin: 0 0 8px; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+  .facts a { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: inherit; text-decoration: none; }
+  .facts a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .facts p { margin: 0; font-size: 14px; color: var(--ophis-fg-muted); }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
@@ -121,6 +129,9 @@ const facts = solana ? solanaFacts : page.facts
     .hero { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
     h1 { font-size: clamp(42px, 7.4vw, 64px); }
     .facts ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 350px) {
+    .ctas:has(+ [href="#chains"]) a { flex: 1; }
   }
   @media (max-width: 640px) {
     .crumbs { padding: 20px 16px 0; }

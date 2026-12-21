@@ -1,8 +1,9 @@
 ---
+import { chainMarks } from '../data/chains'
 import type { SwapPage } from '../data/swapPages'
 
-interface Props { page: SwapPage }
-const { sell, buy, slug, name } = Astro.props.page
+interface Props { page?: SwapPage }
+const { page } = Astro.props
 
 const RING = 36.54 // ring radius, in % of the square
 const point = (deg: number) => {
@@ -44,15 +45,20 @@ const nodes: Record<SwapPage['slug'], Node[]> = {
     { name: 'Manifest', logo: '/logos/protocols/manifest.svg' },
   ],
 }
-const venues = nodes[slug].map((node, i) => {
-  const deg = [225, 270, 315, 45, 90, 135][i]
+const networks = chainMarks.filter(chain =>
+  ['Ethereum', 'Base', 'Arbitrum', 'Polygon', 'Optimism', 'Arc', 'Solana', 'Bitcoin'].includes(chain.name)
+)
+const ring: Node[] = page ? nodes[page.slug] : networks
+const venues = ring.map((node, i) => {
+  const deg = page ? [225, 270, 315, 45, 90, 135][i] : i * 360 / ring.length - 90
   return { node, deg, ...point(deg) }
 })
-const description = slug === 'solana'
-  ? 'A Solana swap on Ophis: SOL goes in, the Ophis solver prices five venues and can route through Jupiter, USDC comes out.'
-  : `${sell.name} to ${buy.name} on Ophis. Review the ${name} order details and check the receipt.`
+const description = !page ? 'A selection of networks supported by Ophis.'
+  : page.slug === 'solana'
+    ? 'A Solana swap on Ophis: SOL goes in, the Ophis solver prices five venues and can route through Jupiter, USDC comes out.'
+    : `${page.sell.name} to ${page.buy.name} on Ophis. Review the ${page.name} order details and check the receipt.`
 ---
-<figure class="orbit" aria-label={description}>
+<figure class:list={['orbit', { networks: !page }]} style={`--turns:${ring.length}`} aria-label={description}>
   <input class="pause" id="orbitPause" type="checkbox" aria-label="Pause the animation" />
   <label class="stage" for="orbitPause">
     <span class="motion-help" aria-hidden="true">Tap, click or press Space to pause</span>
@@ -65,19 +71,29 @@ const description = slug === 'solana'
       <circle cx="50" cy="50" r="49" fill="url(#orbitAura)" />
       <circle class="ring" cx="50" cy="50" r={RING} />
       {venues.map(({ x, y }, turn) => <line class="spoke" style={`--w:${turn}`} x1="50" y1="50" x2={x.toFixed(2)} y2={y.toFixed(2)} />)}
-      <line class="flow" x1="13.46" y1="50" x2="50" y2="50" stroke="url(#orbitIn)" />
-      <line class="flow" x1="50" y1="50" x2="86.54" y2="50" stroke="url(#orbitOut)" />
+      {page && (
+        <g>
+          <line class="flow" x1="13.46" y1="50" x2="50" y2="50" stroke="url(#orbitIn)" />
+          <line class="flow" x1="50" y1="50" x2="86.54" y2="50" stroke="url(#orbitOut)" />
+        </g>
+      )}
       {venues.map(({ x, y }, index) => <circle class="quote" r="0.9" style={`--x:${x.toFixed(2)}px;--y:${y.toFixed(2)}px;--i:${index}`} />)}
-      <g class="packet packet-in"><circle r="4.3" /><image href={sell.logo} x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
-      <g class="packet packet-out"><circle r="4.3" /><image href={buy.logo} x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
+      {page && (
+        <g>
+          <g class="packet packet-in"><circle r="4.3" /><image href={page.sell.logo} x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
+          <g class="packet packet-out"><circle r="4.3" /><image href={page.buy.logo} x="-3.3" y="-3.3" width="6.6" height="6.6" /></g>
+        </g>
+      )}
     </svg>
 
     <span class="hub"><img src="/logos/swap-story/ophis.svg" alt="Ophis" width="64" height="64" /></span>
 
-    <span class="node token" style={place(180, 0)}>
-      <span class="disc"><img src={sell.logo} alt="" width="66" height="66" /></span>
-      <span class="name"><small>You sell</small>{sell.name}</span>
-    </span>
+    {page && (
+      <span class="node token" style={place(180, 0)}>
+        <span class="disc"><img src={page.sell.logo} alt="" width="66" height="66" /></span>
+        <span class="name"><small>You sell</small>{page.sell.name}</span>
+      </span>
+    )}
     {venues.map(({ node, deg }, index) => (
       <span class="node venue" style={`${place(deg, index + 1)};--w:${index}`}>
         <span class="disc" style={'color' in node ? `background:${node.color}` : undefined}>
@@ -90,11 +106,13 @@ const description = slug === 'solana'
         <span class="name">{node.name}</span>
       </span>
     ))}
-    <span class="node token receive" style={place(0, venues.length + 1)}>
-      <span class="disc"><img src={buy.logo} alt="" width="66" height="66" /></span>
-      <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></svg></span>
-      <span class="name"><small>You receive</small>{buy.name}</span>
-    </span>
+    {page && (
+      <span class="node token receive" style={place(0, venues.length + 1)}>
+        <span class="disc"><img src={page.buy.logo} alt="" width="66" height="66" /></span>
+        <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></svg></span>
+        <span class="name"><small>You receive</small>{page.buy.name}</span>
+      </span>
+    )}
   </label>
 </figure>
 
@@ -128,6 +146,9 @@ const description = slug === 'solana'
     .node.token { --d: max(16cqw, 50px); }
   }
 
+  .networks .node { --d: max(13cqw, 38px); }
+  .networks .disc { box-shadow: 0 5px 12px rgba(0, 0, 0, 0.08); }
+  .networks .disc img { width: 76%; height: 76%; border-radius: 50%; }
   .hub {
     position: absolute; left: 50%; top: 50%; width: var(--hub); height: var(--hub);
     transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
@@ -184,8 +205,8 @@ const description = slug === 'solana'
     .packet-in { animation: orbit-in var(--t) linear var(--start) infinite; }
     .quote { animation: orbit-quote var(--t) ease-in-out calc(var(--start) + var(--i) * 45ms) infinite; }
     .hub { animation: orbit-think var(--t) ease-in-out var(--start) infinite; }
-    .venue .disc { animation: orbit-win calc(var(--t) * 6) linear calc(var(--start) + var(--t) * var(--w)) infinite; }
-    .spoke { animation: orbit-route calc(var(--t) * 6) linear calc(var(--start) + var(--t) * var(--w)) infinite; }
+    .venue .disc { animation: orbit-win calc(var(--t) * var(--turns)) linear calc(var(--start) + var(--t) * var(--w)) infinite; }
+    .spoke { animation: orbit-route calc(var(--t) * var(--turns)) linear calc(var(--start) + var(--t) * var(--w)) infinite; }
     .packet-out { animation: orbit-out var(--t) linear var(--start) infinite; }
     .receive .disc { animation: orbit-land var(--t) ease-out var(--start) infinite; }
     .check { animation: orbit-check var(--t) ease-out var(--start) infinite both; }
