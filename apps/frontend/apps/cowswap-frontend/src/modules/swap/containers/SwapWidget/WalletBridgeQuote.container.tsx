@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 
 import type { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { LinkStyledButton, RowBetween } from '@cowprotocol/ui'
@@ -62,7 +62,7 @@ export function WalletBridgeQuote(props: Props): ReactNode {
         : insufficient
           ? t`Insufficient ${symbol} balance`
           : t`Review swap`
-  const providerLabel = (): ReactNode => <span>{provider}</span>
+  const providerLabel = useCallback((): ReactNode => <span>{provider}</span>, [provider])
   const compare = onCompare && !pending && !busy && (
     <LinkStyledButton onClick={onCompare}>{t`Compare other routes`}</LinkStyledButton>
   )
