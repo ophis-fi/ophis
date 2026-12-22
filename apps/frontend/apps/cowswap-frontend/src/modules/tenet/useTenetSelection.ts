@@ -42,7 +42,7 @@ export function useTenetSelection(selection: BridgeSelection): Selection {
   const params = useQuoteParams(pair?.swap ? raw : undefined)
 
   const choice = JSON.stringify([pair, sell, raw, recipient, recipientAddress])
-  // Recovery uses the standalone page and wallet gates even when the form has no active pair.
+  // Recovery uses the swap page and wallet gates even when the form has no active pair.
   const onSwapPage = useIsCctpEnabled()
   const walletBlocked = bridgeBlockedReason(smart, accountType, null, null, account)
   const available = canUseTenet(enabled, onSwapPage, walletBlocked)

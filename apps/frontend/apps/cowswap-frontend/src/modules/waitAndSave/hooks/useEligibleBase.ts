@@ -17,13 +17,13 @@ export function useEligibleBase(): string | undefined {
   const { chainId, account } = useWalletInfo()
   const { allowsOffchainSigning, isSmartContractWallet } = useWalletDetails()
   const { inputCurrency, outputCurrency, tradeType } = useDerivedTradeState() || {}
+  const hostFee = useAtomValue(hostFeeKindAtom)
   const excluded = [
     useIsSafeWallet(),
     useIsWrapOrUnwrap(),
     useIsHooksTradeType(),
     useIsProviderNetworkDeprecated(),
     useIsProviderNetworkUnsupported(),
-    useAtomValue(hostFeeKindAtom),
     !account,
     !allowsOffchainSigning,
     isSmartContractWallet !== false,
@@ -33,6 +33,6 @@ export function useEligibleBase(): string | undefined {
     outputCurrency?.chainId !== chainId,
   ]
   const fee = useVolumeFee()
-  if (isVolumeOnlyChain(chainId) && !isOphisBaseFee(fee)) return undefined
+  if (isVolumeOnlyChain(chainId) && (hostFee || !isOphisBaseFee(fee))) return undefined
   return excluded.some(Boolean) ? undefined : getWaitBase(chainId)
 }

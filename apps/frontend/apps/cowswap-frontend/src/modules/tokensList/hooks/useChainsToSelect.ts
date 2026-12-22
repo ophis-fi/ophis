@@ -7,12 +7,12 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useBridgeSupportedNetworks, useRoutesAvailability } from 'entities/bridgeProvider'
 import { useIsCctpEnabled } from 'entities/cctp'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 
 import { Field } from 'legacy/state/types'
 
 import { TradeType } from 'modules/trade'
 
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
 import { useShouldHideNetworkSelector } from 'common/hooks/useShouldHideNetworkSelector'
 import { isBitcoinCctpToken } from 'common/state/bitcoinNetwork'
 
@@ -38,7 +38,7 @@ export { createInputChainsState, createOutputChainsState } from '../utils/chains
 export function useChainsToSelect(): ChainsToSelectState | undefined {
   const { chainId } = useWalletInfo()
   const { field, selectedTargetChainId = chainId, tradeType, oppositeToken, tokenOptions } = useSelectTokenWidgetState()
-  const bitcoinCctp = useIsOphisSwap() && isBitcoinCctpToken(oppositeToken)
+  const bitcoinCctp = useDirectSwapRoutes() && isBitcoinCctpToken(oppositeToken)
   const { data: bridgeSupportedNetworks, isLoading } = useBridgeSupportedNetworks()
   const isBridgingEnabled = useIsBridgingEnabled() // Reads from Jotai atom
   const cctpEnabled = useIsCctpEnabled()

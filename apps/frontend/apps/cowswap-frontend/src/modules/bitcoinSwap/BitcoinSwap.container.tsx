@@ -1,5 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react'
 
+import { isIframe } from '@cowprotocol/common-utils'
+
 import { createPortal } from 'react-dom'
 
 import { BitcoinHistory } from './BitcoinHistory.container'
@@ -8,8 +10,42 @@ import { storedVault } from './bitcoinStorage.service'
 import { Dialog } from './bitcoinSwap.styled'
 import { looksLikeWalletSecret } from './bitcoinVault.service'
 import { useBitcoinRecovery, type BitcoinRecoveryProps } from './useBitcoinRecovery'
+import { WidgetBackup } from './WidgetBackup.container'
 
 import type { Session } from './bitcoinSession.service'
+
+function RestoreInput({
+  backup,
+  setBackup,
+  text,
+  setText,
+}: {
+  backup?: File
+  setBackup(file?: File): void
+  text: string
+  setText(value: string): void
+}): ReactNode {
+  return (
+    <>
+      <label>
+        Encrypted Ophis backup file
+        <input type="file" accept=".json" disabled={!!text} onChange={(e) => setBackup(e.target.files?.[0])} />
+      </label>
+      {!backup && (
+        <label>
+          Or paste your encrypted backup
+          <textarea
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={4100000}
+            value={text}
+            onChange={(event) => setText(event.target.value.trim())}
+          />
+        </label>
+      )}
+    </>
+  )
+}
 
 function UnlockPanel({
   history,
@@ -21,6 +57,7 @@ function UnlockPanel({
   start(password: string, backup?: string): Promise<void>
 }): ReactNode {
   const [backup, setBackup] = useState<File>()
+  const [text, setText] = useState('')
   const password = useRef<HTMLInputElement>(null)
   const repeat = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
@@ -51,13 +88,9 @@ function UnlockPanel({
           : 'Use your Ophis swap backup to check a payout or request a refund.'}{' '}
         {warning}
       </small>
-      {restore && (
-        <label>
-          Encrypted Ophis backup file
-          <input type="file" accept=".json" onChange={(e) => setBackup(e.target.files?.[0])} />
-        </label>
-      )}
-      {(!restore || backup) && (
+      {restore && <RestoreInput backup={backup} setBackup={setBackup} text={text} setText={setText} />}
+      {error && <small role="alert">{error}</small>}
+      {(!restore || backup || text) && (
         <>
           <label>
             {fresh ? 'New swap password' : 'Swap backup password'}
@@ -74,7 +107,6 @@ function UnlockPanel({
               <input ref={repeat} type="password" autoComplete="new-password" maxLength={256} />
             </label>
           )}
-          {error && <small role="alert">{error}</small>}
           <button
             type="button"
             onClick={() => {
@@ -90,7 +122,7 @@ function UnlockPanel({
               setError('')
               run(async () => {
                 if (backup && (!backup.size || backup.size > 4100000)) throw Error('Invalid backup')
-                await start(value, await backup?.text())
+                await start(value, backup ? await backup.text() : text || undefined)
               })
             }}
           >
@@ -139,9 +171,13 @@ export function BitcoinSwap(props: BitcoinRecoveryProps): ReactNode {
                 Keep this panel open for tracking. Claim or refund when available. Closing locks recovery and pauses
                 tracking. Recovery also locks after 15 minutes without interaction.
               </small>
-              <button type="button" onClick={() => run(() => download(session, setSaved))}>
-                Download encrypted backup
-              </button>
+              {isIframe() ? (
+                <WidgetBackup session={session} run={run} setSaved={setSaved} />
+              ) : (
+                <button type="button" onClick={() => run(() => download(session, setSaved))}>
+                  Download encrypted backup
+                </button>
+              )}
               <button type="button" onClick={state.refresh}>
                 Refresh status
               </button>

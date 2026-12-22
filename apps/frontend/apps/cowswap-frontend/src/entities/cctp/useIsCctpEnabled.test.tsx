@@ -1,16 +1,28 @@
 import { ReactNode } from 'react'
 
-import { isInjectedWidget } from '@cowprotocol/common-utils'
+import { isIframe, isInjectedWidget } from '@cowprotocol/common-utils'
 
 import { renderHook } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 import { useIsCctpEnabled } from './useIsCctpEnabled'
 
-jest.mock('@cowprotocol/common-utils', () => ({ isInjectedWidget: jest.fn(() => false) }))
+jest.mock('@cowprotocol/common-utils', () => ({ isInjectedWidget: jest.fn(), isIframe: jest.fn() }))
+jest.mock('common/state/injectedWidget.atoms', () => ({
+  widgetDirectRoutesAtom: jest.requireActual('jotai').atom(true),
+}))
+jest.mock('@cowprotocol/common-hooks', () => ({}))
 jest.mock('common/constants/featureFlags', () => ({ CCTP_ENABLED: true }))
+let mockWidget = false
 jest.mock('common/constants/routes', () => ({
-  Routes: { SWAP: '/:chainId/swap/:input?/:output?', HOOKS: '/:chainId/swap/hooks/:input?/:output?' },
+  Routes: {
+    get SWAP() {
+      return mockWidget ? '/:chainId/widget/swap/:input?/:output?' : '/:chainId/swap/:input?/:output?'
+    },
+    get HOOKS() {
+      return mockWidget ? '/:chainId/widget/swap/hooks/:input?/:output?' : '/:chainId/swap/hooks/:input?/:output?'
+    },
+  },
 }))
 
 it.each([
@@ -18,9 +30,14 @@ it.each([
   ['/1/swap/hooks', false, false],
   ['/1/swap/hooks/USDC/USDC', false, false],
   ['/1/swap/USDC/USDC', true, false],
+  ['/1/widget/swap/USDC/USDC', true, true],
+  ['/1/widget/swap/hooks', true, false],
+  ['/1/widget/limit/USDC/EURC', true, false],
   ['/1/limit/USDC/EURC', false, false],
-] as const)('matches executable CCTP surface %s (injected=%s)', (path, injected, enabled) => {
-  jest.mocked(isInjectedWidget).mockReturnValue(injected)
+] as const)('matches executable CCTP surface %s (framed=%s)', (path, framed, enabled) => {
+  mockWidget = path.includes('/widget/')
+  jest.mocked(isInjectedWidget).mockReturnValue(mockWidget)
+  jest.mocked(isIframe).mockReturnValue(framed)
   const { result } = renderHook(() => useIsCctpEnabled(), {
     wrapper: ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>,
   })

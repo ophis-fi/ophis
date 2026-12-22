@@ -117,6 +117,22 @@ describe('CorrelatedTokensUpdater', () => {
     })
   })
 
+  it('retains the rest of the response when Optimism is absent from the SDK network map', async () => {
+    const address = '0x1111111111111111111111111111111111111111'
+    const data = [10, SupportedChainId.MAINNET].map((chainId) => ({
+      attributes: { network: { data: { attributes: { chainId } } }, tokens: { [address]: 'USDC' } },
+    }))
+    mockGet.mockResolvedValue({ data: { data }, error: null })
+    const { store, TestComponent } = getWrapper()
+    render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
+    await waitFor(() => {
+      expect(store.get(correlatedTokensAtom)).toMatchObject({
+        10: [{ [address]: 'USDC' }],
+        [SupportedChainId.MAINNET]: [{ [address]: 'USDC' }],
+      })
+    })
+  })
+
   it('should group multiple items by chainId', async () => {
     const items = [
       {

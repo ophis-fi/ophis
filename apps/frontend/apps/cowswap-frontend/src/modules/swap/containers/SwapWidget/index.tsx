@@ -9,7 +9,6 @@ import { useIsEagerConnectInProgress, useIsSmartContractWallet, useWalletInfo } 
 
 import { t } from '@lingui/core/macro'
 import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 
 import { Field } from 'legacy/state/types'
@@ -40,6 +39,7 @@ import { SettingsTab } from 'modules/tradeWidgetAddons'
 import { useUsdAmount } from 'modules/usdAmount'
 import { WaitAndSaveControl } from 'modules/waitAndSave'
 
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
@@ -112,10 +112,10 @@ function EvmAndBridgeSwapWidget(props: SwapWidgetProps): ReactNode {
   const direct = useNearSwapEntry()
   const [selectedNetwork, setNetwork] = useState<BitcoinNetwork>('Bitcoin')
   const network = useMemo(() => [selectedNetwork, setNetwork] as const, [selectedNetwork])
-  const standalone = useIsOphisSwap()
+  const directRoutes = useDirectSwapRoutes()
   const consentFlow = useTokenSelectorConsentFlow()
   return (
-    <BitcoinNetworkContext.Provider value={standalone ? network : null}>
+    <BitcoinNetworkContext.Provider value={directRoutes ? network : null}>
       {!direct.selection && props.standardUpdaters}
       {direct.selection ? (
         <Suspense fallback={<p role="status">Loading swap…</p>}>

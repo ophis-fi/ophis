@@ -9,12 +9,10 @@ import {
   OPHIS_PARTNER_FEE_RECIPIENT,
 } from 'ophis/partnerFeeDefault'
 
-export type WidgetParamsErrors = Partial<{ [key in keyof CowSwapWidgetAppParams]: string[] | undefined }>
+import { injectedWidgetParamsAtom } from 'common/state/injectedWidget.atoms'
 
-export const injectedWidgetParamsAtom = atom<{ params: Partial<CowSwapWidgetAppParams>; errors: WidgetParamsErrors }>({
-  params: {},
-  errors: {},
-})
+export { injectedWidgetParamsAtom }
+export type { WidgetParamsErrors } from 'common/state/injectedWidget.atoms'
 
 export const injectedWidgetPartnerFeeAtom = atom((get) => {
   const widgetFee = get(injectedWidgetParamsAtom).params.partnerFee
@@ -26,12 +24,8 @@ export const injectedWidgetPartnerFeeAtom = atom((get) => {
  * appData.metadata.partnerFee. It bypasses the volumeFee pipeline because that
  * pipeline can represent the 1 bp base but not the capped improvement entry.
  *
- * A host widget's own `partnerFee` override does NOT replace this: it travels
- * the volumeFee pipeline (injectedWidgetPartnerFeeAtom -> volumeFeeAtom) and
- * resolveOphisPartnerFee APPENDS it as a second Volume entry, so every embedder
- * pays Ophis on top of what it charges its own users. Until 2026-09-08 the
- * override replaced the Ophis entry outright and an embedder (mtpelerin, 50 bps
- * to itself) routed $11.5k through the widget at 0 bps to Ophis.
+ * resolveOphisPartnerFee appends a third-party host fee as a separate volume
+ * entry. A wrapper override uses the Ophis recipient and follows the policy below.
  */
 export const injectedWidgetAppDataPartnerFeeAtom = atom(() => OPHIS_DEFAULT_APP_DATA_PARTNER_FEE)
 

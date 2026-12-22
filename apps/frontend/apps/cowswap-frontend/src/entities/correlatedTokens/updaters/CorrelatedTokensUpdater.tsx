@@ -80,6 +80,8 @@ export function CorrelatedTokensUpdater(): null {
               return acc
             }, {})
 
+            // Ophis supports additional chains that the SDK does not preallocate.
+            acc[chainId] ??= []
             acc[chainId].push(lowerCasedTokens)
             return acc
           },

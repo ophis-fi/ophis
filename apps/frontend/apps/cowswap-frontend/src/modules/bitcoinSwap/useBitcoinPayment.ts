@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { AdditionalTargetChainId, getAddressKey } from '@cowprotocol/cow-sdk'
 
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
-
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
 import { useIsLightning } from 'common/hooks/useIsLightning'
 import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 
@@ -19,7 +18,7 @@ function assetId({ input, output, disabled }: Selection, sellBtc: boolean): stri
 }
 
 export function useBitcoinPayment(selection: Selection): {
-  standalone: boolean
+  directRoutes: boolean
   sellBtc: boolean
   lightning: boolean
   asset?: string
@@ -30,18 +29,18 @@ export function useBitcoinPayment(selection: Selection): {
   setInvoice(value: string): void
 } {
   const { input, output, recipient } = selection
-  const standalone = useIsOphisSwap()
+  const directRoutes = useDirectSwapRoutes()
   const sellBtc = input?.chainId === AdditionalTargetChainId.BITCOIN
-  const lightning = useIsLightning(sellBtc ? input : output) && standalone
+  const lightning = useIsLightning(sellBtc ? input : output) && directRoutes
   const rail = lightning ? 'Lightning' : 'Bitcoin'
-  const asset = standalone ? assetId(selection, sellBtc) : undefined
+  const asset = directRoutes ? assetId(selection, sellBtc) : undefined
   const pairKey = String(asset) + ':' + sellBtc + ':' + rail
   const [bolt, setInvoice] = useState('')
   useEffect(() => setInvoice(''), [pairKey])
   const invoice = lightning && !sellBtc
   const destination = invoice ? bolt : (recipient ?? '')
   return useMemo(
-    () => ({ standalone, sellBtc, lightning, asset, pairKey, rail, invoice, destination, setInvoice }),
-    [standalone, sellBtc, lightning, asset, pairKey, rail, invoice, destination],
+    () => ({ directRoutes, sellBtc, lightning, asset, pairKey, rail, invoice, destination, setInvoice }),
+    [directRoutes, sellBtc, lightning, asset, pairKey, rail, invoice, destination],
   )
 }

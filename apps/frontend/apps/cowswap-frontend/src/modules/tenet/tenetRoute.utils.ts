@@ -1,4 +1,3 @@
-import { isIframe } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, areAddressesEqual, OrderKind } from '@cowprotocol/cow-sdk'
 
 import { SOLANA_USDT, meshSource, deployment, tenetNetwork, tenetPairs, type TenetPair } from 'entities/tenet'
@@ -8,7 +7,7 @@ import { type BridgeSelection } from 'modules/cctp'
 import { TENET_ENABLED } from 'common/constants/featureFlags'
 
 export function canUseTenet(enabled: boolean, onSwapPage: boolean, blocked: string | null): boolean {
-  return TENET_ENABLED && enabled && onSwapPage && !isIframe() && !blocked
+  return TENET_ENABLED && enabled && onSwapPage && !blocked
 }
 
 export function pairFor({

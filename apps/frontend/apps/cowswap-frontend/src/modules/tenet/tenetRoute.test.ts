@@ -7,6 +7,7 @@ import { pairFor } from './tenetRoute.utils'
 
 let mockEnabled = true
 let mockEmbedded = false
+let mockWidget = false
 jest.mock('common/constants/featureFlags', () => ({
   get TENET_ENABLED() {
     return mockEnabled
@@ -15,6 +16,7 @@ jest.mock('common/constants/featureFlags', () => ({
 jest.mock('@cowprotocol/common-utils', () => ({
   ...jest.requireActual('@cowprotocol/common-utils'),
   isIframe: () => mockEmbedded,
+  isInjectedWidget: () => mockWidget,
 }))
 const [arb, , eth] = TENET_NETWORKS
 const amount = 1000000n
@@ -48,7 +50,7 @@ it('discovers 74 directed routes and distinguishes the asset from other tokens',
   })
 })
 
-it('only adds shared assets on eligible standalone networks', () => {
+it('offers shared assets in configured widgets and standalone, excluding other frames', () => {
   expect(tenetChains()).toHaveLength(8)
   expect(tenetPairs(1, 1)).toEqual([])
   expect(tenetPairs(1, 999)).toEqual([])
@@ -56,6 +58,9 @@ it('only adds shared assets on eligible standalone networks', () => {
   expect(tenetBuyTokens({ sellChainId: 137, buyChainId: 10 })).toMatchObject([{ symbol: 'USDT0', decimals: 6 }])
   mockEmbedded = true
   expect(tenetPairs(1, 137)).toEqual([])
+  mockWidget = true
+  expect(tenetPairs(1, 137)).toContainEqual({ source: 1, destination: 137, asset: 'USDT0', swap: false })
+  mockWidget = false
   mockEmbedded = false
   mockEnabled = false
   expect(tenetChains()).toEqual([])

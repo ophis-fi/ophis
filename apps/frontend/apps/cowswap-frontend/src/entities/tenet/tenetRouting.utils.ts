@@ -1,5 +1,5 @@
 import { TokenWithLogo, USDC, USDT0_LOGO_URL, isCircleToken } from '@cowprotocol/common-const'
-import { isIframe } from '@cowprotocol/common-utils'
+import { isIframe, isInjectedWidget } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
 import { type BuyTokensParams } from '@cowprotocol/sdk-bridging'
 
@@ -10,7 +10,7 @@ import { TENET_ENABLED } from 'common/constants/featureFlags'
 import { TENET_ASSETS, TENET_NETWORKS, type Network, type TenetAsset } from './tenet.const'
 
 export function tenetChains(): number[] {
-  return TENET_ENABLED && !isIframe() ? TENET_NETWORKS.map((n) => n.chainId) : []
+  return TENET_ENABLED && (!isIframe() || isInjectedWidget()) ? TENET_NETWORKS.map((n) => n.chainId) : []
 }
 
 export interface TenetPair {

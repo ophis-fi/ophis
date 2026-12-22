@@ -6,7 +6,7 @@ import { render, screen } from '@testing-library/react'
 
 import { NearDirectSwap } from './NearDirectSwap.container'
 
-jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true }))
+jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapPage: () => true }))
 
 const mockResolved = { recipient: '0x2222222222222222222222222222222222222222', refundTo: 'refund' }
 jest.mock('./hooks/useNearSwapAddresses', () => ({ useNearSwapAddresses: () => mockResolved }))

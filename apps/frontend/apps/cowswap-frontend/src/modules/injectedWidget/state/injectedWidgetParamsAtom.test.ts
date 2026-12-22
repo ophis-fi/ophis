@@ -1,8 +1,10 @@
 import { createStore } from 'jotai'
 
+import { TradeType } from '@cowprotocol/widget-lib'
+
 import { OPHIS_DEFAULT_APP_DATA_PARTNER_FEE, OPHIS_PARTNER_FEE_RECIPIENT } from 'ophis/partnerFeeDefault'
 
-import { TradeType } from '@cowprotocol/widget-lib'
+import { injectedWidgetHooksEnabledAtom, widgetDirectRoutesAtom } from 'common/state/injectedWidget.atoms'
 
 import {
   classifyInjectedWidgetHostFee,
@@ -47,7 +49,11 @@ describe('classifyInjectedWidgetHostFee', () => {
   it('classifies a scalar recipient (any casing)', () => {
     expect(classifyInjectedWidgetHostFee({ bps: 50, recipient: THIRD_PARTY }, 1, TradeType.SWAP)).toBe('third-party')
     expect(
-      classifyInjectedWidgetHostFee({ bps: 0, recipient: OPHIS_PARTNER_FEE_RECIPIENT.toLowerCase() }, 1, TradeType.SWAP),
+      classifyInjectedWidgetHostFee(
+        { bps: 0, recipient: OPHIS_PARTNER_FEE_RECIPIENT.toLowerCase() },
+        1,
+        TradeType.SWAP,
+      ),
     ).toBe('ophis')
   })
 
@@ -58,4 +64,26 @@ describe('classifyInjectedWidgetHostFee', () => {
     expect(classifyInjectedWidgetHostFee(fee, 1, TradeType.SWAP)).toBe('ophis')
     expect(classifyInjectedWidgetHostFee(fee, 100, TradeType.SWAP)).toBe('third-party')
   })
+})
+
+it('offers direct routes in bare and configured widgets and respects live host controls', () => {
+  const store = createStore()
+  expect(store.get(widgetDirectRoutesAtom)).toBe(true)
+  const params = { appCode: 'WidgetTest', partnerFee: { bps: 10, recipient: OPHIS_PARTNER_FEE_RECIPIENT } }
+  store.set(injectedWidgetParamsAtom, { params, errors: {} })
+  expect(store.get(widgetDirectRoutesAtom)).toBe(true)
+  store.set(injectedWidgetHooksEnabledAtom, true)
+  expect(store.get(widgetDirectRoutesAtom)).toBe(false)
+  store.set(injectedWidgetHooksEnabledAtom, false)
+  for (const overrides of [
+    { disableCrossChainSwap: true },
+    { enabledTradeTypes: [TradeType.LIMIT] },
+    { disableTrade: { whenPriceImpactIsUnknown: true } },
+    { disableTrade: { whenPriceImpactIsHigherThan: 0 } },
+  ]) {
+    store.set(injectedWidgetParamsAtom, { params: { ...params, ...overrides }, errors: {} })
+    expect(store.get(widgetDirectRoutesAtom)).toBe(false)
+  }
+  store.set(injectedWidgetParamsAtom, { params, errors: { partnerFee: ['invalid'] } })
+  expect(store.get(widgetDirectRoutesAtom)).toBe(false)
 })

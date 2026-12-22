@@ -41,7 +41,7 @@ function waitingForPrice(routes: ReturnType<typeof useBitcoinRoutes>, price: Pri
 }
 
 export function useBitcoinQuote(selection: Selection): {
-  standalone: boolean
+  directRoutes: boolean
   active: boolean
   supported: boolean
   comparing: boolean
@@ -54,7 +54,7 @@ export function useBitcoinQuote(selection: Selection): {
   price: Price
   pairKey: string
 } {
-  const { standalone, asset, sellBtc, rail, lightning, invoice, destination, setInvoice, pairKey } =
+  const { directRoutes, asset, sellBtc, rail, lightning, invoice, destination, setInvoice, pairKey } =
     useBitcoinPayment(selection)
   const routes = useBitcoinRoutes(asset, sellBtc, rail)
   const { sdk, catalog, loading, route } = routes
@@ -62,14 +62,14 @@ export function useBitcoinQuote(selection: Selection): {
   const units = rawAmount(selection)
   const price = useBitcoinPrice(sdk, catalog, route, units, invoice ? destination : undefined)
   const comparing = useBitcoinComparison(
-    !lightning && !!units && waitingForPrice(routes, price, selection),
+    directRoutes && !lightning && !!units && waitingForPrice(routes, price, selection),
     pairKey + ':' + units + ':' + selection.recipient,
   )
-  const active = lightning || beatsBridge(price, selection, valid)
+  const active = directRoutes && (lightning || beatsBridge(price, selection, valid))
   const supported = !!route
   return useMemo(
     () => ({
-      standalone,
+      directRoutes,
       active,
       supported,
       comparing,
@@ -83,7 +83,7 @@ export function useBitcoinQuote(selection: Selection): {
       pairKey,
     }),
     [
-      standalone,
+      directRoutes,
       active,
       supported,
       comparing,

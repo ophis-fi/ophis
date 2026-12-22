@@ -105,6 +105,7 @@ export const Dialog = styled.dialog`
   label {
     gap: 4px;
   }
+  textarea,
   input,
   select,
   button {

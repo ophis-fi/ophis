@@ -48,6 +48,10 @@ them. Pass a `provider` for an injected wallet.
 
 Use the exported `OphisWidgetProps` type for the supported component properties.
 
+## Hosted routes
+
+The hosted iframe loads new routes on reload without a package upgrade. Eligible pairs include Circle CCTP, TENET, on-chain Bitcoin and Lightning. Set `disableCrossChainSwap: true` to limit the widget to same-chain trades. See the [widget guide](https://docs.ophis.fi/widget#cross-chain-swaps) for wallet requirements, host controls, fees and transfer recovery.
+
 ## Vanilla JS / no React?
 
 Use the Ophis iframe integration without installing this React package.

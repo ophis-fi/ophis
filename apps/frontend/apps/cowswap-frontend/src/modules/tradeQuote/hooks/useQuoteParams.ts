@@ -11,7 +11,6 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import { useWalletProvider } from '@cowprotocol/wallet-provider'
 
 import ms from 'ms.macro'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { OPHIS_PARTNER_FEE_RECIPIENT } from 'ophis/partnerFeeDefault'
 import { Nullish } from 'types'
 
@@ -20,6 +19,7 @@ import { useIsWrapOrUnwrap, useDerivedTradeState } from 'modules/trade'
 import { useTradeSlippageValueAndType } from 'modules/tradeSlippage'
 import { useVolumeFee } from 'modules/volumeFee'
 
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
 import { useIsLightning } from 'common/hooks/useIsLightning'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
@@ -65,11 +65,11 @@ function getQuoteCurrencies(state: ReturnType<typeof useDerivedTradeState>): {
 
 function useBitcoinPreview(output: Currency | null | undefined, kind?: OrderKind, receiver?: string): boolean {
   const { isNearIntentsBridgeProviderEnabled } = useFeatureFlags()
-  const standalone = useIsOphisSwap()
+  const directRoutes = useDirectSwapRoutes()
   const lightning = useIsLightning(output)
   return (
     isNearIntentsBridgeProviderEnabled !== false &&
-    standalone &&
+    directRoutes &&
     isNativeBitcoin(output) &&
     !lightning &&
     kind === OrderKind.SELL &&

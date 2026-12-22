@@ -23,6 +23,7 @@ jest.mock('jotai', () => ({
 }))
 jest.mock('./nearDirect.atoms', () => ({ nearTokensAtom: 'tokens', nearTransferStatusAtom: () => 'status' }))
 jest.mock('@cowprotocol/common-hooks', () => ({
+  useIsBridgingEnabled: () => true,
   useFeatureFlags: () => ({ isNearIntentsBridgeProviderEnabled: mockEnabled }),
   useCopyClipboard: () => [false, jest.fn()],
   useInterval: jest.fn(),
@@ -35,6 +36,7 @@ jest.mock('@cowprotocol/ui', () => ({
 jest.mock('@cowprotocol/wallet', () => ({ useWalletInfo: () => ({ chainId: 1 }) }))
 jest.mock('@lingui/react', () => ({ useLingui: () => ({ i18n: { _: (value: string) => value } }) }))
 jest.mock('entities/cctp', () => ({ useIsCctpEnabled: () => false }))
+jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapPage: () => true }))
 jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true, isNativeSolanaSwapSearch: () => false }))
 jest.mock('ophis/mobile/DesktopSwapLayout.pure', () => ({
   DesktopSwapLayout: ({ children }: { children: ReactNode }) => <>{children}</>,

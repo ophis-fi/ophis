@@ -186,7 +186,7 @@ const historyAtom = atomWithStorage<ReturnType<typeof readMesh>>(
 
 export function MeshBridge({ route }: { route?: Route }): ReactNode {
   const saved = useAtomValue(historyAtom)
-  if (!TENET_ENABLED || isIframe() || isInjectedWidget()) return null
+  if (!TENET_ENABLED || (isIframe() && !isInjectedWidget())) return null
   if (saved === undefined) return <p role="alert">Cannot read bridge history. Check both wallets before continuing.</p>
   if (!saved && !route) return null
   return (

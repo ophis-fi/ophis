@@ -63,7 +63,7 @@ function currentReview(
 }
 
 function providerLabel(quote: ReturnType<typeof useBitcoinQuote>, selection: Selection, inPanel: boolean): ReactNode {
-  if (quote.comparing || !quote.standalone) return null
+  if (quote.comparing || !quote.directRoutes) return null
   const estimate = !quote.active && !!selection.preview && !selection.alternative
   const name = quote.active
     ? quote.price.estimate && 'Satora'
@@ -124,7 +124,7 @@ function quoteLayout(
   const other = selection.alternative ?? selection.preview
   const compared =
     !quote.comparing &&
-    quote.standalone &&
+    quote.directRoutes &&
     !quote.lightning &&
     !!(quote.price.estimate || preview) &&
     !!selection.output &&
@@ -157,14 +157,14 @@ function quoteLayout(
 export function useBitcoinRoute(selection: Selection): BitcoinView {
   const quote = useBitcoinQuote(selection)
   const inPanel = !!useContext(SwapQuotePanelContext)
-  const history = quote.standalone && hasHistory()
+  const history = quote.directRoutes && hasHistory()
   const [dialog, open] = useState<Dialog>()
   const close = useCallback(() => open(undefined), [])
   return useMemo<BitcoinView>(() => {
     const { active, price, destination, pairKey } = quote
     const { estimate } = price
     const { output } = selection
-    const preview = active || quote.comparing || selection.alternative ? null : selection.preview
+    const preview = !quote.directRoutes || active || quote.comparing || selection.alternative ? null : selection.preview
     const payout = quotedPayout(estimate, output)
     const key = pairKey + ':' + selection.amount?.quotient.toString()
     const review = currentReview(dialog, key, quote)
@@ -183,7 +183,7 @@ export function useBitcoinRoute(selection: Selection): BitcoinView {
           }
         : undefined,
       output: active ? payout : (preview ?? null),
-      manage: quote.standalone ? () => open('history') : undefined,
+      manage: quote.directRoutes ? () => open('history') : undefined,
       recipientField: invoiceField(quote),
       ...quoteLayout(quote, selection, visible, preview, inPanel),
       action: preview ? (
@@ -196,7 +196,7 @@ export function useBitcoinRoute(selection: Selection): BitcoinView {
           Manage BTC swaps
         </Recovery>
       ),
-      modal: dialog && (
+      modal: quote.directRoutes && dialog && (
         <Suspense fallback={<span role="status">Loading swap…</span>}>
           <BitcoinSwap review={review} close={close} />
         </Suspense>

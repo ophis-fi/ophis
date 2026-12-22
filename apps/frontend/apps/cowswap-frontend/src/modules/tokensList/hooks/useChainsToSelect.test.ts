@@ -4,7 +4,7 @@ import { useWalletInfo, WalletInfo } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
 
-jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true }))
+jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapRoutes: () => true }))
 
 import { Field } from 'legacy/state/types'
 
