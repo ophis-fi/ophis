@@ -96,7 +96,7 @@ For a daily request scoped to active chains, an unpriced reporting fill blocks i
 ### 4. Pricer behind (high `value_usd IS NULL` count)
 **Detect:** Wallet volumes in `/tier/:wallet` look low; users report missing rebates.
 1. Inspect: `docker compose exec pg psql -U rebates -c "SELECT COUNT(*) FROM trades WHERE value_usd IS NULL;"`.
-2. Backfill: `docker compose exec indexer pnpm cli replay-pricer --since=2026-05-01`.
+2. Retry missing prices with `docker compose exec indexer node --run cli -- replay-pricer`. The `--since` option clears existing prices after the specified time.
 3. The `wallets` materialized view auto-excludes unpriced trades, so once pricing catches up, tiers self-correct on next nightly refresh.
 
 ### 5. Batch never mined
@@ -108,7 +108,7 @@ For a daily request scoped to active chains, an unpriced reporting fill blocks i
 ### 6. Wrong tier paid out
 **Detect:** User reports a discrepancy; you confirm via `/batches/:id`.
 1. Batch is final on-chain — no recall.
-2. Compute the delta: `docker compose exec indexer pnpm cli diff-rebate --batch-id=N`.
+2. Reconcile the original batch allocation with the settled transfer and record the confirmed shortfall.
 3. Manually queue a corrective WETH transfer via Safe UI.
 4. Open an incident note in `docs/development/incidents/YYYY-MM-DD-tier-correction.md` describing the cause + fix.
 
@@ -163,9 +163,9 @@ and rollback: `docs/operations/fee-treasury-ops-runbook.md`.
 ### Monthly batch — pre-execute ritual
 On the 1st of each month at ~02:30 UTC you'll get a `💸 Batch ready to sign` Telegram message.
 
-1. Open the Tenderly fork simulation link the message includes (or run `pnpm cli simulate-batch` if missing):
+1. Open the Tenderly simulation link. If the link is missing, run the simulation in the indexer container.
    ```bash
-   docker compose exec indexer pnpm cli simulate-batch --fork-rpc=$TENDERLY_FORK_URL
+   docker compose exec indexer node --run cli -- simulate-batch --fork-rpc=$TENDERLY_FORK_URL
    ```
 2. Confirm: pool size, recipient count, top recipient, Σ shares ≤ pool.
 3. Open the Safe queue link. Verify the same MultiSend payload is what's queued.
