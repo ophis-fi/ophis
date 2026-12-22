@@ -137,26 +137,36 @@ export async function publishVerifiedDefiLlamaDays(): Promise<void> {
 
 /** A later scan can be pending while the previously certified day's exact inputs still match. */
 export async function verifiedDefiLlamaDay(reader: ISql, chainIds: number[], date: string): Promise<string | null> {
-  const [row] = await reader<{ covered: string | null; cohort: string }[]>`
-    SELECT min(v.covered_through)::text AS covered, max(v.enrolled_through)::text AS cohort
+  // Some chains can prove the day from live data even when another needs a saved snapshot.
+  const [row] = await reader<{ covered: string | null; cohort: string; live: number[] }[]>`
+    SELECT min(v.covered_through)::text AS covered, max(v.enrolled_through)::text AS cohort,
+      coalesce(array_agg(c.chain_id) FILTER (WHERE v.chain_id IS NULL), '{}'::int[]) AS live
     FROM unnest(${chainIds}::int[]) AS c(chain_id)
-    LEFT JOIN defillama_verified_days v USING (chain_id)
-    LEFT JOIN defillama_day_revisions d ON d.chain_id = c.chain_id AND d.day = ${date}::date
-    HAVING bool_and(v.covered_through IS NOT NULL AND v.covered_through >= now() - interval '26 hours'
+    LEFT JOIN defillama_verified_days v ON v.chain_id = c.chain_id
+      AND v.covered_through >= now() - interval '26 hours'
       AND v.covered_through >= ((${date}::date + 1)::timestamp AT TIME ZONE 'UTC')
-      AND (v.revisions ->> ${date}) IS NOT DISTINCT FROM d.revision)
+    LEFT JOIN defillama_day_revisions d ON d.chain_id = c.chain_id AND d.day = ${date}::date
+    HAVING bool_and(v.chain_id IS NULL OR (v.revisions ->> ${date}) IS NOT DISTINCT FROM d.revision)
     `;
   if (!row?.covered) return null;
   const dayEnd = Date.parse(`${date}T00:00:00Z`) + 86_400_000;
   const end = new Date(dayEnd).toISOString();
   const reportingDate = chainIds.some(id => RETIRED_CHAIN_IDS.includes(id)) ? undefined : date;
-  if (!await reportingIsReady(chainIds, reader, end, reportingDate)) return null;
-  const { dataSources } = await readPublicDataFreshness(reader, Date.now(), 'current-sources', { enrolledThrough: row.cohort, dayEnd: end, reportingDate });
+  const saved = chainIds.filter(id => !row.live.includes(id));
   let verifiedThrough = Date.parse(row.covered);
-  for (const id of chainIds) {
-    const source = dataSources?.find(s => s.chainId === id);
-    if (!sourceCoversDay(source, dayEnd)) return null;
-    verifiedThrough = Math.min(verifiedThrough, Date.parse(source.coveredThrough));
+  const groups = [
+    { ids: saved, historical: { enrolledThrough: row.cohort, dayEnd: end } },
+    { ids: row.live, historical: undefined },
+  ];
+  for (const { ids, historical } of groups) {
+    if (!ids.length) continue;
+    if (!await reportingIsReady(ids, reader, historical?.dayEnd ?? null, reportingDate)) return null;
+    const { dataSources } = await readPublicDataFreshness(reader, Date.now(), 'current-sources', { ...historical, reportingDate });
+    for (const id of ids) {
+      const source = dataSources?.find(s => s.chainId === id);
+      if (!sourceCoversDay(source, dayEnd)) return null;
+      verifiedThrough = Math.min(verifiedThrough, Date.parse(source.coveredThrough));
+    }
   }
   return verifiedThrough >= Date.now() - 26 * 60 * 60_000 ? new Date(verifiedThrough).toISOString() : null;
 }
