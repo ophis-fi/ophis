@@ -2,12 +2,17 @@ import type { ISql } from 'postgres';
 import { sql } from './db/index.js';
 import { ACTIVE_PRODUCTION_CHAIN_IDS, PRODUCTION_CHAIN_IDS, RETIRED_CHAIN_IDS } from './stats-page.js';
 import { DECODER_ETHFLOW_OWNERS } from './fetcher.js';
-import { readPublicDataFreshness, type PublicDataSource } from './freshness.js';
+import { readPublicDataFreshness, unresolvedOnDay, type PublicDataSource } from './freshness.js';
 import { ARC_CHAIN_ID } from './affiliate/rates.js';
 
 const ROUTER_WALLETS: readonly string[] = Object.freeze([...DECODER_ETHFLOW_OWNERS]);
 
-async function reportingIsReady(requestedChainIds?: readonly number[], reader: ISql = sql, certifiedDayEnd: string | null = null): Promise<boolean> {
+async function reportingIsReady(
+  requestedChainIds?: readonly number[],
+  reader: ISql = sql,
+  certifiedDayEnd: string | null = null,
+  reportingDate?: string,
+): Promise<boolean> {
   const chainIds = requestedChainIds === undefined ? [...PRODUCTION_CHAIN_IDS] : [...requestedChainIds];
   if (!chainIds.length || new Set(chainIds).size !== chainIds.length
     || chainIds.some(id => !PRODUCTION_CHAIN_IDS.includes(id))) return false;
@@ -22,7 +27,7 @@ async function reportingIsReady(requestedChainIds?: readonly number[], reader: I
       EXISTS (SELECT 1 FROM defillama_reporting_state
         WHERE singleton = true
           AND (${!chainIds.includes(ARC_CHAIN_ID)} OR arc_reconciled_through_block IS NOT NULL))
-      AND NOT EXISTS (SELECT 1 FROM unresolved_app_data WHERE chain_id = ANY(${chainIds}))
+      AND NOT EXISTS (SELECT 1 FROM unresolved_app_data u WHERE chain_id = ANY(${chainIds}) AND ${unresolvedOnDay(reader, reportingDate)})
       AND NOT EXISTS (
         SELECT 1 FROM defillama_backfill_wallets q
         WHERE ${requestedChainIds === undefined} OR EXISTS (
@@ -48,7 +53,8 @@ async function reportingIsReady(requestedChainIds?: readonly number[], reader: I
           AND (${certifiedDayEnd}::timestamptz IS NULL OR settlement_timestamp < ${certifiedDayEnd}::timestamptz)
           AND (fee_verified = false
             OR assessed_fee_bps IS NULL
-            OR value_usd IS NULL
+            OR (value_usd IS NULL AND (${reportingDate ?? null}::date IS NULL
+              OR (settlement_timestamp AT TIME ZONE 'UTC')::date = ${reportingDate ?? null}::date))
             OR transaction_hash IS NULL
             OR user_address IS NULL
             OR ('0x' || encode(user_address, 'hex')) = ANY(${ROUTER_WALLETS}))
@@ -93,8 +99,8 @@ export async function completeDefiLlamaBackfillIfReady(): Promise<boolean> {
 }
 
 /** Scoped reads never change global completion or dequeue another chain's work. */
-export async function isDefiLlamaBackfillComplete(chainIds?: readonly number[], reader: ISql = sql): Promise<boolean> {
-  return reportingIsReady(chainIds, reader);
+export async function isDefiLlamaBackfillComplete(chainIds?: readonly number[], reader: ISql = sql, reportingDate?: string): Promise<boolean> {
+  return reportingIsReady(chainIds, reader, null, chainIds?.length ? reportingDate : undefined);
 }
 
 export function sourceCoversDay(source: PublicDataSource | undefined, dayEnd: number): source is PublicDataSource & { coveredThrough: string } {

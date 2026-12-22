@@ -112,12 +112,17 @@ export async function recordCompletedCoverage(sql: Sql, startedAt: string): Prom
   `;
 }
 
+// An undated or potentially partial order still blocks every day.
+export function unresolvedOnDay(sql: ISql, date?: string) {
+  return date ? sql`(u.single_fill_at IS NULL OR (u.single_fill_at AT TIME ZONE 'UTC')::date = ${date}::date)` : true;
+}
+
 /** Read the durable scorer publication heartbeat. */
 export async function readPublicDataFreshness(
   sql: ISql,
   nowMs = Date.now(),
   coverage: 'completed-scan' | 'current-sources' | 'dashboard' = 'completed-scan',
-  historical?: { enrolledThrough: string; dayEnd?: string },
+  historical?: { enrolledThrough?: string; dayEnd?: string; reportingDate?: string },
 ): Promise<PublicDataFreshness> {
   const chainIds = coverage === 'current-sources' ? PRODUCTION_CHAIN_IDS : ACTIVE_PRODUCTION_CHAIN_IDS;
   const [row] = await sql<{ refreshed_at: string | null }[]>`
@@ -130,7 +135,7 @@ export async function readPublicDataFreshness(
     last_success_at: string | null; covered_through: string | null; completed_through: string | null; unpriced: number;
     pending_wallets: number; incomplete_sources: string[]; unresolved: number; dashboard_unresolved: number;
   }[]>`
-    WITH sources AS (${requiredSources(sql, chainIds, historical?.enrolledThrough ?? null, !!historical)})
+    WITH sources AS (${requiredSources(sql, chainIds, historical?.enrolledThrough ?? null, !!historical?.enrolledThrough)})
     SELECT a.chain_id, count(c.source)::int AS total, count(*) FILTER (WHERE c.checked)::int AS checked,
       count(*) FILTER (WHERE c.failed)::int AS failed,
       count(*) FILTER (WHERE c.failed AND c.source = 'wallet')::int AS failed_wallets,
@@ -143,7 +148,8 @@ export async function readPublicDataFreshness(
       min(c.last_success_at)::text AS last_success_at,
       CASE WHEN count(*) FILTER (WHERE c.covered_through IS NULL) = 0
         THEN min(c.covered_through)::text END AS covered_through,
-      (SELECT count(DISTINCT u.trade_uid)::int FROM unresolved_app_data u WHERE u.chain_id = a.chain_id) AS unresolved,
+      (SELECT count(DISTINCT u.trade_uid)::int FROM unresolved_app_data u WHERE u.chain_id = a.chain_id
+        AND ${unresolvedOnDay(sql, historical?.reportingDate)}) AS unresolved,
       (SELECT count(DISTINCT u.trade_uid)::int FROM unresolved_app_data u
         WHERE u.chain_id = a.chain_id AND u.dashboard_excluded_at IS NULL) AS dashboard_unresolved,
       (SELECT count(*)::int FROM trades t WHERE t.chain_id = a.chain_id AND t.value_usd IS NULL
