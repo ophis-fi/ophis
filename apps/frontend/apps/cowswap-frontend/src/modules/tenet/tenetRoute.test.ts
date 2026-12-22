@@ -23,6 +23,10 @@ it('discovers 74 directed routes and distinguishes the asset from other tokens',
   expect(pairs).toHaveLength(74)
   const input = new Token(42161, arb.USDT0.token, 6)
   const [output] = tenetBuyTokens({ sellChainId: 42161, buyChainId: 137, sellTokenAddress: input.address })
+  expect(output.logoURI).toBe('/logos/token-usdt0.png')
+  expect(tenetBuyTokens({ sellChainId: 42161, buyChainId: 1, sellTokenAddress: input.address })[0].logoURI).toBe(
+    '/logos/token-usdt.png',
+  )
   const selection = {
     input,
     output,

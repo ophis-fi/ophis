@@ -18,7 +18,7 @@ import { QUOTE_POLLING_INTERVAL } from '../consts'
 import { tradeQuoteCounterAtom } from '../state/tradeQuoteCounterAtom'
 import { tradeQuoteInputAtom } from '../state/tradeQuoteInputAtom'
 import { TradeQuotePollingParameters } from '../types'
-import { isQuoteExpired } from '../utils/quoteDeadline'
+import { getQuoteExpiry, isQuoteExpired } from '../utils/quoteDeadline'
 
 const ONE_SEC = 1000
 const QUOTE_VALIDATION_INTERVAL = ms`2s`
@@ -43,13 +43,12 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
   // eslint-disable-next-line react-hooks/refs
   currentAmountRef.current = amountStr ?? null
 
-  const tradeQuoteManager = useTradeQuoteManager(inputCurrency && getCurrencyAddress(inputCurrency))
+  const reviewExpiry =
+    isConfirmOpen && !tradeQuote.error && !tradeQuote.hasParamsChanged ? getQuoteExpiry(tradeQuote) : undefined
+  const tradeQuoteManager = useTradeQuoteManager(inputCurrency && getCurrencyAddress(inputCurrency), reviewExpiry)
 
   const isWindowVisible = useIsWindowVisible()
   const isOnline = useIsOnline()
-  const isOnlineRef = useRef(isOnline)
-  // eslint-disable-next-line react-hooks/refs
-  isOnlineRef.current = isOnline
 
   const pollQuote = usePollQuoteCallback(quotePollingParams, quoteParamsState, currentAmountRef, tradeQuoteManager)
   const pollQuoteRef = useRef(pollQuote)
@@ -81,14 +80,16 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
      */
     if (isConfirmOpen) return
 
-    if (pollQuoteRef.current(true)) {
-      resetQuoteCounter()
-    }
+    if (pollQuoteRef.current(true)) resetQuoteCounter()
   }, [isConfirmOpen, isQuoteUpdatePossible, quoteParams, wait, resetQuoteCounter, isWindowVisible, isOnline])
 
-  /**
-   * Update quote once a QUOTE_POLLING_INTERVAL
-   */
+  // Review the selected price until its actual expiry, even if the form timer was about to fire.
+  useLayoutEffect(() => {
+    if (reviewExpiry === undefined) return
+    const remaining = Math.ceil((reviewExpiry - Date.now()) / ONE_SEC)
+    if (remaining > 0) setTradeQuotePolling(remaining * ONE_SEC)
+  }, [reviewExpiry, setTradeQuotePolling])
+
   useLayoutEffect(() => {
     if (tradeQuotePolling !== 0) return
 

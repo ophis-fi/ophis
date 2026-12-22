@@ -7,6 +7,7 @@ import {
   cowprotocolTokenLogoUrl,
   TokenWithLogo,
   USDG_LOGO_URL,
+  USDT0_LOGOS,
   WETH_MAINNET,
 } from '@cowprotocol/common-const'
 import { uriToHttp } from '@cowprotocol/common-utils'
@@ -21,7 +22,10 @@ const ROBINHOOD_USDG_ADDRESS = '0x5fc5360d0400a0fd4f2af552add042d716f1d168'
 const ROBINHOOD_WETH_ADDRESS = '0x0bd7d308f8e1639fab988df18a8011f41eacad73'
 const ARC_CIRCLE_TOKENS = [ARC_USDC, ARC_EURC, ARC_CIRBTC, ARC_USYC]
 export function getTokenLogoUrls(token: TokenWithLogo | undefined): string[] {
+  const pinned = token?.address && USDT0_LOGOS[`${token.chainId}:${getAddressKey(token.address)}`]
   const fallbackUrls = token?.address ? getTokenLogoFallbacks(token.address, token.chainId as SupportedChainId) : []
+
+  if (pinned) return [pinned, ...fallbackUrls]
 
   if (!token?.logoURI) {
     return fallbackUrls

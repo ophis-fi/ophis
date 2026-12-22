@@ -14,9 +14,9 @@ import { useSwapFundingAmount } from './useSwapFundingAmount'
 import { TradeType } from '../types'
 
 jest.mock('modules/tradeQuote', () => ({
+  ...jest.requireActual('../../tradeQuote/utils/quoteDeadline'),
   useTradeQuote: jest.fn(),
   getIsFastQuote: () => false,
-  isQuoteExpired: () => false,
 }))
 jest.mock('@cowprotocol/wallet', () => ({
   useWalletInfo: () => ({ account: '0x1111111111111111111111111111111111111111' }),

@@ -12,13 +12,16 @@ import { TradeQuoteState } from '../state/tradeQuoteAtom'
 
 const MAX_EXPIRATION_TIME = ms`1min`
 
-/**
- * Because local time can be different from the server time, we need to calculate time offset and take it into account
- *
- * expirationDate the timestamp when the quote is no longer valid (from API response)
- * deadlineParams the deadline parameters for the quote
- */
-export function isQuoteExpired(state: TradeQuoteState): boolean | undefined {
+function bridgeDeadline(state: TradeQuoteState): number {
+  return Math.min(
+    acrossValidToLimit(state.bridgeQuote),
+    nearValidToLimit(state.bridgeQuote),
+    relayValidToLimit(state.bridgeQuote),
+  )
+}
+
+// Use the same local deadline for review, expiry checks and background updates.
+export function getQuoteExpiry(state: TradeQuoteState): number | undefined {
   if (!state.quote || !state.localQuoteTimestamp || getIsFastQuote(state.fetchParams)) return undefined
 
   const { expiration } = state.quote.quoteResults.quoteResponse
@@ -29,17 +32,18 @@ export function isQuoteExpired(state: TradeQuoteState): boolean | undefined {
     return undefined
   }
 
-  const quoteExpirationTime = new Date(expiration).getTime()
-  const maxExpirationTime = new Date(state.localQuoteTimestamp * 1000).getTime() + MAX_EXPIRATION_TIME
-  const expirationTime = Math.min(quoteExpirationTime, maxExpirationTime)
+  const serverExpiry = Math.min(Date.parse(expiration), bridgeDeadline(state) * 1000)
+  if (!Number.isFinite(serverExpiry)) return undefined
+  return Math.min(serverExpiry + timeOffset * 1000, state.localQuoteTimestamp * 1000 + MAX_EXPIRATION_TIME)
+}
 
-  const now = Date.now()
-  const delta = (expirationTime - now) / 1000
+export function isQuoteExpired(state: TradeQuoteState): boolean | undefined {
+  const expiry = getQuoteExpiry(state)
+  return expiry === undefined ? undefined : Date.now() >= expiry
+}
 
-  /**
-   * The difference between the expiration time and the current time (including 5 sec threshold)
-   */
-  return delta + timeOffset < 0
+export function isBlockingQuoteLoad(state: TradeQuoteState): boolean {
+  return state.isLoading && (state.hasParamsChanged || !!state.error || isQuoteExpired(state) !== false)
 }
 
 /**
@@ -81,11 +85,5 @@ export function getOrderValidTo(deadline: number, state: TradeQuoteState): numbe
   const validTo = Math.floor(deadline + now - timeOffset)
 
   // Should not be greater than what the contract supports, nor than the order's bridge deposit allows
-  return Math.min(
-    validTo,
-    MAX_VALID_TO_EPOCH,
-    acrossValidToLimit(state.bridgeQuote),
-    nearValidToLimit(state.bridgeQuote),
-    relayValidToLimit(state.bridgeQuote),
-  )
+  return Math.min(validTo, MAX_VALID_TO_EPOCH, bridgeDeadline(state))
 }

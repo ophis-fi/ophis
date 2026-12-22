@@ -12,6 +12,9 @@ import { cowprotocolTokenLogoUrl } from './cowprotocolTokenLogoUrl'
 import { NATIVE_CURRENCIES, WRAPPED_NATIVE_CURRENCIES } from './nativeAndWrappedTokens'
 import { TokenWithLogo } from './types'
 
+// https://ethereum-optimism.github.io/data/USD%E2%82%AE0/logo.png
+export const USDT0_LOGO_URL = '/logos/token-usdt0.png'
+
 // Mainnet
 export const USDT = new TokenWithLogo(
   cowprotocolTokenLogoUrl('0xdac17f958d2ee523a2206206994597c13d831ec7', SupportedChainId.MAINNET),
@@ -178,7 +181,7 @@ export const EURE_GNOSIS_CHAIN = new TokenWithLogo(
 // Arbitrum
 
 export const USDT_ARBITRUM_ONE = new TokenWithLogo(
-  USDT.logoURI,
+  USDT0_LOGO_URL,
   SupportedChainId.ARBITRUM_ONE,
   '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9',
   6,
@@ -426,7 +429,7 @@ export const USDC_POLYGON = new TokenWithLogo(
   'USD Coin',
 )
 export const USDT_POLYGON = new TokenWithLogo(
-  USDT.logoURI,
+  USDT0_LOGO_URL,
   SupportedChainId.POLYGON,
   // https://polygonscan.com/address/0xc2132d05d31c914a87c6611c10748aeb04b58e8f
   '0xc2132d05d31c914a87c6611c10748aeb04b58e8f',
@@ -564,7 +567,7 @@ export const EURE_LINEA = new TokenWithLogo(
 
 // TODO: Verify and add more tokens for Plasma
 export const USDT_PLASMA = new TokenWithLogo(
-  USDT.logoURI,
+  USDT0_LOGO_URL,
   SupportedChainId.PLASMA,
   // https://plasmascan.to/address/0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb
   '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb',
@@ -578,7 +581,7 @@ export const WETH_PLASMA = WRAPPED_NATIVE_CURRENCIES[SupportedChainId.PLASMA]
 // Ink
 
 export const USDT_INK = new TokenWithLogo(
-  USDT.logoURI,
+  USDT0_LOGO_URL,
   SupportedChainId.INK,
   //https://explorer.inkonchain.com/token/0x0200C29006150606B650577BBE7B6248F58470c1
   '0x0200C29006150606B650577BBE7B6248F58470c1',
@@ -586,6 +589,17 @@ export const USDT_INK = new TokenWithLogo(
   'USDT0',
   'USDT0',
 )
+
+// Token lists and saved favourites may still provide the original USDT icon.
+export const USDT0_LOGOS: Readonly<Record<string, string>> = {
+  [`42161:${getAddressKey(USDT_ARBITRUM_ONE.address)}`]: USDT0_LOGO_URL,
+  [`137:${getAddressKey(USDT_POLYGON.address)}`]: USDT0_LOGO_URL,
+  [`9745:${getAddressKey(USDT_PLASMA.address)}`]: USDT0_LOGO_URL,
+  [`57073:${getAddressKey(USDT_INK.address)}`]: USDT0_LOGO_URL,
+  '10:0x01bff41798a0bcf287b996046ca68b395dbc1071': USDT0_LOGO_URL,
+  '143:0xe7cd86e13ac4309349f30b3435a9d337750fc82d': USDT0_LOGO_URL,
+  '196:0x779ded0c9e1022225f8e0630b35a9b54be713736': USDT0_LOGO_URL,
+}
 
 export const USDC_INK = new TokenWithLogo(
   USDC_MAINNET.logoURI,

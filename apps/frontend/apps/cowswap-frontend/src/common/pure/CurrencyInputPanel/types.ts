@@ -14,6 +14,7 @@ export interface CurrencyInfo {
   amount: CurrencyAmount<Currency> | null
   isIndependent: boolean
   receiveAmountInfo: ReceiveAmountInfo | null
+  receiveAmountFooter?: ReactNode
   balance: CurrencyAmount<Currency> | null
   fiatAmount: CurrencyAmount<Currency> | null
   topContent?: ReactNode

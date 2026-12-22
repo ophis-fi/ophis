@@ -18,6 +18,14 @@ const ROBINHOOD_CHAIN_ID = 4663 as unknown as SupportedChainId
 const AAPL = '0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9'
 
 describe('getTokenLogoUrls', () => {
+  it('overrides stale USDT artwork only for a matching USDT0 chain and address', () => {
+    const address = '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9'
+    const token = (chain: SupportedChainId): TokenWithLogo =>
+      new TokenWithLogo('/logos/token-usdt.png', chain, address, 6, 'USDT0')
+    expect(getTokenLogoUrls(token(SupportedChainId.ARBITRUM_ONE))[0]).toBe('/logos/token-usdt0.png')
+    expect(getTokenLogoUrls(token(SupportedChainId.MAINNET))[0]).toBe('/logos/token-usdt.png')
+  })
+
   it.each([ARC_USDC, ARC_EURC, ARC_CIRBTC, ARC_USYC])(
     'restores the $symbol logo for saved Arc favourites without artwork',
     (token) => {

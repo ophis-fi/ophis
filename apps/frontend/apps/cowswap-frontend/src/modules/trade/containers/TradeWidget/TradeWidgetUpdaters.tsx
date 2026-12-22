@@ -1,5 +1,6 @@
 import { JSX, ReactNode } from 'react'
 
+import { useTradeApproveState } from 'modules/erc20Approve'
 import { TradeFormValidationUpdater } from 'modules/tradeFormValidation'
 import { TradeQuoteUpdater } from 'modules/tradeQuote'
 
@@ -35,6 +36,7 @@ export function TradeWidgetUpdaters({
   children,
 }: TradeWidgetUpdatersProps): JSX.Element {
   const { isOpen: isConfirmOpen } = useTradeConfirmState()
+  const { approveInProgress } = useTradeApproveState()
 
   const isQuoteUpdatePossible = useIsQuoteUpdatePossible()
 
@@ -46,7 +48,7 @@ export function TradeWidgetUpdaters({
 
       <TradeQuoteUpdater
         useSuggestedSlippageApi={!disableSuggestedSlippageApi}
-        isConfirmOpen={isConfirmOpen}
+        isConfirmOpen={isConfirmOpen || approveInProgress}
         isQuoteUpdatePossible={isQuoteUpdatePossible && !disableQuotePolling}
         verifySwapQuote={verifySwapQuote}
       />

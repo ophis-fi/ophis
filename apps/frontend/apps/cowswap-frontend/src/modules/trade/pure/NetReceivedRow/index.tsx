@@ -76,6 +76,7 @@ export interface NetReceivedRowContentProps {
   totalCostsUsd: Nullish<CurrencyAmount<Token>>
   userPaysGasOnTop: boolean
   kind: NetReceivedKind
+  tooltip?: ReactNode
   /** Fee line for the tooltip: label from the volume-fee context plus the applied bps. */
   feeLabel?: string
   feeBps?: number
@@ -97,7 +98,7 @@ export function NetReceivedRowContent(props: NetReceivedRowContentProps): ReactN
 
   const showUsd = !hideUsdValues && !!netUsd
 
-  const tooltipContent = (
+  const tooltipContent = props.tooltip ?? (
     <TooltipContent>
       <div>
         {kind === 'receive' ? (

@@ -1,5 +1,7 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 
+import { USDT0_LOGO_URL } from '@cowprotocol/common-const'
+
 import { Trans, useLingui } from '@lingui/react/macro'
 import { formatOphisSolanaAmount, SOLANA_NATIVE_ASSET, solanaAddress, type OphisWalletHolding } from '@ophis/solana-sdk'
 import { SunriseListingBadge, VerifiedAssetBadge, type Verification } from 'entities/verifiedAsset'
@@ -174,7 +176,7 @@ export function AssetPicker(props: AssetPickerProps): ReactNode {
             </styledEl.Caption>
             {bridges.map((id) => (
               <styledEl.Option type="button" key={id} onClick={() => props.selectBridge?.(id)}>
-                <styledEl.Coin alt="" src="/logos/token-usdt.png" />
+                <styledEl.Coin alt="" src={id === 1 ? '/logos/token-usdt.png' : USDT0_LOGO_URL} />
                 <span>
                   <strong>{id === 1 ? 'USDT' : 'USDT0'}</strong>
                   <small>{id === 1 ? 'Ethereum' : 'Arbitrum'}</small>

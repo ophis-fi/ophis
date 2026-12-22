@@ -41,7 +41,8 @@ export function useBridgePreview(
         enabled: enabled && key === settled,
         retry: 1,
         refetchInterval: 30000,
-        staleTime: 15000,
+        staleTime: 30000,
+        refetchOnWindowFocus: false,
         queryFn: async () => {
           if (preview) return preview()
           if (!raw || !source || !destination) throw new Error('Missing USDC route')

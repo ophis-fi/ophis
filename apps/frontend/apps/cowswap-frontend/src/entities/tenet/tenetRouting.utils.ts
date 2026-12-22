@@ -1,4 +1,4 @@
-import { TokenWithLogo, USDC, isCircleToken } from '@cowprotocol/common-const'
+import { TokenWithLogo, USDC, USDT0_LOGO_URL, isCircleToken } from '@cowprotocol/common-const'
 import { isIframe } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, areAddressesEqual, type SupportedChainId } from '@cowprotocol/cow-sdk'
 import { type BuyTokensParams } from '@cowprotocol/sdk-bridging'
@@ -60,7 +60,8 @@ export function tenetBuyTokens(params?: BuyTokensParams): TokenWithLogo[] {
   return tenetPairs(sellChainId, buyChainId, sellTokenAddress).flatMap(({ asset }) => {
     const address = to?.[asset]?.token
     const symbol = buyChainId === 1 && asset !== 'USAT' ? asset.slice(0, -1) : asset
-    const logo = asset === 'USAT' ? undefined : asset === 'USDT0' ? '/logos/token-usdt.png' : '/logos/token-xaut.png'
+    const tetherLogo = buyChainId === 1 ? '/logos/token-usdt.png' : USDT0_LOGO_URL
+    const logo = asset === 'USAT' ? undefined : asset === 'USDT0' ? tetherLogo : '/logos/token-xaut.png'
     return address
       ? [TokenWithLogo.fromToken({ chainId: buyChainId, address, decimals: 6, symbol, name: asset }, logo)]
       : []

@@ -69,7 +69,11 @@ jest.mock('modules/trade', () => ({
   useSwapFundingAmount: jest.fn(),
   useTradePriceImpact: () => ({}),
 }))
-jest.mock('modules/tradeQuote', () => ({ useTradeQuote: () => mockQuote }))
+jest.mock('modules/tradeQuote', () => ({
+  ...jest.requireActual('../../tradeQuote/utils/getIsFastQuote'),
+  ...jest.requireActual('../../tradeQuote/utils/quoteDeadline'),
+  useTradeQuote: () => mockQuote,
+}))
 jest.mock('common/hooks/useIsProviderNetworkDeprecated', () => ({ useIsProviderNetworkDeprecated: () => false }))
 jest.mock('common/hooks/useIsProviderNetworkUnsupported', () => ({ useIsProviderNetworkUnsupported: () => false }))
 jest.mock('common/hooks/useOphisNameResolution', () => ({ useOphisNameResolution: () => ({}) }))

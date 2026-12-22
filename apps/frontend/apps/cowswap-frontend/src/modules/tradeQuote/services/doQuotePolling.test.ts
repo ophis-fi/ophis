@@ -1,5 +1,5 @@
 import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
-import { OrderKind, PriceQuality, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderKind, PriceQuality, type QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { doQuotePolling, QuoteUpdateContext } from './doQuotePolling'
 
@@ -38,6 +38,28 @@ it('requests only an optimal Arc quote while preserving fast quotes on other cha
   const ethereum = context(SupportedChainId.MAINNET)
   doQuotePolling(ethereum)
   expect(ethereum.fetchQuote).toHaveBeenCalledTimes(2)
+})
+
+it('never replaces an actionable quote with a fast preview during a timed refresh', () => {
+  const now = Math.ceil(Date.now() / 1000)
+  const update = context(SupportedChainId.MAINNET)
+  update.forceUpdate = true
+  update.hasParamsChanged = false
+  update.currentQuote = {
+    ...DEFAULT_TRADE_QUOTE_STATE,
+    localQuoteTimestamp: now,
+    quote: {
+      quoteResults: {
+        appDataInfo: {},
+        tradeParameters: { validFor: 1800 },
+        quoteResponse: { expiration: new Date((now + 50) * 1000).toISOString(), quote: { validTo: now + 1800 } },
+      },
+    } as QuoteAndPost,
+  }
+  expect(doQuotePolling({ ...update, isConfirmOpen: true })).toBe(false)
+  expect(doQuotePolling(update)).toBe(true)
+  expect(update.fetchQuote).toHaveBeenCalledTimes(1)
+  expect(update.fetchQuote).toHaveBeenCalledWith(expect.objectContaining({ priceQuality: PriceQuality.OPTIMAL }))
 })
 
 it('does not refresh hidden or offline tabs even when forced', () => {

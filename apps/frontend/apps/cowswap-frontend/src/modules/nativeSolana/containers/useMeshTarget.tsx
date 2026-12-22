@@ -1,6 +1,7 @@
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { type MouseEventHandler, type ReactNode, type RefObject, useMemo, useState } from 'react'
 
+import { USDT0_LOGO_URL } from '@cowprotocol/common-const'
 import { isIframe, isInjectedWidget } from '@cowprotocol/common-utils'
 
 import { Trans } from '@lingui/react/macro'
@@ -65,7 +66,7 @@ export function useMeshTarget(
           <styledEl.Line>
             <styledEl.AmountText aria-live="polite">{amount}</styledEl.AmountText>
             <styledEl.TokenButton type="button" aria-label={'Buy token: ' + token} onClick={open} disabled={busy}>
-              <styledEl.Coin alt="" src="/logos/token-usdt.png" />
+              <styledEl.Coin alt="" src={mesh === 1 ? '/logos/token-usdt.png' : USDT0_LOGO_URL} />
               {token}
               <ChevronDown size={16} aria-hidden="true" />
             </styledEl.TokenButton>

@@ -234,6 +234,22 @@ describe('Quote deadline utils', () => {
       Date.now = jest.fn(() => NOW_TIME)
     })
 
+    it('expires a bridge when the provider deposit window closes before the swap quote', () => {
+      const now = Math.floor(NOW_TIME / 1000)
+      const state = getQuoteState({
+        validFor: 1800,
+        localQuoteTimestamp: now,
+        quoteValidTo: now + 1800,
+        expiration: new Date(NOW_TIME + 60000).toISOString(),
+      })
+      expect(isQuoteExpired(state)).toBe(false)
+      state.bridgeQuote = {
+        providerInfo: new NearIntentsBridgeProvider({}).info,
+        quoteBody: JSON.stringify({ deadline: new Date(NOW_TIME + 299000).toISOString() }),
+      } as BridgeQuoteResults
+      expect(isQuoteExpired(state)).toBe(true)
+    })
+
     it('When time offset is not defined, then result should be undefined', () => {
       const expirationDate = '2024-04-16T10:54:01.334Z'
 

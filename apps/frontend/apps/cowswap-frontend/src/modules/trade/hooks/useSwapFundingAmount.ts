@@ -5,7 +5,7 @@ import { areAddressesEqual, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
-import { getIsFastQuote, isQuoteExpired, useTradeQuote } from 'modules/tradeQuote'
+import { getIsFastQuote, isBlockingQuoteLoad, isQuoteExpired, useTradeQuote } from 'modules/tradeQuote'
 
 import { useAmountsToSignFromQuote } from './useAmountsToSignFromQuote'
 import { useDerivedTradeState } from './useDerivedTradeState'
@@ -39,7 +39,7 @@ export function useSwapFundingAmount(includeApprovalBuffer = false): CurrencyAmo
     if (!sellAmount || !outputCurrencyAmount || !order || !quote) return null
     const matches = [
       order.kind === OrderKind.BUY,
-      !tradeQuote.isLoading,
+      !isBlockingQuoteLoad(tradeQuote),
       !tradeQuote.error,
       !getIsFastQuote(tradeQuote.fetchParams),
       !isQuoteExpired(tradeQuote),
