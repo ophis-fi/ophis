@@ -625,19 +625,21 @@ export async function buildApiServer(): Promise<FastifyInstance> {
     // Keep the scope of existing unqualified EVM requests. Solana has its own finality watermark.
     const evmScope = scope?.filter(id => id !== SOLANA_MAINNET_ID);
     const chainIds = evmScope ?? [...PRODUCTION_CHAIN_IDS];
+    // Restrict only date-proven gaps for an explicit daily request. Global certification stays strict.
+    const reportingDate = evmScope?.length && evmScope.every(id => !RETIRED_CHAIN_IDS.includes(id)) ? date : undefined;
     const evm = await sql.begin('isolation level repeatable read read only', async (tx) => {
       let pending: string | undefined;
-      if (chainIds.length && !await isDefiLlamaBackfillComplete(evmScope, tx)) {
+      if (chainIds.length && !await isDefiLlamaBackfillComplete(evmScope, tx, reportingDate)) {
         pending = 'DefiLlama settlement history backfill in progress';
       } else if (evmScope?.length) {
-        const { dataSources } = await readPublicDataFreshness(tx, Date.now(), 'current-sources');
+        const { dataSources } = await readPublicDataFreshness(tx, Date.now(), 'current-sources', { reportingDate });
         if (evmScope.some(id => !sourceCoversDay(dataSources?.find(s => s.chainId === id), parsed.getTime() + 86_400_000))) {
           pending = 'DefiLlama chain ingestion incomplete for requested day';
         }
       }
       let verifiedThrough: string | null = null;
       if (pending) {
-        if (evmScope?.length && evmScope.every(id => !RETIRED_CHAIN_IDS.includes(id))) {
+        if (reportingDate && evmScope) {
           verifiedThrough = await verifiedDefiLlamaDay(tx, evmScope, date);
         }
         if (!verifiedThrough) return { error: pending };

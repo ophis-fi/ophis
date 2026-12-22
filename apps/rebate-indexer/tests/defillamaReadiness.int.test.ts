@@ -139,6 +139,31 @@ describe('DefiLlama readiness', () => {
       expect(response.statusCode).toBe(200);
       expect(response.json()).toMatchObject({ chainIds: [1], totals: { volumeUsd: 20, trades: 2, users: 1 } });
       expect(response.json().chains.map((c: { chainId: number }) => c.chainId)).toEqual([1]);
+      // A price gap on another UTC date cannot change this day's inputs.
+      const daily = (date: string) => app.inject({ url: `/defillama?date=${date}&chainIds=1` });
+      await sql`INSERT INTO defillama_fills (chain_id,block_number,log_index,trade_uid,transaction_hash,user_address,
+        settlement_timestamp,sell_token,sell_amount,fee_verified,assessed_fee_bps)
+        VALUES (1,91,1,decode(${DECODER_UID},'hex'),decode(${TX},'hex'),decode(${WALLET},'hex'),
+          '2026-08-19T23:59:59Z',decode(${TOKEN},'hex'),100,true,1)`;
+      expect((await daily('2026-08-20')).statusCode).toBe(503); // fill count mismatch
+      await sql`UPDATE trades SET defillama_expected_fill_count=2 WHERE trade_uid=decode(${DECODER_UID},'hex')`;
+      expect((await daily('2026-08-19')).statusCode).toBe(503);
+      expect((await daily('2026-08-20')).json().totals).toEqual(response.json().totals);
+      expect(await isDefiLlamaBackfillComplete([1])).toBe(false);
+      await sql`UPDATE trades SET value_usd=NULL WHERE trade_uid=decode(${DECODER_UID},'hex')`;
+      expect((await daily('2026-08-20')).statusCode).toBe(503); // the order also settled on the 20th
+      expect((await daily('2026-08-21')).statusCode).toBe(200); // neither fill belongs to the 21st
+      await sql`UPDATE trades SET value_usd=10 WHERE trade_uid=decode(${DECODER_UID},'hex')`;
+      await sql`DELETE FROM defillama_fills WHERE chain_id=1 AND block_number=91`;
+      await sql`UPDATE trades SET defillama_expected_fill_count=1 WHERE trade_uid=decode(${DECODER_UID},'hex')`;
+      await sql`INSERT INTO unresolved_app_data (chain_id,trade_uid,block_number,log_index)
+        VALUES (1,decode(${'aa'.repeat(56)},'hex'),92,1)`;
+      expect((await daily('2026-08-20')).statusCode).toBe(503);
+      await sql`UPDATE unresolved_app_data SET single_fill_at='2026-08-21T00:00:00Z' WHERE chain_id=1`;
+      expect((await daily('2026-08-21')).statusCode).toBe(503);
+      expect((await daily('2026-08-20')).json().totals).toEqual(response.json().totals);
+      expect(await isDefiLlamaBackfillComplete([1])).toBe(false);
+      await sql`DELETE FROM unresolved_app_data WHERE chain_id=1`;
       expect((await app.inject({ url: '/defillama?date=2026-08-20&chainIds=130' })).statusCode).toBe(503);
       expect((await app.inject({ url: '/defillama?date=2026-08-20' })).statusCode).toBe(503);
       expect((await app.inject({ url: '/defillama?date=2026-08-20&chainIds=56' })).statusCode).toBe(503);
@@ -297,6 +322,16 @@ describe('DefiLlama readiness', () => {
       await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
         VALUES (8453, decode(${DECODER_UID}, 'hex'), 7, 1)`;
       expect((await request(date, '8453')).statusCode).toBe(503);
+      await sql`UPDATE unresolved_app_data SET single_fill_at = '2026-08-19T23:59:59Z' WHERE chain_id = 8453`;
+      expect((await request(date, '8453')).json().verifiedThrough).toBeTruthy();
+      expect((await request('2026-08-19', '8453')).statusCode).toBe(503);
+      await sql`INSERT INTO defillama_fills (chain_id, block_number, log_index, trade_uid, transaction_hash,
+        user_address, settlement_timestamp, sell_token, sell_amount, fee_verified, assessed_fee_bps)
+        VALUES (8453, 43, 0, decode(${UID}, 'hex'), decode(${TX}, 'hex'), decode(${WALLET}, 'hex'),
+          '2026-08-18T23:59:59Z', decode(${TOKEN}, 'hex'), 10, true, 1)`;
+      expect((await request(date, '8453')).json().verifiedThrough).toBeTruthy();
+      expect((await request('2026-08-18', '8453')).statusCode).toBe(503);
+      await sql`DELETE FROM defillama_fills WHERE chain_id = 8453 AND block_number = 43`;
       await sql`DELETE FROM unresolved_app_data WHERE chain_id = 8453`;
       expect((await request(date, '8453')).statusCode).toBe(200);
       await sql`UPDATE wallet_chain_fetches SET failed = true WHERE chain_id = 8453`;
