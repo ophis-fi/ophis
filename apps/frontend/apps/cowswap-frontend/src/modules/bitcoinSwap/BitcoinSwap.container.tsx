@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { BitcoinHistory } from './BitcoinHistory.container'
 import { BitcoinQuote } from './BitcoinQuote.container'
 import { storedVault } from './bitcoinStorage.service'
+import { MAX_BACKUP_SIZE } from './bitcoinSwap.const'
 import { Dialog } from './bitcoinSwap.styled'
 import { looksLikeWalletSecret } from './bitcoinVault.service'
 import { useBitcoinRecovery, type BitcoinRecoveryProps } from './useBitcoinRecovery'
@@ -37,7 +38,7 @@ function RestoreInput({
           <textarea
             autoComplete="off"
             spellCheck={false}
-            maxLength={4100000}
+            maxLength={MAX_BACKUP_SIZE}
             value={text}
             onChange={(event) => setText(event.target.value.trim())}
           />
@@ -121,7 +122,7 @@ function UnlockPanel({
               }
               setError('')
               run(async () => {
-                if (backup && (!backup.size || backup.size > 4100000)) throw Error('Invalid backup')
+                if (backup && (!backup.size || backup.size > MAX_BACKUP_SIZE)) throw Error('Invalid backup')
                 await start(value, backup ? await backup.text() : text || undefined)
               })
             }}

@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react'
 
+import { MAX_BACKUP_SIZE } from './bitcoinSwap.const'
+
 import type { Session } from './bitcoinSession.service'
 
 // Existing widget sandboxes can silently discard downloads. Verify the exported copy before funding.
@@ -40,9 +42,11 @@ export function WidgetBackup({
         <textarea
           autoComplete="off"
           spellCheck={false}
+          maxLength={MAX_BACKUP_SIZE}
           value=""
           onChange={(event) => {
-            const matches = event.target.value.trim() === backup
+            const value = event.currentTarget.value
+            const matches = value.length <= MAX_BACKUP_SIZE && value.trim() === backup
             setMismatch(!matches)
             if (matches) {
               setSaved(true)
