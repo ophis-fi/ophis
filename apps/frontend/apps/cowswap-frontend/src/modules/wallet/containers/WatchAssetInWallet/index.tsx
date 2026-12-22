@@ -52,7 +52,7 @@ export function WatchAssetInWallet(props: WatchAssetInWalletProps) {
           address: token.address,
           symbol: token.symbol,
           decimals: token.decimals,
-          image: logoURL,
+          image: logoURL?.startsWith('/logos/') ? new URL(logoURL, window.location.origin).href : logoURL,
         },
       } as never)
       .then(() => {

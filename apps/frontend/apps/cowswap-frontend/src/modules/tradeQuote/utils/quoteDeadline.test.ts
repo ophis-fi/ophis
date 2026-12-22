@@ -6,7 +6,7 @@ import {
   NearIntentsBridgeProvider,
 } from '@cowprotocol/sdk-bridging'
 
-import { assertWaitQuoteCurrent, getOrderValidTo, getQuoteTimeOffset, isQuoteExpired } from './quoteDeadline'
+import { assertSwapQuoteCurrent, getOrderValidTo, getQuoteTimeOffset, isQuoteExpired } from './quoteDeadline'
 
 import { DEFAULT_TRADE_QUOTE_STATE, TradeQuoteState } from '../state/tradeQuoteAtom'
 
@@ -28,11 +28,13 @@ it('rechecks the corrected clock immediately before signing a scheduled order', 
     quoteValidTo: now + 290,
     expiration: new Date((now + 30) * 1000).toISOString(),
   })
-  expect(() => assertWaitQuoteCurrent(state, now + 20)).not.toThrow()
-  expect(() => assertWaitQuoteCurrent(state, now - 1)).toThrow()
-  expect(() => assertWaitQuoteCurrent(state, now - 10)).toThrow()
-  expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, now + 20)).toThrow()
-  expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, undefined)).not.toThrow()
+  expect(() => assertSwapQuoteCurrent(state, now + 20)).not.toThrow()
+  expect(() => assertSwapQuoteCurrent(state, now - 1)).toThrow()
+  expect(() => assertSwapQuoteCurrent(state, now - 10)).toThrow()
+  expect(() => assertSwapQuoteCurrent({ ...state, quote: null }, now + 20)).toThrow()
+  expect(() => assertSwapQuoteCurrent(state, undefined)).not.toThrow()
+  expect(() => assertSwapQuoteCurrent({ ...state, quote: null }, undefined)).toThrow()
+  expect(() => assertSwapQuoteCurrent({ ...state, localQuoteTimestamp: now - 61 }, undefined)).toThrow()
 })
 
 const getQuoteState = ({
@@ -232,6 +234,22 @@ describe('Quote deadline utils', () => {
     beforeEach(() => {
       // Freeze time
       Date.now = jest.fn(() => NOW_TIME)
+    })
+
+    it('expires a bridge when the provider deposit window closes before the swap quote', () => {
+      const now = Math.floor(NOW_TIME / 1000)
+      const state = getQuoteState({
+        validFor: 1800,
+        localQuoteTimestamp: now,
+        quoteValidTo: now + 1800,
+        expiration: new Date(NOW_TIME + 60000).toISOString(),
+      })
+      expect(isQuoteExpired(state)).toBe(false)
+      state.bridgeQuote = {
+        providerInfo: new NearIntentsBridgeProvider({}).info,
+        quoteBody: JSON.stringify({ deadline: new Date(NOW_TIME + 299000).toISOString() }),
+      } as BridgeQuoteResults
+      expect(isQuoteExpired(state)).toBe(true)
     })
 
     it('When time offset is not defined, then result should be undefined', () => {

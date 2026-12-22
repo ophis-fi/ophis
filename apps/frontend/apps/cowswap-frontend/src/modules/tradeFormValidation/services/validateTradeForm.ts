@@ -1,8 +1,7 @@
 import { getIsNativeToken, isFractionFalsy, isSellOrder } from '@cowprotocol/common-utils'
 
-import { TradeType } from 'modules/trade/types/TradeType'
-import { getIsFastQuote } from 'modules/tradeQuote/utils/getIsFastQuote'
-import { isQuoteExpired } from 'modules/tradeQuote/utils/quoteDeadline'
+import { TradeType } from 'modules/trade'
+import { getIsFastQuote, isBlockingQuoteLoad, isQuoteExpired } from 'modules/tradeQuote'
 
 import { isNonEvmRecipientChain, isRecipientAddress } from 'common/utils/recipientAddress.utils'
 
@@ -168,7 +167,10 @@ export function validateTradeForm(context: TradeFormValidationContext): TradeFor
       validations.push(TradeFormValidation.TokenPolicyDenied)
     }
 
-    if (isFastQuote || !tradeQuote.quote || ((isBridging || tradeQuote.hasParamsChanged) && isQuoteLoading)) {
+    const blockingLoad = isBridging
+      ? isBlockingQuoteLoad(tradeQuote) || (isQuoteLoading && !tradeQuote.bridgeQuote)
+      : isQuoteLoading && (tradeQuote.hasParamsChanged || tradeQuote.error)
+    if (isFastQuote || !tradeQuote.quote || blockingLoad) {
       validations.push(TradeFormValidation.QuoteLoading)
     }
 
@@ -176,7 +178,7 @@ export function validateTradeForm(context: TradeFormValidationContext): TradeFor
       validations.push(TradeFormValidation.QuoteExpired)
     }
 
-    if (isBridging && !isQuoteLoading) {
+    if (isBridging && !blockingLoad) {
       if (isAccountProxyLoading || typeof isProxySetupValid === 'undefined') {
         validations.push(TradeFormValidation.ProxyAccountLoading)
       }

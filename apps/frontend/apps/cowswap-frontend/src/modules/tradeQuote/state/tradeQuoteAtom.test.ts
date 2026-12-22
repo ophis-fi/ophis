@@ -7,9 +7,7 @@ import { BridgeProviderQuoteError, BridgeQuoteErrors } from '@cowprotocol/sdk-br
 
 import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 
-import { derivedTradeStateAtom } from 'modules/trade/state/derivedTradeStateAtom'
-import { shouldHideQuoteAmountsAtom } from 'modules/trade/state/shouldHideQuoteAmounts.atom'
-import type { TradeDerivedState } from 'modules/trade/types'
+import { derivedTradeStateAtom, shouldHideQuoteAmountsAtom, type TradeDerivedState } from 'modules/trade'
 
 import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 
@@ -23,6 +21,10 @@ import {
 
 import { isQuoteExpired } from '../utils/quoteDeadline'
 
+jest.mock('modules/trade', () => ({
+  ...jest.requireActual('../../trade/state/shouldHideQuoteAmounts.atom'),
+  ...jest.requireMock('../../trade/state/derivedTradeStateAtom'),
+}))
 jest.mock('modules/trade/state/derivedTradeStateAtom', () => ({
   derivedTradeStateAtom: jest.requireActual<typeof import('jotai')>('jotai').atom(null),
 }))
@@ -65,6 +67,20 @@ function freshQuote(): TradeQuoteState {
     },
   } as TradeQuoteState
 }
+
+it('keeps only an unchanged, unexpired bridge visible during a background update', () => {
+  const quote = {
+    ...freshQuote(),
+    bridgeQuote: { providerInfo: { dappId: 'test' } },
+    isLoading: true,
+  } as TradeQuoteState
+  const store = setup({ outputCurrency: new Token(42161, EVM_TOKEN.address, 6) }, quote)
+  expect(store.get(shouldHideQuoteAmountsAtom)).toBe(false)
+  store.set(updateTradeQuoteAtom, EVM_TOKEN.address, { hasParamsChanged: true })
+  expect(store.get(shouldHideQuoteAmountsAtom)).toBe(true)
+  store.set(tradeQuotesAtom, { [EVM_TOKEN.address]: { ...quote, localQuoteTimestamp: 1 } })
+  expect(store.get(shouldHideQuoteAmountsAtom)).toBe(true)
+})
 
 it('retains quote age when a refresh starts or fails, and clears it only with the quote', () => {
   const quote = freshQuote()

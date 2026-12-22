@@ -8,15 +8,29 @@ import { TradeQuoteFetchParams } from '../types'
 import { isQuoteExpired } from '../utils/quoteDeadline'
 import { quoteUsingSameParameters } from '../utils/quoteUsingSameParameters'
 
-function isQuoteCached(quote: TradeQuoteState): boolean {
-  const hasCachedResponse = quote.quote
-  const hasCachedError = quote.error
-
-  return Boolean(hasCachedResponse || hasCachedError) && isQuoteExpired(quote) !== true
+function isQuoteCached({
+  currentQuote,
+  quoteParams,
+  appData,
+  hasSmartSlippage,
+  forceUpdate,
+}: QuoteUpdateContext): boolean {
+  if (forceUpdate) return false
+  const doc = currentQuote.quote?.quoteResults.appDataInfo.doc
+  return (
+    Boolean(currentQuote.quote || currentQuote.error) &&
+    isQuoteExpired(currentQuote) !== true &&
+    quoteUsingSameParameters(currentQuote, quoteParams, doc, appData, hasSmartSlippage)
+  )
 }
 
-function canUseFastQuote(params: QuoteBridgeRequest | undefined, isConfirmOpen: boolean): boolean {
+function canUseFastQuote(
+  { quoteParams: params, isConfirmOpen, fastQuote }: QuoteUpdateContext,
+  refreshing: boolean,
+): boolean {
   return (
+    !!fastQuote &&
+    !refreshing &&
     !isConfirmOpen &&
     !!params &&
     params.sellTokenChainId !== ARC_CHAIN_ID &&
@@ -37,40 +51,21 @@ export interface QuoteUpdateContext {
   hasSmartSlippage?: boolean
 }
 
-export function doQuotePolling({
-  currentQuote,
-  quoteParams,
-  appData,
-  forceUpdate,
-  hasParamsChanged,
-  isBrowserOnline,
-  isConfirmOpen,
-  fastQuote,
-  fetchQuote,
-  hasSmartSlippage,
-}: QuoteUpdateContext): boolean {
-  const currentQuoteAppDataDoc = currentQuote.quote?.quoteResults.appDataInfo.doc
+export function doQuotePolling(context: QuoteUpdateContext): boolean {
+  const { currentQuote, hasParamsChanged, isBrowserOnline, isConfirmOpen, fetchQuote } = context
 
   // Forced refreshes bypass the cache, never the hidden/offline-tab guard.
   if (!isBrowserOnline) return false
   if (currentQuote.isLoading && !hasParamsChanged) return false
+  const refreshing = !hasParamsChanged && !currentQuote.error && isQuoteExpired(currentQuote) === false
+  if (isConfirmOpen && refreshing) return false
 
-  if (!forceUpdate) {
-    // Don't fetch quote if the parameters are the same
-    // Also avoid quote refresh when only appData.quote (contains slippage) is changed
-    // Important! We should skip quote updating only if there is no quote response
-    if (
-      isQuoteCached(currentQuote) &&
-      quoteUsingSameParameters(currentQuote, quoteParams, currentQuoteAppDataDoc, appData, hasSmartSlippage)
-    ) {
-      return false
-    }
-  }
+  if (isQuoteCached(context)) return false
 
   const fetchStartTimestamp = Date.now()
 
   // Arc's direct solver already returns promptly; a second quote wastes its limited RPC budget.
-  if (fastQuote && canUseFastQuote(quoteParams, isConfirmOpen)) {
+  if (canUseFastQuote(context, refreshing)) {
     fetchQuote({ hasParamsChanged, priceQuality: PriceQuality.FAST, fetchStartTimestamp })
   }
   fetchQuote({ hasParamsChanged, priceQuality: PriceQuality.OPTIMAL, fetchStartTimestamp })

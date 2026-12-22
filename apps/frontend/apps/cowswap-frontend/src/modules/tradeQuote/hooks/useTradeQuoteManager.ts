@@ -1,5 +1,5 @@
 import { useSetAtom } from 'jotai'
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 
 import { PriceQuality, QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { BridgeQuoteResults, QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
@@ -38,11 +38,18 @@ export interface TradeQuoteManager {
   ): void
 }
 
-export function useTradeQuoteManager(sellTokenAddress: SellTokenAddress | undefined): TradeQuoteManager | null {
+export function useTradeQuoteManager(
+  sellTokenAddress: SellTokenAddress | undefined,
+  reviewExpiry?: number,
+): TradeQuoteManager | null {
   const update = useSetAtom(updateTradeQuoteAtom)
   const processUnsupportedTokenError = useProcessUnsupportedTokenError()
   const lastQuoteParamsRef = useRef<QuoteBridgeRequest | null>(null)
   const lastTrackedQuoteParamsRef = useRef<QuoteBridgeRequest | null>(null)
+  const reviewingUntil = useRef(reviewExpiry)
+  useLayoutEffect(() => {
+    reviewingUntil.current = reviewExpiry
+  }, [reviewExpiry])
 
   return useMemo((): TradeQuoteManager | null => {
     if (!sellTokenAddress) return null
@@ -50,10 +57,7 @@ export function useTradeQuoteManager(sellTokenAddress: SellTokenAddress | undefi
     const setLoading = (hasParamsChanged: boolean, quoteParams: QuoteBridgeRequest): void => {
       lastQuoteParamsRef.current = quoteParams
 
-      update(sellTokenAddress, {
-        isLoading: true,
-        hasParamsChanged,
-      })
+      update(sellTokenAddress, { isLoading: true, hasParamsChanged })
     }
 
     const reset = (): void => {
@@ -71,9 +75,7 @@ export function useTradeQuoteManager(sellTokenAddress: SellTokenAddress | undefi
       quoteParams: QuoteBridgeRequest,
       fetchParams: TradeQuoteFetchParams,
     ): void => {
-      if (isStaleQuote(lastQuoteParamsRef.current, quoteParams)) {
-        return
-      }
+      if (isStaleQuote(lastQuoteParamsRef.current, quoteParams)) return
 
       update(sellTokenAddress, {
         error,
@@ -95,7 +97,11 @@ export function useTradeQuoteManager(sellTokenAddress: SellTokenAddress | undefi
       fetchParams: TradeQuoteFetchParams,
       quoteParams: QuoteBridgeRequest,
     ): void => {
-      if (isStaleQuote(lastQuoteParamsRef.current, quoteParams)) {
+      if (isStaleQuote(lastQuoteParamsRef.current, quoteParams)) return
+
+      // Another provider can finish after the user has started reviewing the first route.
+      if (reviewingUntil.current && Date.now() < reviewingUntil.current) {
+        update(sellTokenAddress, { isLoading: false })
         return
       }
 
@@ -103,12 +109,7 @@ export function useTradeQuoteManager(sellTokenAddress: SellTokenAddress | undefi
 
       if (isOptimalQuote && isStaleQuote(lastTrackedQuoteParamsRef.current, quoteParams)) {
         lastTrackedQuoteParamsRef.current = quoteParams
-        trackGa4Event('quote_received', {
-          sourceChainId: quoteParams.sellTokenChainId,
-          destinationChainId: quoteParams.buyTokenChainId,
-          isBridge: quoteParams.sellTokenChainId !== quoteParams.buyTokenChainId,
-          orderKind: quoteParams.kind,
-        })
+        trackQuoteReceived(quoteParams)
       }
 
       update(sellTokenAddress, {
@@ -131,6 +132,15 @@ export function useTradeQuoteManager(sellTokenAddress: SellTokenAddress | undefi
       onResponse,
     }
   }, [update, processUnsupportedTokenError, sellTokenAddress])
+}
+
+function trackQuoteReceived({ sellTokenChainId, buyTokenChainId, kind }: QuoteBridgeRequest): void {
+  trackGa4Event('quote_received', {
+    sourceChainId: sellTokenChainId,
+    destinationChainId: buyTokenChainId,
+    isBridge: sellTokenChainId !== buyTokenChainId,
+    orderKind: kind,
+  })
 }
 
 function isStaleQuote(lastQuoteParams: QuoteBridgeRequest | null, quoteParams: QuoteBridgeRequest): boolean {

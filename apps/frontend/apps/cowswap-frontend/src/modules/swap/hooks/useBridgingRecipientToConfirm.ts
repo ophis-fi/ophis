@@ -6,12 +6,12 @@ import { getBridgeRecipient } from 'common/utils/recipientAddress.utils'
 import { useSwapDerivedState } from './useSwapDerivedState'
 
 import { useIsCurrentTradeBridging } from '../../trade/hooks/useIsCurrentTradeBridging'
-import { useTradeQuote } from '../../tradeQuote'
+import { isBlockingQuoteLoad, useTradeQuote } from '../../tradeQuote'
 
 export function useBridgingRecipientToConfirm(): string | undefined {
   const { outputCurrency, outputCurrencyAmount, recipient, recipientAddress } = useSwapDerivedState()
   const { account } = useWalletInfo()
-  const { isLoading } = useTradeQuote()
+  const isLoading = isBlockingQuoteLoad(useTradeQuote())
   const isCurrentTradeBridging = useIsCurrentTradeBridging()
   const isSmartContractWallet = useIsSmartContractWallet()
 

@@ -7,6 +7,7 @@ import { useGetAmountToSignApprove } from 'modules/erc20Approve'
 import { ethFlow } from 'modules/ethFlow'
 import { callWidgetHook } from 'modules/injectedWidget'
 import { useAmountsToSignFromQuote, useSwapFundingAmount } from 'modules/trade'
+import { isQuoteExpired } from 'modules/tradeQuote'
 
 import { useNeedsApproval } from 'common/hooks/useNeedsApproval'
 
@@ -29,6 +30,7 @@ jest.mock('modules/trade', () => ({
   useSwapFundingAmount: jest.fn(),
   useTradePriceImpact: () => ({}),
 }))
+jest.mock('modules/tradeQuote', () => ({ isQuoteExpired: jest.fn() }))
 jest.mock('modules/ethFlow', () => ({ useEthFlowContext: () => null, ethFlow: jest.fn() }))
 jest.mock('common/hooks/useNeedsApproval', () => ({ useNeedsApproval: jest.fn() }))
 jest.mock('common/hooks/useConfirmPriceImpactWithoutFee', () => ({
@@ -53,6 +55,7 @@ const actions = {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  jest.mocked(isQuoteExpired).mockReturnValue(false)
   jest.mocked(useSwapFundingAmount).mockReturnValue(required)
   jest.mocked(useGetAmountToSignApprove).mockReturnValue(cap)
   jest
@@ -157,5 +160,18 @@ it('blocks signing until the BUY funding quote matches the current wallet and ch
   expect(result.current.contextIsReady).toBe(false)
   await result.current.callback()
   expect(callWidgetHook).not.toHaveBeenCalled()
+  expect(swapFlow).not.toHaveBeenCalled()
+})
+
+it('rechecks the reviewed quote after the widget hook and before signing', async () => {
+  jest.mocked(useTradeFlowType).mockReturnValue(FlowType.REGULAR)
+  jest.mocked(useNeedsApproval).mockReturnValue(false)
+  jest.mocked(callWidgetHook).mockImplementationOnce(async () => {
+    jest.mocked(isQuoteExpired).mockReturnValue(true)
+    return true
+  })
+  const { result } = renderHook(() => useHandleSwap({ deadline: 30 }, actions), { wrapper: LinguiWrapper })
+  expect(await result.current.callback()).toBe(false)
+  expect(onError).toHaveBeenCalledWith('The quote has expired. Review the swap again.')
   expect(swapFlow).not.toHaveBeenCalled()
 })

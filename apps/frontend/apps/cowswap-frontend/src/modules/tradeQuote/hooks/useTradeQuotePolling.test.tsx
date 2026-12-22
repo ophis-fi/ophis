@@ -20,6 +20,7 @@ import { useEnoughAllowance } from 'common/hooks/useEnoughAllowance'
 import { useTradeQuotePolling } from './useTradeQuotePolling'
 
 import { currentTradeQuoteAtom, updateTradeQuoteAtom } from '../state/tradeQuoteAtom'
+import { tradeQuoteCounterAtom } from '../state/tradeQuoteCounterAtom'
 import { tradeQuoteInputAtom } from '../state/tradeQuoteInputAtom'
 
 jest.mock('modules/zeroApproval/hooks/useZeroApprovalState')
@@ -100,6 +101,19 @@ const Wrapper =
         <JotaiTestProvider initialValues={mocks}>{children}</JotaiTestProvider>
       </WithMockedWeb3>
     )
+
+function makeQuote(seconds: number): QuoteAndPost {
+  return {
+    quoteResults: {
+      appDataInfo: {},
+      tradeParameters: { validFor: 1800 },
+      quoteResponse: {
+        expiration: new Date(Date.now() + seconds * 1000).toISOString(),
+        quote: { validTo: Math.ceil(Date.now() / 1000) + 1800 },
+      },
+    },
+  } as QuoteAndPost
+}
 
 describe('useTradeQuotePolling()', () => {
   beforeEach(() => {
@@ -185,8 +199,55 @@ describe('useTradeQuotePolling()', () => {
     )
   })
 
+  it('keeps the reviewed quote through a late response and the normal polling interval, then refreshes at expiry', async () => {
+    jest.useFakeTimers()
+    let finish: (quote: QuoteAndPost) => void = () => {
+      throw new Error('Request not started')
+    }
+    bridgingSdkMock.getQuote.mockImplementation(
+      () =>
+        new Promise<QuoteAndPost>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const { result, unmount, rerender } = renderHook(
+      ({ isConfirmOpen }) => {
+        useTradeQuotePolling({ isConfirmOpen, isQuoteUpdatePossible: true, useSuggestedSlippageApi: false })
+        return useStore()
+      },
+      { initialProps: { isConfirmOpen: false }, wrapper: Wrapper([...jotaiMock, [walletInfoAtom, walletInfoMock]]) },
+    )
+    try {
+      await waitFor(() => expect(bridgingSdkMock.getQuote).toHaveBeenCalledTimes(1))
+      const original = makeQuote(45)
+      act(() =>
+        result.current.set(updateTradeQuoteAtom, WETH_MAINNET.address, {
+          quote: original,
+          isLoading: true,
+          hasParamsChanged: false,
+        }),
+      )
+      rerender({ isConfirmOpen: true })
+      expect(result.current.get(tradeQuoteCounterAtom)).toBe(45000)
+      await act(async () => finish(makeQuote(60)))
+      expect(result.current.get(currentTradeQuoteAtom)).toMatchObject({ quote: original, isLoading: false })
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(31000)
+      })
+      expect(bridgingSdkMock.getQuote).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(14000)
+      })
+      expect(bridgingSdkMock.getQuote).toHaveBeenCalledTimes(2)
+    } finally {
+      unmount()
+      jest.useRealTimers()
+    }
+  })
+
   it.each([
     { outcome: 'resolve', confirm: false },
+    { outcome: 'resolve', confirm: true },
     { outcome: 'reject', confirm: false },
     { outcome: 'reject', confirm: true },
   ])(
@@ -207,17 +268,6 @@ describe('useTradeQuotePolling()', () => {
             rejectQuote = reject
           }),
       )
-      const makeQuote = (seconds: number): QuoteAndPost =>
-        ({
-          quoteResults: {
-            appDataInfo: {},
-            tradeParameters: { validFor: 1800 },
-            quoteResponse: {
-              expiration: new Date(Date.now() + seconds * 1000).toISOString(),
-              quote: { validTo: Math.ceil(Date.now() / 1000) + 1800 },
-            },
-          },
-        }) as QuoteAndPost
       const { result, unmount, rerender } = renderHook(
         ({ isConfirmOpen }) => {
           useTradeQuotePolling({ isConfirmOpen, isQuoteUpdatePossible: true, useSuggestedSlippageApi: false })
@@ -241,10 +291,10 @@ describe('useTradeQuotePolling()', () => {
           await jest.advanceTimersByTimeAsync(6000)
         })
         expect(result.current.get(currentTradeQuoteAtom)).toMatchObject({
-          quote: confirm ? original : null,
+          quote: null,
           isLoading: true,
         })
-        if (!confirm) expect(result.current.get(shouldHideQuoteAmountsAtom)).toBe(true)
+        expect(result.current.get(shouldHideQuoteAmountsAtom)).toBe(true)
         expect(bridgingSdkMock.getQuote).toHaveBeenCalledTimes(1)
         const replacement = makeQuote(60)
         await act(async () => {
@@ -252,10 +302,9 @@ describe('useTradeQuotePolling()', () => {
           else rejectQuote(new Error('429 Too Many Requests'))
         })
         expect(result.current.get(currentTradeQuoteAtom).isLoading).toBe(false)
-        expect(result.current.get(currentTradeQuoteAtom).quote).toBe(
-          outcome === 'resolve' ? replacement : confirm ? original : null,
-        )
-        for (let second = 0; second < 30; second++) {
+        expect(result.current.get(currentTradeQuoteAtom).quote).toBe(outcome === 'resolve' ? replacement : null)
+        const secondsBeforeRetry = confirm && outcome === 'resolve' ? 59 : 30
+        for (let second = 0; second < secondsBeforeRetry; second++) {
           await act(async () => {
             await jest.advanceTimersByTimeAsync(1000)
           })

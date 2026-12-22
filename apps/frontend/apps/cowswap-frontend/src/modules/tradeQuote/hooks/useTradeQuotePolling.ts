@@ -4,8 +4,6 @@ import { useLayoutEffect, useRef } from 'react'
 import { useIsOnline, useIsWindowVisible, usePrevious } from '@cowprotocol/common-hooks'
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
 
-import ms from 'ms.macro'
-
 import { getWaitMode } from 'common/utils/isWaitAndSave.utils'
 
 import { usePollQuoteCallback } from './usePollQuoteCallback'
@@ -18,10 +16,9 @@ import { QUOTE_POLLING_INTERVAL } from '../consts'
 import { tradeQuoteCounterAtom } from '../state/tradeQuoteCounterAtom'
 import { tradeQuoteInputAtom } from '../state/tradeQuoteInputAtom'
 import { TradeQuotePollingParameters } from '../types'
-import { isQuoteExpired } from '../utils/quoteDeadline'
+import { getQuoteExpiry } from '../utils/quoteDeadline'
 
 const ONE_SEC = 1000
-const QUOTE_VALIDATION_INTERVAL = ms`2s`
 
 export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParameters): null {
   const { isConfirmOpen, isQuoteUpdatePossible } = quotePollingParams
@@ -43,13 +40,12 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
   // eslint-disable-next-line react-hooks/refs
   currentAmountRef.current = amountStr ?? null
 
-  const tradeQuoteManager = useTradeQuoteManager(inputCurrency && getCurrencyAddress(inputCurrency))
+  const expiry = getQuoteExpiry(tradeQuote)
+  const reviewExpiry = isConfirmOpen && !tradeQuote.error && !tradeQuote.hasParamsChanged ? expiry : undefined
+  const tradeQuoteManager = useTradeQuoteManager(inputCurrency && getCurrencyAddress(inputCurrency), reviewExpiry)
 
   const isWindowVisible = useIsWindowVisible()
   const isOnline = useIsOnline()
-  const isOnlineRef = useRef(isOnline)
-  // eslint-disable-next-line react-hooks/refs
-  isOnlineRef.current = isOnline
 
   const pollQuote = usePollQuoteCallback(quotePollingParams, quoteParamsState, currentAmountRef, tradeQuoteManager)
   const pollQuoteRef = useRef(pollQuote)
@@ -81,14 +77,16 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
      */
     if (isConfirmOpen) return
 
-    if (pollQuoteRef.current(true)) {
-      resetQuoteCounter()
-    }
+    if (pollQuoteRef.current(true)) resetQuoteCounter()
   }, [isConfirmOpen, isQuoteUpdatePossible, quoteParams, wait, resetQuoteCounter, isWindowVisible, isOnline])
 
-  /**
-   * Update quote once a QUOTE_POLLING_INTERVAL
-   */
+  // Review the selected price until its actual expiry, even if the form timer was about to fire.
+  useLayoutEffect(() => {
+    if (reviewExpiry === undefined) return
+    const remaining = Math.ceil((reviewExpiry - Date.now()) / ONE_SEC)
+    if (remaining > 0) setTradeQuotePolling(remaining * ONE_SEC)
+  }, [reviewExpiry, setTradeQuotePolling])
+
   useLayoutEffect(() => {
     if (tradeQuotePolling !== 0) return
 
@@ -128,27 +126,19 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
     }
   }, [setTradeQuotePolling])
 
-  /**
-   * Once quote is expired - update quote
-   */
+  // Clearing the quote also invalidates cached funding and bridge amounts during a pending refresh.
   useLayoutEffect(() => {
-    function revalidateQuoteIfExpired(): void {
-      // A frozen confirmation quote may remain expired after failure; use the normal retry interval.
-      if (isConfirmOpen && tradeQuote.error) return
-      if (tradeQuote.quote === tradeQuoteRef.current.quote && isQuoteExpired(tradeQuote)) {
-        if (!isConfirmOpen) tradeQuoteManager?.expire()
+    if (expiry === undefined || tradeQuote.error) return
+    const timeout = setTimeout(
+      () => {
+        if (tradeQuote.quote !== tradeQuoteRef.current.quote) return
+        tradeQuoteManager?.expire()
         setTradeQuotePolling(0)
-      }
-    }
-
-    revalidateQuoteIfExpired()
-
-    const interval = setInterval(revalidateQuoteIfExpired, QUOTE_VALIDATION_INTERVAL)
-
-    return () => {
-      clearInterval(interval)
-    }
-  }, [tradeQuote, setTradeQuotePolling, tradeQuoteManager, isConfirmOpen])
+      },
+      Math.max(0, expiry - Date.now()),
+    )
+    return () => clearTimeout(timeout)
+  }, [tradeQuote, expiry, setTradeQuotePolling, tradeQuoteManager])
 
   return null
 }

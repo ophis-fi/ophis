@@ -1,8 +1,8 @@
 import { AdditionalTargetChainId, OrderKind, PriceQuality } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount, Percent } from '@cowprotocol/currency'
 
-import { TradeType } from 'modules/trade/types/TradeType'
-import type { TradeQuoteState } from 'modules/tradeQuote/state/tradeQuoteAtom'
+import { TradeType } from 'modules/trade'
+import type { TradeQuoteState } from 'modules/tradeQuote'
 
 import { validateTradeForm } from './validateTradeForm'
 
@@ -85,6 +85,33 @@ describe('validateTradeForm - xStock logic', () => {
       },
     } as TradeFormValidationContext
     expect(validateTradeForm(context)).toContain(TradeFormValidation.QuoteExpired)
+  })
+
+  test('keeps an unchanged bridge actionable while refreshing and still enforces proxy checks', () => {
+    const now = Math.ceil(Date.now() / 1000)
+    const context = {
+      ...baseContext,
+      derivedTradeState: { ...baseContext.derivedTradeState, outputCurrency: { chainId: 42161 }, recipient: null },
+      tradeQuote: {
+        isLoading: true,
+        hasParamsChanged: false,
+        bridgeQuote: { providerInfo: { dappId: 'test' } },
+        localQuoteTimestamp: now,
+        fetchParams: { priceQuality: PriceQuality.OPTIMAL },
+        quote: {
+          quoteResults: {
+            tradeParameters: { validFor: 1800 },
+            quoteResponse: { expiration: new Date((now + 50) * 1000).toISOString(), quote: { validTo: now + 1800 } },
+          },
+        },
+      },
+    } as TradeFormValidationContext
+    expect(validateTradeForm(context) ?? []).not.toContain(TradeFormValidation.QuoteLoading)
+    expect(validateTradeForm({ ...context, isAccountProxyLoading: true })).toContain(
+      TradeFormValidation.ProxyAccountLoading,
+    )
+    context.tradeQuote.hasParamsChanged = true
+    expect(validateTradeForm(context)).toContain(TradeFormValidation.QuoteLoading)
   })
 
   test.each([false, true])('only a changed-input refresh blocks a current same-chain quote: %s', (hasParamsChanged) => {

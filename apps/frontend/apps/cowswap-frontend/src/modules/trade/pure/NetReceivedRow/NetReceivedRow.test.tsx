@@ -82,6 +82,13 @@ describe('NetReceivedRowContent', () => {
     expect(screen.getByText('+ gas')).toBeTruthy()
   })
 
+  it('uses the bridge explanation in place of the swap cost breakdown', () => {
+    const { rerender } = render(<NetReceivedRowContent {...defaultProps} tooltip="Gas is paid separately" />)
+    expect(screen.getByTestId('tooltip-content').textContent).toBe('Gas is paid separately')
+    rerender(<NetReceivedRowContent {...defaultProps} />)
+    expect(screen.getByTestId('tooltip-content').textContent).toContain('Before costs')
+  })
+
   it('lists gross, costs and the fee bps in the tooltip', () => {
     render(<NetReceivedRowContent {...defaultProps} />)
 

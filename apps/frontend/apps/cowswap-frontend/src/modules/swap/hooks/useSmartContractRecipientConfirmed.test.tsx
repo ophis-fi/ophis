@@ -24,7 +24,10 @@ jest.mock('@cowprotocol/wallet', () => ({
   useIsSmartContractWallet: () => true,
 }))
 jest.mock('./useSwapDerivedState', () => ({ useSwapDerivedState: () => mockSwap }))
-jest.mock('modules/tradeQuote', () => ({ useTradeQuote: () => ({ isLoading: false }) }))
+jest.mock('modules/tradeQuote', () => ({
+  ...jest.requireActual('../../tradeQuote/utils/quoteDeadline'),
+  useTradeQuote: () => ({ isLoading: false }),
+}))
 jest.mock('modules/trade/hooks/useIsCurrentTradeBridging', () => ({ useIsCurrentTradeBridging: () => true }))
 
 beforeEach(() => {

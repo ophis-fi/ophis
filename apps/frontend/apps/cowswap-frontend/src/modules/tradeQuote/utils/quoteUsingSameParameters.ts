@@ -134,27 +134,12 @@ function removeBridgePostHook(
   appData: AppDataInfo['doc'] | undefined,
   postHook: CowHook | undefined,
 ): AppDataInfo['doc'] | undefined {
-  if (!appData) return appData
-
-  const copy = { ...appData }
-
-  if (copy.metadata.hooks?.post) {
-    copy.metadata.hooks.post = copy.metadata.hooks.post.filter((hook) => !areHooksEqual(hook, postHook))
-
-    if (!copy.metadata.hooks.post.length) {
-      copy.metadata.hooks.post = undefined
-    }
-
-    if (!copy.metadata.hooks.pre?.length) {
-      copy.metadata.hooks.pre = undefined
-    }
-  }
-
-  if (copy.metadata.hooks && !copy.metadata.hooks.post && !copy.metadata.hooks.pre) {
-    copy.metadata.hooks = undefined
-  }
-
-  return copy
+  if (!appData?.metadata.hooks) return appData
+  const { hooks } = appData.metadata
+  const post = hooks.post?.filter((hook) => !areHooksEqual(hook, postHook))
+  const pre = hooks.pre?.length ? hooks.pre : undefined
+  const remaining = post?.length ? { ...hooks, pre, post } : pre ? { ...hooks, pre, post: undefined } : undefined
+  return { ...appData, metadata: { ...appData.metadata, hooks: remaining } }
 }
 
 /**

@@ -113,6 +113,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     amount,
     isIndependent,
     receiveAmountInfo,
+    receiveAmountFooter,
     isUsdValuesMode = false,
   } = currencyInfo
   const { isOphisMobileSwap } = useTheme()
@@ -241,7 +242,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         id={id}
         className={className}
         data-address={selectedTokenAddress}
-        withReceiveAmountInfo={!!receiveAmountInfo}
+        withReceiveAmountInfo={!!receiveAmountInfo || !!receiveAmountFooter}
         pointerDisabled={selectorDisabled}
         readOnly={inputDisabled}
       >
@@ -298,12 +299,14 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         </styledEl.CurrencyInputBox>
       </styledEl.Wrapper>
 
-      {receiveAmountInfo && currency && (
+      {receiveAmountInfo && currency ? (
         <ReceiveAmount
           allowsOffchainSigning={allowsOffchainSigning}
           receiveAmountInfo={receiveAmountInfo}
           subsidyAndBalance={subsidyAndBalance}
         />
+      ) : (
+        receiveAmountFooter
       )}
     </styledEl.OuterWrapper>
   )

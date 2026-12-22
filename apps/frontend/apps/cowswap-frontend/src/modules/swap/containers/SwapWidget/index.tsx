@@ -1,6 +1,6 @@
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
-import { getIsNativeToken, getWrappedToken, isSellOrder } from '@cowprotocol/common-utils'
+import { getCurrencyAddress, getIsNativeToken, getWrappedToken, isSellOrder } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useTryFindToken } from '@cowprotocol/tokens'
@@ -35,7 +35,7 @@ import {
 } from 'modules/trade'
 import { useHandleSwap } from 'modules/tradeFlow'
 import { useIsTradeFormValidationPassed, useShouldHideTradeRateDetails } from 'modules/tradeFormValidation'
-import { currentQuoteResponse, isQuoteExpired, useTradeQuote } from 'modules/tradeQuote'
+import { currentQuoteResponse, isBlockingQuoteLoad, isQuoteExpired, useTradeQuote } from 'modules/tradeQuote'
 import { SettingsTab } from 'modules/tradeWidgetAddons'
 import { useUsdAmount } from 'modules/usdAmount'
 import { WaitAndSaveControl } from 'modules/waitAndSave'
@@ -45,6 +45,7 @@ import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetwo
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
 import { useSafeMemoObject } from 'common/hooks/useSafeMemo'
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
+import { ReceiveAmountRow } from 'common/pure/ReceiveAmount'
 import { BitcoinNetworkContext, isNativeBitcoin, type BitcoinNetwork } from 'common/state/bitcoinNetwork'
 import { getBridgeIntermediateTokenAddress } from 'common/utils/getBridgeIntermediateTokenAddress'
 
@@ -201,6 +202,29 @@ function currentBridgePayout(
   }
 }
 
+function bridgeReceiveInfo(
+  output: BridgePreview['output'],
+  cctpActive: boolean,
+  tenet: ReturnType<typeof useTenetRoute>,
+): { tooltip: string; receiveAmountFooter: ReactNode } {
+  const tooltip =
+    tenet.active && tenet.pair
+      ? t`The bridge fee and network gas are paid separately in the source network’s native token.`
+      : t`Estimated amount after bridge fees. Your wallet pays network gas separately.`
+  return {
+    tooltip,
+    receiveAmountFooter: (cctpActive || tenet.active) && output && (
+      <ReceiveAmountRow amount={output} isSell>
+        {tooltip}
+      </ReceiveAmountRow>
+    ),
+  }
+}
+
+function currencyKey(currency: Currency | null | undefined): string | undefined {
+  return currency ? `${currency.chainId}:${getCurrencyAddress(currency)}` : undefined
+}
+
 // TODO: Break down this large function into smaller functions
 // eslint-disable-next-line max-lines-per-function
 function StandardSwapWidget({
@@ -221,7 +245,7 @@ function StandardSwapWidget({
   const recipientToggleState = useSwapRecipientToggleState()
   const hooksEnabledState = useHooksEnabledManager()
   const tradeQuote = useTradeQuote()
-  const { isLoading: isRateLoading, bridgeQuote } = tradeQuote
+  const { bridgeQuote } = tradeQuote
   const hideQuoteAmount = useShouldHideTradeRateDetails()
   const priceImpact = useTradePriceImpact()
   const standardActions = useSwapWidgetActions()
@@ -260,7 +284,9 @@ function StandardSwapWidget({
     },
   }
   const [otherRoutes, setOtherRoutes] = useState(false)
-  useEffect(() => setOtherRoutes(false), [inputCurrency, outputCurrency])
+  const sellKey = currencyKey(inputCurrency)
+  const buyKey = currencyKey(outputCurrency)
+  useEffect(() => setOtherRoutes(false), [sellKey, buyKey])
   const bridgeSelection = useSafeMemoObject({
     enabled: !otherRoutes && !!enableCctp,
     input: inputCurrency,
@@ -286,6 +312,7 @@ function StandardSwapWidget({
   })
   const bridgeOutput = bitcoin.output ?? preview.output
   const { value: bridgeFiat } = useUsdAmount(bridgeOutput)
+  const { tooltip: bridgeTooltip, receiveAmountFooter } = bridgeReceiveInfo(preview.output, cctp.active, tenet)
   const doTrade = useHandleSwap({ deadline: deadlineState[0] }, widgetActions)
   const nativeFundingAmount = useSwapFundingAmount(true)
   const signedFundingAmount = useSwapFundingAmount()
@@ -360,6 +387,7 @@ function StandardSwapWidget({
           balance: outputCurrencyBalance,
           fiatAmount: bridgeFiat,
           receiveAmountInfo: null,
+          receiveAmountFooter,
         }
       : {
           field: Field.OUTPUT,
@@ -388,7 +416,7 @@ function StandardSwapWidget({
     label: isSellTrade ? t`Receive (before fees)` : t`Buy exactly`,
   }
 
-  const rateInfoParams = useRateInfoParams(inputCurrencyAmount, outputCurrencyAmount)
+  const rateInfoParams = useRateInfoParams(inputCurrencyAmount, outputCurrencyInfo.amount)
 
   const buyingFiatAmount = useMemo(
     () => (isSellTrade ? outputCurrencyInfo.fiatAmount : inputCurrencyInfo.fiatAmount),
@@ -443,7 +471,7 @@ function StandardSwapWidget({
           return (
             <BridgeReview
               selection={bridgeSelection}
-              preview={{ ...preview, usdValue: bridgeFiat }}
+              preview={{ ...preview, usdValue: bridgeFiat, rateInfoParams, tooltip: bridgeTooltip }}
               tenet={tenet}
               cctp={cctp}
               balance={inputCurrencyBalance}
@@ -541,6 +569,7 @@ function StandardSwapWidget({
         otherRoutes,
         preview,
         bridgeFiat,
+        bridgeTooltip,
         bridgeSelection,
         inputCurrencyBalance,
         cctp,
@@ -582,7 +611,7 @@ function StandardSwapWidget({
     allowSwapSameToken,
     recipient,
     showRecipient,
-    isTradePriceUpdating: isRateLoading,
+    isTradePriceUpdating: isBlockingQuoteLoad(tradeQuote),
     ...cctp.params,
     ...paxosPath.params,
     ...tenet.params,

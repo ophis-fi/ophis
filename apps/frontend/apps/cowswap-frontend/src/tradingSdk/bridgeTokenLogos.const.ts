@@ -1,8 +1,11 @@
+import { USDT0_LOGOS } from '@cowprotocol/common-const'
+
 // Verified identities from https://1click.chaindefuser.com/v0/tokens (2026-10-01).
 // Native and wrapped-native assets use the shared chain metadata instead.
 // Pin artwork to chain/address, including provider aliases ($WIF, xBTC, wNEAR, USDT0, nrUsdt).
 // An arbitrary token symbol must never select canonical artwork.
 export const BRIDGE_TOKEN_LOGOS: Readonly<Record<string, string>> = {
+  ...USDT0_LOGOS,
   // eth
   '1:0x1f9840a85d5af5bf1d1762f925bdaddc4201f984': '/logos/token-uni.png',
   '1:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599': '/logos/token-wbtc.png',
@@ -27,9 +30,7 @@ export const BRIDGE_TOKEN_LOGOS: Readonly<Record<string, string>> = {
   '42161:0x912ce59144191c1204e64559fe8253a0e49e6548': '/logos/token-arb.jpg',
   '42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831': '/logos/token-usdc.png',
   '42161:0xfc5a1a6eb076a2c7ad06ed22c90d7e710e35ad0a': '/logos/token-gmx.png',
-  '42161:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9': '/logos/token-usdt.png',
   // op
-  '10:0x01bff41798a0bcf287b996046ca68b395dbc1071': '/logos/token-usdt.png',
   '10:0x0b2c639c533813f4aa9d7837caf62653d097ff85': '/logos/token-usdc.png',
   '10:0x4200000000000000000000000000000000000042': '/logos/token-op.png',
   '10:0x94b008aa00579c1307b0ef2c499ad98a8ce58e58': '/logos/token-usdt.png',
@@ -41,7 +42,6 @@ export const BRIDGE_TOKEN_LOGOS: Readonly<Record<string, string>> = {
   // pol
   '137:0x3c499c542cef5e3811e1192ce70d8cc03d5c3359': '/logos/token-usdc.png',
   '137:0x7ceb23fd6bc0add59e62ac25578270cff1b9f619': '/logos/token-weth.png',
-  '137:0xc2132d05d31c914a87c6611c10748aeb04b58e8f': '/logos/token-usdt.png',
   // bsc
   '56:0x1fa4a73a3f0133f0025378af00236f3abdee5d63': '/logos/token-near.svg',
   '56:0x5382555840ef9f54ef6d3ee5da60f12bcabf4b87': '/logos/token-usdt.png',
@@ -52,10 +52,8 @@ export const BRIDGE_TOKEN_LOGOS: Readonly<Record<string, string>> = {
   '43114:0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e': '/logos/token-usdc.png',
   // monad
   '143:0x754704bc059f8c67012fed69bc8a327a5aafb603': '/logos/token-usdc.png',
-  '143:0xe7cd86e13ac4309349f30b3435a9d337750fc82d': '/logos/token-usdt.png',
   // xlayer
   '196:0x74b7f16337b8972027f6196a17a631ac6de26d22': '/logos/token-usdc.png',
-  '196:0x779ded0c9e1022225f8e0630b35a9b54be713736': '/logos/token-usdt.png',
   // sui
   '1000000101:0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC': '/logos/token-usdc.png',
   // tron
@@ -79,7 +77,6 @@ export const BRIDGE_TOKEN_LOGOS: Readonly<Record<string, string>> = {
   '1000000001:HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz': '/logos/token-strk.png',
   '1000000001:J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr': '/logos/token-spx.png',
   // plasma
-  '9745:0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb': '/logos/token-usdt.png',
   // hood
   '4663:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34': '/logos/token-usde.png',
   '4663:0x5fc5360d0400a0fd4f2af552add042d716f1d168': '/logos/token-usdg.svg',
