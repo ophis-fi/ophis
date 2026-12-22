@@ -153,7 +153,13 @@ export async function readPublicDataFreshness(
       (SELECT count(DISTINCT u.trade_uid)::int FROM unresolved_app_data u
         WHERE u.chain_id = a.chain_id AND u.dashboard_excluded_at IS NULL) AS dashboard_unresolved,
       (SELECT count(*)::int FROM trades t WHERE t.chain_id = a.chain_id AND t.value_usd IS NULL
-        AND (${historical?.dayEnd ?? null}::timestamptz IS NULL OR t.block_timestamp < ${historical?.dayEnd ?? null}::timestamptz)) AS unpriced
+        AND (${historical?.dayEnd ?? null}::timestamptz IS NULL OR t.block_timestamp < ${historical?.dayEnd ?? null}::timestamptz)
+        -- Order creation can predate settlement. Exclude only a complete set of fills on other days.
+        AND (${historical?.reportingDate ?? null}::date IS NULL OR NOT EXISTS (
+          SELECT 1 FROM defillama_fills f WHERE f.chain_id = t.chain_id AND f.trade_uid = t.trade_uid
+          HAVING count(*) = t.defillama_expected_fill_count
+            AND bool_and((f.settlement_timestamp AT TIME ZONE 'UTC')::date <> ${historical?.reportingDate ?? null}::date)
+        ))) AS unpriced
     FROM unnest(${[...chainIds]}::int[]) a(chain_id)
     LEFT JOIN sources c ON c.chain_id = a.chain_id
     LEFT JOIN chain_scan_coverage sc ON sc.chain_id = a.chain_id

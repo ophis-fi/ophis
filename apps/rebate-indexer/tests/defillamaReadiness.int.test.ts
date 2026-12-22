@@ -150,6 +150,10 @@ describe('DefiLlama readiness', () => {
       expect((await daily('2026-08-19')).statusCode).toBe(503);
       expect((await daily('2026-08-20')).json().totals).toEqual(response.json().totals);
       expect(await isDefiLlamaBackfillComplete([1])).toBe(false);
+      await sql`UPDATE trades SET value_usd=NULL WHERE trade_uid=decode(${DECODER_UID},'hex')`;
+      expect((await daily('2026-08-20')).statusCode).toBe(503); // the order also settled on the 20th
+      expect((await daily('2026-08-21')).statusCode).toBe(200); // neither fill belongs to the 21st
+      await sql`UPDATE trades SET value_usd=10 WHERE trade_uid=decode(${DECODER_UID},'hex')`;
       await sql`DELETE FROM defillama_fills WHERE chain_id=1 AND block_number=91`;
       await sql`UPDATE trades SET defillama_expected_fill_count=1 WHERE trade_uid=decode(${DECODER_UID},'hex')`;
       await sql`INSERT INTO unresolved_app_data (chain_id,trade_uid,block_number,log_index)
