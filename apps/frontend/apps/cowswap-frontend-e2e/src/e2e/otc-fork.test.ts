@@ -36,6 +36,8 @@ const TEST_ACCOUNT = TEST_ADDRESS_NEVER_USE as Address
 const forkDescribe = Cypress.env('OTC_FORK_RPC_URL') ? describe : describe.skip
 const ACTION_ATTEMPTS = 600
 const FORK_RELOAD_ATTEMPTS = 2
+// Vite can serve the lazy OTC route after the host shell is already visible.
+const FORK_ROUTE_TIMEOUT = 90_000
 const FORK_UI_TIMEOUT = 150_000
 
 Cypress.on('fail', (error) => {
@@ -105,7 +107,7 @@ function waitForStableEmptyForm(attempt = 0): void {
 
 function visitForkOrder(orderId: bigint): void {
   cy.visit(`/#/otc/1/${OTC_ESCROW}/${orderId.toString()}`)
-  cy.contains(`Order #${orderId.toString()}`, { timeout: 30_000 }).should('be.visible')
+  cy.contains(`Order #${orderId.toString()}`, { timeout: FORK_ROUTE_TIMEOUT }).should('be.visible')
   cy.get('#otc-order-action', { timeout: 30_000 }).should('be.visible')
 }
 
@@ -182,7 +184,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
 
   it('cancels through an old Swapboard link and revokes its leftover allowance', () => {
     cy.visit(`/#/otc/${legacyOrderId}`)
-    cy.get('#otc-order-action', { timeout: 30_000 }).should('be.visible')
+    cy.get('#otc-order-action', { timeout: FORK_ROUTE_TIMEOUT }).should('be.visible')
     connectForkWallet('#otc-order-action')
     cy.contains('label', 'I reviewed the exact order').find('input').check()
     reachPrimaryAction('#otc-order-action', 'Cancel order')
@@ -190,7 +192,7 @@ forkDescribe('OTC Milestone C injected wallet on a local mainnet fork', () => {
     cy.contains('#otc-order-action', 'This order is inactive.', { timeout: FORK_UI_TIMEOUT }).should('be.visible')
     cy.then(async () => expect(await isOtcOrderActive(legacyOrderId, SWAPBOARD)).to.equal(false))
     cy.visit('/#/otc?escrow=swapboard')
-    cy.get('[role="group"][aria-label="OTC views"]', { timeout: 90_000 })
+    cy.get('[role="group"][aria-label="OTC views"]', { timeout: FORK_ROUTE_TIMEOUT })
       .contains('button', 'Manage allowances')
       .click()
     connectForkWallet('#otc-create')
