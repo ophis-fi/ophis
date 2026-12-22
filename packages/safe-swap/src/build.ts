@@ -13,16 +13,11 @@
  * Delivery-agnostic lift of apps/safe-app/src/lib/submit.ts (minus the iframe
  * @safe-global/safe-apps-sdk coupling), reusing @ophis/sdk order construction.
  */
-// NOTE: @cowprotocol/cow-sdk and @cowprotocol/app-data are imported LAZILY inside
-// buildOphisSafePresign (dynamic import), never at module top. cow-sdk transitively
-// initializes @cowprotocol/contracts, whose module init assumes an ethers-v5 API and
-// crashes under plain node/vitest with ethers 6 resolved — and this package's main
-// consumers are headless node bots. Keeping the barrel pure at init means importing
-// @ophis/safe-swap never loads cow-sdk until a quote is actually requested.
 import { getAddress, keccak256, toBytes } from 'viem';
 import {
   buildOphisOrderCreation,
   buildOphisOrderMetadata,
+  deterministicStringify,
   enrollOphisTrader,
   getOphisOrderbookUrl,
   getOphisVaultRelayer,
@@ -125,12 +120,7 @@ export async function buildOphisSafePresign(p: OphisSafePresignParams): Promise<
   const requestedGross = BigInt(p.sellAmount);
   if (requestedGross <= 0n) throw new Error(`sellAmount must be > 0 (atomic units); got ${p.sellAmount}`);
 
-  // Lazy-load the trading SDKs here (see the module-top note): the wire enum values are
-  // the plain strings 'sell' / 'presign', so no static enum import is needed.
-  const [{ OrderBookApi }, { MetadataApi, stringifyDeterministic }] = await Promise.all([
-    import('@cowprotocol/cow-sdk'),
-    import('@cowprotocol/app-data'),
-  ]);
+  const { OrderBookApi } = await import('@cowprotocol/sdk-order-book');
 
   // Fee-bearing appData; the Safe is the EIP-1271 contract signer (metadata.signer).
   const appDataInput = buildOphisOrderMetadata({
@@ -139,8 +129,8 @@ export async function buildOphisSafePresign(p: OphisSafePresignParams): Promise<
     isStablePair: p.isStablePair,
     signer: p.safe,
   });
-  const doc = await new MetadataApi().generateAppDataDoc(appDataInput as never);
-  const fullAppData = await stringifyDeterministic(doc as never);
+  // Preserve the document version previously emitted by @cowprotocol/app-data 2.5.1.
+  const fullAppData = deterministicStringify({ ...appDataInput, version: '1.3.0' });
   const appDataHash = keccak256(toBytes(fullAppData));
 
   // Quote against the OPHIS orderbook host (hitting api.cow.fi directly drops the fee).

@@ -11,7 +11,7 @@ A Safe is a smart-contract wallet, so CoW uses the **presign** path, not an EIP-
 5. Propose `GPv2Settlement.setPreSignature(orderUid, true)` to the Safe queue (`to` = `getOphisSettlementAddress`; OP non-canonical `0x310784c7...`). Owners co-sign + execute; then the solver settles.
 
 ### Native ETH (wrap-in-batch, not eth-flow)
-Selling native ETH prepends `WETH.deposit{value}` to the approve + presign batch, in the SAME Safe execution (`lib/weth.ts`, `lib/submit.ts`): the Safe wraps its own ETH to WETH and the order sells WETH, so the order **owner stays the Safe** and the rebate attributes on **every** chain, exactly as for any ERC-20 swap. CoW eth-flow is deliberately NOT used: its order owner is the eth-flow *contract*, and the indexer only credits that where Ophis runs its own eth-flow contract and scans it (**OP only** today — it re-attributes to `order.receiver`); on the hosted chains the shared CoW eth-flow contract isn't scanned, so the fee is taken but the trader's rebate is lost. A Safe can batch, so it never needs eth-flow. WETH addresses come from cow-sdk's `WRAPPED_NATIVE_CURRENCIES`.
+Selling native ETH prepends `WETH.deposit{value}` to the approve + presign batch, in the SAME Safe execution (`lib/weth.ts`, `lib/submit.ts`): the Safe wraps its own ETH to WETH and the order sells WETH, so the order **owner stays the Safe** and the rebate attributes on **every** chain, exactly as for any ERC-20 swap. CoW eth-flow is deliberately NOT used: its order owner is the eth-flow *contract*, and the indexer only credits that where Ophis runs its own eth-flow contract and scans it (**OP only** today — it re-attributes to `order.receiver`); on the hosted chains the shared CoW eth-flow contract isn't scanned, so the fee is taken but the trader's rebate is lost. A Safe can batch, so it never needs eth-flow. The Safe app pins its supported wrapped-token addresses in `lib/weth.ts`.
 
 ## Run
 ```
@@ -31,10 +31,10 @@ Post-deploy: `curl -sI https://safe.ophis.fi/manifest.json | grep -i access-cont
 
 ## Before production (TODOs)
 - [x] Real brand claw at `public/ophis-icon.svg` (square viewBox).
-- [x] `@ophis/sdk` exports are surfaced from the package root and resolve — `typecheck` + `build` of this app run as a BLOCKING CI job (`.github/workflows/ci.yml`, `safe-app`); the cow-sdk v5 `OrderBookApi` signatures compile against the resolved version.
+- [x] `@ophis/sdk` exports are surfaced from the package root and resolve — `typecheck` + `build` of this app run as a BLOCKING CI job (`.github/workflows/ci.yml`, `safe-app`); the order client uses `@cowprotocol/sdk-order-book`.
 - [x] Native-ETH SELLS supported via wrap-in-batch (`lib/weth.ts` + `submit.ts`) — keeps the rebate (owner = Safe). Zero / malformed tokens, and native ETH as the BUY token, are still rejected up front (`lib/tokens.ts`). Receiving native ETH (buy side) means buying WETH then unwrapping separately — not yet a one-click flow.
 - [x] Deploy wired: `safe-app-deploy.yml` -> safe.ophis.fi (Cloudflare Pages). Needs the one-time operator setup in **Deploy** above.
-- [ ] Pin `@cowprotocol/cow-sdk` + React to exact versions the fork resolves (the app compiles against cow-sdk v5; pin to lock it).
+- [ ] Pin React to the version the fork resolves.
 - [ ] Confirm `VITE_OPHIS_REBATE_API` and that the indexer allows cross-origin `GET /tier/<safe>` from safe.ophis.fi (or move that call server-side).
 - [ ] Stable-pair detection for the 1bp tier (`ophisVolumeBpsForPair`); a real token picker; balance + decimals handling.
 - [ ] Multi-owner UX: `sdk.txs.send` only queues; make the latency until threshold owners execute explicit.

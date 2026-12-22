@@ -1,10 +1,10 @@
-import { OrderBookApi, SigningScheme, OrderQuoteSideKindSell } from '@cowprotocol/cow-sdk';
-import { MetadataApi, stringifyDeterministic } from '@cowprotocol/app-data';
+import { OrderBookApi, SigningScheme, OrderQuoteSideKindSell } from '@cowprotocol/sdk-order-book';
 import {
   getOphisOrderbookUrl,
   getOphisOrderDomain,
   getOphisVaultRelayer,
   buildOphisOrderMetadata,
+  deterministicStringify,
   buildOphisOrderCreation,
   enrollOphisTrader,
   ophisOrderReceiver,
@@ -163,8 +163,8 @@ export async function executeOphisSwap(
   // Build the fee-bearing appData (appCode 'ophis' + CIP-75 partner fee + ophisReferrer code) and
   // hash it. NON-validating path: ophisReferrer is an Ophis extension key the upstream protocol's strict schema rejects.
   const appDataInput = buildOphisOrderMetadata({ chainId, referralCode: options.referralCode, isStablePair: options.isStablePair });
-  const appDataDoc = await new MetadataApi().generateAppDataDoc(appDataInput as never);
-  const fullAppData = await stringifyDeterministic(appDataDoc as never);
+  // Preserve the document version previously emitted by @cowprotocol/app-data 2.5.1.
+  const fullAppData = deterministicStringify({ ...appDataInput, version: '1.3.0' });
   const appDataHash = keccak256(toBytes(fullAppData));
 
   // Quote against the OPHIS orderbook host (getOphisOrderbookUrl; hitting api.cow.fi directly drops the fee).

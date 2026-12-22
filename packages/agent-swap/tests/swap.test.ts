@@ -11,9 +11,7 @@ const hoisted = vi.hoisted(() => ({
   quoteRequest: {} as Record<string, unknown>,
 }));
 
-// Stub the cow-sdk / app-data modules so importing swap.ts doesn't pull the heavy order stack
-// (and its ethers-v5 CJS shim) into Node. These input-guard tests throw BEFORE any of it is used.
-vi.mock('@cowprotocol/cow-sdk', () => ({
+vi.mock('@cowprotocol/sdk-order-book', () => ({
   OrderBookApi: class {
     async getQuote(request: Record<string, unknown>) {
       hoisted.quoteRequest = request;
@@ -26,20 +24,12 @@ vi.mock('@cowprotocol/cow-sdk', () => ({
   SigningScheme: { EIP712: 'eip712' },
   OrderQuoteSideKindSell: { SELL: 'sell' },
 }));
-vi.mock('@cowprotocol/app-data', () => ({
-  MetadataApi: class {
-    async generateAppDataDoc() {
-      return {};
-    }
-  },
-  stringifyDeterministic: async () => '{}',
-}));
 // Mock @ophis/sdk so the binding tests, which proceed past the input guards, never touch the live
 // rebate indexer (enrollOphisTrader) or any real network — keeps the suite deterministic in CI.
-vi.mock('@ophis/sdk', () => ({
+vi.mock('@ophis/sdk', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@ophis/sdk')>(),
   isOphisFeeChain: (id: number) => id === 1,
   enrollOphisTrader: async () => hoisted.enroll,
-  buildOphisOrderMetadata: () => ({}),
   getOphisOrderbookUrl: () => 'https://orderbook.test',
   getOphisVaultRelayer: () => '0x2222222222222222222222222222222222222222',
   getOphisOrderDomain: () => ({
@@ -165,7 +155,9 @@ describe('executeOphisSwap quote<->request binding (defense against a malicious/
     const wallet = mockWallet(1);
     await executeOphisSwap(wallet, { sellToken: WETH, buyToken: USDC, sellAmount: '1' }, REF);
     const fullAppData = hoisted.quoteRequest.appData as string;
-    expect(JSON.parse(fullAppData)).toEqual({});
+    expect(JSON.parse(fullAppData)).toMatchObject({
+      appCode: 'ophis', version: '1.3.0', metadata: { ophisReferrer: { code: REF.referralCode } },
+    });
     const hash = keccak256(toBytes(fullAppData));
     expect(hoisted.quoteRequest.appDataHash).toBe(hash);
     expect(wallet.signTypedData).toHaveBeenCalledWith(expect.objectContaining({

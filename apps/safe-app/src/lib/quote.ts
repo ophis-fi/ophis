@@ -1,4 +1,4 @@
-import { OrderBookApi, OrderQuoteSideKindSell, SigningScheme } from '@cowprotocol/cow-sdk';
+import { OrderBookApi, OrderQuoteSideKindSell, SigningScheme } from '@cowprotocol/sdk-order-book';
 import { getOphisOrderbookUrl, assertOphisOrderTokens } from '@ophis/sdk';
 import { assertErc20Token } from './tokens';
 

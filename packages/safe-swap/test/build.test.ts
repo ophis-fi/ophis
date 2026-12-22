@@ -2,12 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { computeOrderUid, type VaultOrder } from '../src/order.js';
 
 const mocks = vi.hoisted(() => ({ quote: vi.fn(), send: vi.fn(), enroll: vi.fn() }));
-vi.mock('@cowprotocol/cow-sdk', () => ({
+vi.mock('@cowprotocol/sdk-order-book', () => ({
   OrderBookApi: class { getQuote = mocks.quote; sendOrder = mocks.send; },
-}));
-vi.mock('@cowprotocol/app-data', () => ({
-  MetadataApi: class { async generateAppDataDoc(input: unknown) { return input; } },
-  stringifyDeterministic: async (input: unknown) => JSON.stringify(input),
 }));
 vi.mock('@ophis/sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ophis/sdk')>();
@@ -31,6 +27,7 @@ it.each([5042, 10])('retains fee-bearing Safe orders and referral enrollment on 
   expect(mocks.send).toHaveBeenCalledOnce();
   const body = mocks.send.mock.calls[0]?.[0];
   expect(body).toMatchObject({ sellToken: SELL, buyToken: BUY, sellAmount: '1000000', feeAmount: '0' });
+  expect(JSON.parse(body.appData).version).toBe('1.3.0');
   expect(JSON.parse(body.appData).metadata.partnerFee).toMatchObject({ volumeBps: 1 });
   expect(JSON.parse(body.appData).metadata.ophisReferrer).toEqual({ code: 'partner_1' });
   expect(body).not.toHaveProperty('chainId');
