@@ -453,7 +453,13 @@ Each minute the watch checks the last five minutes of origin logs for fee
 registration, at least three restricted requests or a successful response on
 either surface. The empty third-party registry and both registry settings are
 checked alongside the logs. Review the baseline before approving a recipient.
-Requests blocked before the origin appear in Cloudflare Security Events.
+Mini checks sampled Cloudflare Security Events for the API block rule every
+minute. It reports a blocked registration POST or three restricted requests
+in the last five minutes. Cloudflare sampling and ingestion delays can omit
+events. The private file `~/.config/ophis/security-watch.json` must be mode 600
+and contain `zone` (zone ID), `rule` (custom block rule ID) and `token` (Analytics
+Read only for the Ophis zone). Update the rule ID if replacing that rule.
+Rotate before expiry and verify with the read-only run. Never commit this file.
 An alert indicates a request or a change. Check the registry and execution
 records before concluding that funds moved.
 

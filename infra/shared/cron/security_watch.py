@@ -10,6 +10,7 @@ import tomllib
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 FEE_SAFE = '0x858f0F5eE954846D47155F5203c04aF1819eCeF8'
 OWNERS = {
@@ -129,6 +130,45 @@ def sdk():
     return {}
 
 
+def firewall(now):
+    # Scope the query to the block rule. Never collect IPs, headers or query strings.
+    credentials = Path.home() / '.config/ophis/security-watch.json'
+    if credentials.stat().st_mode & 0o077:
+        raise PermissionError('Private file required')
+    config = json.loads(credentials.read_text())
+    query = """query SecurityEvents($zone: string, $filter: FirewallEventsAdaptiveFilter_InputObject) {
+      viewer { zones(filter: {zoneTag: $zone}) {
+        firewallEventsAdaptive(filter: $filter, limit: 100, orderBy: [datetime_DESC]) {
+          clientRequestHTTPMethodName clientRequestPath
+        }
+      } }
+    }"""
+    filters = {'action': 'block', 'ruleId': config['rule'],
+               'datetime_geq': (now - timedelta(minutes=5)).strftime('%Y-%m-%dT%H:%M:%SZ'),
+               'datetime_lt': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
+    body = {'query': query, 'variables': {'zone': config['zone'], 'filter': filters}}
+    request = urllib.request.Request('https://api.cloudflare.com/client/v4/graphql', json.dumps(body).encode(),
+                                     {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config['token']})
+    with HTTP.open(request, timeout=12) as res:
+        data = json.load(res)
+    if data.get('errors'):
+        raise ValueError('Cloudflare query failed')
+    zone, = data['data']['viewer']['zones']
+    events = zone['firewallEventsAdaptive']
+    hits = {}
+    restricted = 0
+    for event in events:
+        path = event['clientRequestPath'].lower().rstrip('/')
+        method = event['clientRequestHTTPMethodName']
+        if method == 'POST' and path == '/api/v1/partners':
+            hits['FirewallRegistration'] = 'Cloudflare blocked a fee wallet registration request.'
+        elif method != 'OPTIONS' and (path == '/restricted' or path.startswith('/restricted/')):
+            restricted += 1
+    if restricted >= 3 or len(events) == 100:
+        hits['FirewallProbes'] = 'Repeated blocks on private API paths in five minutes. Check Cloudflare Security Events.'
+    return hits
+
+
 def monitor(host, notify, now):
     checks = []
     chains = ['optimism', 'arc'] if host == 'mini' else ['robinhood']
@@ -141,6 +181,8 @@ def monitor(host, notify, now):
         checks.append((chain, 'Orderbook', check_logs, (book, ORDERBOOK)))
         if arc:
             checks.append((chain, 'Ingress', check_logs, ('ophis-arc-api-1', NGINX)))
+    if host == 'mini':
+        checks.append(('edge', 'Firewall', firewall, (now,)))
     if host == 'mini' and (not notify or now.minute % 5 == 0):
         checks.extend([('optimism', 'Safe', safe, ()), ('global', 'Swap', frontend, ()), ('global', 'Sdk', sdk, ())])
 

@@ -39,6 +39,33 @@ class Checks(unittest.TestCase):
         with patch.object(watch, 'fetch', return_value='// ' + watch.FEE_SAFE):
             self.assertIn('SdkRecipientChanged', watch.sdk())
 
+    @patch.object(watch, 'Path')
+    @patch.object(watch.HTTP, 'open')
+    def test_scoped_firewall_alerts(self, open_url, path):
+        config = path.home.return_value.__truediv__.return_value
+        config.stat.return_value.st_mode = 0o600
+        config.read_text.return_value = json.dumps({'zone': 'zone', 'rule': 'approved-rule', 'token': 'fixture'})
+        response = open_url.return_value.__enter__.return_value
+        now = datetime.now(timezone.utc)
+        blocked = {'clientRequestHTTPMethodName': 'HEAD', 'clientRequestPath': '/restricted/'}
+        registration = {'clientRequestHTTPMethodName': 'POST', 'clientRequestPath': '/api/v1/partners'}
+
+        def check(events):
+            response.read.return_value = json.dumps({'data': {'viewer': {'zones': [{'firewallEventsAdaptive': events}]}}})
+            return watch.firewall(now)
+
+        self.assertEqual(check([blocked] * 2), {})
+        self.assertEqual(set(check([blocked] * 3 + [registration])), {'FirewallRegistration', 'FirewallProbes'})
+        req = open_url.call_args.args[0]
+        self.assertEqual(json.loads(req.data)['variables']['filter']['ruleId'], 'approved-rule')
+        self.assertNotIn(b'fixture', req.data)
+        response.read.return_value = '{"errors":[{}]}'
+        with self.assertRaises(ValueError):
+            watch.firewall(now)
+        config.stat.return_value.st_mode = 0o644
+        with self.assertRaises(PermissionError):
+            watch.firewall(now)
+
     @patch.object(watch.HTTP, 'open')
     @patch.object(watch, 'check_logs', side_effect=ValueError('private request'))
     @patch.object(watch, 'registry', return_value={})
