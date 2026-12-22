@@ -4,9 +4,9 @@ import { getParentOrigin } from '@cowprotocol/iframe-transport'
 import { WidgetHookEvents, widgetIframeTransport, WidgetMethodsEmit } from '@cowprotocol/widget-lib'
 import type { WidgetMethodsEmitPayloadMap } from '@cowprotocol/widget-lib'
 
-import { callWidgetHook } from './callWidgetHook'
+import { injectedWidgetHooksEnabledAtom } from 'common/state/injectedWidget.atoms'
 
-import { injectedWidgetHooksEnabledAtom } from '../state/injectedWidgetHooksEnabledAtom'
+import { callWidgetHook } from './callWidgetHook'
 
 jest.mock('@cowprotocol/common-utils', () => ({
   isInjectedWidget: jest.fn(),

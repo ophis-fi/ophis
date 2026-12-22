@@ -1,9 +1,11 @@
 import { useAtomValue } from 'jotai'
 
 import { useIsSafeWallet, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
+import { TradeType as WidgetTradeType } from '@cowprotocol/widget-lib'
 
 import { isVolumeOnlyChain } from 'ophis/partnerFeeDefault'
 
+import { useInjectedWidgetDeadline } from 'modules/injectedWidget'
 import { TradeType, useDerivedTradeState, useIsHooksTradeType, useIsWrapOrUnwrap } from 'modules/trade'
 import { hostFeeKindAtom, useVolumeFee } from 'modules/volumeFee'
 
@@ -17,13 +19,14 @@ export function useEligibleBase(): string | undefined {
   const { chainId, account } = useWalletInfo()
   const { allowsOffchainSigning, isSmartContractWallet } = useWalletDetails()
   const { inputCurrency, outputCurrency, tradeType } = useDerivedTradeState() || {}
+  const hostFee = useAtomValue(hostFeeKindAtom)
   const excluded = [
+    useInjectedWidgetDeadline(WidgetTradeType.SWAP) !== undefined,
     useIsSafeWallet(),
     useIsWrapOrUnwrap(),
     useIsHooksTradeType(),
     useIsProviderNetworkDeprecated(),
     useIsProviderNetworkUnsupported(),
-    useAtomValue(hostFeeKindAtom),
     !account,
     !allowsOffchainSigning,
     isSmartContractWallet !== false,
@@ -33,6 +36,6 @@ export function useEligibleBase(): string | undefined {
     outputCurrency?.chainId !== chainId,
   ]
   const fee = useVolumeFee()
-  if (isVolumeOnlyChain(chainId) && !isOphisBaseFee(fee)) return undefined
+  if (isVolumeOnlyChain(chainId) && (hostFee || !isOphisBaseFee(fee))) return undefined
   return excluded.some(Boolean) ? undefined : getWaitBase(chainId)
 }

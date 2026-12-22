@@ -13,7 +13,6 @@ import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
 
 import { useBridgeSupportedNetworks, useBridgeSupportedTokens } from 'entities/bridgeProvider'
 import { useIsCctpEnabled } from 'entities/cctp'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { useLocation } from 'react-router'
 
 import {
@@ -24,6 +23,7 @@ import {
 } from 'modules/trade'
 
 import type { RoutesValues } from 'common/constants/routes'
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { useNavigate } from 'common/hooks/useNavigate'
 import { isBitcoinCctpToken } from 'common/state/bitcoinNetwork'
 
@@ -73,7 +73,7 @@ function syncUrlAfterPatch(params: {
 
 function useBitcoinCctp(raw: SwapRawState, input: ReturnType<typeof useSwapDerivedState>['inputCurrency']): boolean {
   return (
-    useIsOphisSwap() &&
+    useDirectSwapRoutes() &&
     raw.targetChainId === AdditionalTargetChainId.BITCOIN &&
     input?.chainId === raw.chainId &&
     isBitcoinCctpToken(input) &&

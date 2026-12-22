@@ -62,7 +62,12 @@ export function SwapPage(): ReactNode {
       enableCctp={cctpEnabled}
       standardUpdaters={<SwapUpdaters />}
       headerContent={isOphisSwap ? <NetworkSelector inSwapHeader /> : undefined}
-      topContent={isInjectedWidget() ? DcaCta : <ArcOutboundRecovery />}
+      topContent={
+        <>
+          {isInjectedWidget() && DcaCta}
+          {cctpEnabled && <ArcOutboundRecovery />}
+        </>
+      }
     />
   )
 

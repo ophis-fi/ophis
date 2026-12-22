@@ -50,9 +50,13 @@ function BtcSwapRecovery({ route }: { route: Route }): ReactNode {
             {flow.quote?.swapOrderUid === pending.orderUid && (
               <CctpQuoteDetails flow={flow} correctChain={chainId === 1} source={1} />
             )}
-            <button type="button" disabled={!!flow.busy} onClick={btc.continueBridge}>
-              {flow.quote ? 'Refresh bridge fee' : 'Continue to bridge'}
-            </button>
+            {route.canBridge ? (
+              <button type="button" disabled={!!flow.busy} onClick={btc.continueBridge}>
+                {flow.quote ? 'Refresh bridge fee' : 'Continue to bridge'}
+              </button>
+            ) : (
+              <p>Bridging is disabled. Your cirBTC remains on Ethereum.</p>
+            )}
           </>
         )
       )}

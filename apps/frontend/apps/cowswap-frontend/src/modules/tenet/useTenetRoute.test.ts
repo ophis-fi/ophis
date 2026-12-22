@@ -3,6 +3,7 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { act, renderHook } from '@testing-library/react'
 import { TENET_NETWORKS, tenetBuyTokens, tenetNetwork, deployment, SOLANA_USDT } from 'entities/tenet'
+import { UnknownRpcError } from 'viem'
 
 import { saveJob, type Job } from './tenetState'
 import { review, submit } from './tenetWallet.service'
@@ -13,7 +14,7 @@ let mockAccount = '0x1111111111111111111111111111111111111111'
 let mockEnabled = true
 let mockEmbedded = false
 jest.mock('entities/solana', () => ({ OPHIS_SOLANA_CONFIG: { chain: 'solana:mainnet' } }))
-jest.mock('entities/cctp', () => ({ useIsCctpEnabled: () => true }))
+jest.mock('entities/cctp', () => ({ useIsCctpEnabled: () => !mockEmbedded }))
 jest.mock('common/constants/featureFlags', () => ({
   get TENET_ENABLED() {
     return mockEnabled
@@ -42,7 +43,11 @@ jest.mock('./tenetClient.service', () => ({
   walletRpc: jest.fn(),
   delivery: jest.fn().mockResolvedValue({ received: 1000n, nativeFee: 20000000000000n }),
 }))
-jest.mock('./tenetWallet.service', () => ({ review: jest.fn(), submit: jest.fn() }))
+jest.mock('./tenetWallet.service', () => ({
+  ...jest.requireActual('./tenetWallet.service'),
+  review: jest.fn(),
+  submit: jest.fn(),
+}))
 
 const [arb, polygon] = TENET_NETWORKS
 const input = new Token(42161, arb.USDT0.token, 6)
@@ -71,6 +76,30 @@ beforeEach(() => {
   jest.mocked(review).mockImplementation(async (job) => ({ job, fee: 2n, base: 2n, time: Date.now(), gas: 1n }))
 })
 
+it('explains a rejected wallet approval and requires a fresh review', async () => {
+  const { result } = renderHook(() => useTenetRoute(selection))
+  await act(() => result.current.load())
+  jest.mocked(submit).mockRejectedValueOnce(Object.assign(new Error('RPC error'), { code: 4001 }))
+  await act(() => result.current.sign())
+  expect(result.current.error).toBe('Request declined in your wallet.')
+  expect(result.current.quote).toBeUndefined()
+  expect(result.current.busy).toBeFalsy()
+})
+
+it.each([
+  [Object.assign(new Error('Insufficient gas funds'), { code: -32000 }), 'Insufficient gas funds'],
+  [new UnknownRpcError(new Error('undefined: Insufficient gas funds')), 'Insufficient gas funds'],
+  [new UnknownRpcError(new Error('undefined: User rejected the request')), 'Request declined in your wallet.'],
+])('distinguishes an RPC error from an iframe wallet rejection (%s)', async (error, expected) => {
+  const { result } = renderHook(() => useTenetRoute(selection))
+  await act(() => result.current.load())
+  jest.mocked(submit).mockRejectedValueOnce(error)
+  await act(() => result.current.sign())
+  expect(result.current.error).toBe(expected)
+  expect(result.current.quote).toBeUndefined()
+  expect(result.current.busy).toBeFalsy()
+})
+
 it('previews delivery before connecting or preparing an approval', async () => {
   mockAccount = ''
   const { result } = renderHook(() => useTenetRoute(selection))
@@ -88,7 +117,7 @@ it('leaves provider routes active when TENET is disabled', async () => {
   expect(review).not.toHaveBeenCalled()
 })
 
-it('resumes a settled swap without a form pair only on the standalone page for its owner', async () => {
+it('resumes a settled swap without a form pair only on an eligible swap page for its owner', async () => {
   const saved: Job = {
     source: 42161,
     destination: 137,

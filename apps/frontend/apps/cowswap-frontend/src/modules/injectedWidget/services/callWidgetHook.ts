@@ -11,7 +11,7 @@ import {
 
 import ms from 'ms.macro'
 
-import { injectedWidgetHooksEnabledAtom } from '../state/injectedWidgetHooksEnabledAtom'
+import { injectedWidgetHooksEnabledAtom } from 'common/state/injectedWidget.atoms'
 
 const callsRegistry = new Map<string, (result: boolean) => void>()
 const HOOK_RESPONSE_TIMEOUT_MS = ms`2m`

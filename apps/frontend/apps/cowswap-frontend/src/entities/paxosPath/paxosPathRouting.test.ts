@@ -11,6 +11,7 @@ import {
 
 let mockEnabled = true
 let mockFramed = false
+let mockWidget = false
 jest.mock('common/constants/featureFlags', () => ({
   get PAXOS_PATH_ENABLED() {
     return mockEnabled
@@ -19,6 +20,7 @@ jest.mock('common/constants/featureFlags', () => ({
 jest.mock('@cowprotocol/common-utils', () => ({
   ...jest.requireActual('@cowprotocol/common-utils'),
   isIframe: () => mockFramed,
+  isInjectedWidget: () => mockWidget,
 }))
 
 const token = (chainId: number, asset: PaxosPathAsset): TokenWithLogo =>
@@ -33,6 +35,7 @@ const token = (chainId: number, asset: PaxosPathAsset): TokenWithLogo =>
 beforeEach(() => {
   mockEnabled = true
   mockFramed = false
+  mockWidget = false
 })
 
 it('routes each asset only between networks where Paxos issues it', () => {
@@ -87,7 +90,14 @@ it('offers the destination token only for the matching sell token', () => {
   expect(paxosPathBuyTokens(undefined)).toEqual([])
 })
 
-it('advertises nothing while the feature is off, or inside a page embedded in another site', () => {
+it('discovers the same PATH networks inside the swap widget', () => {
+  mockFramed = true
+  mockWidget = true
+  expect(paxosPathBridgeChainIds()).toHaveLength(PAXOS_PATH_NETWORKS.length)
+  expect(hasPaxosPathRoute(1, 42161)).toBe(true)
+})
+
+it('advertises nothing while the feature is off or outside the swap widget in a frame', () => {
   expect(paxosPathBridgeChainIds()).toHaveLength(PAXOS_PATH_NETWORKS.length)
   for (const [enabled, framed] of [
     [false, false],

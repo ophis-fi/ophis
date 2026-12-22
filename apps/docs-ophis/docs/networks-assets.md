@@ -22,9 +22,9 @@ Published packages from before retirement can still map chain 130. Reject it exp
 | Vault-order builder | Current `@ophis/safe-swap` source uses the SDK for ERC-20 presigned orders on 13 EVM mainnets, including Arc |
 | Intent parser | 13 chain slugs, including `arc` |
 | Swap app, native Solana swaps | SOL and SPL tokens with a Solana wallet; see [Native Solana swaps](#native-solana-swaps) |
-| Standalone app through NEAR Intents | Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash |
-| Standalone app, [Bitcoin and Lightning](#bitcoin-and-lightning) | BTC and supported stablecoins, subject to the live pair and direction |
-| Standalone app, [TENET](#tenet) | Supported EVM token transfers and USDT routes between Solana and Ethereum or Arbitrum |
+| Swap app and [widget](/widget#cross-chain-swaps) through NEAR Intents | Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash |
+| Swap app and widget, [Bitcoin and Lightning](#bitcoin-and-lightning) | BTC and supported stablecoins, subject to the live pair and direction |
+| Swap app and widget, [TENET](#tenet) | Supported EVM token transfers. The native Solana source flow is available in the standalone app. |
 
 | Orderbook operator | Networks |
 | --- | --- |
@@ -68,18 +68,18 @@ For cross-chain transfers, check the selected quote for [NEAR Intents](#external
 
 ## Bitcoin and Lightning
 
-In the standalone [swap app](https://swap.ophis.fi/), select Bitcoin and choose **Bitcoin · On-chain** or **Bitcoin Lightning**. Available pairs depend on the stablecoin, network, amount and direction. If the app quotes a [NEAR Intents deposit](#externally-funded-swaps-through-near-intents), use its deposit instructions instead.
+In the [swap app](https://swap.ophis.fi/) or [widget](/widget#cross-chain-swaps), select Bitcoin and choose **Bitcoin · On-chain** or **Bitcoin Lightning**. Available pairs depend on the stablecoin, network, amount and direction. If the app quotes a [NEAR Intents deposit](#externally-funded-swaps-through-near-intents), use its deposit instructions instead.
 
 1. **Check the payment network.** To receive BTC on-chain, supply a Bitcoin mainnet address. To receive over Lightning, paste an unexpired Bitcoin mainnet invoice with a fixed amount in whole sats. When paying over Lightning, pay the invoice shown for this order.
-2. **Protect the recovery keys.** For a route that asks you to encrypt swap keys, create a separate password. Ophis cannot reset it. Select **Download encrypted backup** for the new order before you pay. Keep the backup and password safe and separate.
+2. **Protect the recovery keys.** For a route that asks you to encrypt swap keys, create a separate password. Ophis cannot reset it. Before paying, select **Download encrypted backup** in the standalone app. In the widget, select **Export encrypted backup**, save the text outside the widget and paste the saved copy back to verify it. Keep the backup and password safe and separate.
 3. **Fund once.** Verify the destination, amount, [fees](/fees#bridge-and-conversion-routes) and deadline. Follow the order’s payment instructions. Keep the panel open to track it. If payment is pending or uncertain, check the transaction in your wallet before doing anything else.
-4. **Recover a transfer.** Open **BTC swaps and backups**. Unlock the stored keys or choose **Restore backup** with your encrypted file and password. A restored order is for recovery only. Never pay it again. Check the order status and use **Claim payout**, **Request early refund** or **Refund after timeout** when offered.
+4. **Recover a transfer.** Open **BTC swaps and backups**. Unlock the stored keys or choose **Restore backup** with your encrypted file or backup text and your password. A restored order is for recovery only. Never pay it again. Check the order status and use **Claim payout**, **Request early refund** or **Refund after timeout** when offered.
 
 Some USDC transfers settle through an Arbitrum account. Save an updated backup if prompted. Check the asset and network of any refund. Transferring a settled refund from Arbitrum requires ETH there.
 
 ## TENET
 
-The standalone swap app can bridge supported USDT0, XAUT0 and USAT pairs. The token name can vary by network. For example, Ethereum uses USDT where Arbitrum uses USDT0. Choose an exact amount to sell and check the destination token and the receiving wallet.
+The swap app and widget can bridge supported USDT0, XAUT0 and USAT pairs. The token name can vary by network. For example, Ethereum uses USDT where Arbitrum uses USDT0. Choose an exact amount to sell and check the destination token and the receiving wallet.
 
 - **EVM transfers.** Connect your wallet on the source network. Review the delivery fee, source gas and optional destination gas. If the route starts with a swap, wait for it to settle, then review the refreshed bridge fee and sign the transfer separately.
 - **Solana USDT.** For routes between Solana and Ethereum or Arbitrum, connect both the Solana wallet and a personal EVM wallet. Check both addresses, the received amount and the network costs before authorizing the source transaction. Availability depends on liquidity and the route checks.
@@ -87,7 +87,7 @@ The standalone swap app can bridge supported USDT0, XAUT0 and USAT pairs. The to
 
 ## NEAR Intents swaps {/* #externally-funded-swaps-through-near-intents */}
 
-The standalone app accepts external-source deposits through NEAR Intents and tracks destination delivery or refunds.
+The swap app and widget accept external-source deposits through NEAR Intents and track destination delivery or refunds.
 
 | Route requirement | Details |
 | --- | --- |
@@ -116,7 +116,7 @@ Use a refund address on the source chain. For Zcash, use a mainnet transparent t
 
 ## Circle bridges {/* #arc-and-circle-bridges */}
 
-The swap form bridges assets through Circle between Arc, Ethereum, Base, Arbitrum, Optimism. USDC uses CCTP. EURC, cirBTC and WETH use Circle's token service where both networks have a supported mapping.
+The swap app and widget bridge assets through Circle between Arc, Ethereum, Base, Arbitrum, Optimism. USDC uses CCTP. EURC, cirBTC and WETH use Circle's token service where both networks have a supported mapping.
 
 | Requirement | Details |
 | --- | --- |

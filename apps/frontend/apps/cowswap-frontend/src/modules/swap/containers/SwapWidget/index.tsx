@@ -6,10 +6,10 @@ import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useTryFindToken } from '@cowprotocol/tokens'
 import { InlineBanner, StatusColorVariant, LinkStyledButton } from '@cowprotocol/ui'
 import { useIsEagerConnectInProgress, useIsSmartContractWallet, useWalletInfo } from '@cowprotocol/wallet'
+import { TradeType as WidgetTradeType } from '@cowprotocol/widget-lib'
 
 import { t } from '@lingui/core/macro'
 import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 
 import { Field } from 'legacy/state/types'
@@ -19,6 +19,7 @@ import { type BitcoinSelection, useBitcoinRoute } from 'modules/bitcoinSwap'
 import { type BridgeSelection, CctpSwapDetails, CctpSwapRecovery, useCctpSwapRoute } from 'modules/cctp'
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import { EthFlowModal, EthFlowProps } from 'modules/ethFlow'
+import { useInjectedWidgetDeadline } from 'modules/injectedWidget'
 import { NearDirectSwap, NearSwapRecovery, useNearSwapEntry } from 'modules/nearDirect'
 import { PaxosPathSwapDetails, PaxosPathSwapRecovery, usePaxosPathSwapRoute } from 'modules/paxosPath'
 import { useTokenSelectorConsentFlow } from 'modules/rwa'
@@ -40,6 +41,7 @@ import { SettingsTab } from 'modules/tradeWidgetAddons'
 import { useUsdAmount } from 'modules/usdAmount'
 import { WaitAndSaveControl } from 'modules/waitAndSave'
 
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
@@ -112,10 +114,10 @@ function EvmAndBridgeSwapWidget(props: SwapWidgetProps): ReactNode {
   const direct = useNearSwapEntry()
   const [selectedNetwork, setNetwork] = useState<BitcoinNetwork>('Bitcoin')
   const network = useMemo(() => [selectedNetwork, setNetwork] as const, [selectedNetwork])
-  const standalone = useIsOphisSwap()
+  const directRoutes = useDirectSwapRoutes()
   const consentFlow = useTokenSelectorConsentFlow()
   return (
-    <BitcoinNetworkContext.Provider value={standalone ? network : null}>
+    <BitcoinNetworkContext.Provider value={directRoutes ? network : null}>
       {!direct.selection && props.standardUpdaters}
       {direct.selection ? (
         <Suspense fallback={<p role="status">Loading swap…</p>}>
@@ -289,6 +291,7 @@ function StandardSwapWidget({
   useEffect(() => setOtherRoutes(false), [sellKey, buyKey])
   const bridgeSelection = useSafeMemoObject({
     enabled: !otherRoutes && !!enableCctp,
+    fixedDeadline: useInjectedWidgetDeadline(WidgetTradeType.SWAP) !== undefined,
     input: inputCurrency,
     output: outputCurrency,
     amount: inputCurrencyAmount,

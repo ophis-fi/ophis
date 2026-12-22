@@ -16,9 +16,13 @@ import { useBitcoinRoute } from './useBitcoinRoute'
 
 jest.mock('./BitcoinRoute.container', () => ({ ReviewButton: () => null, PreviewButton: () => null }))
 
+let mockVault = false
+jest.mock('./bitcoinStorage.service', () => ({ storedVault: () => mockVault }))
 const mockEstimate = jest.fn()
 const mockDiscover = jest.fn(async () => ({ pairs: [] }))
-jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true }))
+let mockDirectRoutes = true
+jest.mock('common/hooks/useDirectSwapRoutes', () => ({ useDirectSwapRoutes: () => mockDirectRoutes }))
+jest.mock('common/hooks/useSwapRecoveryPage', () => ({ useSwapRecoveryPage: () => true }))
 jest.mock('./bitcoinRates.service', () => ({
   coins: [{ chain: '1', tokenId: '0x1111111111111111111111111111111111111111' }],
   coinId: (coin: { chain: string; tokenId: string }) => coin.chain + ':' + coin.tokenId,
@@ -38,6 +42,8 @@ const quote = (): unknown => ({
 })
 
 beforeEach(() => {
+  mockDirectRoutes = true
+  mockVault = false
   getDefaultStore().get(queryClientAtom).clear()
   mockDiscover.mockClear()
   mockEstimate.mockReset().mockImplementation(async () => quote())
@@ -208,4 +214,31 @@ it('shows both net payouts and quoted costs, while keeping a better preview outs
   rerender({ ...sell, alternative: preview, alternativeProvider: 'NEAR Intents' })
   expect(result.current.active).toBe(false)
   expect(result.current.routes).toBeTruthy()
+})
+
+it('drops Bitcoin, Lightning and stale previews when a host disables cross-chain swaps', () => {
+  mockDirectRoutes = false
+  function wrapper({ children }: { children: ReactNode }): ReactElement {
+    return createElement(BitcoinNetworkContext.Provider, { value: ['Lightning', jest.fn()] }, children)
+  }
+  const { result } = renderHook(
+    () => useBitcoinRoute({ ...sell, preview: CurrencyAmount.fromRawAmount(btc, '10000') }),
+    { wrapper },
+  )
+  expect(result.current.active).toBe(false)
+  expect(result.current.recipientField).toBeUndefined()
+  expect(result.current.output).toBeNull()
+  expect(mockDiscover).not.toHaveBeenCalled()
+  expect(mockEstimate).not.toHaveBeenCalled()
+})
+
+it('keeps recovery for saved orders after a host disables new funding', () => {
+  mockVault = true
+  const { result, rerender } = renderHook(() => useBitcoinRoute(sell))
+  act(() => result.current.manage?.())
+  mockDirectRoutes = false
+  rerender()
+  expect(result.current.modal).toBeTruthy()
+  expect(result.current.recovery).toBeTruthy()
+  expect(result.current.active).toBe(false)
 })

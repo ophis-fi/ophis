@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai'
 import { ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 
-import { tryParseCurrencyAmount } from '@cowprotocol/common-utils'
+import { clampValue, tryParseCurrencyAmount } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
 import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
@@ -11,6 +11,7 @@ import { Field } from 'legacy/state/types'
 import { useBitcoinRoute } from 'modules/bitcoinSwap'
 import { TradeWidget } from 'modules/trade'
 import { useSetTradeQuoteParams } from 'modules/tradeQuote'
+import { useSlippageConfig } from 'modules/tradeSlippage'
 
 import { useSafeMemoObject } from 'common/hooks/useSafeMemo'
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
@@ -24,6 +25,12 @@ import * as styledEl from './nearDirect.styled'
 import { findNearToken, nearTokenPickerOptions } from './nearSwapAssets.utils'
 import { NearSwapDetails, RefundAddress } from './NearSwapDetails.container'
 import { NearSwapSelection } from './useNearSwapEntry'
+
+function depositSlippage(min: number, max: number): number | null {
+  const lower = Math.ceil(min)
+  const upper = Math.floor(max)
+  return lower <= upper ? clampValue(100, lower, upper) : null
+}
 
 const widgetParams = {
   externalFunding: true,
@@ -41,8 +48,7 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
   useSetTradeQuoteParams({ amount: null })
   const { data: tokens, isPending, error: tokenError, refetch } = useAtomValue(nearTokensAtom)
   const form = useNearSwapSelection(initial, onExit)
-  const { selection, setSelection, recipient, setRecipient, refundTo, setRefundTo } = form
-  const { preview, setPreview, busy, setBusy, select, switchTokens } = form
+  const { selection, recipient, refundTo, preview, busy } = form
   const source = findNearToken(tokens ?? [], selection.input)
   const destination = findNearToken(tokens ?? [], selection.output)
   const fundingBalance = useNearFundingBalance(source, selection.input, refundTo)
@@ -58,7 +64,8 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
   const quoteAmount = inputAmount?.toExact() ?? ''
   const disabled = busy || !!preview
   const resolved = useNearSwapAddresses(source, destination, refundTo, recipient, selection.output?.chainId)
-  const addresses = { source, destination, ...resolved }
+  const { min, max } = useSlippageConfig()
+  const addresses = { source, destination, ...resolved, slippage: depositSlippage(min, max) }
   const deposit = useBitcoinDepositQuote({ ...selection, ...addresses, amount: quoteAmount, disabled })
   const quoteSelection = useSafeMemoObject({
     input: selection.input,
@@ -78,12 +85,12 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
     ...addresses,
     refundInput: refundTo,
     amount: quoteAmount,
-    setRefundTo,
+    setRefundTo: form.setRefundTo,
     compared: deposit.transfer,
     preview,
-    setPreview,
+    setPreview: form.setPreview,
     busy,
-    setBusy,
+    setBusy: form.setBusy,
     isPending,
     tokenError: !!tokenError,
     refetch,
@@ -108,13 +115,13 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
         quoteSource: bitcoin.quoteSource,
       }}
       actions={{
-        onCurrencySelection: select,
-        onSwitchTokens: switchTokens,
+        onCurrencySelection: form.select,
+        onSwitchTokens: form.switchTokens,
         onChangeRecipient: (value) => {
-          if (!busy) setRecipient(value ?? '')
+          if (!busy) form.setRecipient(value ?? '')
         },
         onUserInput: (field, value) => {
-          if (field === Field.INPUT && !busy) setSelection((current) => ({ ...current, amount: value ?? '' }))
+          if (field === Field.INPUT && !busy) form.setSelection((current) => ({ ...current, amount: value ?? '' }))
         },
       }}
       params={{

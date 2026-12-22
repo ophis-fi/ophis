@@ -49,7 +49,7 @@ The [daily Robinhood canary](https://github.com/ophis-fi/ophis/actions/workflows
 | --- | --- | --- |
 | Partner-hosted | Ethereum, BNB Chain, Gnosis, Polygon, Base, Arbitrum, Avalanche, Linea, Ink, Plasma | Production orderbooks at `api.cow.fi` and the shared settlement contracts; check the [upstream service status](https://status.cow.fi). |
 | Ophis-operated | Optimism (chain 10), Robinhood Chain (chain 4663), Arc (chain 5042) | Ophis orderbooks listed above and Ophis-deployed `GPv2Settlement` contracts. |
-| [NEAR Intents](https://near.org/intents) | Solana, Bitcoin, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash | Sources and destinations in the standalone app; external-source swaps begin with a deposit. |
+| [NEAR Intents](https://near.org/intents) | Solana, Bitcoin, Monad, Hyperliquid (Hypercore), X Layer, Sui, Tron, Starknet, Zcash | The swap app and widget support eligible pairs. External-source swaps begin with a deposit. |
 
 Private mode is enabled for Ethereum, Arbitrum and BNB Chain. Availability also depends on wallet synchronization, pool liquidity and the selected broadcaster. A reachable public orderbook does not confirm that a private route is available. Check the app's broadcaster and fee-credit status, and use the [private-transaction recovery guide](/privacy-pools#interrupted-transactions) for pending activity.
 

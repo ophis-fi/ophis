@@ -14,11 +14,11 @@ import {
 import * as Sentry from '@sentry/browser'
 
 import { useNavigate } from 'common/hooks/useNavigate'
+import { injectedWidgetHooksEnabledAtom } from 'common/state/injectedWidget.atoms'
 
 import { IframeResizer } from './IframeResizer'
 
 import { WidgetParamsErrorsScreen } from '../pure/WidgetParamsErrorsScreen'
-import { injectedWidgetHooksEnabledAtom } from '../state/injectedWidgetHooksEnabledAtom'
 import { injectedWidgetMetaDataAtom } from '../state/injectedWidgetMetaDataAtom'
 import { injectedWidgetParamsAtom } from '../state/injectedWidgetParamsAtom'
 import { validateWidgetParams } from '../utils/validateWidgetParams'

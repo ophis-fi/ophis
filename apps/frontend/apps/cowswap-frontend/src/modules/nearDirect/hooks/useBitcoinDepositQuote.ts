@@ -17,6 +17,7 @@ interface Deposit {
   amount: string
   recipient: string
   refundTo: string
+  slippage: number | null
   disabled: boolean
 }
 
@@ -46,14 +47,14 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
   seconds?: number
   withdrawal?: string
 } {
-  const { input, source, destination, output, amount, recipient, refundTo } = deposit
+  const { input, source, destination, output, amount, recipient, refundTo, slippage } = deposit
   const eligible = canCompare(deposit, useIsLightning(input))
   const request = useMemo(() => {
-    if (!eligible || !source || !destination || !amount) return
+    if (!eligible || !source || !destination || !amount || slippage === null) return
     const dry = !isNearAddress('btc', refundTo) || !isNearAddress(destination.blockchain, recipient)
     if (dry && isNonEvmRecipientChain(output?.chainId)) return
-    return { source, destination, amount, recipient, refundTo, dry }
-  }, [eligible, source, destination, output, amount, recipient, refundTo])
+    return { source, destination, amount, recipient, refundTo, dry, slippage }
+  }, [eligible, source, destination, output, amount, recipient, refundTo, slippage])
   const [revision, refresh] = useState(0)
   const [result, setResult] = useState<Result>()
   useEffect(() => {
@@ -68,10 +69,13 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
         expire()
         cancelled = true
       }, 10000)
-      const { source, destination, amount, recipient, refundTo } = request
+      const { source, destination, amount, recipient, refundTo, slippage } = request
       const price: Promise<Result> = request.dry
-        ? previewBitcoinDeposit(source, destination, amount).then((preview) => ({ request, preview }))
-        : requestNearQuote(source, destination, amount, recipient, refundTo).then((transfer) => ({ request, transfer }))
+        ? previewBitcoinDeposit(source, destination, amount, slippage).then((preview) => ({ request, preview }))
+        : requestNearQuote(source, destination, amount, recipient, refundTo, slippage).then((transfer) => ({
+            request,
+            transfer,
+          }))
       void price.then((next) => {
         if (cancelled) return
         clearTimeout(timer)

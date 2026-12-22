@@ -39,6 +39,7 @@ export function useCctpSwapRoute(selection: CctpSelection): {
   blocked: string | null
   conversion: boolean
   btc: ReturnType<typeof useBtcCctpSwap>
+  canBridge: boolean
 } {
   const { enabled, input, output, amount, recipient, recipientAddress } = selection
   const { account } = useWalletInfo()
@@ -56,7 +57,7 @@ export function useCctpSwapRoute(selection: CctpSelection): {
   const swapAmount = conversion ? amount : undefined
   const btc = useBtcCctpSwap(flow, key, swapAmount?.toExact(), swapAmount?.quotient.toString())
   const active = (!!asset || !!outbound) && !blocked
-  const validQuote = cctpVisibleQuote(flow.quote, btc.pending, account, active)
+  const validQuote = cctpVisibleQuote(flow.quote, btc.pending, account, active, enabledHere)
   return {
     params: cctpWidgetParams(active, flow.busy),
     active,
@@ -65,6 +66,7 @@ export function useCctpSwapRoute(selection: CctpSelection): {
     arcPair,
     outbound,
     btc,
+    canBridge: enabledHere,
     asset,
     flow: { ...flow, quote: validQuote },
     blocked,
@@ -117,7 +119,9 @@ function cctpVisibleQuote(
   pending: BtcSwapPending | null,
   account: string | undefined,
   active: boolean,
+  enabled: boolean,
 ): CctpQuote | null {
+  if (!enabled) return null
   if (!quote?.swapOrderUid) return active ? quote : null
   if (!pending) return null
   const recoveryMatches = [

@@ -17,6 +17,7 @@ import { StarknetWalletConnect } from './StarknetWalletConnect.container'
 interface NearSwapDetailsProps {
   source: NearToken | undefined
   destination: NearToken | undefined
+  slippage: number | null
   amount: string
   recipient: string
   refundTo: string
@@ -36,6 +37,7 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
   const {
     source,
     destination,
+    slippage,
     amount,
     recipient,
     refundTo,
@@ -53,13 +55,15 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
   const [error, setError] = useState('')
   useEffect(() => {
     setError('')
-  }, [source?.assetId, destination?.assetId, amount, recipient, refundTo])
+  }, [source?.assetId, destination?.assetId, amount, recipient, refundTo, slippage])
   const review = async (): Promise<void> => {
     if (busy || !ready || !source || !destination) return
     setBusy(true)
     setError('')
     try {
-      const transfer = props.compared ?? (await requestNearQuote(source, destination, amount, recipient, refundTo))
+      if (slippage === null) throw new Error('The configured slippage range must include a whole basis point.')
+      const transfer =
+        props.compared ?? (await requestNearQuote(source, destination, amount, recipient, refundTo, slippage))
       if (getNearFundingDeadline(transfer.response) <= Date.now() + 60_000)
         throw new Error('Quote expired. Request a new quote.')
       setPreview(transfer)
@@ -73,6 +77,8 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
     if (!preview || busy) return
     setBusy(true)
     try {
+      if (preview.response.quoteRequest.slippageTolerance !== slippage)
+        throw new Error('Slippage settings changed. Go back and review a new quote.')
       if (getNearFundingDeadline(preview.response) <= Date.now() + 60_000)
         throw new Error('Quote expired. Go back and review a new quote.')
       await setTransfers((current) =>

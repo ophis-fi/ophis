@@ -11,9 +11,9 @@ import { arcOutboundBuyTokens, cctpBuyTokens, useIsCctpEnabled } from 'entities/
 import { paxosPathBuyTokens } from 'entities/paxosPath'
 import { tenetBuyTokens } from 'entities/tenet'
 import { atomWithQuery } from 'jotai-tanstack-query'
-import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { BITCOIN_CCTP_TOKENS } from 'common/state/bitcoinNetwork'
 
 import { isDeprecatedBridgeToken } from './deprecatedBridgeToken'
@@ -52,7 +52,7 @@ export function useBridgeSupportedTokens(params: BuyTokensParams | undefined): {
   // Get token map from token lists for the destination chain to fallback for missing logos
   const tokensByAddress = useTokensByAddressMapForChain(params?.buyChainId as SupportedChainId | undefined)
   const { sellChainId, buyChainId, sellTokenAddress } = params ?? {}
-  const bitcoin = useIsOphisSwap() && isBridgingEnabled && bitcoinPayout(params)
+  const bitcoin = useDirectSwapRoutes() && bitcoinPayout(params)
   const tokenListSize = Object.keys(tokensByAddress).length
 
   const cctpTokens = useMemo(

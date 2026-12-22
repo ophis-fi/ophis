@@ -1,3 +1,5 @@
+import { getDefaultStore, type PrimitiveAtom } from 'jotai'
+
 import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { OrderKind, PriceQuality } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
@@ -11,6 +13,8 @@ import { useWaitOrder } from './useWaitOrder'
 import { assertWaitSchedule } from '../assertWaitSchedule.utils'
 import { fetchSchedule } from '../schedule.service'
 
+let mockDeadline: number | undefined
+jest.mock('modules/injectedWidget', () => ({ useInjectedWidgetDeadline: () => mockDeadline }))
 jest.mock('cowSdk', () => ({
   solverRegistryEnvironment: () => 'prod',
   orderBookApi: { context: { baseUrls: { 1: 'https://api.cow.fi/mainnet', 10: 'https://optimism-mainnet.ophis.fi' } } },
@@ -154,6 +158,18 @@ it('requires a current final quote with matching intent and receiver, then drops
   expect(result.current.order).toBeNull()
 })
 
+it('never waives a configured host fee on the Ophis orderbook', () => {
+  const { hostFeeKindAtom } = jest.requireMock<{ hostFeeKindAtom: PrimitiveAtom<string | undefined> }>(
+    'modules/volumeFee',
+  )
+  const store = getDefaultStore()
+  store.set(hostFeeKindAtom, 'third-party')
+  const { result, unmount } = renderHook(useWaitAndSave)
+  expect(result.current.canSelect).toBe(false)
+  unmount()
+  store.set(hostFeeKindAtom, undefined)
+})
+
 it('excludes presigns, bridges and non-swap routes and requires a separate schedule on hosted chains', async () => {
   jest
     .mocked(fetchSchedule)
@@ -169,11 +185,21 @@ it('excludes presigns, bridges and non-swap routes and requires a separate sched
   mockTrade.outputCurrency = USDC_MAINNET
   rerender()
   expect(result.current.schedule).toBeNull()
+  const { hostFeeKindAtom } = jest.requireMock<{ hostFeeKindAtom: PrimitiveAtom<string | undefined> }>(
+    'modules/volumeFee',
+  )
+  act(() => getDefaultStore().set(hostFeeKindAtom, 'third-party'))
   mockTrade.inputCurrency = WETH_MAINNET
   mockWallet.chainId = 1
   rerender()
   await waitFor(() => expect(result.current.schedule?.hosted).toBe(true))
   expect(result.current.mode).toBe('cow')
+  expect(result.current.canSelect).toBe(true)
+  mockDeadline = 2
+  rerender()
+  expect(result.current.schedule).toBeNull()
+  mockDeadline = undefined
+  act(() => getDefaultStore().set(hostFeeKindAtom, undefined))
   expect(result.current.enabled).toBe(false)
   expect(fetchSchedule).toHaveBeenCalledWith('https://api.cow.fi/mainnet', 1, expect.anything())
 })

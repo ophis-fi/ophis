@@ -6,7 +6,7 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { act, render, waitFor } from '@testing-library/react'
 import { Store } from 'jotai/vanilla/store'
-import { SWRConfig } from 'swr'
+import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { CorrelatedTokensUpdater } from './CorrelatedTokensUpdater'
 
@@ -26,13 +26,10 @@ const UPDATE_TIME_KEY = 'correlatedTokensUpdateTime'
 function getWrapper(): { store: Store; TestComponent: (props: { children: ReactNode }) => ReactNode } {
   const store = createStore()
 
+  store.get(queryClientAtom).clear()
+
   function TestComponent({ children }: { children: ReactNode }): ReactNode {
-    return (
-      // Reset SWR cache per test: https://swr.vercel.app/docs/advanced/cache#reset-cache-between-test-cases
-      <SWRConfig value={{ provider: () => new Map() }}>
-        <JotaiProvider store={store}>{children}</JotaiProvider>
-      </SWRConfig>
-    )
+    return <JotaiProvider store={store}>{children}</JotaiProvider>
   }
 
   return { store, TestComponent }
@@ -59,7 +56,7 @@ describe('CorrelatedTokensUpdater', () => {
     })
 
     // Wait until the fetcher has run (it calls getItem as its first action)
-    await waitFor(() => getItemSpy.mock.calls.some(([key]) => key === UPDATE_TIME_KEY))
+    await waitFor(() => expect(getItemSpy).toHaveBeenCalledWith(UPDATE_TIME_KEY))
 
     expect(mockGet).not.toHaveBeenCalled()
   })
@@ -81,7 +78,7 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => store.get(correlatedTokensAtom)![SupportedChainId.MAINNET]!.length > 0)
+    await waitFor(() => expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toHaveLength(1))
 
     expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toEqual([
       { '0xdac17f958d2ee523a2206206994597c13d831ec7': 'TOKEN1' },
@@ -109,11 +106,27 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => store.get(correlatedTokensAtom)![SupportedChainId.MAINNET]!.length > 0)
+    await waitFor(() => expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toHaveLength(1))
 
     expect(store.get(correlatedTokensAtom)![SupportedChainId.MAINNET]![0]).toEqual({
       '0x0a83d81169ca7a0ce285a8bf5a5648a0029fd7bb': 'TOKEN1',
       '0x97abeada0dfbcc038be515fff43d92ff758268b3': 'TOKEN2',
+    })
+  })
+
+  it('retains the rest of the response when Optimism is absent from the SDK network map', async () => {
+    const address = '0x1111111111111111111111111111111111111111'
+    const data = [10, SupportedChainId.MAINNET].map((chainId) => ({
+      attributes: { network: { data: { attributes: { chainId } } }, tokens: { [address]: 'USDC' } },
+    }))
+    mockGet.mockResolvedValue({ data: { data }, error: null })
+    const { store, TestComponent } = getWrapper()
+    render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
+    await waitFor(() => {
+      expect(store.get(correlatedTokensAtom)).toMatchObject({
+        10: [{ [address]: 'USDC' }],
+        [SupportedChainId.MAINNET]: [{ [address]: 'USDC' }],
+      })
     })
   })
 
@@ -140,7 +153,7 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => store.get(correlatedTokensAtom)![SupportedChainId.MAINNET]!.length === 2)
+    await waitFor(() => expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toHaveLength(2))
 
     const state = store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]
     expect(state).toContainEqual({ '0xaaa': 'TOKEN1' })
@@ -157,7 +170,7 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => localStorage.getItem(UPDATE_TIME_KEY) === null)
+    await waitFor(() => expect(localStorage.getItem(UPDATE_TIME_KEY)).toBeNull())
 
     expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toEqual([])
   })
@@ -172,7 +185,7 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => localStorage.getItem(UPDATE_TIME_KEY) === null)
+    await waitFor(() => expect(localStorage.getItem(UPDATE_TIME_KEY)).toBeNull())
   })
 
   it('should skip items missing chainId', async () => {
@@ -192,7 +205,7 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => localStorage.getItem(UPDATE_TIME_KEY) !== null)
+    await waitFor(() => expect(localStorage.getItem(UPDATE_TIME_KEY)).not.toBeNull())
 
     expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toEqual([])
   })
@@ -214,7 +227,7 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => localStorage.getItem(UPDATE_TIME_KEY) !== null)
+    await waitFor(() => expect(localStorage.getItem(UPDATE_TIME_KEY)).not.toBeNull())
 
     expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toEqual([])
   })
@@ -236,7 +249,7 @@ describe('CorrelatedTokensUpdater', () => {
       render(<CorrelatedTokensUpdater />, { wrapper: TestComponent })
     })
 
-    await waitFor(() => localStorage.getItem(UPDATE_TIME_KEY) !== null)
+    await waitFor(() => expect(localStorage.getItem(UPDATE_TIME_KEY)).not.toBeNull())
 
     expect(store.get(correlatedTokensAtom)[SupportedChainId.MAINNET]).toEqual([])
   })

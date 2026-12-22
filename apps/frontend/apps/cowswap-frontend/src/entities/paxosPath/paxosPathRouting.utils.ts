@@ -1,5 +1,5 @@
 import { TokenWithLogo } from '@cowprotocol/common-const'
-import { isIframe } from '@cowprotocol/common-utils'
+import { isIframe, isInjectedWidget } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { BuyTokensParams } from '@cowprotocol/sdk-bridging'
@@ -13,10 +13,8 @@ import {
   type PaxosPathAsset,
 } from './paxosPath.const'
 
-// Recovery depends on this browser's storage, which a browser partitions, and may clear, for a
-// page embedded in another site: a transfer started there could not be followed from the app.
 function isPaxosPathOffered(): boolean {
-  return PAXOS_PATH_ENABLED && !isIframe()
+  return PAXOS_PATH_ENABLED && (!isIframe() || isInjectedWidget())
 }
 
 function paxosPathRouteAssets(source: number, destination: number): PaxosPathAsset[] {

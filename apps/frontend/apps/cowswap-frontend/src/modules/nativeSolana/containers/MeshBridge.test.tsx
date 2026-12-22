@@ -11,7 +11,7 @@ jest.mock('entities/solana', () => {
   const account = { address: 'Bmgmw1u58sjif5vHZvURGAw3rh2PFQ2LohZL1bHWDDUF' }
   return { solanaConnectionAtom: jest.requireActual('jotai').atom({ account }) }
 })
-jest.mock('@cowprotocol/common-utils', () => ({ isIframe: () => false, isInjectedWidget: () => false }))
+jest.mock('@cowprotocol/common-utils', () => ({ isIframe: () => true, isInjectedWidget: () => true }))
 jest.mock('@cowprotocol/wallet', () => ({ useWalletInfo: () => ({ account: '0x' + '11'.repeat(20) }) }))
 jest.mock('@cowprotocol/wallet-provider', () => ({ useWalletChainId: () => 42161 }))
 jest.mock('@cowprotocol/ui', () => ({ ButtonPrimary: 'button' }))

@@ -23,7 +23,9 @@ jest.mock('@cowprotocol/wallet', () => ({
   useAccountType: jest.fn(),
 }))
 jest.mock('common/constants/featureFlags', () => ({ CCTP_ENABLED: true }))
-jest.mock('./useBtcCctpSwap', () => ({ useBtcCctpSwap: () => ({ pending: mockPending, quote: null }) }))
+jest.mock('./useBtcCctpSwap', () => ({
+  useBtcCctpSwap: () => ({ pending: mockPending, quote: null }),
+}))
 jest.mock('./useCctpTransfer', () => ({
   useCctpTransfer: () => ({ quote: mockQuote, transfer: mockTransfer, busy: '' }),
 }))
@@ -150,6 +152,12 @@ it.each([OrderKind.SELL, OrderKind.BUY])(
     expect(result.current.active).toBe(false)
     expect(result.current.flow.quote).toBe(mockQuote)
     expect(result.current.output).toBeNull()
+    jest.mocked(useIsBridgingEnabled).mockReturnValue(false)
+    rerender()
+    expect(result.current.btc.pending).toBe(mockPending)
+    expect(result.current.canBridge).toBe(false)
+    expect(result.current.flow.quote).toBeNull()
+    jest.mocked(useIsBridgingEnabled).mockReturnValue(true)
     mockQuote = { ...mockQuote, owner: '0x0000000000000000000000000000000000000002' }
     rerender()
     expect(result.current.flow.quote).toBeNull()
@@ -179,20 +187,23 @@ it('leaves exact-buy quoting to the generic flow and restores the BTC route when
   const wbtc = new Token(1, WBTC_ETHEREUM, 8, 'WBTC')
   const cirbtc = cctpBuyTokens({ sellChainId: 1, buyChainId: ARC_CHAIN_ID }).find((token) => token.symbol === 'cirBTC')
   const { result, rerender } = renderHook(
-    ({ orderKind }) =>
+    ({ orderKind, fixedDeadline }) =>
       useCctpSwapRoute({
         ...params,
+        fixedDeadline,
         input: wbtc,
         output: cirbtc,
         amount: CurrencyAmount.fromRawAmount(wbtc, '1000000'),
         orderKind,
       }),
-    { initialProps: { orderKind: OrderKind.BUY } },
+    { initialProps: { orderKind: OrderKind.BUY, fixedDeadline: false } },
   )
   expect(result.current.active).toBe(false)
   expect(result.current.conversion).toBe(false)
   expect(result.current.params).toEqual({})
-  rerender({ orderKind: OrderKind.SELL })
+  rerender({ orderKind: OrderKind.SELL, fixedDeadline: true })
+  expect(result.current.conversion).toBe(false)
+  rerender({ orderKind: OrderKind.SELL, fixedDeadline: false })
   expect(result.current.active).toBe(true)
   expect(result.current.conversion).toBe(true)
 })

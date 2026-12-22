@@ -153,11 +153,12 @@ function nearRequest(
   recipient: string,
   refundTo: string,
   dry: boolean,
+  slippageTolerance: number,
 ): QuoteRequest {
   return withOphisNearQuoteParams<QuoteRequest>({
     dry,
     swapType: QuoteRequest.swapType.EXACT_INPUT,
-    slippageTolerance: 100,
+    slippageTolerance,
     originAsset: source.assetId,
     destinationAsset: destination.assetId,
     depositType: QuoteRequest.depositType.ORIGIN_CHAIN,
@@ -175,6 +176,7 @@ export async function previewBitcoinDeposit(
   source: NearToken,
   destination: NearToken,
   amount: string,
+  slippage = 100,
 ): Promise<{ amountOut: string; timeEstimate: number; withdrawFee?: string }> {
   const request = nearRequest(
     source,
@@ -183,6 +185,7 @@ export async function previewBitcoinDeposit(
     '0x1111111111111111111111111111111111111111',
     BTC_CURRENCY_ADDRESS,
     true,
+    slippage,
   )
   return readBitcoinPreview(request, await OneClickService.getQuote(request))
 }
@@ -193,12 +196,13 @@ export async function requestNearQuote(
   amount: string,
   recipient: string,
   refundTo: string,
+  slippage = 100,
 ): Promise<NearTransfer> {
   if (!isNearAddress(source.blockchain, refundTo) || !isNearAddress(destination.blockchain, recipient)) {
     throw new Error('Enter valid receiving and refund addresses on their selected networks.')
   }
   if (source.assetId === destination.assetId) throw new Error('Select different assets.')
-  const request = nearRequest(source, destination, amount, recipient, refundTo, false)
+  const request = nearRequest(source, destination, amount, recipient, refundTo, false, slippage)
   const response = verifyNearQuote(await OneClickService.getQuote(request))
   assertNearRequest(response, request)
   const transfer: NearTransfer = {

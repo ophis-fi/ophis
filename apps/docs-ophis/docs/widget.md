@@ -112,9 +112,22 @@ Set `theme` to `'light'`, `'dark'` or a full palette object. The default uses Op
 | Optimism, Robinhood Chain, Arc | Ophis self-hosted orderbooks |
 | Ethereum, Base, Arbitrum, Polygon, BNB, Gnosis, Avalanche, Linea, Plasma, Ink | `api.cow.fi` |
 
-The widget selects the orderbook for the chosen chain. Use the standalone app for direct Circle bridging.
+The widget selects the orderbook for the chosen chain. On eligible same-chain swaps, Smart Save keeps the configured order fees on hosted orderbooks. On Optimism, Robinhood Chain and Arc, Smart Save requires the default Ophis base fee with no widget fee override.
 
-A self-hosted iframe host must allow third-party framing: set CSP `frame-ancestors` to the embedding origins you intend to support and omit a conflicting `X-Frame-Options: SAMEORIGIN` header. The hosted app already allows framing. Users sign fund-moving actions in a wallet popup outside the iframe.
+## Cross-chain swaps
+
+The hosted widget at `swap.ophis.fi` loads route updates when the iframe reloads. Integrations using that host can use new routes without upgrading the React package. Self-hosted integrations need the corresponding frontend build.
+
+- Choose different networks to see eligible [Circle CCTP, TENET and NEAR Intents routes](/networks-assets). Availability depends on the token, direction, wallet and current quote.
+- Select Bitcoin in the token picker for [on-chain BTC or Lightning](/networks-assets#bitcoin-and-lightning). A Lightning payout requires a valid fixed-amount mainnet invoice.
+- Leave `disableCrossChainSwap` unset for cross-chain swaps. Set it to `true` for same-chain swaps only. Direct transfers require Swap mode. Hosts that configure widget callbacks in `hooks` or require a price-impact check through `disableTrade` retain the standard order flow.
+- A forced swap deadline excludes Smart Save and bridge routes that require a separate conversion order. NEAR Intents external deposit quotes use 1% slippage, adjusted to fit the configured minimum and maximum.
+- If you disable new transfers, users can still manage saved Bitcoin and NEAR Intents swaps from the same browser and site.
+- Check the [route fees](/fees#bridge-and-conversion-routes) before signing. An order’s `appCode` and `partnerFee` apply to orderbook orders. Direct wallet transfers and external deposits do not generate those order events or collect an orderbook partner fee.
+
+Keep the source transaction hash and reopen the same site in the same browser with the original wallet for tracking. Browsers can isolate widget storage by site. For Bitcoin orders that use swap keys, save and verify the encrypted backup before funding.
+
+A self-hosted iframe host must allow third-party framing: set CSP `frame-ancestors` to the embedding origins you intend to support and omit a conflicting `X-Frame-Options: SAMEORIGIN` header. The hosted app already allows framing. Users confirm wallet transactions in their wallet. External deposits follow the payment instructions in the widget.
 
 | License | Value |
 | --- | --- |
