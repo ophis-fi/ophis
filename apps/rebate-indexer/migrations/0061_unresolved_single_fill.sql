@@ -1,2 +1,2 @@
--- Only a finalized, non-partial order with one verified settlement has a known reporting day.
+-- Operator-verified canonical receipt for one fulfilled, non-partial order. See RUNBOOK.md.
 ALTER TABLE unresolved_app_data ADD COLUMN single_fill_at TIMESTAMPTZ;

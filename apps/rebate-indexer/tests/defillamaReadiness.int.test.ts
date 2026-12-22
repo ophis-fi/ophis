@@ -322,6 +322,16 @@ describe('DefiLlama readiness', () => {
       await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
         VALUES (8453, decode(${DECODER_UID}, 'hex'), 7, 1)`;
       expect((await request(date, '8453')).statusCode).toBe(503);
+      await sql`UPDATE unresolved_app_data SET single_fill_at = '2026-08-19T23:59:59Z' WHERE chain_id = 8453`;
+      expect((await request(date, '8453')).json().verifiedThrough).toBeTruthy();
+      expect((await request('2026-08-19', '8453')).statusCode).toBe(503);
+      await sql`INSERT INTO defillama_fills (chain_id, block_number, log_index, trade_uid, transaction_hash,
+        user_address, settlement_timestamp, sell_token, sell_amount, fee_verified, assessed_fee_bps)
+        VALUES (8453, 43, 0, decode(${UID}, 'hex'), decode(${TX}, 'hex'), decode(${WALLET}, 'hex'),
+          '2026-08-18T23:59:59Z', decode(${TOKEN}, 'hex'), 10, true, 1)`;
+      expect((await request(date, '8453')).json().verifiedThrough).toBeTruthy();
+      expect((await request('2026-08-18', '8453')).statusCode).toBe(503);
+      await sql`DELETE FROM defillama_fills WHERE chain_id = 8453 AND block_number = 43`;
       await sql`DELETE FROM unresolved_app_data WHERE chain_id = 8453`;
       expect((await request(date, '8453')).statusCode).toBe(200);
       await sql`UPDATE wallet_chain_fetches SET failed = true WHERE chain_id = 8453`;

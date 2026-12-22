@@ -168,21 +168,6 @@ describe('fetcher.fetchChainTrades', () => {
     expect(deferAppData).toHaveBeenCalledTimes(exclude ? 0 : 1);
   });
 
-  it.each([false, true, undefined])('dates only a confirmed single fill during metadata retry (partial %s)', async (partiallyFillable) => {
-    const orderUid = ('0x' + 'da'.repeat(56)) as `0x${string}`;
-    const owner = '0x' + 'aa'.repeat(20);
-    const settled = new Date('2026-05-02T00:00:01Z');
-    handlers.trades.mockReturnValue([sampleTrade(orderUid, owner)]);
-    handlers.order.mockReturnValue({ ...sampleOrder(orderUid, owner), fullAppData: null, partiallyFillable });
-    const deferAppData = vi.fn();
-    const { fetchChainTrades } = await import('../src/fetcher.js');
-    await expect(fetchChainTrades(100, { orderUid, expectedFills: ['35000000:1'] },
-      { deferAppData, getSettlementTimestamp: async () => settled })).rejects.toThrow('Order appData unavailable');
-    if (partiallyFillable === false) {
-      expect(deferAppData).toHaveBeenCalledWith({ chainId: 100, tradeUid: orderUid, blockNumber: 35000000n, logIndex: 1 }, settled);
-    } else expect(deferAppData).not.toHaveBeenCalled();
-  });
-
   it.each(['0', '1'])('skips a legacy appData sentinel %s without blocking the chain', async (sentinel) => {
     const uid = '0x' + 'da'.repeat(56);
     const owner = ('0x' + 'aa'.repeat(20)) as `0x${string}`;

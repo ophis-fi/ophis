@@ -45,7 +45,7 @@ export interface FetcherDeps {
   isNonOphisOrder?: (chainId: number, uid: string) => boolean;
   markNonOphisOrder?: (chainId: number, uid: string) => Promise<void>;
   pendingAppData?: ReadonlySet<string>;
-  deferAppData?: (fill: FillKey, singleFillAt?: Date) => Promise<void>;
+  deferAppData?: (fill: FillKey) => Promise<void>;
   /** Persist completed page work even when a later metadata/RPC request fails. */
   persistPage?: (rows: PendingTrade[]) => Promise<void>;
   /** Optional fill sink used by the production fetcher for DefiLlama reporting. */
@@ -905,17 +905,7 @@ export async function fetchChainTrades(
           meta = JSON.parse(fullAppData);
           if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('Invalid order appData');
         } catch (cause) {
-          if (retry) {
-            // An exact single-fill retry can establish the affected UTC day without inferring attribution.
-            if (deps.deferAppData && page.length === 1 && order.status === 'fulfilled' && order.partiallyFillable === false
-              && !order.fullAppData && order.executedSellAmount === t.sellAmount && order.executedBuyAmount === t.buyAmount) {
-              const settled = await (deps.getSettlementTimestamp ?? getSettlementTimestamp)(chainId, fillKey.blockNumber);
-              if (settled.getTime() >= Date.parse(order.creationDate) && settled.getTime() <= Date.now()) {
-                await deps.deferAppData(fillKey, settled);
-              }
-            }
-            throw cause;
-          }
+          if (retry) throw cause;
           if (deps.deferAppData) {
             await deps.deferAppData(fillKey);
             continue;
@@ -1215,12 +1205,10 @@ export async function runFetcher(
     const dbDeps: FetcherDeps = {
       db: db as unknown as FetcherDb,
       pendingAppData,
-      deferAppData: async ({ chainId, tradeUid, blockNumber, logIndex }, singleFillAt) => {
-        await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index, single_fill_at)
-          VALUES (${chainId}, decode(${tradeUid.slice(2)}, 'hex'), ${blockNumber.toString()}, ${logIndex}, ${singleFillAt?.toISOString() ?? null})
-          ON CONFLICT (chain_id, trade_uid, block_number, log_index) DO UPDATE
-          SET single_fill_at = excluded.single_fill_at
-          WHERE excluded.single_fill_at IS NOT NULL AND unresolved_app_data.single_fill_at IS NULL`;
+      deferAppData: async ({ chainId, tradeUid, blockNumber, logIndex }) => {
+        await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
+          VALUES (${chainId}, decode(${tradeUid.slice(2)}, 'hex'), ${blockNumber.toString()}, ${logIndex})
+          ON CONFLICT DO NOTHING`;
         pendingAppData.add(`${chainId}:${tradeUid.toLowerCase()}`);
       },
       isNonOphisOrder: (chainId, uid) => ignored.has(`${chainId}:${uid.toLowerCase()}`),

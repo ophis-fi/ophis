@@ -149,8 +149,9 @@ export async function verifiedDefiLlamaDay(reader: ISql, chainIds: number[], dat
   if (!row?.covered) return null;
   const dayEnd = Date.parse(`${date}T00:00:00Z`) + 86_400_000;
   const end = new Date(dayEnd).toISOString();
-  if (!await reportingIsReady(chainIds, reader, end)) return null;
-  const { dataSources } = await readPublicDataFreshness(reader, Date.now(), 'current-sources', { enrolledThrough: row.cohort, dayEnd: end });
+  const reportingDate = chainIds.some(id => RETIRED_CHAIN_IDS.includes(id)) ? undefined : date;
+  if (!await reportingIsReady(chainIds, reader, end, reportingDate)) return null;
+  const { dataSources } = await readPublicDataFreshness(reader, Date.now(), 'current-sources', { enrolledThrough: row.cohort, dayEnd: end, reportingDate });
   let verifiedThrough = Date.parse(row.covered);
   for (const id of chainIds) {
     const source = dataSources?.find(s => s.chainId === id);
