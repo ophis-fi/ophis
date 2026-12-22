@@ -17,6 +17,7 @@ import {
   useTradePriceImpact,
   useSwapFundingAmount,
 } from 'modules/trade'
+import { isQuoteExpired } from 'modules/tradeQuote'
 import type { WaitTiming } from 'modules/waitAndSave'
 
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
@@ -41,7 +42,7 @@ export function useHandleSwap(
   const amountToApprove = useGetAmountToSignApprove()
   const fundingAmount = useSwapFundingAmount()
   const { maximumSendSellAmount } = useAmountsToSignFromQuote() || {}
-  const needsApproval = useNeedsApproval(maximumSendSellAmount)
+  const needsApproval = useNeedsApproval(maximumSendSellAmount) && tradeFlowType !== FlowType.EOA_ETH_FLOW
   const context = useTradeFlowContext(params)
   const tradeFlowContext = context && fundingAmount && isBridgeQuoteRecipientCurrent(context) ? context : null
   const safeBundleFlowContext = useSafeBundleFlowContext()
@@ -68,7 +69,6 @@ export function useHandleSwap(
 
     // Gate every signing path, including permits and bundled approve + presign.
     if (
-      tradeFlowType !== FlowType.EOA_ETH_FLOW &&
       needsApproval &&
       (!amountToApprove ||
         !maximumSendSellAmount ||
@@ -92,6 +92,11 @@ export function useHandleSwap(
 
     if (!isWidgetHookPassed) {
       return
+    }
+
+    if (isQuoteExpired(tradeFlowContext.tradeQuoteState) !== false) {
+      tradeFlowContext.tradeConfirmActions.onError(t`The quote has expired. Review the swap again.`)
+      return false
     }
 
     const result = await (() => {

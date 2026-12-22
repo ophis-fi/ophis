@@ -24,7 +24,7 @@ import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/
 import { emitPostedOrderEvent } from 'modules/orders'
 import { callDataContainsPermitSigner, handlePermit } from 'modules/permit'
 import { addPendingOrderStep, logTradeFlow, TradeFlowAnalytics } from 'modules/trade'
-import { assertWaitQuoteCurrent } from 'modules/tradeQuote'
+import { assertSwapQuoteCurrent } from 'modules/tradeQuote'
 import { assertWaitSchedule } from 'modules/waitAndSave'
 
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
@@ -89,6 +89,7 @@ export async function swapFlow(
   const isBridgingOrder = inputAmount.currency.chainId !== outputAmount.currency.chainId
 
   try {
+    assertSwapQuoteCurrent(tradeQuoteState, orderParams.ophisWaitBatch)
     logTradeFlow('SWAP FLOW', 'STEP 2: handle permit')
     if (shouldSignPermit) {
       setSigningStep(isBridgingOrder ? '1/3' : '1/2', SigningSteps.PermitSigning)
@@ -123,6 +124,7 @@ export async function swapFlow(
 
     const signingStepManager: SigningStepManager = {
       beforeBridgingSign() {
+        assertSwapQuoteCurrent(tradeQuoteState, orderParams.ophisWaitBatch)
         const isReceiverAccountBridgeProvider =
           tradeQuoteState.bridgeQuote?.providerInfo.type === 'ReceiverAccountBridgeProvider'
 
@@ -153,7 +155,7 @@ export async function swapFlow(
         )
         const batch = orderParams.ophisWaitBatch
         if (batch !== undefined) await assertWaitSchedule(chainId, batch)
-        assertWaitQuoteCurrent(tradeQuoteState, batch)
+        assertSwapQuoteCurrent(tradeQuoteState, batch)
 
         if (isBridgingOrder) {
           setSigningStep(shouldSignPermit ? '3/3' : '2/2', SigningSteps.OrderSigning)

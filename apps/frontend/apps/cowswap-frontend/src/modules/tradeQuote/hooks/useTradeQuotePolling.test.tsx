@@ -247,6 +247,7 @@ describe('useTradeQuotePolling()', () => {
 
   it.each([
     { outcome: 'resolve', confirm: false },
+    { outcome: 'resolve', confirm: true },
     { outcome: 'reject', confirm: false },
     { outcome: 'reject', confirm: true },
   ])(
@@ -290,10 +291,10 @@ describe('useTradeQuotePolling()', () => {
           await jest.advanceTimersByTimeAsync(6000)
         })
         expect(result.current.get(currentTradeQuoteAtom)).toMatchObject({
-          quote: confirm ? original : null,
+          quote: null,
           isLoading: true,
         })
-        if (!confirm) expect(result.current.get(shouldHideQuoteAmountsAtom)).toBe(true)
+        expect(result.current.get(shouldHideQuoteAmountsAtom)).toBe(true)
         expect(bridgingSdkMock.getQuote).toHaveBeenCalledTimes(1)
         const replacement = makeQuote(60)
         await act(async () => {
@@ -301,10 +302,9 @@ describe('useTradeQuotePolling()', () => {
           else rejectQuote(new Error('429 Too Many Requests'))
         })
         expect(result.current.get(currentTradeQuoteAtom).isLoading).toBe(false)
-        expect(result.current.get(currentTradeQuoteAtom).quote).toBe(
-          outcome === 'resolve' ? replacement : confirm ? original : null,
-        )
-        for (let second = 0; second < 30; second++) {
+        expect(result.current.get(currentTradeQuoteAtom).quote).toBe(outcome === 'resolve' ? replacement : null)
+        const secondsBeforeRetry = confirm && outcome === 'resolve' ? 59 : 30
+        for (let second = 0; second < secondsBeforeRetry; second++) {
           await act(async () => {
             await jest.advanceTimersByTimeAsync(1000)
           })

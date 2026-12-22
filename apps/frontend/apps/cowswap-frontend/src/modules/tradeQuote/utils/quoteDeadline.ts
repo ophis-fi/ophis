@@ -65,10 +65,11 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
 }
 
 // A permit or recipient lookup can outlast the reviewed batch.
-export function assertWaitQuoteCurrent(state: TradeQuoteState, batch: number | undefined): void {
+export function assertSwapQuoteCurrent(state: TradeQuoteState, batch: number | undefined): void {
+  if (isQuoteExpired(state) !== false) throw new Error(t`The quote has expired. Review the swap again.`)
   if (batch === undefined) return
   const offset = getQuoteTimeOffset(state)
-  if (offset === undefined || isQuoteExpired(state) !== false || waitTime(Date.now(), offset) >= batch) {
+  if (offset === undefined || waitTime(Date.now(), offset) >= batch) {
     throw new Error(t`The quote or scheduled batch has changed. Review the swap again.`)
   }
 }

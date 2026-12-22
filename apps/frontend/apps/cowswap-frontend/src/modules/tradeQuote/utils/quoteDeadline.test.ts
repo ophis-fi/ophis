@@ -6,7 +6,7 @@ import {
   NearIntentsBridgeProvider,
 } from '@cowprotocol/sdk-bridging'
 
-import { assertWaitQuoteCurrent, getOrderValidTo, getQuoteTimeOffset, isQuoteExpired } from './quoteDeadline'
+import { assertSwapQuoteCurrent, getOrderValidTo, getQuoteTimeOffset, isQuoteExpired } from './quoteDeadline'
 
 import { DEFAULT_TRADE_QUOTE_STATE, TradeQuoteState } from '../state/tradeQuoteAtom'
 
@@ -28,11 +28,13 @@ it('rechecks the corrected clock immediately before signing a scheduled order', 
     quoteValidTo: now + 290,
     expiration: new Date((now + 30) * 1000).toISOString(),
   })
-  expect(() => assertWaitQuoteCurrent(state, now + 20)).not.toThrow()
-  expect(() => assertWaitQuoteCurrent(state, now - 1)).toThrow()
-  expect(() => assertWaitQuoteCurrent(state, now - 10)).toThrow()
-  expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, now + 20)).toThrow()
-  expect(() => assertWaitQuoteCurrent({ ...state, quote: null }, undefined)).not.toThrow()
+  expect(() => assertSwapQuoteCurrent(state, now + 20)).not.toThrow()
+  expect(() => assertSwapQuoteCurrent(state, now - 1)).toThrow()
+  expect(() => assertSwapQuoteCurrent(state, now - 10)).toThrow()
+  expect(() => assertSwapQuoteCurrent({ ...state, quote: null }, now + 20)).toThrow()
+  expect(() => assertSwapQuoteCurrent(state, undefined)).not.toThrow()
+  expect(() => assertSwapQuoteCurrent({ ...state, quote: null }, undefined)).toThrow()
+  expect(() => assertSwapQuoteCurrent({ ...state, localQuoteTimestamp: now - 61 }, undefined)).toThrow()
 })
 
 const getQuoteState = ({
