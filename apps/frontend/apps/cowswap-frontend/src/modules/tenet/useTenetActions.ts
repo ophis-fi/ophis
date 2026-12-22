@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import { UnknownRpcError } from 'viem'
+
 import { locked, type Job } from './tenetState'
 import { rejected, type Review } from './tenetWallet.service'
 
@@ -10,6 +12,14 @@ export interface Actions {
   run(label: string, action: () => Promise<void>): Promise<void>
   assertCurrent(): void
   setResult(value: { key: string; quote: Review }): void
+}
+
+function walletError(error: unknown): string {
+  // The iframe can drop an Error's numeric code while preserving its message.
+  const detail = error instanceof UnknownRpcError ? error.details.replace(/^undefined: /, '') : ''
+  const message = detail || (error instanceof Error ? error.message : typeof error === 'string' ? error : '')
+  if (rejected(error) || /\buser (?:rejected|denied)\b/i.test(message)) return 'Request declined in your wallet.'
+  return message.split('\n')[0].slice(0, 200) || 'Unable to continue. Check wallet activity.'
 }
 
 export function useTenetActions(key: string, saved: Job | null, available: boolean): Actions {
@@ -44,13 +54,7 @@ export function useTenetActions(key: string, saved: Job | null, available: boole
         await locked(saved, action)
       } catch (e) {
         if (current.current !== version) return
-        if (rejected(e)) {
-          setError('Request declined in your wallet.')
-          return
-        }
-        setError(
-          e instanceof Error ? e.message.split('\n')[0].slice(0, 200) : 'Unable to continue. Check wallet activity.',
-        )
+        setError(walletError(e))
       } finally {
         pending.current = false
         setBusy('')

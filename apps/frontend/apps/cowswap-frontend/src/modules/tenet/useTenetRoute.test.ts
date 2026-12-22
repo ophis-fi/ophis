@@ -3,6 +3,7 @@ import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { act, renderHook } from '@testing-library/react'
 import { TENET_NETWORKS, tenetBuyTokens, tenetNetwork, deployment, SOLANA_USDT } from 'entities/tenet'
+import { UnknownRpcError } from 'viem'
 
 import { saveJob, type Job } from './tenetState'
 import { review, submit } from './tenetWallet.service'
@@ -85,12 +86,16 @@ it('explains a rejected wallet approval and requires a fresh review', async () =
   expect(result.current.busy).toBeFalsy()
 })
 
-it('preserves the RPC error when a wallet fails without a rejection', async () => {
+it.each([
+  [Object.assign(new Error('Insufficient gas funds'), { code: -32000 }), 'Insufficient gas funds'],
+  [new UnknownRpcError(new Error('undefined: Insufficient gas funds')), 'Insufficient gas funds'],
+  [new UnknownRpcError(new Error('undefined: User rejected the request')), 'Request declined in your wallet.'],
+])('distinguishes an RPC error from an iframe wallet rejection (%s)', async (error, expected) => {
   const { result } = renderHook(() => useTenetRoute(selection))
   await act(() => result.current.load())
-  jest.mocked(submit).mockRejectedValueOnce(Object.assign(new Error('Insufficient gas funds'), { code: -32000 }))
+  jest.mocked(submit).mockRejectedValueOnce(error)
   await act(() => result.current.sign())
-  expect(result.current.error).toBe('Insufficient gas funds')
+  expect(result.current.error).toBe(expected)
   expect(result.current.quote).toBeUndefined()
   expect(result.current.busy).toBeFalsy()
 })
