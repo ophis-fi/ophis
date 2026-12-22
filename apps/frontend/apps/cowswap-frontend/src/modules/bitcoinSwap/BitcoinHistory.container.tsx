@@ -27,12 +27,13 @@ const labels: Record<BitcoinAction, string> = {
 export interface HistoryProps {
   session: Session
   order: OrderView
+  allowFunding: boolean
   saved: boolean
   run(fn: () => Promise<void>): void
   close(): void
 }
 
-export function BitcoinHistory({ session, order, saved, run, close }: HistoryProps): ReactNode {
+export function BitcoinHistory({ session, order, allowFunding, saved, run, close }: HistoryProps): ReactNode {
   const { route, terms, id, deposit, deadline } = order
   const { coin, rail, sellBtc } = route
   const bridge = routeBridge(route)
@@ -72,7 +73,7 @@ export function BitcoinHistory({ session, order, saved, run, close }: HistoryPro
       {terms.submitted && (
         <small>Payment submitted. Do not send again. {terms.submitted !== 'sent' && terms.submitted}</small>
       )}
-      {!terms.backupSaved && !session.restored && order.status !== 'expired' && (
+      {allowFunding && !terms.backupSaved && !session.restored && order.status !== 'expired' && (
         <>
           <small>Save a new backup for this order before paying. Check the amounts and recipient above.</small>
           <button type="button" disabled={!saved} onClick={() => run(() => session.mark(id, false))}>
@@ -80,7 +81,7 @@ export function BitcoinHistory({ session, order, saved, run, close }: HistoryPro
           </button>
         </>
       )}
-      {order.canResumePayment && (
+      {allowFunding && order.canResumePayment && (
         <details>
           <summary>Marked as sent by mistake?</summary>
           <p>
@@ -91,7 +92,7 @@ export function BitcoinHistory({ session, order, saved, run, close }: HistoryPro
           </button>
         </details>
       )}
-      {deposit && (
+      {allowFunding && deposit && (
         <>
           <p>
             Pay exactly {amount} once using your {rail} wallet.{' '}
@@ -109,12 +110,12 @@ export function BitcoinHistory({ session, order, saved, run, close }: HistoryPro
         </>
       )}
       {terms.depositor && <BridgeRecovery session={session} order={order} run={run} />}
-      <OrderActions session={session} order={order} close={close} run={run} />
+      <OrderActions allowFunding={allowFunding} session={session} order={order} close={close} run={run} />
     </article>
   )
 }
 
-function OrderActions({ session, order, run, close }: Omit<HistoryProps, 'saved'>): ReactNode {
+function OrderActions({ session, order, allowFunding, run, close }: Omit<HistoryProps, 'saved'>): ReactNode {
   const { account } = useWalletInfo()
   const chain = useWalletChainId()
   const wallet = useBridgeWallet()
@@ -138,6 +139,7 @@ function OrderActions({ session, order, run, close }: Omit<HistoryProps, 'saved'
         </label>
       )}
       {order.actions.map((action) => {
+        if (action === 'fund' && !allowFunding && !order.resume) return null
         const evm =
           !sellBtc && action !== 'claim' && (!terms.depositor || action === 'fund' || action === 'check_funding')
         const network = Number(coin.chain)

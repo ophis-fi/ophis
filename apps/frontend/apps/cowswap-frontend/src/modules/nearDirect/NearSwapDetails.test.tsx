@@ -44,6 +44,7 @@ function Form({
   const [busy, setBusy] = useState(false)
   return (
     <NearSwapDetails
+      slippage={100}
       {...{ source, destination, amount, recipient, refundTo, preview, setPreview, busy, setBusy }}
       compared={compared}
       setRefundTo={jest.fn()}
@@ -69,6 +70,7 @@ it('retries with the same inputs and replaces the error with the successful quot
     defaults.amount,
     defaults.recipient,
     defaults.refundTo,
+    100,
   )
   expect(jest.mocked(requestNearQuote).mock.calls[1]).toEqual(jest.mocked(requestNearQuote).mock.calls[0])
   expect(screen.queryByRole('alert')).toBeNull()

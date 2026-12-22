@@ -26,14 +26,14 @@ interface Selection {
   keyBase: string
 }
 export function useTenetSelection(selection: BridgeSelection): Selection {
-  const { input, output, enabled: selected, orderKind, amount, recipient, recipientAddress } = selection
+  const { input, output, enabled: selected, fixedDeadline, orderKind, amount, recipient, recipientAddress } = selection
   const { account } = useWalletInfo()
   const smart = useIsSmartContractWallet()
   const enabled = useIsBridgingEnabled()
-  const pair = useMemo(
-    () => (enabled ? pairFor({ input, output, enabled: selected, orderKind }) : undefined),
-    [enabled, input, output, selected, orderKind],
-  )
+  const pair = useMemo(() => {
+    const pair = enabled ? pairFor({ input, output, enabled: selected, orderKind }) : undefined
+    return fixedDeadline && pair?.swap ? undefined : pair
+  }, [enabled, input, output, selected, orderKind, fixedDeadline])
   const source = pair?.swap ? undefined : pair?.source
   const accountType = useBridgeAccountType(smart, source, source ? walletRpc(source) : undefined)
   const blocked = bridgeBlockedReason(smart, accountType, recipient, recipientAddress, account)

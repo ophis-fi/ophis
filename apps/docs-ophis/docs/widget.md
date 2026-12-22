@@ -121,6 +121,8 @@ The hosted widget at `swap.ophis.fi` loads route updates when the iframe reloads
 - Choose different networks to see eligible [Circle CCTP, TENET and NEAR Intents routes](/networks-assets). Availability depends on the token, direction, wallet and current quote.
 - Select Bitcoin in the token picker for [on-chain BTC or Lightning](/networks-assets#bitcoin-and-lightning). A Lightning payout requires a valid fixed-amount mainnet invoice.
 - Leave `disableCrossChainSwap` unset for cross-chain swaps. Set it to `true` for same-chain swaps only. Direct transfers require Swap mode. Hosts that configure widget callbacks in `hooks` or require a price-impact check through `disableTrade` retain the standard order flow.
+- A forced swap deadline excludes Smart Save and bridge routes that require a separate conversion order. NEAR Intents external deposit quotes use 1% slippage, adjusted to fit the configured minimum and maximum.
+- If you disable new transfers, users can still manage saved Bitcoin and NEAR Intents swaps from the same browser and site.
 - Check the [route fees](/fees#bridge-and-conversion-routes) before signing. An order’s `appCode` and `partnerFee` apply to orderbook orders. Direct wallet transfers and external deposits do not generate those order events or collect an orderbook partner fee.
 
 Keep the source transaction hash and reopen the same site in the same browser with the original wallet for tracking. Browsers can isolate widget storage by site. For Bitcoin orders that use swap keys, save and verify the encrypted backup before funding.

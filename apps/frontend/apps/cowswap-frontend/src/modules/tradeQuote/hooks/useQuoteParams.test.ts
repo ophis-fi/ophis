@@ -8,7 +8,7 @@ import { useDerivedTradeState } from 'modules/trade'
 import { useQuoteParams } from './useQuoteParams'
 import { useQuoteParamsRecipient } from './useQuoteParamsRecipient'
 
-jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapRoutes: () => true }))
+jest.mock('common/hooks/useDirectSwapRoutes', () => ({ useDirectSwapRoutes: () => true }))
 jest.mock('@cowprotocol/common-hooks', () => ({
   ...jest.requireActual('@cowprotocol/common-hooks'),
   useFeatureFlags: () => ({}),

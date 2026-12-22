@@ -18,7 +18,8 @@ jest.mock('@cowprotocol/common-hooks', () => ({
   useIsBridgingEnabled: () => true,
   useFeatureFlags: () => ({ isNearIntentsBridgeProviderEnabled: mockEnabled }),
 }))
-jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapPage: () => mockDirectRoutes }))
+jest.mock('common/hooks/useDirectSwapRoutes', () => ({ useDirectSwapRoutes: () => mockDirectRoutes }))
+jest.mock('common/hooks/useSwapRecoveryPage', () => ({ useSwapRecoveryPage: () => true }))
 jest.mock('modules/trade', () => ({
   useDerivedTradeState: () => ({
     inputCurrency: mockInput,
@@ -36,9 +37,11 @@ it('keeps recovery available on eligible swap pages, including while paused', ()
   rerender()
   expect(result.current.showRecovery).toBe(true)
   expect(result.current.enabled).toBe(false)
+  mockEnabled = true
   mockDirectRoutes = false
   rerender()
-  expect(result.current.showRecovery).toBe(false)
+  expect(result.current.showRecovery).toBe(true)
+  expect(result.current.enabled).toBe(false)
   expect(result.current.tokenOptions).toBeUndefined()
 })
 

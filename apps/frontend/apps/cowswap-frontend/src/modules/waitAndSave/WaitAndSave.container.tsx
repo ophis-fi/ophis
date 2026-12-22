@@ -33,7 +33,7 @@ function useFeeExplanation(): string {
   const { chainId } = useWalletInfo()
   return isVolumeOnlyChain(chainId)
     ? t`Skip the 0.01% Ophis base fee. Other fees may apply.`
-    : t`Eligible volume fees are waived. Ophis fees still apply.`
+    : t`Eligible volume fees are waived. Other fees may apply.`
 }
 
 function WaitInfo({ fee }: { fee: string }): ReactNode {

@@ -1,7 +1,7 @@
 import { atom, useAtomValue } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
 
-import { useFeatureFlags, useIsBridgingEnabled } from '@cowprotocol/common-hooks'
+import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { isSupportedChainId } from '@cowprotocol/common-utils'
 import { Currency } from '@cowprotocol/currency'
 
@@ -10,7 +10,8 @@ import { Field } from 'legacy/state/types'
 import { TokenPickerOptions } from 'modules/tokensList'
 import { useDerivedTradeState } from 'modules/trade'
 
-import { useDirectSwapPage } from 'common/hooks/useDirectSwapPage'
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
+import { useSwapRecoveryPage } from 'common/hooks/useSwapRecoveryPage'
 
 import { nearTokensAtom } from './nearDirect.atoms'
 import { NearToken } from './nearDirect.schemas'
@@ -34,9 +35,9 @@ export function useNearSwapEntry(): {
   enter(field: Field, currency: Currency | null): boolean
   exit(): void
 } {
-  const showRecovery = useDirectSwapPage()
+  const showRecovery = useSwapRecoveryPage()
   const { isNearIntentsBridgeProviderEnabled } = useFeatureFlags()
-  const enabled = useIsBridgingEnabled() && showRecovery && isNearIntentsBridgeProviderEnabled === true
+  const enabled = useDirectSwapRoutes() && isNearIntentsBridgeProviderEnabled === true
   const tokenQuery = useAtomValue(enabled ? nearTokensAtom : inactiveTokensAtom)
   const { data: tokens } = tokenQuery
   const [selection, setSelection] = useState<NearSwapSelection | null>(null)

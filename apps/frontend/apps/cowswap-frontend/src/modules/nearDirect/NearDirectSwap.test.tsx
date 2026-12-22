@@ -6,10 +6,12 @@ import { render, screen } from '@testing-library/react'
 
 import { NearDirectSwap } from './NearDirectSwap.container'
 
-jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapPage: () => true }))
+jest.mock('common/hooks/useDirectSwapRoutes', () => ({ useDirectSwapRoutes: () => true }))
+jest.mock('common/hooks/useSwapRecoveryPage', () => ({ useSwapRecoveryPage: () => true }))
 
 const mockResolved = { recipient: '0x2222222222222222222222222222222222222222', refundTo: 'refund' }
 jest.mock('./hooks/useNearSwapAddresses', () => ({ useNearSwapAddresses: () => mockResolved }))
+jest.mock('modules/tradeSlippage', () => ({ useSlippageConfig: () => ({ min: 5, max: 42 }) }))
 const mockCompare = jest.fn().mockReturnValue({})
 const mockRoute = jest.fn().mockReturnValue({})
 jest.mock('./hooks/useBitcoinDepositQuote', () => ({ useBitcoinDepositQuote: (props: unknown) => mockCompare(props) }))
@@ -59,6 +61,6 @@ it('quotes exactly the amount displayed after token precision is applied', () =>
 
 it('uses the same resolved address for both Bitcoin quotes', () => {
   render(<NearDirectSwap initial={mockSelection} onExit={jest.fn()} />)
-  expect(mockCompare).toHaveBeenCalledWith(expect.objectContaining(mockResolved))
+  expect(mockCompare).toHaveBeenCalledWith(expect.objectContaining({ ...mockResolved, slippage: 42 }))
   expect(mockRoute).toHaveBeenCalledWith(expect.objectContaining({ recipient: mockResolved.recipient }))
 })

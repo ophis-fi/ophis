@@ -13,6 +13,8 @@ import { useWaitOrder } from './useWaitOrder'
 import { assertWaitSchedule } from '../assertWaitSchedule.utils'
 import { fetchSchedule } from '../schedule.service'
 
+let mockDeadline: number | undefined
+jest.mock('modules/injectedWidget', () => ({ useInjectedWidgetDeadline: () => mockDeadline }))
 jest.mock('cowSdk', () => ({
   solverRegistryEnvironment: () => 'prod',
   orderBookApi: { context: { baseUrls: { 1: 'https://api.cow.fi/mainnet', 10: 'https://optimism-mainnet.ophis.fi' } } },
@@ -193,6 +195,10 @@ it('excludes presigns, bridges and non-swap routes and requires a separate sched
   await waitFor(() => expect(result.current.schedule?.hosted).toBe(true))
   expect(result.current.mode).toBe('cow')
   expect(result.current.canSelect).toBe(true)
+  mockDeadline = 2
+  rerender()
+  expect(result.current.schedule).toBeNull()
+  mockDeadline = undefined
   act(() => getDefaultStore().set(hostFeeKindAtom, undefined))
   expect(result.current.enabled).toBe(false)
   expect(fetchSchedule).toHaveBeenCalledWith('https://api.cow.fi/mainnet', 1, expect.anything())

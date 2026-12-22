@@ -20,6 +20,7 @@ jest.mock('../nearDirect.service', () => ({
 }))
 
 const selection = {
+  slippage: 42,
   source: { blockchain: 'btc', symbol: 'BTC', assetId: 'native', decimals: 8, price: 1 },
   destination: { blockchain: 'arb', symbol: 'USDC', assetId: 'usdc', decimals: 6, price: 1 },
   input: NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN],
@@ -47,14 +48,14 @@ it('only compares a current quote with both addresses and drops it on edits and 
   expect(result.current.comparing).toBe(true)
   await act(async () => jest.advanceTimersByTimeAsync(500))
   expect(mockRequest).not.toHaveBeenCalled()
-  expect(mockPreview).toHaveBeenCalledWith(selection.source, selection.destination, '0.001')
+  expect(mockPreview).toHaveBeenCalledWith(selection.source, selection.destination, '0.001', 42)
   expect(result.current.preview?.toExact()).toBe('51.789')
   expect(result.current.transfer).toBeUndefined()
   rerender(selection)
   expect(result.current.preview).toBeUndefined()
   expect(result.current.comparing).toBe(true)
   await act(async () => jest.advanceTimersByTimeAsync(500))
-  expect(mockRequest).toHaveBeenCalledWith(selection.source, selection.destination, '0.001', 'receiver', 'refund')
+  expect(mockRequest).toHaveBeenCalledWith(selection.source, selection.destination, '0.001', 'receiver', 'refund', 42)
   expect(result.current.alternative?.toExact()).toBe('51.789')
   rerender({ ...selection, recipient: 'new' })
   expect(result.current.alternative).toBeUndefined()

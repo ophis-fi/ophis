@@ -23,7 +23,7 @@ import {
 } from 'modules/trade'
 
 import type { RoutesValues } from 'common/constants/routes'
-import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { useNavigate } from 'common/hooks/useNavigate'
 import { isBitcoinCctpToken } from 'common/state/bitcoinNetwork'
 

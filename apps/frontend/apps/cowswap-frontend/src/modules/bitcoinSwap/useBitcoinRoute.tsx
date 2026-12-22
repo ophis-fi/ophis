@@ -4,6 +4,7 @@ import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
 
 import { SwapQuotePanelContext } from 'ophis/mobile/swapQuotePanel.context'
 
+import { useSwapRecoveryPage } from 'common/hooks/useSwapRecoveryPage'
 import { QuotePanel } from 'common/pure/SwapQuotePanel.container'
 
 import { feeBreakdown } from './bitcoinFees.utils'
@@ -157,7 +158,7 @@ function quoteLayout(
 export function useBitcoinRoute(selection: Selection): BitcoinView {
   const quote = useBitcoinQuote(selection)
   const inPanel = !!useContext(SwapQuotePanelContext)
-  const history = quote.directRoutes && hasHistory()
+  const history = useSwapRecoveryPage() && hasHistory()
   const [dialog, open] = useState<Dialog>()
   const close = useCallback(() => open(undefined), [])
   return useMemo<BitcoinView>(() => {
@@ -168,6 +169,7 @@ export function useBitcoinRoute(selection: Selection): BitcoinView {
     const payout = quotedPayout(estimate, output)
     const key = pairKey + ':' + selection.amount?.quotient.toString()
     const review = currentReview(dialog, key, quote)
+    const canManage = quote.directRoutes || history
     const visible = active || quote.comparing || !!preview
     return {
       active: visible,
@@ -183,7 +185,7 @@ export function useBitcoinRoute(selection: Selection): BitcoinView {
           }
         : undefined,
       output: active ? payout : (preview ?? null),
-      manage: quote.directRoutes ? () => open('history') : undefined,
+      manage: canManage ? () => open('history') : undefined,
       recipientField: invoiceField(quote),
       ...quoteLayout(quote, selection, visible, preview, inPanel),
       action: preview ? (
@@ -196,9 +198,13 @@ export function useBitcoinRoute(selection: Selection): BitcoinView {
           Manage BTC swaps
         </Recovery>
       ),
-      modal: quote.directRoutes && dialog && (
+      modal: canManage && dialog && (
         <Suspense fallback={<span role="status">Loading swap…</span>}>
-          <BitcoinSwap review={review} close={close} />
+          <BitcoinSwap
+            allowFunding={quote.directRoutes}
+            review={quote.directRoutes ? review : undefined}
+            close={close}
+          />
         </Suspense>
       ),
     }

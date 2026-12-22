@@ -13,7 +13,7 @@ import { tenetBuyTokens } from 'entities/tenet'
 import { atomWithQuery } from 'jotai-tanstack-query'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
-import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { BITCOIN_CCTP_TOKENS } from 'common/state/bitcoinNetwork'
 
 import { isDeprecatedBridgeToken } from './deprecatedBridgeToken'

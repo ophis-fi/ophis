@@ -19,7 +19,7 @@ import { useIsWrapOrUnwrap, useDerivedTradeState } from 'modules/trade'
 import { useTradeSlippageValueAndType } from 'modules/tradeSlippage'
 import { useVolumeFee } from 'modules/volumeFee'
 
-import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { useIsLightning } from 'common/hooks/useIsLightning'
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'

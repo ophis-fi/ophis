@@ -4,7 +4,7 @@ import { useWalletInfo, WalletInfo } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
 
-jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapRoutes: () => true }))
+jest.mock('common/hooks/useDirectSwapRoutes', () => ({ useDirectSwapRoutes: () => true }))
 
 import { Field } from 'legacy/state/types'
 

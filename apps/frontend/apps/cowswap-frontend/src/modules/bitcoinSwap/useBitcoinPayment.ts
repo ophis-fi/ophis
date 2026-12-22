@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { AdditionalTargetChainId, getAddressKey } from '@cowprotocol/cow-sdk'
 
-import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { useIsLightning } from 'common/hooks/useIsLightning'
 import { isNativeBitcoin } from 'common/state/bitcoinNetwork'
 

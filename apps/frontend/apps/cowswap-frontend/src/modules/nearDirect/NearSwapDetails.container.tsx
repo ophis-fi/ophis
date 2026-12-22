@@ -17,6 +17,7 @@ import { StarknetWalletConnect } from './StarknetWalletConnect.container'
 interface NearSwapDetailsProps {
   source: NearToken | undefined
   destination: NearToken | undefined
+  slippage: number
   amount: string
   recipient: string
   refundTo: string
@@ -36,6 +37,7 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
   const {
     source,
     destination,
+    slippage,
     amount,
     recipient,
     refundTo,
@@ -59,7 +61,8 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
     setBusy(true)
     setError('')
     try {
-      const transfer = props.compared ?? (await requestNearQuote(source, destination, amount, recipient, refundTo))
+      const transfer =
+        props.compared ?? (await requestNearQuote(source, destination, amount, recipient, refundTo, slippage))
       if (getNearFundingDeadline(transfer.response) <= Date.now() + 60_000)
         throw new Error('Quote expired. Request a new quote.')
       setPreview(transfer)
@@ -73,6 +76,8 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
     if (!preview || busy) return
     setBusy(true)
     try {
+      if (preview.response.quoteRequest.slippageTolerance !== slippage)
+        throw new Error('Slippage settings changed. Go back and review a new quote.')
       if (getNearFundingDeadline(preview.response) <= Date.now() + 60_000)
         throw new Error('Quote expired. Go back and review a new quote.')
       await setTransfers((current) =>

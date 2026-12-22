@@ -12,7 +12,7 @@ import { Field } from 'legacy/state/types'
 
 import { TradeType } from 'modules/trade'
 
-import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapPage'
+import { useDirectSwapRoutes } from 'common/hooks/useDirectSwapRoutes'
 import { useShouldHideNetworkSelector } from 'common/hooks/useShouldHideNetworkSelector'
 import { isBitcoinCctpToken } from 'common/state/bitcoinNetwork'
 

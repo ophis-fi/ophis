@@ -134,9 +134,10 @@ function UnlockPanel({
   )
 }
 
-export function BitcoinSwap(props: BitcoinRecoveryProps): ReactNode {
+export function BitcoinSwap(props: BitcoinRecoveryProps & { allowFunding: boolean }): ReactNode {
   const state = useBitcoinRecovery(props)
-  const { busy, history, session, orders, run, message, touch } = state
+  const { busy, session, orders, run, message, touch } = state
+  const history = state.history || !props.allowFunding
   const { dialog, running, created, start, saved, setSaved } = state
   return createPortal(
     <Dialog
@@ -166,6 +167,7 @@ export function BitcoinSwap(props: BitcoinRecoveryProps): ReactNode {
         ) : (
           history && (
             <>
+              {!props.allowFunding && <small>Recovery only. New payments are disabled.</small>}
               {session.restored && <small>Recovery only. Never pay an order again from a backup.</small>}
               <small>
                 Keep this panel open for tracking. Claim or refund when available. Closing locks recovery and pauses
@@ -195,6 +197,7 @@ export function BitcoinSwap(props: BitcoinRecoveryProps): ReactNode {
                     run={run}
                     order={order}
                     close={props.close}
+                    allowFunding={props.allowFunding}
                     saved={saved}
                   />
                 ),

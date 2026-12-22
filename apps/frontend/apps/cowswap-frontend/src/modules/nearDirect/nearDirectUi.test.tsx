@@ -36,7 +36,8 @@ jest.mock('@cowprotocol/ui', () => ({
 jest.mock('@cowprotocol/wallet', () => ({ useWalletInfo: () => ({ chainId: 1 }) }))
 jest.mock('@lingui/react', () => ({ useLingui: () => ({ i18n: { _: (value: string) => value } }) }))
 jest.mock('entities/cctp', () => ({ useIsCctpEnabled: () => false }))
-jest.mock('common/hooks/useDirectSwapPage', () => ({ useDirectSwapPage: () => true }))
+jest.mock('common/hooks/useDirectSwapRoutes', () => ({ useDirectSwapRoutes: () => true }))
+jest.mock('common/hooks/useSwapRecoveryPage', () => ({ useSwapRecoveryPage: () => true }))
 jest.mock('ophis/hooks/useIsOphisSwap', () => ({ useIsOphisSwap: () => true, isNativeSolanaSwapSearch: () => false }))
 jest.mock('ophis/mobile/DesktopSwapLayout.pure', () => ({
   DesktopSwapLayout: ({ children }: { children: ReactNode }) => <>{children}</>,

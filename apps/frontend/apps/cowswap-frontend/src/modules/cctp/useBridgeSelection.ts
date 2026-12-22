@@ -9,6 +9,7 @@ import { type ArcBridgeProvider } from './arcOutbound.service'
 
 export interface CctpSelection {
   enabled: boolean
+  fixedDeadline?: boolean
   input: Currency | null | undefined
   output: Currency | null | undefined
   amount: CurrencyAmount<Currency> | null | undefined
@@ -35,7 +36,7 @@ export function useBridgeSelection(
   const { input, output, orderKind } = selection
   const sell = orderKind === OrderKind.SELL
   const arcPair = enabled && isArcOutboundPair(input, output)
-  const { asset, conversion } = cctpSelectionAsset(enabled && sell, input, output)
+  const { asset, conversion } = cctpSelectionAsset(enabled && sell, selection)
   const [preferred, choose] = useState<ArcBridgeProvider | 'Circle'>('Circle')
   const provider = preferred === 'Circle' && !asset ? 'Across' : preferred
   const key = cctpSelectionKey(selection, [...wallet, asset, provider])
@@ -63,13 +64,12 @@ function cctpSelectionKey(selection: CctpSelection, wallet: unknown[]): string {
 
 function cctpSelectionAsset(
   enabled: boolean,
-  input: CctpSelection['input'],
-  output: CctpSelection['output'],
+  { input, output, fixedDeadline }: CctpSelection,
 ): {
   conversion: boolean
   asset: ReturnType<typeof cctpRouteAsset>
 } {
-  const conversion = enabled && isBtcCctpSwap(input, output)
+  const conversion = enabled && !fixedDeadline && isBtcCctpSwap(input, output)
   return {
     conversion,
     asset: enabled ? (cctpRouteAsset(input, output) ?? (conversion ? 'cirBTC' : undefined)) : undefined,
