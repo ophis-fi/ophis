@@ -39,12 +39,13 @@ function Form({
   recipient,
   refundTo,
   compared,
-}: typeof defaults & { compared?: NearTransfer }): ReactNode {
+  slippage = 100,
+}: typeof defaults & { compared?: NearTransfer; slippage?: number | null }): ReactNode {
   const [preview, setPreview] = useState<NearTransfer>()
   const [busy, setBusy] = useState(false)
   return (
     <NearSwapDetails
-      slippage={100}
+      slippage={slippage}
       {...{ source, destination, amount, recipient, refundTo, preview, setPreview, busy, setBusy }}
       compared={compared}
       setRefundTo={jest.fn()}
@@ -105,4 +106,11 @@ it('rejects a compared quote with under one minute to fund', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Review swap' }))
   await screen.findByRole('alert')
   expect(screen.queryByRole('button', { name: 'Confirm swap' })).toBeNull()
+})
+
+it('explains an unsupported slippage interval before contacting the provider', async () => {
+  render(<Form {...defaults} slippage={null} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Review swap' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('whole basis point')
+  expect(requestNearQuote).not.toHaveBeenCalled()
 })

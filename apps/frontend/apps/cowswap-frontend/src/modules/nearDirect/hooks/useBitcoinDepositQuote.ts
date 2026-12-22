@@ -17,7 +17,7 @@ interface Deposit {
   amount: string
   recipient: string
   refundTo: string
-  slippage: number
+  slippage: number | null
   disabled: boolean
 }
 
@@ -50,7 +50,7 @@ export function useBitcoinDepositQuote(deposit: Deposit): {
   const { input, source, destination, output, amount, recipient, refundTo, slippage } = deposit
   const eligible = canCompare(deposit, useIsLightning(input))
   const request = useMemo(() => {
-    if (!eligible || !source || !destination || !amount) return
+    if (!eligible || !source || !destination || !amount || slippage === null) return
     const dry = !isNearAddress('btc', refundTo) || !isNearAddress(destination.blockchain, recipient)
     if (dry && isNonEvmRecipientChain(output?.chainId)) return
     return { source, destination, amount, recipient, refundTo, dry, slippage }

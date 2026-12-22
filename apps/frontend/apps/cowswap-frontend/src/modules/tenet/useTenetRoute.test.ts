@@ -42,7 +42,11 @@ jest.mock('./tenetClient.service', () => ({
   walletRpc: jest.fn(),
   delivery: jest.fn().mockResolvedValue({ received: 1000n, nativeFee: 20000000000000n }),
 }))
-jest.mock('./tenetWallet.service', () => ({ review: jest.fn(), submit: jest.fn() }))
+jest.mock('./tenetWallet.service', () => ({
+  ...jest.requireActual('./tenetWallet.service'),
+  review: jest.fn(),
+  submit: jest.fn(),
+}))
 
 const [arb, polygon] = TENET_NETWORKS
 const input = new Token(42161, arb.USDT0.token, 6)
@@ -77,6 +81,16 @@ it('explains a rejected wallet approval and requires a fresh review', async () =
   jest.mocked(submit).mockRejectedValueOnce(Object.assign(new Error('RPC error'), { code: 4001 }))
   await act(() => result.current.sign())
   expect(result.current.error).toBe('Request declined in your wallet.')
+  expect(result.current.quote).toBeUndefined()
+  expect(result.current.busy).toBeFalsy()
+})
+
+it('preserves the RPC error when a wallet fails without a rejection', async () => {
+  const { result } = renderHook(() => useTenetRoute(selection))
+  await act(() => result.current.load())
+  jest.mocked(submit).mockRejectedValueOnce(Object.assign(new Error('Insufficient gas funds'), { code: -32000 }))
+  await act(() => result.current.sign())
+  expect(result.current.error).toBe('Insufficient gas funds')
   expect(result.current.quote).toBeUndefined()
   expect(result.current.busy).toBeFalsy()
 })

@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { isRejectRequestProviderError } from '@cowprotocol/common-utils'
-
 import { locked, type Job } from './tenetState'
-import { type Review } from './tenetWallet.service'
+import { rejected, type Review } from './tenetWallet.service'
 
 export interface Actions {
   busy: string
@@ -46,7 +44,7 @@ export function useTenetActions(key: string, saved: Job | null, available: boole
         await locked(saved, action)
       } catch (e) {
         if (current.current !== version) return
-        if (isRejectRequestProviderError(e)) {
+        if (rejected(e)) {
           setError('Request declined in your wallet.')
           return
         }

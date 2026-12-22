@@ -26,6 +26,12 @@ import { findNearToken, nearTokenPickerOptions } from './nearSwapAssets.utils'
 import { NearSwapDetails, RefundAddress } from './NearSwapDetails.container'
 import { NearSwapSelection } from './useNearSwapEntry'
 
+function depositSlippage(min: number, max: number): number | null {
+  const lower = Math.ceil(min)
+  const upper = Math.floor(max)
+  return lower <= upper ? clampValue(100, lower, upper) : null
+}
+
 const widgetParams = {
   externalFunding: true,
   compactView: true,
@@ -59,7 +65,7 @@ export function NearDirectSwap({ initial, onExit }: { initial: NearSwapSelection
   const disabled = busy || !!preview
   const resolved = useNearSwapAddresses(source, destination, refundTo, recipient, selection.output?.chainId)
   const { min, max } = useSlippageConfig()
-  const addresses = { source, destination, ...resolved, slippage: clampValue(100, min, max) }
+  const addresses = { source, destination, ...resolved, slippage: depositSlippage(min, max) }
   const deposit = useBitcoinDepositQuote({ ...selection, ...addresses, amount: quoteAmount, disabled })
   const quoteSelection = useSafeMemoObject({
     input: selection.input,

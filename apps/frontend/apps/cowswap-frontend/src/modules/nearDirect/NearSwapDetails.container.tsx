@@ -17,7 +17,7 @@ import { StarknetWalletConnect } from './StarknetWalletConnect.container'
 interface NearSwapDetailsProps {
   source: NearToken | undefined
   destination: NearToken | undefined
-  slippage: number
+  slippage: number | null
   amount: string
   recipient: string
   refundTo: string
@@ -55,12 +55,13 @@ export function NearSwapDetails(props: NearSwapDetailsProps): ReactNode {
   const [error, setError] = useState('')
   useEffect(() => {
     setError('')
-  }, [source?.assetId, destination?.assetId, amount, recipient, refundTo])
+  }, [source?.assetId, destination?.assetId, amount, recipient, refundTo, slippage])
   const review = async (): Promise<void> => {
     if (busy || !ready || !source || !destination) return
     setBusy(true)
     setError('')
     try {
+      if (slippage === null) throw new Error('The configured slippage range must include a whole basis point.')
       const transfer =
         props.compared ?? (await requestNearQuote(source, destination, amount, recipient, refundTo, slippage))
       if (getNearFundingDeadline(transfer.response) <= Date.now() + 60_000)
