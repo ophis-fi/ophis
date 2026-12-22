@@ -299,6 +299,23 @@ describe('DefiLlama readiness', () => {
       expect(verified.headers['cache-control']).toBe('no-store');
       expect(verified.json()).toMatchObject({ verifiedThrough: expect.any(String),
         totals: { users: 1, transactions: 2, trades: 2, volumeUsd: 50, feesUsd: 0.005 } });
+      // Only chain 137 needs the snapshot. Chain 8453 must cover the new wallet itself.
+      await sql`UPDATE defillama_verified_days SET covered_through = now() - interval '27 hours' WHERE chain_id = 8453`;
+      expect((await request()).statusCode).toBe(503);
+      await sql`INSERT INTO wallet_chain_fetches (wallet, chain_id, last_success_at, covered_through)
+        VALUES (decode(${'ab'.repeat(20)}, 'hex'), 8453, now(), now())`;
+      const mixed = await request();
+      expect(mixed.headers['cache-control']).toBe('no-store');
+      expect(mixed.json()).toMatchObject({ verifiedThrough: expect.any(String), totals: verified.json().totals });
+      await sql`UPDATE wallet_chain_fetches SET failed = true WHERE chain_id = 8453`;
+      expect((await request()).statusCode).toBe(503);
+      await sql`UPDATE wallet_chain_fetches SET failed = false WHERE chain_id = 8453`;
+      await sql`UPDATE defillama_fills SET value_usd = NULL WHERE chain_id = 8453`;
+      expect((await request()).statusCode).toBe(503);
+      await sql`UPDATE defillama_fills SET value_usd = 25 WHERE chain_id = 8453`;
+      await sql`DELETE FROM wallet_chain_fetches WHERE chain_id = 8453 AND wallet = decode(${'ab'.repeat(20)}, 'hex')`;
+      await sql`UPDATE defillama_verified_days v SET covered_through = c.covered_through
+        FROM chain_scan_coverage c WHERE c.chain_id = v.chain_id AND v.chain_id = 8453`;
       const lagged = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
       await sql`UPDATE wallet_chain_fetches SET covered_through = ${lagged} WHERE chain_id = 137`;
       expect((await request()).json().verifiedThrough).toBe(lagged);
