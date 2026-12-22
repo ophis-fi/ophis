@@ -1,6 +1,6 @@
 import json
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import security_watch as watch
@@ -85,6 +85,9 @@ class Checks(unittest.TestCase):
         request = open_url.call_args.args[0]
         self.assertEqual(request.full_url, 'http://127.0.0.1:9097/api/v2/alerts')
         self.assertNotIn(b'private', request.data)
-        labels = json.loads(request.data)[0]['labels']
+        alert, = json.loads(request.data)
+        self.assertEqual(datetime.fromisoformat(alert['startsAt']), now)
+        self.assertEqual(datetime.fromisoformat(alert['endsAt']), now + timedelta(minutes=7))
+        labels = alert['labels']
         self.assertEqual(labels['severity'], 'critical')
         self.assertEqual(labels['category'], 'security')

@@ -201,6 +201,7 @@ def monitor(host, notify, now):
             alerts.append({
                 'labels': {'alertname': 'Ophis' + event, 'severity': 'critical', 'chain': chain, 'category': 'security'},
                 'annotations': {'summary': message, 'description': 'Inspect ' + name + ' on ' + host + '.'},
+                'startsAt': now.isoformat(),
                 'endsAt': (now + timedelta(minutes=7)).isoformat(),
             })
     if notify and alerts:
