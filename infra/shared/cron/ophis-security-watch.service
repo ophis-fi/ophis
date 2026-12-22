@@ -1,0 +1,12 @@
+[Unit]
+Description=Ophis API and fee security monitoring
+After=docker.service
+
+[Service]
+Type=oneshot
+User=clement
+ExecStart=/usr/bin/python3 /home/clement/.local/bin/ophis-security-watch.py cadia --notify
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only

@@ -43,6 +43,7 @@ use {
     tokio::task::JoinHandle,
 };
 
+pub const TEST_OPERATOR: &str = "test-only-orderbook-operator-credential";
 pub const API_HOST: &str = "http://127.0.0.1:8080";
 pub const ORDERS_ENDPOINT: &str = "/api/v1/orders";
 pub const QUOTING_ENDPOINT: &str = "/api/v1/quote";
@@ -211,7 +212,10 @@ impl<'a> Services<'a> {
 
     /// Start the api service in a background tasks.
     /// Wait until the service is responsive.
-    pub async fn start_api(&self, config: configs::orderbook::Configuration) {
+    pub async fn start_api(&self, mut config: configs::orderbook::Configuration) {
+        let operator = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(operator.path(), TEST_OPERATOR).unwrap();
+        config.api.operator_token_file = Some(operator.path().to_owned());
         let config = configs::orderbook::Configuration {
             shared: configs::shared::SharedConfig {
                 volume_fee_bucket_overrides: config.shared.volume_fee_bucket_overrides.clone(),
@@ -506,6 +510,7 @@ impl<'a> Services<'a> {
             .get(format!(
                 "{API_HOST}/restricted/api/v2/solver_competition/{auction_id}"
             ))
+            .bearer_auth(TEST_OPERATOR)
             .send()
             .await
             .unwrap();

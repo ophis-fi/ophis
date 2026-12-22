@@ -239,7 +239,7 @@ Out of scope for v1. When ready, edit `src/safe/addresses.ts` `WETH_BY_CHAIN`, d
 
 ## Partner fees (partner-fees Phase B) -- MONEY PATH
 
-Self-serve integrators register a fee recipient (Phase A registry) and attach a
+Operators provision approved fee recipients in the registry. Integrators attach a
 `metadata.partnerFee` Volume entry. Ophis collects it at settlement, keeps 20%,
 and pays the partner 80% monthly in WETH from the same Gnosis Ophis Safe the
 rebate + affiliate batchers use (decision 18). Two-reviewer gate (reopens audit
@@ -357,10 +357,11 @@ suspended recipient), the slot count no longer matches and the trade is SKIPPED
 mis-attributed. Investigate skips before flipping any registration on.
 
 ### Enabling the program
-1. Set `PARTNER_FEE_FEED_URLS=10=https://rebates.ophis.fi/restricted/api/v1/partner_fees`
-   (comma-separated `<chainId>=<url>` per Ophis-operated chain); optional
-   `PARTNER_FEE_FEED_AUTH` for the WAF secret. Accrual + the liability reservation
-   start working immediately (payout still gated).
+1. Provision a private HTTPS route to the orderbook. Public orderbook hosts block
+   restricted paths. Configure `api.partner-fee-feed-token-file` with a dedicated
+   random token, then set `PARTNER_FEE_FEED_AUTH` to the corresponding Bearer
+   header and `PARTNER_FEE_FEED_URLS` to the private feeds. Keep the operator
+   credential separate. No feeds are needed for referral codes or affiliate tracking.
 2. Confirm the internal test partner order settles and shows up:
    `pnpm cli partner-fee-accrue` then `pnpm cli partner-fee-dry-run`.
 3. Flip `PARTNER_FEE_PAYOUT_ENABLED=true` only after the dry-run looks right. The

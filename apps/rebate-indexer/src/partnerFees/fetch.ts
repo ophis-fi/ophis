@@ -103,7 +103,7 @@ export function assertFeedsConfigFeeFree(feeds: readonly PartnerFeeFeed[]): void
 
 /**
  * Parse `PARTNER_FEE_FEED_URLS` into per-chain feeds. Format: comma-separated
- * `<chainId>=<url>` (e.g. `10=https://rebates.ophis.fi/restricted/api/v1/partner_fees`). A
+ * `<chainId>=<url>` (e.g. `10=https://private.example/restricted/api/v1/partner_fees`). A
  * bare URL with no `chainId=` prefix defaults to Optimism (10), the launch chain. Unset/empty
  * => no feeds (the feature stays inert until configured). Throws on a malformed entry
  * (fail-loud, mirroring the other money-path env parsers).
@@ -157,12 +157,16 @@ async function defaultFeedFetcher(feed: PartnerFeeFeed, minBlock: bigint, minLog
   const timer = setTimeout(() => controller.abort(), 30_000);
   try {
     const headers: Record<string, string> = { accept: 'application/json' };
-    // The feed lives under /restricted/ behind a WAF; pass an optional shared secret so the
-    // poller is authenticated at the edge without leaking it into the URL/logs.
     const auth = process.env.PARTNER_FEE_FEED_AUTH?.trim();
-    if (auth) headers.authorization = auth;
-    const res = await fetch(u, { headers, signal: controller.signal });
-    if (!res.ok) throw new Error(`partner-fee feed ${feed.url} returned HTTP ${res.status}`);
+    if (u.protocol !== 'https:' || u.username || u.password) {
+      throw new Error('The private fee feed requires HTTPS without embedded credentials');
+    }
+    if (!auth || !/^Bearer [!-~]{32,}$/.test(auth) || auth.includes(',')) {
+      throw new Error('A dedicated PARTNER_FEE_FEED_AUTH bearer credential is required');
+    }
+    headers.authorization = auth;
+    const res = await fetch(u, { headers, signal: controller.signal, redirect: 'error' });
+    if (!res.ok) throw new Error(`partner-fee feed on chain ${feed.chainId} returned HTTP ${res.status}`);
     return (await res.json()) as FeedResponse;
   } finally {
     clearTimeout(timer);

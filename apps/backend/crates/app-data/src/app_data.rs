@@ -29,18 +29,8 @@ pub const EMPTY: &str = "{}";
 ///   (2-of-3 multisig, threshold verified on-chain; CIP-75 partner-fee
 ///   receiver for the "CoW Swap" appCode integration).
 ///
-/// **Adding entries:** new partners must be onboarded through this constant
-/// after the partner-fee Safe address is independently verified (multisig
-/// owners, deployment proof, signed agreement). Do NOT take recipient
-/// addresses from app-data documents — that's the attack we're preventing.
-pub const PARTNER_FEE_RECIPIENT_ALLOWLIST: &[Address] = &[
-    // Ophis partner-fee Safe (verified EIP-55 checksum; cross-referenced
-    // against memory/project_ophis.md and used by CIP-75 integrators).
-    Address::new([
-        0x85, 0x8f, 0x0F, 0x5e, 0xE9, 0x54, 0x84, 0x6D, 0x47, 0x15, 0x5F, 0x52, 0x03, 0xc0, 0x4a,
-        0xF1, 0x81, 0x9e, 0xCe, 0xF8,
-    ]),
-];
+/// Third-party recipients are provisioned separately through the registry.
+pub const PARTNER_FEE_RECIPIENT_ALLOWLIST: &[Address] = &[OPHIS_PARTNER_FEE_RECIPIENT];
 
 /// The canonical Ophis partner-fee recipient (index 0 of the allowlist above),
 /// named so the per-recipient fee floor and the autopilot clamp can key on it.
@@ -565,10 +555,8 @@ fn validate_partner_fees(policy: &dyn RecipientPolicy, partner_fees: &PartnerFee
     for fee in partner_fees.iter() {
         let Some(max_bps) = policy.allowed_volume_bps(&fee.recipient) else {
             return Err(anyhow!(
-                "partner fee recipient {recipient:?} is not a registered, active \
-                 partner-fee recipient. Third parties must register via \
-                 POST /api/v1/partners (auto-activated at the default cap); the \
-                 Ophis partner-fee Safe is always allowed.",
+                "partner fee recipient {recipient:?} is not a registered, active partner-fee \
+                 recipient. Contact Ophis for partner access.",
                 recipient = fee.recipient,
             ));
         };

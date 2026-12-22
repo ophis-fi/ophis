@@ -435,3 +435,41 @@ that is not listed there is a suite CI never runs.
 | `BUFFER_STATE_FILE` | pinned in the plist | Repeat-suppression state. Deleted on a clean pass so the next real finding pages at once. Pinned explicitly because launchd does not guarantee `HOME` and the script runs under `set -u`, so a `HOME`-derived default would abort on the assignment itself and leave the monitor installed, enabled and inert. |
 | `OPHIS_REPO` | `/Users/scep/greg` | Where the per-chain probes are resolved from. Must be a checkout that actually has them. |
 | `OPHIS_RPC_<CHAIN>` | probe default | Per-chain RPC, e.g. `OPHIS_RPC_ROBINHOOD`. Each probe defaults to a localhost proxy, but those proxies are not all on one host: the Mac mini reaches OP's on :4001 while the Unichain and Robinhood ones run on Cadia. Without an override there, the job pages hourly about two chains it cannot reach. |
+
+## API and fee security watch
+
+Run `python3 security_watch.py mini` or `python3 security_watch.py cadia` for a read-only check.
+The default run checks every source for that host and never sends alerts.
+Use `python3 -B -m unittest test_security_watch` in this directory to test with fixtures.
+
+The launch agent on Mini covers Optimism and Arc. The systemd timer on Cadia
+covers Robinhood. Install the script as `~/.local/bin/ophis-security-watch.py`
+for the respective Docker operator. The supplied schedules use `--notify`
+and submit fixed critical alerts to the existing localhost Alertmanager.
+They do not require new Telegram credentials. Review the scheduled runs and
+the receiver after a host restart. An offline host cannot report its own outage.
+
+Each minute the watch checks the last five minutes of origin logs for fee
+registration, at least three restricted requests or a successful response on
+either surface. Only a successful restricted response marked as authorized by
+the orderbook is exempt. Older builds lack the marker, so their successes
+still alert. Security notifications remain active during Optimism outages.
+The empty third-party registry and both registry settings are
+checked alongside the logs. Review the baseline before approving a recipient.
+Mini checks sampled Cloudflare Security Events for the API block rule every
+minute. It reports a blocked registration POST or three restricted requests
+in the last five minutes. Cloudflare sampling and ingestion delays can omit
+events. The private file `~/.config/ophis/security-watch.json` must be mode 600
+and contain `zone` (zone ID), `rule` (custom block rule ID) and `token` (Analytics
+Read only for the Ophis zone). Update the rule ID if replacing that rule.
+Rotate before expiry and verify with the read-only run. Never commit this file.
+An alert indicates a request or a change. Check the registry and execution
+records before concluding that funds moved.
+
+Mini also checks the Optimism fee Safe owners, threshold and modules, the public
+SDK declaration and the presence of the expected fee address in the swap
+bundle on five-minute boundaries. Confirm a bundle alert against the actual
+build and signed orders. A literal in a bundle cannot prove settlement routing.
+Run `scripts/check-partner-fee-invariant.sh` from the repository root before
+a deployment. Rollback of monitoring alone uses launchctl bootout for the agent
+or systemctl disable --now for the timer. Neither changes API access.

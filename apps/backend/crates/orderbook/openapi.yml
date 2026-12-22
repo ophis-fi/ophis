@@ -1351,6 +1351,8 @@ paths:
   "/restricted/api/v1/debug/simulation":
     post:
       operationId: debugSimulationPost
+      security:
+        - operator: []
       summary: Simulate an arbitrary order.
       description: >
         Simulates an arbitrary order specified in the request body and returns
@@ -1398,6 +1400,8 @@ paths:
   "/restricted/api/v1/debug/simulation/{uid}":
     get:
       operationId: debugSimulation
+      security:
+        - operator: []
       summary: Get Tenderly simulation request for an order.
       description: >
         Returns the Tenderly simulation request that would be used to simulate
@@ -1452,6 +1456,8 @@ paths:
   "/restricted/api/v1/debug/order/{uid}":
     get:
       operationId: debugOrder
+      security:
+        - operator: []
       summary: Debug an order's lifecycle.
       description: >
         Returns a comprehensive debug report for the given order, including
@@ -1514,7 +1520,8 @@ paths:
         second registration of the same recipient (or label) returns 409.
 
 
-        Ships disabled: while the feature is off the endpoint returns 403.
+        Self-registration is disabled by default. The route is absent while disabled.
+        Contact Ophis for partner access. Referral codes use a separate service.
       requestBody:
         required: true
         content:
@@ -1541,15 +1548,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PartnerRegistrationError"
-        "403":
+        "404":
           headers:
             X-Trace-Id:
               $ref: "#/components/headers/TraceId"
-          description: Self-serve partner-fee registration is not enabled.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PartnerRegistrationError"
+          description: The registration route is disabled.
         "409":
           headers:
             X-Trace-Id:
@@ -1607,12 +1610,14 @@ paths:
   "/restricted/api/v1/partner_fees":
     get:
       operationId: getPartnerFeeFeed
-      summary: "Partner-fee accrual feed (WAF-gated). [UNSTABLE]"
+      security:
+        - feeFeed: []
+      summary: "Private partner-fee accrual feed. [UNSTABLE]"
       description: >
         Returns the fee-bearing trades in a block window with the full
         `appData`, so the payout pipeline can attribute each fee to its
         recipient. Accrual-ready data only: no split, pricing, or payout is
-        computed here. Restricted to authenticated consumers by infra/WAF rules.
+        computed here. Requires a dedicated feed credential on a private connection.
       parameters:
         - in: query
           name: min_block
@@ -1661,6 +1666,15 @@ paths:
               $ref: "#/components/headers/TraceId"
           description: Internal error.
 components:
+  securitySchemes:
+    operator:
+      type: http
+      scheme: bearer
+      description: Private operator access only.
+    feeFeed:
+      type: http
+      scheme: bearer
+      description: Private fee feed access only.
   headers:
     TraceId:
       description: >

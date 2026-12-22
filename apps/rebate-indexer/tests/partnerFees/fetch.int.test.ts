@@ -8,7 +8,8 @@ import { startPg, stopPg } from '../fixtures/pgContainer.js';
 // testcontainers + msw feed mock: idempotent ingestion of the restricted partner-fee feed,
 // positional attribution, cursor advance, and the ambiguous-mapping skip (partner-fees Phase B).
 
-const FEED = 'http://feed.test/partner_fees';
+const FEED = 'https://feed.test/partner_fees';
+const TEST_AUTH = 'Bearer ' + 'x'.repeat(32);
 const OPHIS = '0x858f0F5eE954846D47155F5203c04aF1819eCeF8';
 const PARTNER_A = '0x1111111111111111111111111111111111111111';
 const PARTNER_B = '0x2222222222222222222222222222222222222222';
@@ -26,6 +27,7 @@ const TRADES = [
 // Serve the 3 trades only from the genesis cursor; any advanced cursor is drained. Single page.
 const server = setupServer(
   http.get(FEED, ({ request }) => {
+    expect(request.headers.get('authorization')).toBe(TEST_AUTH);
     const url = new URL(request.url);
     const minBlock = Number(url.searchParams.get('min_block') ?? '0');
     if (minBlock === 0) return HttpResponse.json({ trades: TRADES });
@@ -52,17 +54,29 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  vi.unstubAllEnvs();
   server.close();
   await stopPg(pg);
 });
 
 beforeEach(async () => {
+  vi.stubEnv('PARTNER_FEE_FEED_AUTH', TEST_AUTH);
   const sql = await getSql();
   await sql`TRUNCATE partner_fee_trades, partner_fee_cursor, partner_fee_skips RESTART IDENTITY CASCADE`;
   vi.restoreAllMocks();
 });
 
 describe('partner-fee feed ingestion', () => {
+  it('refuses to poll without a dedicated credential', async () => {
+    vi.stubEnv('PARTNER_FEE_FEED_AUTH', '');
+    await expect(runFetch()).rejects.toThrow(/PARTNER_FEE_FEED_AUTH/);
+  });
+
+  it('refuses cleartext transport', async () => {
+    const { runPartnerFeeFetch } = await import('../../src/partnerFees/fetch.js');
+    await expect(runPartnerFeeFetch({ feeds: [{ chainId: 10, url: 'http://feed.test' }] })).rejects.toThrow(/HTTPS/);
+  });
+
   it.each([{}, { trades: null }, { trades: {} }])('rejects malformed feed pages instead of treating them as drained: %j', async (page) => {
     server.use(http.get(FEED, () => HttpResponse.json(page)));
     try {
