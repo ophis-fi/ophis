@@ -18,6 +18,13 @@ class Checks(unittest.TestCase):
         self.assertIn('RestrictedProbes', watch.requests([probe] * 3, watch.ORDERBOOK))
         self.assertIn('UnexpectedApiSuccess', watch.requests([log('/restricted/api', 200)], watch.ORDERBOOK))
         self.assertIn('FeeRegistrationAttempt', watch.requests([log('/api/v1/partners', 422, 'POST')], watch.ORDERBOOK))
+        marker = ' restricted_authorized=true x_trace_id="test"'
+        approved = log('/restricted/api', 200) + marker
+        self.assertEqual(watch.requests([approved] * 3, watch.ORDERBOOK), {})
+        spoofed = log('/restricted/api', 200).replace('browser', ' restricted_authorized=true ')
+        self.assertIn('UnexpectedApiSuccess', watch.requests([spoofed], watch.ORDERBOOK))
+        registration = log('/api/v1/partners', 201, 'POST') + marker
+        self.assertIn('UnexpectedApiSuccess', watch.requests([registration], watch.ORDERBOOK))
         nginx = 'local - - [date] "POST /api/v1/partners HTTP/1.1" 201 10 "-" "-"'
         self.assertIn('UnexpectedApiSuccess', watch.requests([nginx], watch.NGINX))
 
@@ -78,4 +85,6 @@ class Checks(unittest.TestCase):
         request = open_url.call_args.args[0]
         self.assertEqual(request.full_url, 'http://127.0.0.1:9097/api/v2/alerts')
         self.assertNotIn(b'private', request.data)
-        self.assertEqual(json.loads(request.data)[0]['labels']['severity'], 'critical')
+        labels = json.loads(request.data)[0]['labels']
+        self.assertEqual(labels['severity'], 'critical')
+        self.assertEqual(labels['category'], 'security')

@@ -56,13 +56,19 @@ impl Credentials {
     }
 }
 
+/// Trusted marker for the origin log. An incoming header cannot set it.
+#[derive(Clone, Copy)]
+pub(super) struct Authorized;
+
 async fn authorize(State(expected): State<Arc<str>>, mut request: Request, next: Next) -> Response {
     let mut values = request.headers().get_all(AUTHORIZATION).iter();
     if let (Some(value), None) = (values.next(), values.next())
         && bool::from(value.as_bytes().ct_eq(expected.as_bytes()))
     {
         request.headers_mut().remove(AUTHORIZATION);
-        return next.run(request).await;
+        let mut response = next.run(request).await;
+        response.extensions_mut().insert(Authorized);
+        return response;
     }
     StatusCode::NOT_FOUND.into_response()
 }
@@ -131,6 +137,7 @@ mod tests {
                 .oneshot(req.body(Body::empty()).unwrap())
                 .await
                 .unwrap();
+            assert_eq!(response.extensions().get::<Authorized>().is_some(), allowed);
             assert_eq!(
                 response.status(),
                 if allowed {

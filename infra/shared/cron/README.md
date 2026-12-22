@@ -451,7 +451,10 @@ the receiver after a host restart. An offline host cannot report its own outage.
 
 Each minute the watch checks the last five minutes of origin logs for fee
 registration, at least three restricted requests or a successful response on
-either surface. The empty third-party registry and both registry settings are
+either surface. Only a successful restricted response marked as authorized by
+the orderbook is exempt. Older builds lack the marker, so their successes
+still alert. Security notifications remain active during Optimism outages.
+The empty third-party registry and both registry settings are
 checked alongside the logs. Review the baseline before approving a recipient.
 Mini checks sampled Cloudflare Security Events for the API block rule every
 minute. It reports a blocked registration POST or three restricted requests

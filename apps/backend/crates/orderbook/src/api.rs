@@ -122,6 +122,7 @@ async fn summarize_request(req: Request<axum::body::Body>, next: Next) -> Respon
         user_agent,
         status,
         elapsed = ?timer.elapsed(),
+        restricted_authorized = response.extensions().get::<restricted::Authorized>().is_some(),
         // The id the client sees in `X-Trace-Id`. Deliberately NOT named
         // `trace_id`: that span field is all zeros whenever no OTel layer is
         // active, which is exactly when the fallback id is the only one the

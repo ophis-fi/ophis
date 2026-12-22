@@ -56,6 +56,9 @@ def requests(lines, pattern):
         if path == '/api/v1/partners' and method == 'POST':
             hits['FeeRegistrationAttempt'] = 'A client requested fee wallet registration.'
         elif path == '/restricted' or path.startswith('/restricted/'):
+            # Only trust the origin marker after the status, outside client-controlled fields.
+            if pattern is ORDERBOOK and status.startswith('2') and ' restricted_authorized=true ' in line[match.end():]:
+                continue
             restricted += 1
         else:
             continue
@@ -196,7 +199,7 @@ def monitor(host, notify, now):
         for event, message in hits.items():
             print(chain, event, message)
             alerts.append({
-                'labels': {'alertname': 'Ophis' + event, 'severity': 'critical', 'chain': chain},
+                'labels': {'alertname': 'Ophis' + event, 'severity': 'critical', 'chain': chain, 'category': 'security'},
                 'annotations': {'summary': message, 'description': 'Inspect ' + name + ' on ' + host + '.'},
                 'endsAt': (now + timedelta(minutes=7)).isoformat(),
             })
