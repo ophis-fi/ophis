@@ -11,12 +11,6 @@ const { sendOrder, enrollTrackedWallet } = vi.hoisted(() => ({
 }));
 vi.mock('./quote', () => ({ ophisOrderBook: () => ({ sendOrder }) }));
 vi.mock('./tracking', () => ({ enrollTrackedWallet }));
-// weth.ts statically imports @cowprotocol/cow-sdk (WRAPPED_NATIVE_CURRENCIES), whose transitive
-// @cowprotocol/contracts module-init assumes ethers v5 and crashes under node/vitest. Provide the
-// identical deposit() Interface here — the wrap-tx calldata asserted below is byte-for-byte the same.
-vi.mock('./weth', async () => ({
-  WETH_DEPOSIT_IFACE: new (await import('ethers')).Interface(['function deposit() payable']),
-}));
 
 const { submitOrder } = await import('./submit');
 

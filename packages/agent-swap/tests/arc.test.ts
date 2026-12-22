@@ -3,19 +3,13 @@ import { getOphisOrderDomain } from '@ophis/sdk';
 import type { OphisAgentWallet } from '../src/wallet.js';
 
 const mocks = vi.hoisted(() => ({ quote: vi.fn(), send: vi.fn(), enroll: vi.fn() }));
-vi.mock('@cowprotocol/cow-sdk', () => ({
+vi.mock('@cowprotocol/sdk-order-book', () => ({
   OrderBookApi: class {
     getQuote = mocks.quote;
     sendOrder = mocks.send;
   },
   SigningScheme: { EIP712: 'eip712' },
   OrderQuoteSideKindSell: { SELL: 'sell' },
-}));
-vi.mock('@cowprotocol/app-data', () => ({
-  MetadataApi: class {
-    async generateAppDataDoc(input: unknown) { return input; }
-  },
-  stringifyDeterministic: async (input: unknown) => JSON.stringify(input),
 }));
 vi.mock('@ophis/sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ophis/sdk')>();
@@ -50,6 +44,7 @@ describe('Arc agent-swap with the current SDK', () => {
     const agentWallet = wallet();
     await expect(executeOphisSwap(agentWallet, params, { referralCode, isStablePair: true })).resolves.toMatchObject({ orderUid: 'uid', chainId: 5042 });
     const appData = JSON.parse(mocks.quote.mock.lastCall?.[0].appData);
+    expect(appData.version).toBe('1.3.0');
     expect(appData.metadata.partnerFee).toMatchObject({ volumeBps: 1 });
     expect(appData.metadata.ophisReferrer?.code).toBe(referralCode || undefined);
     expect(mocks.enroll).toHaveBeenCalledWith(agentWallet.getAddress());
