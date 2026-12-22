@@ -6167,6 +6167,7 @@ dependencies = [
  "simulator",
  "sqlx",
  "strum",
+ "subtle",
  "tempfile",
  "thiserror 1.0.69",
  "tikv-jemallocator",

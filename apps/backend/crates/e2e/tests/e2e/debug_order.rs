@@ -89,6 +89,7 @@ async fn debug_order(web3: Web3) {
     let fetch_debug_report = || async {
         let response = client
             .get(format!("{API_HOST}/restricted/api/v1/debug/order/{uid}"))
+            .bearer_auth(TEST_OPERATOR)
             .send()
             .await
             .unwrap();
@@ -154,6 +155,7 @@ async fn debug_order(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/order/{fake_uid}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -235,6 +237,7 @@ async fn debug_order_filter_reason(web3: Web3) {
         onchain.mint_block().await;
         let response = client
             .get(format!("{API_HOST}/restricted/api/v1/debug/order/{uid}"))
+            .bearer_auth(TEST_OPERATOR)
             .send()
             .await
             .unwrap();
@@ -250,6 +253,7 @@ async fn debug_order_filter_reason(web3: Web3) {
 
     let response = client
         .get(format!("{API_HOST}/restricted/api/v1/debug/order/{uid}"))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();

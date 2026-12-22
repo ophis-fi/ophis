@@ -13,6 +13,10 @@ pub struct ApiConfig {
     /// Orderbook-native per-client rate limiting.
     #[serde(default)]
     pub rate_limit: RateLimitConfig,
+    /// Separate private bearer credentials. Missing files leave the routes
+    /// closed.
+    pub operator_token_file: Option<std::path::PathBuf>,
+    pub partner_fee_feed_token_file: Option<std::path::PathBuf>,
 }
 
 /// Orderbook-native per-client rate limiter (api-dx decision 10).

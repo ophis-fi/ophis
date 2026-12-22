@@ -100,10 +100,10 @@ receivers:
 
 inhibit_rules:
   # When the autopilot is down, every settlement / latency rule will
-  # also fire because the data stream stops. Suppress the noise.
+  # also fire because the data stream stops. Security events remain independent.
   - source_matchers: [alertname=OphisOpAutopilotDown, severity=critical]
-    target_matchers: [severity=~"critical|warning", alertname!=OphisOpAutopilotDown]
+    target_matchers: [severity=~"critical|warning", alertname!=OphisOpAutopilotDown, category!="security"]
     equal: [chain]
   - source_matchers: [alertname=OphisOpERPCDown, severity=critical]
-    target_matchers: [severity=~"critical|warning", alertname!=OphisOpERPCDown]
+    target_matchers: [severity=~"critical|warning", alertname!=OphisOpERPCDown, category!="security"]
     equal: [chain]

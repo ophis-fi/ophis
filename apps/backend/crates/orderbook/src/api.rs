@@ -57,6 +57,7 @@ mod post_quote;
 mod post_quote_draft;
 mod put_app_data;
 mod rate_limit;
+mod restricted;
 pub mod trace_id;
 mod version;
 
@@ -88,11 +89,6 @@ pub struct AppState {
     /// Present only when pathviz is enabled (`--enable-pathviz`); `None`
     /// makes the `/pathviz` routes answer 404.
     pub pathviz: Option<Arc<crate::pathviz::PathVizService>>,
-    /// Whether the self-serve partner-fee registration endpoint
-    /// (`POST /api/v1/partners`) is enabled (partner-fees Phase A). Ships
-    /// `false`; when disabled the endpoint returns 403 and no third party can
-    /// register, so the registry stays empty (flag-off posture).
-    pub partner_fee_registration_enabled: bool,
 }
 
 impl AppState {
@@ -126,6 +122,7 @@ async fn summarize_request(req: Request<axum::body::Body>, next: Next) -> Respon
         user_agent,
         status,
         elapsed = ?timer.elapsed(),
+        restricted_authorized = response.extensions().get::<restricted::Authorized>().is_some(),
         // The id the client sees in `X-Trace-Id`. Deliberately NOT named
         // `trace_id`: that span field is all zeros whenever no OTel layer is
         // active, which is exactly when the fallback id is the only one the
@@ -208,7 +205,6 @@ pub fn handle_all_routes(
         hide_competition_before_deadline,
         contracts,
         pathviz,
-        partner_fee_registration_enabled,
     });
 
     let routes = [
@@ -353,9 +349,8 @@ pub fn handle_all_routes(
             "/api/v1/partners/{address}",
             get(get_partner::get_partner_handler),
         ),
-        // Routes under `/restricted/api/` are not exposed publicly. WAF and
-        // infra rules restrict access to authenticated partners.
-        // New internal-only endpoints MUST use this prefix.
+        // All restricted routes pass through the origin authorization gate
+        // below.
         (
             "GET",
             "/restricted/api/v1/debug/order/{uid}",
@@ -412,8 +407,15 @@ pub fn handle_all_routes(
     let metrics = ApiMetrics::instance(observe::metrics::get_storage_registry()).unwrap();
     metrics.reset_requests_rejected();
 
+    let restricted = restricted::Credentials::load(&api_config);
     let mut api_router = Router::new();
     for (method, path, method_router) in routes {
+        if path == "/api/v1/partners" && !partner_fee_registration_enabled {
+            continue;
+        }
+        let Some(method_router) = restricted.protect(path, method_router) else {
+            continue;
+        };
         metrics.reset_requests_complete(method, path);
         api_router = api_router.route(path, method_router);
     }

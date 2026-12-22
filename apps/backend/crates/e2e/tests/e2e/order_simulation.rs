@@ -1,7 +1,15 @@
 use {
     alloy::{primitives::Address, providers::Provider},
     configs::test_util::TestDefault,
-    e2e::setup::{API_HOST, OnchainComponents, Services, TIMEOUT, run_test, wait_for_condition},
+    e2e::setup::{
+        API_HOST,
+        OnchainComponents,
+        Services,
+        TEST_OPERATOR,
+        TIMEOUT,
+        run_test,
+        wait_for_condition,
+    },
     ethrpc::{Web3, alloy::CallBuilderExt},
     model::{
         order::{OrderCreation, OrderKind},
@@ -65,6 +73,7 @@ async fn custom_order_simulation(web3: Web3) {
     let response = client
         .post(format!("{API_HOST}/restricted/api/v1/debug/simulation"))
         .json(&request)
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -89,6 +98,7 @@ async fn custom_order_simulation(web3: Web3) {
     let response = client
         .post(format!("{API_HOST}/restricted/api/v1/debug/simulation"))
         .json(&request)
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -185,6 +195,7 @@ async fn order_simulation(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/{uid}?block_number={block_no_funds}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -201,6 +212,7 @@ async fn order_simulation(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/{uid}?block_number={block_with_funds}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -218,6 +230,7 @@ async fn order_simulation(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/{uid}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -318,6 +331,7 @@ async fn order_simulation_partial_fill(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/{uid}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -363,6 +377,7 @@ async fn order_simulation_partial_fill(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/{uid}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();

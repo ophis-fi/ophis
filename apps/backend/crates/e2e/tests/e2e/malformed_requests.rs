@@ -7,7 +7,7 @@ use {
         shared::SharedConfig,
         test_util::TestDefault,
     },
-    e2e::setup::{API_HOST, OnchainComponents, Services, run_test},
+    e2e::setup::{API_HOST, OnchainComponents, Services, TEST_OPERATOR, run_test},
     model::order::{ORDER_UID_LIMIT, OrderUid},
     orderbook::api::Error,
     reqwest::StatusCode,
@@ -45,6 +45,23 @@ async fn http_validation(web3: Web3) {
         })
         .await;
     let client = services.client();
+
+    // Unauthorized requests never reach extractors, even on malformed bodies.
+    for request in [
+        client
+            .post(format!("{API_HOST}/restricted/api/v1/debug/simulation"))
+            .body("bad json"),
+        client.head(format!("{API_HOST}/restricted/api/v1/debug/order/invalid")),
+        client.get(format!("{API_HOST}/restricted/api/v2/solver_competition/0")),
+        client
+            .get(format!("{API_HOST}/restricted/api/v1/partner_fees"))
+            .bearer_auth(TEST_OPERATOR),
+    ] {
+        assert_eq!(
+            request.send().await.unwrap().status(),
+            StatusCode::NOT_FOUND
+        );
+    }
 
     // Test malformed order UIDs
     let too_long_uid = format!("0x{}", "0".repeat(200));
@@ -350,6 +367,7 @@ async fn http_validation(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/bad_uid"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -364,6 +382,7 @@ async fn http_validation(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/{VALID_ORDER_UID}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -382,6 +401,7 @@ async fn http_validation(web3: Web3) {
             "{API_HOST}/restricted/api/v1/debug/simulation/{VALID_ORDER_UID}?\
              block_number=notanumber"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -398,6 +418,7 @@ async fn http_validation(web3: Web3) {
         .post(format!("{API_HOST}/restricted/api/v1/debug/simulation"))
         .header("Content-Type", "application/json")
         .body("{invalid json}")
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -411,6 +432,7 @@ async fn http_validation(web3: Web3) {
     let response = client
         .post(format!("{API_HOST}/restricted/api/v1/debug/simulation"))
         .json(&json!({}))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -431,6 +453,7 @@ async fn http_validation(web3: Web3) {
             "kind": "sell",
             "owner": VALID_ADDRESS,
         }))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -451,6 +474,7 @@ async fn http_validation(web3: Web3) {
             "kind": "sell",
             "owner": VALID_ADDRESS,
         }))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -471,6 +495,7 @@ async fn http_validation(web3: Web3) {
             "kind": "unknownKind",
             "owner": VALID_ADDRESS,
         }))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -493,6 +518,7 @@ async fn http_validation(web3: Web3) {
             "owner": VALID_ADDRESS,
             "appData": bad_app_data,
         }))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -544,6 +570,7 @@ async fn simulation_not_enabled(web3: Web3) {
         .get(format!(
             "{API_HOST}/restricted/api/v1/debug/simulation/{VALID_ORDER_UID}"
         ))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();
@@ -564,6 +591,7 @@ async fn simulation_not_enabled(web3: Web3) {
             "kind": "sell",
             "owner": VALID_ADDRESS,
         }))
+        .bearer_auth(TEST_OPERATOR)
         .send()
         .await
         .unwrap();

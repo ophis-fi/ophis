@@ -99,11 +99,15 @@ async fn provisioned_registry(web3: Web3) {
         .send()
         .await
         .unwrap();
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
-    assert_eq!(
-        response.json::<serde_json::Value>().await.unwrap()["errorType"],
-        "PartnerRegistrationDisabled"
-    );
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    let malformed = services
+        .client()
+        .post(&partners)
+        .body("bad json")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(malformed.status(), StatusCode::NOT_FOUND);
     assert_eq!(
         services
             .client()

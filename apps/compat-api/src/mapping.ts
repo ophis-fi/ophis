@@ -257,8 +257,8 @@ export function parseQuoteRequest(
         warning(
           'PARTNER_FEE_MAPPED',
           `referralFee ${referralFee} maps to a ${volumeBps} bps CIP-75 Volume fee to ${recipient}. ` +
-            `The recipient must be a registered, active partner-fee recipient (POST /api/v1/partners); ` +
-            `its own registered cap (default 50 bps) is enforced by the orderbook at submit.`,
+            `The recipient must be approved for partner access. ` +
+            `The orderbook enforces the registered cap at submission.`,
         ),
       );
     }
