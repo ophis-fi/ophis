@@ -7,9 +7,10 @@
 //! recipient. A 300 s replay window bounds signature reuse; registration is
 //! immutable (a second registration of the same recipient is a 409).
 //!
-//! SHIPS DISABLED: when `partner_fee_registration_enabled` is false (the default
-//! and every checked-in config) the endpoint returns 403 and nothing is written.
-//! Operator-provisioned recipients can still be enforced with registry-enabled.
+//! SHIPS DISABLED: when `partner_fee_registration_enabled` is false (the
+//! default and every checked-in config) the route is absent, even for malformed
+//! bodies. Operator-provisioned recipients can still be enforced with
+//! registry-enabled.
 
 use {
     crate::{
@@ -102,18 +103,6 @@ pub async fn post_partner_handler(
     State(state): State<Arc<AppState>>,
     Json(request): Json<RegisterPartnerRequest>,
 ) -> Response {
-    // Flag-off posture: the endpoint is inert until the owner flips it on.
-    if !state.partner_fee_registration_enabled {
-        return (
-            StatusCode::FORBIDDEN,
-            error(
-                "PartnerRegistrationDisabled",
-                "self-serve partner-fee registration is not enabled",
-            ),
-        )
-            .into_response();
-    }
-
     if !label_is_valid(&request.label) {
         return (
             StatusCode::BAD_REQUEST,

@@ -1,0 +1,54 @@
+import json
+import unittest
+from datetime import datetime, timezone
+from unittest.mock import patch
+
+import security_watch as watch
+
+
+class Checks(unittest.TestCase):
+    def test_registration_restricted_and_normal_traffic(self):
+        def log(path, status=404, method='GET'):
+            return f'request_summary method="{method}" uri="{path}" user_agent="browser" status={status} elapsed=1ms'
+        normal = [log('/api/v1/partners/0x123', 200), log('/ref/codes', 201, 'POST'),
+                  log('/api/v1/orders?next=/restricted/abc', 200), log('/restricted/api', 204, 'OPTIONS')]
+        self.assertEqual(watch.requests(normal, watch.ORDERBOOK), {})
+        probe = log('/api/%2e%2e/restricted/api/v1/partner_fees?ignored=1')
+        self.assertEqual(watch.requests([probe] * 2, watch.ORDERBOOK), {})
+        self.assertIn('RestrictedProbes', watch.requests([probe] * 3, watch.ORDERBOOK))
+        self.assertIn('UnexpectedApiSuccess', watch.requests([log('/restricted/api', 200)], watch.ORDERBOOK))
+        self.assertIn('FeeRegistrationAttempt', watch.requests([log('/api/v1/partners', 422, 'POST')], watch.ORDERBOOK))
+        nginx = 'local - - [date] "POST /api/v1/partners HTTP/1.1" 201 10 "-" "-"'
+        self.assertIn('UnexpectedApiSuccess', watch.requests([nginx], watch.NGINX))
+
+    @patch.object(watch, 'run')
+    def test_safe_and_registry(self, run):
+        for threshold, modules, expected in [(2, [], False), (1, [], True), (2, ['unknown'], True)]:
+            run.side_effect = ['10', json.dumps([list(watch.OWNERS)]), json.dumps([threshold]),
+                               json.dumps([modules, '0x' + '0' * 39 + '1'])]
+            self.assertEqual(bool(watch.safe()), expected)
+        run.side_effect = ['[partner-fee-registry]\nregistration-enabled=true\nregistry-enabled=true', '1']
+        self.assertEqual(set(watch.registry('book', 'db', 'config')), {'FeeRegistryChanged', 'FeePolicyChanged'})
+
+    def test_asset_and_redirect_controls(self):
+        self.assertIsNone(watch.NoRedirect().redirect_request(None))
+        with patch.object(watch, 'fetch', return_value='src="https://elsewhere.test/static/app-abc.js"') as fetch:
+            with self.assertRaises(ValueError):
+                watch.frontend()
+            self.assertEqual(fetch.call_count, 1)
+        with patch.object(watch, 'fetch', return_value='// ' + watch.FEE_SAFE):
+            self.assertIn('SdkRecipientChanged', watch.sdk())
+
+    @patch.object(watch.HTTP, 'open')
+    @patch.object(watch, 'check_logs', side_effect=ValueError('private request'))
+    @patch.object(watch, 'registry', return_value={})
+    def test_delivery(self, registry, logs, open_url):
+        now = datetime.now(timezone.utc)
+        self.assertEqual(watch.monitor('cadia', False, now), 1)
+        open_url.assert_not_called()
+        open_url.return_value.__enter__.return_value.status = 200
+        watch.monitor('cadia', True, now)
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.full_url, 'http://127.0.0.1:9097/api/v2/alerts')
+        self.assertNotIn(b'private', request.data)
+        self.assertEqual(json.loads(request.data)[0]['labels']['severity'], 'critical')
