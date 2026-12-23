@@ -6,7 +6,7 @@
   "image": "https://ophis.fi/favicon.ico",
   "url": "https://ophis.fi/apis.json",
   "created": "2026-06-18",
-  "modified": "2026-10-19",
+  "modified": "2026-12-23",
   "specificationVersion": "0.18",
   "tags": ["DeFi", "DEX", "DEX aggregator", "swap", "intent", "MCP", "AI agents", "web3", "Ethereum"],
   "apis": [
@@ -23,7 +23,7 @@
         { "type": "OpenAPI", "url": "https://ophis.fi/openapi.json" },
         { "type": "X-mcp", "url": "https://mcp.ophis.fi/mcp" }
       ],
-      "contact": [{ "FN": "Ophis", "url": "https://ophis.fi", "email": "contact@ophis.fi" }]
+      "contact": [{ "FN": "Ophis", "url": "https://ophis.fi/contact" }]
     },
     {
       "aid": "fi.ophis:mcp",
@@ -37,10 +37,10 @@
         { "type": "Documentation", "url": "https://docs.ophis.fi/ai-agents" },
         { "type": "X-mcp-server", "url": "https://mcp.ophis.fi/mcp" }
       ],
-      "contact": [{ "FN": "Ophis", "url": "https://ophis.fi", "email": "contact@ophis.fi" }]
+      "contact": [{ "FN": "Ophis", "url": "https://ophis.fi/contact" }]
     }
   ],
   "maintainers": [
-    { "FN": "Ophis", "url": "https://ophis.fi", "email": "contact@ophis.fi" }
+    { "FN": "Ophis", "url": "https://ophis.fi/contact" }
   ]
 }

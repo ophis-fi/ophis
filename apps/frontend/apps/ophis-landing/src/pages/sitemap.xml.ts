@@ -16,6 +16,8 @@ export const GET: APIRoute = async () => {
   const urls = [
     { loc: `${SITE}/`, changefreq: 'weekly', priority: '1.0' },
     { loc: `${SITE}/blog/`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${SITE}/contact`, changefreq: 'monthly', priority: '0.5' },
+    { loc: `${SITE}/privacy`, changefreq: 'monthly', priority: '0.3' },
     // Canonical fact pages; lastmod comes from the same data the pages render.
     ...CANONICAL_PAGES.map((p) => ({
       loc: `${SITE}${p.path}`,

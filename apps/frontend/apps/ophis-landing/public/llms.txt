@@ -76,6 +76,10 @@ curl -X POST https://swap.ophis.fi/api/intent \
 - Confidentiality: the app requests NEAR quotes with basic confidentiality and rejects a quote that does not echo it. It covers the NEAR leg only: transfers on external chains and a source swap leg stay public.
 - Custody: native-token orders and bridges can deposit or burn assets before delivery. Expiry, refund and recovery differ from standard ERC-20 orders.
 
+## Contact
+
+- [Contact Ophis](https://ophis.fi/contact) for swap support, integrations, partnerships or institutional trading. The team replies by email. Never include a seed phrase, private key or password.
+
 ## Optional
 
 - [GitHub](https://github.com/ophis-fi/ophis): full source.

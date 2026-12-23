@@ -9,6 +9,7 @@ target/
 .env
 .env.local
 .env.*.local
+/.dev.vars
 .DS_Store
 
 # Credential material, globally (zero tracked collateral outside docs/operations/):

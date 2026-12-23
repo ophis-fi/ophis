@@ -1,0 +1,32 @@
+---
+import Base, { type Props } from './Base.astro'
+import Nav from '../components/Nav.astro'
+import HomeFooter from '../components/HomeFooter.astro'
+---
+<Base {...Astro.props}>
+  <slot name="head" slot="head" />
+  <Nav home />
+  <main id="main" tabindex="-1">
+    <div>
+      <h1><slot name="heading" /></h1>
+      <slot />
+    </div>
+  </main>
+  <HomeFooter />
+</Base>
+
+<style>
+  main {
+    --ink: #17191c;
+    --peach: #fbe1d1;
+    --muted: #b9babd;
+    background: var(--ink);
+    color: #fff;
+    padding: clamp(32px, 3.6vw, 56px) 20px 72px;
+  }
+  main > div { max-width: 700px; margin: auto; }
+  h1 { margin: 0 0 16px; text-align: center; font-size: clamp(44px, 5.8vw, 80px); font-weight: 500; line-height: 1; letter-spacing: -.045em; }
+  h1 :global(em) { font-style: normal; color: var(--peach); }
+  main :global(a) { color: inherit; text-underline-offset: 4px; }
+  main :global(:focus-visible) { outline-color: var(--peach); }
+</style>

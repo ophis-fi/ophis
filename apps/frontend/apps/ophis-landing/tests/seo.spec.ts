@@ -67,3 +67,14 @@ test('content pages carry the sitewide Organization/WebSite JSON-LD but NOT the 
   expect(types).not.toContain('SoftwareApplication')
   expect(types).not.toContain('HowTo')
 })
+
+test('the contact page and discovery files point to one public form', () => {
+  const url = 'https://ophis.fi/contact'
+  const html = read('contact/index.html')
+  expect(ldTypes(html)).toEqual(expect.arrayContaining(['Organization', 'WebSite', 'ContactPage']))
+  expect(html).toContain(`rel="canonical" href="${url}"`)
+  expect(read('sitemap.xml').split(`<loc>${url}</loc>`)).toHaveLength(2)
+  expect(read('llms.txt')).toContain(`[Contact Ophis](${url})`)
+  expect(JSON.parse(read('openapi.json')).info.contact.url).toBe(url)
+  expect(JSON.parse(read('.well-known/ai-plugin.json')).contact_url).toBe(url)
+})

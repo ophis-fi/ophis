@@ -1,0 +1,161 @@
+---
+import SitePage from '../layouts/SitePage.astro'
+import { jsonLdSafe } from '../lib/jsonld'
+
+const title = 'Contact Ophis'
+const canonical = 'https://ophis.fi/contact'
+const description = 'Get help with a swap or ask about integrations, partnerships and institutional trading. We’ll reply by email.'
+const contactPage = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  '@id': `${canonical}#webpage`,
+  url: canonical,
+  name: title,
+  description,
+  isPartOf: { '@id': 'https://ophis.fi/#website' },
+  mainEntity: { '@id': 'https://ophis.fi/#organization' },
+}
+const preview = import.meta.env.DEV
+const siteKey = preview ? '1x00000000000000000000AA' : import.meta.env.PUBLIC_CONTACT_SITE_KEY
+---
+<SitePage {title} {description} {canonical}>
+  <script slot="head" type="application/ld+json" is:inline set:html={jsonLdSafe(contactPage)} />
+  <Fragment slot="heading">Contact <em>Ophis.</em></Fragment>
+  <form action="/api/contact" method="post" aria-label="Contact Ophis" data-preview={preview ? 'true' : undefined}>
+    <p class="intro">{description}</p>
+    <div class="fields">
+      <label>Name <span aria-hidden="true">*</span>
+        <input name="name" autocomplete="given-name" required maxlength="120" pattern=".*\S.*" />
+      </label>
+      <label>Last name
+        <input name="lastName" autocomplete="family-name" maxlength="120" />
+      </label>
+      <label>Email <span aria-hidden="true">*</span>
+        <input name="email" type="email" autocomplete="email" required maxlength="254" />
+      </label>
+      <label>Company
+        <input name="company" autocomplete="organization" maxlength="120" />
+      </label>
+      <label>Telegram
+        <input name="telegram" placeholder="@username" maxlength="33" autocapitalize="none" spellcheck="false" />
+      </label>
+      <label>Social
+        <input name="social" placeholder="@handle or profile URL" maxlength="256" autocapitalize="none" spellcheck="false" />
+      </label>
+      <label class="message">Message <span aria-hidden="true">*</span>
+        <textarea name="message" rows="4" required maxlength="4000" aria-describedby="safety"></textarea>
+      </label>
+    </div>
+    <div class="details">
+      <p id="safety">Never share a seed phrase, private key or password.</p>
+      <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>
+    </div>
+    <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <div class="actions">
+      {siteKey && (
+        <div class="cf-turnstile" data-sitekey={siteKey} data-action="contact" data-theme="dark"></div>
+        <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+      )}
+      <button class="cta-primary" type="submit" disabled>Send message</button>
+    </div>
+    {preview && <p class="note">Local preview. The security check is in test mode. No email will be sent.</p>}
+    {!siteKey && <p>The form is temporarily unavailable. Please try again later.</p>}
+    <noscript>Enable JavaScript to complete the security check and send your message.</noscript>
+    <p role="alert"></p>
+  </form>
+  <section hidden tabindex="-1" aria-labelledby="sent">
+    <h2 id="sent">{preview ? 'Preview complete' : 'Message sent'}</h2>
+    <p>{preview ? 'Your message passed the local checks. No email was sent.' : 'Thanks for getting in touch. We’ll reply to the email address you provided.'}</p>
+    <a href="/contact">Write another message</a>
+  </section>
+</SitePage>
+
+<script>
+  import { parseContact } from '../../../../../../functions/_shared/contact'
+
+  const form = document.querySelector<HTMLFormElement>('form[action="/api/contact"]')
+  const submit = form?.querySelector('button')
+  const notice = form?.querySelector<HTMLElement>('[role="alert"]')
+  const message = form?.querySelector('textarea')
+  const confirmation = document.querySelector<HTMLElement>('section[aria-labelledby="sent"]')
+  if (!form || !submit || !notice || !message || !confirmation) throw new Error('Missing contact form elements')
+  const preview = form.dataset.preview === 'true'
+  submit.disabled = !form.querySelector('.cf-turnstile')
+  message.oninput = () => message.setCustomValidity(message.value.trim() ? '' : 'Please enter a message.')
+  form.onsubmit = async (event) => {
+    event.preventDefault()
+    if (submit.disabled) return
+    const data = Object.fromEntries(new FormData(form))
+    const contact = parseContact(data)
+    if (typeof contact === 'string') {
+      notice.textContent = contact
+      return
+    }
+    if (!data['cf-turnstile-response']) {
+      notice.textContent = 'Please complete the security check and try again.'
+      return
+    }
+    notice.textContent = ''
+    submit.disabled = true
+    submit.textContent = 'Sending…'
+    try {
+      if (!preview) {
+        const result = await fetch(form.action, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data), redirect: 'error', signal: AbortSignal.timeout(20000),
+        })
+        if (result.status === 403) notice.textContent = 'Please repeat the security check and try again.'
+        if (!result.ok || (await result.json()).ok !== true) throw new Error()
+      }
+    } catch {
+      submit.disabled = false
+      submit.textContent = 'Send message'
+      notice.textContent ||= 'We couldn’t confirm delivery. Your message is still here. Please try again later.'
+      const { turnstile } = window as Window & { turnstile?: { reset(): void } }
+      turnstile?.reset()
+      return
+    }
+    form.reset()
+    form.hidden = true
+    confirmation.hidden = false
+    confirmation.focus()
+    if (!preview && 'gtag' in window && typeof window.gtag === 'function') {
+      window.gtag('event', 'generate_lead', { method: 'contact_form', page_location: 'https://ophis.fi/contact' })
+    }
+  }
+</script>
+
+<style>
+  p { margin: 0; color: var(--muted); }
+  .intro, section, .note { text-align: center; }
+  .intro { font-size: 18px; margin-bottom: 36px; text-wrap: balance; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; }
+  label { font-size: 15px; font-weight: 500; }
+  label span, [role="alert"] { color: var(--peach); }
+  input, textarea {
+    display: block; width: 100%; margin-top: 7px; color: #fff; background: #1e2023;
+    padding: 12px 14px; border: 1px solid #676a70; border-radius: 10px; font-size: 16px;
+    color-scheme: dark; scroll-margin-top: 110px;
+  }
+  input::placeholder { color: #a4a6ab; }
+  input { height: 46px; }
+  .message { grid-column: 1 / -1; }
+  textarea { resize: vertical; line-height: 1.5; min-height: 120px; }
+  .details, .actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .details, .note { margin-top: 10px; font-size: 14px; }
+  .trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .actions { margin-top: 26px; gap: 18px; }
+  .cf-turnstile { min-height: 65px; line-height: 0; }
+  button { min-height: 48px; padding: 0 24px; border: 0; background: #fff; color: var(--ink); border-radius: 10px; font-size: 15px; font-weight: 500; cursor: pointer; }
+  button:hover { background: var(--peach); }
+  button:disabled { opacity: .65; cursor: default; }
+  [role="alert"]:not(:empty), section p { margin-block: 16px; }
+  section { min-height: 46vh; padding-top: 36px; }
+  h2 { font-size: 28px; font-weight: 500; letter-spacing: -.03em; }
+  @media (max-width: 580px) {
+    .intro { font-size: 16px; margin-bottom: 28px; }
+    .fields { grid-template-columns: 1fr; gap: 14px; }
+    .actions { justify-content: center; }
+    button { width: 100%; }
+  }
+</style>

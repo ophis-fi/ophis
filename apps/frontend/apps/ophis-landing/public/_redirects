@@ -8,6 +8,12 @@
 # of the full text is docs.ophis.fi, which regenerates it on every docs build.
 /llms-full.txt  https://docs.ophis.fi/llms-full.txt  302
 
+# Serve these Astro directories at their public URLs without a second redirect.
+/contact   /contact/  200
+/contact/  /contact   301
+/privacy   /privacy/  200
+/privacy/  /privacy   301
+
 # Retired docs aliases now bypass the shared SPA middleware.
 /docs  https://docs.ophis.fi/  301
 /docs/*  https://docs.ophis.fi/:splat  301

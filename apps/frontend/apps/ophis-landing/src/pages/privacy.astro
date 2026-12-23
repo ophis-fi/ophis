@@ -1,0 +1,31 @@
+---
+import SitePage from '../layouts/SitePage.astro'
+---
+<SitePage
+  title="Privacy policy | Ophis"
+  description="How ophis.fi handles contact requests, spam prevention and website analytics."
+  canonical="https://ophis.fi/privacy"
+>
+  <Fragment slot="heading">Privacy <em>policy.</em></Fragment>
+  <p>Commit Media S.à r.l. in Luxembourg operates ophis.fi and is responsible for personal data on this website.</p>
+
+  <h2>When you contact us</h2>
+  <p>We use your name, email and message to answer your inquiry. You can also share your last name, company, Telegram username and social profile.</p>
+  <p>Cloudflare hosts this site and delivers form submissions by email. The form doesn’t save a separate copy in a database or send the message to an AI service. Please leave out private keys, recovery phrases and passwords.</p>
+
+  <h2>Spam prevention</h2>
+  <p>We use Cloudflare Turnstile to check for automated submissions. It processes information such as your IP address, browser details and the site you’re visiting. Read <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Cloudflare’s Turnstile privacy notice</a>.</p>
+
+  <h2>Website analytics</h2>
+  <p>We use Google Analytics to measure website usage. The form reports successful submissions without including your answers. Analytics cookies are off by default in the EEA, UK and Switzerland until you opt in. Elsewhere they are on by default.</p>
+  <p>We store your choice in your browser. You can change it under Analytics preferences in the footer.</p>
+
+  <h2>Your information</h2>
+  <p>To ask about your data or request access, correction or deletion, use the <a href="/contact">contact form</a>. You can also contact Luxembourg’s <a href="https://cnpd.public.lu/">data protection authority</a>.</p>
+</SitePage>
+
+<style>
+  h2 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; margin: 32px 0 8px; }
+  p { color: #c7c8ca; line-height: 1.65; margin: 8px 0; }
+  p:first-of-type { margin-top: 40px; }
+</style>
