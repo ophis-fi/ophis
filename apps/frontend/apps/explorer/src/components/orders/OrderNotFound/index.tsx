@@ -137,7 +137,7 @@ export const OrderAddressNotFound: React.FC = (): React.ReactNode => {
           <SearchContent>
             <Search searchString={wasRedirected ? '' : searchString} submitSearchImmediatly={!wasRedirected} />
             <span>or</span>
-            <Support href="mailto:contact@ophis.fi" target="_blank" rel="noopener noreferrer">
+            <Support href="https://ophis.fi/contact" target="_blank" rel="noopener noreferrer">
               Get Support
               <img src={SupportIcon} alt="Support icon" />
             </Support>

@@ -79,7 +79,7 @@ async function readPostBody(request: Request, maxBytes: number): Promise<string 
 // root 404.html disables Pages' blanket SPA fallback for everything else.
 // Keep these patterns aligned with RoutesApp.tsx when adding a public route.
 const LEGACY_APP_PATHS = [
-  /^\/(?:about|legal|brand|contact|institutional|profile|affiliate|leaderboard|partner|rewards|cash-prize|learn|protocol|faq|send|claim|anyswap-affected-users)\/?$/,
+  /^\/(?:about|legal|brand|institutional|profile|affiliate|leaderboard|partner|rewards|cash-prize|learn|protocol|faq|send|claim|anyswap-affected-users)\/?$/,
   /^\/otc(?:\/[^/]+)?\/?$/,
   /^\/account(?:\/tokens)?\/?$/,
   /^\/play\/mev-slicer\/?$/,
@@ -154,8 +154,8 @@ const BUSINESS_SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 //  - business.ophis.fi shares this deploy (and its public/_headers) with the
 //    swap app, whose CSP sets `frame-ancestors *` DELIBERATELY so the swap
 //    surface can be embedded as a widget. The business landing is NOT a widget
-//    and hosts a partner contact form, so it must not be framable by arbitrary
-//    origins. Scope a restrictive framing policy to this host only: rewrite the
+//    and must not be framable by arbitrary origins. Scope a restrictive
+//    framing policy to this host only: rewrite the
 //    inherited CSP `frame-ancestors` to 'self' and add X-Frame-Options:
 //    SAMEORIGIN. swap.ophis.fi (and its widget posture) is left untouched.
 //
@@ -232,6 +232,14 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       status: 404,
       headers: { 'content-type': 'text/plain; charset=utf-8' },
     })
+  }
+
+  if (
+    (url.hostname === 'swap.ophis.fi' || url.hostname === 'business.ophis.fi') &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    (url.pathname === '/contact' || url.pathname === '/contact/')
+  ) {
+    return Response.redirect('https://ophis.fi/contact', 301)
   }
 
   // Retired static docs: 301 the old apex /docs path to the new portal.

@@ -24,7 +24,7 @@ upstream-cowswap-subtree change that would routinely conflict on pulls.
   `<script>`; GA4/gtag is a bundled module, not an inline snippet. (The handful
   of runtime inline-scripts gtag injects are _intentionally blocked_ — see the
   note block in `_headers`.)
-- `object-src 'none'`, `base-uri 'self'`, `form-action 'self' https://formspree.io`,
+- `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
   `manifest-src 'self'`, `worker-src 'self' blob:`, `upgrade-insecure-requests`,
   HSTS preload, `X-Content-Type-Options: nosniff`, strict `Referrer-Policy`,
   and a locked-down `Permissions-Policy`.

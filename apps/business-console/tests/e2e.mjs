@@ -823,8 +823,8 @@ try {
     for (let i = 0; i < 2 && !(await write.isVisible()); i++) await page.getByRole('button', { name: 'No' }).click()
   }
   await write.waitFor({ timeout: 5000 })
-  check(`the hand-over card ${withKey ? 'follows "No"' : 'is shown at once without the key'}: an email to Ophis with the subject and three empty lines, nothing else`,
-    (await write.getAttribute('href')) === 'mailto:clement@ophis.fi?subject=Ophis%20Business%20support&body=What%20I%20was%20doing%3A%0D%0A%0D%0AWhat%20I%20expected%3A%0D%0A%0D%0AWhat%20happened%3A%0D%0A')
+  check('The support link opens the Ophis form without sending the question or account details',
+    (await write.getAttribute('href')) === 'https://ophis.fi/contact' && (await write.getAttribute('rel')) === 'noopener noreferrer')
   check(`the card says why: ${withKey ? 'the help texts did not answer' : 'no help text was found'}; "Write to Ophis" is a button without an underline; it fits at 1440 and at 390`,
     await page.getByText(withKey ? 'The help texts did not answer this question.' : 'No help text was found for this question.').isVisible()
     && !(await page.getByText('No help text fits').count()) && (!withKey || !(await page.getByText('No help text was found').count()))

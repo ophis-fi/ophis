@@ -64,38 +64,11 @@ jobs:
         # NOT applied here. The apps/frontend build genuinely needs lifecycle
         # scripts -- the workspace's own postinstall runs patch-package (cowswap
         # patches) and native deps (@swc/core, esbuild) link their platform
-        # binaries. Later steps in THIS job carry CLOUDFLARE_API_TOKEN /
-        # FORMSPREE_DEPLOY_KEY. The proper hardening is the job
-        # split (secret-free build job -> artifact -> deploy job with tokens);
+        # binaries. Later steps in THIS job carry CLOUDFLARE_API_TOKEN. The proper
+        # hardening is the job split (secret-free build job -> artifact -> deploy job with tokens);
         # tracked as future work rather than breaking the build with
         # --ignore-scripts. Exposure is bounded by --frozen-lockfile.
         run: pnpm install --frozen-lockfile
-
-      # Deploy the Formspree form config (formspree.json at repo root) so the
-      # /contact form is managed as code. Uses the deploy key from a repo secret
-      # (NEVER in client code). Skips cleanly if unset and never blocks the
-      # frontend deploy (continue-on-error).
-      # Note: Cloudflare Turnstile CANNOT be configured via formspree.json —
-      # the Formspree CLI's schema only accepts `captcha.type: "recaptcha"`,
-      # not "turnstile" (confirmed by the API itself: 2026-05-28 run 26564209293
-      # rejected `"turnstile"` with `'recaptcha' was expected`). The Turnstile
-      # SECRET must be set in the Formspree dashboard UI for the form — paired
-      # with the public REACT_APP_TURNSTILE_SITE_KEY built into the bundle.
-      - name: deploy Formspree forms
-        continue-on-error: true
-        env:
-          FORMSPREE_DEPLOY_KEY: ${{ secrets.FORMSPREE_DEPLOY_KEY }}
-        run: |
-          if [ -n "$FORMSPREE_DEPLOY_KEY" ]; then
-            # Pinned exact (was @formspree/cli@latest): this step carries the
-            # Formspree deploy key, so a floating tag must not pull a compromised
-            # future release. Bump deliberately.
-            # Formspree is optional and must not hold the production Pages
-            # deployment indefinitely when its CLI or API stalls.
-            timeout --kill-after=15s 2m npx --yes @formspree/cli@0.9.6 deploy -k "$FORMSPREE_DEPLOY_KEY"
-          else
-            echo "FORMSPREE_DEPLOY_KEY not set; skipping Formspree form deploy."
-          fi
 
       # The live all-chain model starts with a 1 bp Volume base and adds the
       # pair-aware capped improvement policy. readVolumeFeeBps() enables the base
@@ -253,15 +226,6 @@ jobs:
           # carry over from 4663. Unset -> sources stay off
           # (bridgeSourceChains.const.ts).
           # REACT_APP_ACROSS_INK_LINEA_SOURCE: 'true'
-          # Cloudflare Turnstile site key for the /contact form widget. PUBLIC
-          # value (rendered to the browser as a `sitekey` attr) — safe to
-          # inline in the bundle. The matching SECRET is NOT a CI secret: it
-          # lives in the Formspree dashboard (per-form CAPTCHA setting) because
-          # formspree.json's schema is recaptcha-only (see the pinned-contract
-          # comment above the `deploy Formspree forms` step). If this site key
-          # is unset, Contact.container.tsx skips the widget and the form
-          # falls back to honeypot + Formspree ML.
-          REACT_APP_TURNSTILE_SITE_KEY: ${{ secrets.REACT_APP_TURNSTILE_SITE_KEY }}
         run: pnpm run build:cowswap
 
       - name: stage integrated private swap

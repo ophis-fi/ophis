@@ -188,7 +188,7 @@ export default function AboutPage(): ReactNode {
           The Ophis interface is non-custodial and operated independently. The formal operator disclosure, including
           jurisdiction and entity details available on request for formal contractual or regulatory matters, lives in
           the operator section of the <TextLink href="/legal#operator">Legal page</TextLink>. Reach the team via the{' '}
-          <TextLink href="/contact">contact form</TextLink>.
+          <TextLink href="https://ophis.fi/contact">contact form</TextLink>.
         </p>
       </Section>
 

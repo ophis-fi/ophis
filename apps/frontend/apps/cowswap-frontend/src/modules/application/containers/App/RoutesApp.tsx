@@ -94,13 +94,6 @@ const ProtocolPage = lazy(() =>
     default: m.ProtocolPage,
   })),
 )
-// Contact form (2026-05-27): relays to the Ophis inbox via /api/contact.
-// AGENTS.md-compliant lazy pattern — see ProfilePage above.
-const ContactPage = lazy(() =>
-  import(/* webpackChunkName: "ophis_contact" */ 'pages/Contact').then((m) => ({
-    default: m.ContactPage,
-  })),
-)
 // Native affiliate program (rebates.ophis.fi). The self-serve affiliate
 // dashboard now lives folded into the Profile page (Phase C restructure,
 // 2026-06-11), so /affiliate redirects to /profile below. The
@@ -147,6 +140,13 @@ function FaqRedirect(): null {
 function DocsRedirect(): null {
   useEffect(() => {
     window.location.assign('https://docs.ophis.fi/')
+  }, [])
+  return null
+}
+
+function ContactRedirect(): null {
+  useEffect(() => {
+    window.location.replace('https://ophis.fi/contact')
   }, [])
   return null
 }
@@ -203,7 +203,7 @@ const lazyRoutes: LazyRouteProps[] = [
   { route: RoutesEnum.CASH_PRIZE, element: <Navigate to={RoutesEnum.REWARDS} replace /> },
   { route: RoutesEnum.LEARN, element: <LearnPage /> },
   { route: RoutesEnum.PROTOCOL, element: <ProtocolPage /> },
-  { route: RoutesEnum.CONTACT, element: <ContactPage /> },
+  { route: RoutesEnum.CONTACT, element: <ContactRedirect /> },
   // /faq deep-links to the FAQ section already in /docs (single source
   // of truth; avoids content duplication). `Navigate` preserves browser
   // refresh-on-/faq.

@@ -1,4 +1,4 @@
-// Support (milestone 6): a question box, the matching help text, and the hand-over to a person by email.
+// Support (milestone 6): a question box, the matching help text, and the contact form.
 // Every text shown comes from the server's fixed answer base. Nothing a model wrote is ever displayed.
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, Icon, ROLE, Section, Tile } from './ui.tsx'
@@ -16,8 +16,6 @@ type View =
   | { kind: 'handover'; why: string }
 
 const MAX = 500
-// The email is the member's own: a subject and three empty lines, nothing else filled in.
-const MAILTO = `mailto:clement@ophis.fi?subject=${encodeURIComponent('Ophis Business support')}&body=${encodeURIComponent('What I was doing:\r\n\r\nWhat I expected:\r\n\r\nWhat happened:\r\n')}`
 const PAGE: Record<string, string> = { '/#/organisation': 'Organisation', '/#/compliance': 'Compliance', '/recover': 'the account recovery page' }
 const WHY = {
   none: 'No help text was found for this question.',
@@ -85,8 +83,8 @@ export function Support({ onSignedOut }: { onSignedOut: () => void }) {
         {view.kind === 'handover' && (
           <section className="panel stack" aria-labelledby="sp-person">
             <header className="sh"><Tile name="user" /><div className="tt"><h2 className="h-panel" id="sp-person">Write to a person</h2><p>{view.why}</p></div></header>
-            <p className="answer">The link opens an email to Ophis in your own mail program, with three lines to fill in: what you were doing, what you expected, what happened. Nothing else is filled in for you. Never send a passkey, a private key or a seed phrase.</p>
-            <p><a className="btn primary md" href={MAILTO}>Write to Ophis</a></p>
+            <p className="answer">Use the contact form to tell us what you were doing in Ophis Business, what you expected and what happened. Never send a passkey, a private key or a seed phrase.</p>
+            <p><a className="btn primary md" href="https://ophis.fi/contact" target="_blank" rel="noopener noreferrer">Write to Ophis</a></p>
           </section>
         )}
       </div>

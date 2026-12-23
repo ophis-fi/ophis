@@ -22,7 +22,7 @@ import { Callout, PageShell, Section, TextLink } from 'ophis/ds'
 import { ConnectWalletCta } from 'pages/Affiliate/ConnectWalletCta'
 
 import { RewardCard } from './RewardCard'
-import { CLAIM_EMAIL, REWARDS_PERKS } from './rewards.const'
+import { CONTACT_URL, REWARDS_PERKS } from './rewards.const'
 import * as styledEl from './Rewards.styled'
 import { useWalletXp } from './useWalletXp'
 import { WinningTicket } from './WinningTicket'
@@ -110,7 +110,7 @@ export function RewardsPage(): ReactNode {
             the reward you claimed, never for marketing or any other commercial purpose.
           </li>
           <li>
-            Partners who want to list a reward can <TextLink href={`mailto:${CLAIM_EMAIL}`}>get in touch</TextLink>.
+            Partners who want to list a reward can <TextLink href={CONTACT_URL}>get in touch</TextLink>.
           </li>
         </ul>
       </Section>

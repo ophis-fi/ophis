@@ -20,6 +20,17 @@ test('legacy trade and information URLs redirect to their hash route, retaining 
   }
 });
 
+test('swap and business contact paths use the landing form without forwarding parameters', async () => {
+  for (const host of ['swap.ophis.fi', 'business.ophis.fi']) {
+    for (const path of ['/contact', '/contact/?address=private']) {
+      const response = await request(path, undefined, host)
+      assert.equal(response.status, 301)
+      assert.equal(response.headers.get('location'), 'https://ophis.fi/contact')
+    }
+  }
+  assert.equal((await request('/contact', new Response('Contact'), 'ophis.fi')).status, 200)
+})
+
 test('unknown routes retain the native 404 instead of redirecting to the app', async () => {
   for (const path of ['/does-not-exist', '/about/missing', '/1/swap/a/b/extra', '/arbitrary.html']) {
     assert.equal((await request(path)).status, 404, path);

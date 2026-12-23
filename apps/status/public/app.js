@@ -70,40 +70,37 @@ function uptime(days) {
   return failed ? `${(Math.floor((1 - failed / checks) * 10_000) / 100).toFixed(2)}%` : '100%';
 }
 
-/** The dot's colour, the headline and the line under it. */
-function verdict(state, failed, now) {
-  const fine = 'The services themselves may be fine.';
-  if (failed) return ['', 'Status data is unavailable', `The monitor could not be read. ${fine}`];
-  if (!state.svc)
-    return ['', 'First checks in progress', 'The monitor has just started. Give it a minute.'];
-  const age = now - state.t;
-  if (age > STALE_S)
-    return ['', 'Status data is delayed', `The monitor last reported ${ago(age)}. ${fine}`];
-  const down = state.svc.filter((e) => e.st === 'down');
-  const warn = state.svc.filter((e) => e.st === 'warn');
-  const up = state.svc.filter((e) => e.st === 'up').length;
-  // The time of the round, not its age: the answer can be a minute and a half old by the time it
-  // is read (the timer's own delay, then the edge copy), and "2 minutes ago" reads as a fault.
-  const tally = `${up} of ${state.svc.length} services operational. Last checked at ${timeFormat.format(state.t * 1000)}.`;
-  const subject = (list) =>
-    list.length === 1 ? `${list[0].name} is` : `${list.length} services are`;
-  if (down.length) return ['down', `${subject(down)} down`, tally];
-  if (warn.length) return ['warn', `${subject(warn)} degraded`, tally];
-  if (up < state.svc.length) return ['', 'First checks in progress', tally];
-  return ['up', 'All systems operational', tally];
+function indicator(kind, text, id) {
+  const dot = h('span', { class: 'dot ' + kind, 'aria-hidden': 'true' });
+  return id ? h('a', { href: '#' + id }, dot, text) : h('span', {}, dot, text);
 }
 
-/** One dot per day, or per check: the newest on the right, a bad one bigger. */
+function verdict(state, failed, now) {
+  const fine = 'The services themselves may be fine.';
+  if (failed) return [`The monitor could not be read. ${fine}`, indicator('', 'Status data is unavailable')];
+  if (!state.svc?.length)
+    return ['The monitor has just started. Give it a minute.', indicator('', 'First checks in progress')];
+  const age = now - state.t;
+  if (age > STALE_S)
+    return [`The monitor last reported ${ago(age)}. ${fine}`, indicator('', 'Status data is delayed')];
+
+  const up = state.svc.filter((e) => e.st === 'up').length;
+  const tally = `${up} of ${state.svc.length} services operational. Last checked at ${timeFormat.format(state.t * 1000)}.`;
+  const issues = ['down', 'warn'].flatMap((kind) =>
+    state.svc.filter((e) => e.st === kind).map((e) => indicator(kind, `${e.name} · ${LABEL[kind]}`, e.id)),
+  );
+  if (issues.length) return [tally, ...issues];
+  if (up < state.svc.length) return [tally, indicator('', 'First checks in progress')];
+  return [tally, indicator('up', 'All systems operational')];
+}
+
+/** Oldest to newest. Gray marks indicate a period with no observations. */
 function strand(e, view, state) {
   const width = 540;
   const slots = view === 'days' ? 90 : 60;
   const pitch = width / slots;
-  const size =
-    view === 'days'
-      ? { up: 2.1, warn: 3.2, down: 3.8, none: 1 }
-      : { up: 2.8, warn: 3.6, down: 4.2, none: 1.2 };
   const today = Date.parse(state.day);
-  const dots = [];
+  const marks = [];
   let failures = 0;
   for (let slot = 0; slot < slots; slot++) {
     const back = slots - 1 - slot; // 0 is the newest
@@ -126,14 +123,11 @@ function strand(e, view, state) {
         ? `About ${timeFormat.format(at)}: ${LABEL[kind].toLowerCase()}`
         : 'No check yet';
     }
-    const dot = s(
-      'circle',
-      { class: kind, r: size[kind], cx: (slot + 0.5) * pitch },
+    marks.push(s(
+      'rect',
+      { class: kind, x: (slot + 0.16) * pitch, width: pitch * 0.68, y: -7, height: 14, rx: 1.5 },
       s('title', { text: title }),
-    );
-    // A bad dot is drawn last, over its neighbours.
-    if (kind === 'warn' || kind === 'down') dots.push(dot);
-    else dots.unshift(dot);
+    ));
   }
   const label =
     view === 'days'
@@ -143,12 +137,12 @@ function strand(e, view, state) {
     'svg',
     {
       class: 'strand',
-      viewBox: `0 -6 ${width} 12`,
-      preserveAspectRatio: 'xMaxYMid meet',
+      viewBox: `0 -12 ${width} 24`,
+      preserveAspectRatio: 'none',
       role: 'img',
       'aria-label': label,
     },
-    ...dots,
+    ...marks,
   );
 }
 
@@ -156,8 +150,8 @@ function row(e, view, state, now) {
   const kids = [
     h('span', { class: `dot ${e.st}`.trim(), role: 'img', 'aria-label': LABEL[e.st] }),
     h('span', { text: e.name }),
-    h('span', { class: 'num', text: view === 'days' ? uptime(e.d) : e.at ? `${e.ms} ms` : '' }),
     strand(e, view, state),
+    h('span', { class: 'num', text: view === 'days' ? uptime(e.d) : e.at ? `${e.ms} ms` : '' }),
   ];
   if (e.st === 'warn' || e.st === 'down') {
     const reason = why(e.why);
@@ -177,7 +171,7 @@ function groups(state, view, now) {
     ]);
 }
 
-// ---- outages the monitor saw, and notes written by hand ----
+// ---- active incident notes ----
 
 /** Keeps the well-formed notes of incidents.json: a title and dated updates, oldest first. */
 function clean(list) {
@@ -192,43 +186,6 @@ function clean(list) {
   );
 }
 
-function history(state, notes, now) {
-  const items = [
-    ...state.ev.map((o) => ({ at: o.from, o })),
-    ...notes.map((n) => ({ at: Date.parse(n.updates[0].at) / 1000, n })),
-  ].sort((a, b) => b.at - a.at);
-  if (!items.length) {
-    const days = Math.max(...state.svc.map((e) => e.d.length));
-    const since = dayFormat.format(Date.parse(state.day) - (days - 1) * DAY_MS);
-    return [
-      h('li', { class: 'quiet', text: `No outage recorded since monitoring began on ${since}.` }),
-    ];
-  }
-  return items.map(({ at, o, n }) => {
-    const when = h('time', {
-      datetime: new Date(at * 1000).toISOString(),
-      text: stampFormat.format(at * 1000),
-    });
-    if (n) {
-      const updates = n.updates.map((u) =>
-        h('p', { class: 'more', text: `${stampFormat.format(Date.parse(u.at))}: ${u.text}` }),
-      );
-      return h(
-        'li',
-        { class: 'event' },
-        when,
-        h('div', {}, h('p', {}, h('strong', { text: n.title })), ...updates),
-      );
-    }
-    const reason = why(o.why);
-    const text =
-      (o.to === null
-        ? `${o.name} has been down for ${span(now - o.from)}`
-        : `${o.name} was down for ${span(o.to - o.from)}`) + (reason ? ` (${reason}).` : '.');
-    return h('li', { class: 'event' }, when, h('p', { text }));
-  });
-}
-
 // ---- reading and drawing ----
 
 let state = {};
@@ -239,9 +196,8 @@ let loadedAt = 0;
 
 function draw() {
   const now = Date.now() / 1000;
-  const [kind, headline, summary] = verdict(state, failed, now);
-  $('lamp').className = `dot ${kind}`.trim();
-  $('verdict').textContent = headline;
+  const [summary, ...indicators] = verdict(state, failed, now);
+  $('verdict').replaceChildren(...indicators);
   $('summary').textContent = summary;
 
   const open = notes.filter((n) => n.status !== 'resolved');
@@ -254,15 +210,18 @@ function draw() {
     }),
   );
 
-  const ready = !failed && Array.isArray(state.svc);
-  $('board').hidden = $('history').hidden = !ready;
+  const ready = !failed && Array.isArray(state.svc) && state.svc.length > 0;
+  $('board').hidden = !ready;
   if (!ready) return;
   view ??= state.svc.some((e) => e.d.length > 1) ? 'days' : 'recent';
   for (const button of document.querySelectorAll('.switch button')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
   }
   $('groups').replaceChildren(...groups(state, view, now));
-  $('log').replaceChildren(...history(state, notes, now));
+  $('metric').textContent = view === 'days' ? 'Service uptime' : 'Latest response time';
+  $('key').textContent = view === 'days'
+    ? 'Each bar is one day. Uptime excludes days without data, shown in gray.'
+    : 'Each bar is one check. The latest is on the right.';
 }
 
 async function load() {

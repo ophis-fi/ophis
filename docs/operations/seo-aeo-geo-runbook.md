@@ -215,7 +215,7 @@ The swap app deploys to **Cloudflare Pages**, so the enforced CSP lives in
 `apps/frontend/apps/cowswap-frontend/public/_headers`, **not** `vercel.ts` (the
 latter is the upstream CoW Vercel config and is not the deployed surface). As
 shipped for GA4, `script-src` is `'self' 'wasm-unsafe-eval' 'unsafe-eval'
-https://challenges.cloudflare.com https://www.googletagmanager.com` (still **no
+https://www.googletagmanager.com` (still **no
 `unsafe-inline`, nonce, or hash**). Two gtag constraints this design respects:
 
 1. The external `gtag.js` loads because `https://www.googletagmanager.com` is in

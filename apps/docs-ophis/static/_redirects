@@ -5,6 +5,9 @@
 /api      /intent-api   301
 /api/     /intent-api   301
 
+/contact          https://ophis.fi/contact        301
+/contact/         https://ophis.fi/contact        301
+
 # /institutional and /brand are NOT docs pages. Google indexed stale
 # docs.ophis.fi/{institutional,brand} URLs from old links and flagged them 404
 # (GSC, 2026-06). 301 them to the real destinations. CF Pages treats /x and /x/

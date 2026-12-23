@@ -156,7 +156,7 @@ export function LearnPage(): ReactNode {
 
       <Section id="suggest" title="Something missing?" intro="Send us a documentation question or correction.">
         <p>
-          Use the <TextLink href="/contact">contact form</TextLink> to get in touch.
+          Use the <TextLink href="https://ophis.fi/contact">contact form</TextLink> to get in touch.
         </p>
       </Section>
     </PageShell>

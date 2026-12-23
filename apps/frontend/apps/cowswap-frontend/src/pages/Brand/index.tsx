@@ -326,8 +326,8 @@ const BRAND_SECTIONS: ReactNode = (
             <Td>Partner embedding</Td>
             <Td>
               On light backgrounds: use the wordmark / inverse icon variants. On dark backgrounds: use the default
-              lockup / icon variants. When in doubt, reach out via <TextLink href="/contact">our contact form</TextLink>
-              .
+              lockup / icon variants. When in doubt, reach out via{' '}
+              <TextLink href="https://ophis.fi/contact">our contact form</TextLink>.
             </Td>
             <Td>Apply CSS filters (hue-rotate, invert) to recolor the logo.</Td>
           </Tr>

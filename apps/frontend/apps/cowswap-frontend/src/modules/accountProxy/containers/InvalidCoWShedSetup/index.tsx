@@ -39,7 +39,7 @@ export function InvalidCoWShedSetup(): ReactNode {
             <Trans>Smart account setup is invalid!</Trans>
           </div>
           <div>
-            <ExternalLink href="https://ophis.fi">
+            <ExternalLink href="https://ophis.fi/contact">
               <Trans>Please contact Ophis support!</Trans>
             </ExternalLink>
           </div>

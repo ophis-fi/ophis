@@ -182,9 +182,8 @@ const LEGAL_CONTENT: ReactNode = (
       <p>
         For any personal data processed through the Service, the controller within the meaning of the EU General Data
         Protection Regulation (Regulation (EU) 2016/679, <strong>&quot;GDPR&quot;</strong>) is the operator identified
-        in section 8 (Commit Media S.à r.l., Luxembourg). For any data-related request, email{' '}
-        <TextLink href="mailto:contact@ophis.fi">contact@ophis.fi</TextLink> or use{' '}
-        <TextLink href="/contact">the contact form</TextLink>.
+        in section 8 (Commit Media S.à r.l., Luxembourg). For any data-related request, use{' '}
+        <TextLink href="https://ophis.fi/contact">the contact form</TextLink>.
       </p>
 
       <h3>7.2. What we collect, and the legal basis</h3>
@@ -289,9 +288,9 @@ const LEGAL_CONTENT: ReactNode = (
         object to processing of personal data the operator holds about you (GDPR arts. 15 to 22). As stated above, the
         operator does not intentionally collect account-registration data or identity documents; however, pseudonymous
         wallet addresses and IP metadata at the CDN layer may qualify as personal data depending on linkability. To
-        exercise a right, email <TextLink href="mailto:contact@ophis.fi">contact@ophis.fi</TextLink> or use{' '}
-        <TextLink href="/contact">the contact form</TextLink> with enough detail to identify the data in question. You
-        also have the right to lodge a complaint with a supervisory authority, in Luxembourg the{' '}
+        exercise a right, use <TextLink href="https://ophis.fi/contact">the contact form</TextLink> with enough detail
+        to identify the data in question. You also have the right to lodge a complaint with a supervisory authority, in
+        Luxembourg the{' '}
         <TextLink href="https://cnpd.public.lu" external>
           Commission nationale pour la protection des données (CNPD)
         </TextLink>
@@ -322,8 +321,8 @@ const LEGAL_CONTENT: ReactNode = (
             label: 'Contact',
             value: (
               <>
-                <TextLink href="mailto:contact@ophis.fi">contact@ophis.fi</TextLink> or via{' '}
-                <TextLink href="/contact">the contact form</TextLink> (general, legal, and data-protection matters).
+                <TextLink href="https://ophis.fi/contact">Contact form</TextLink> for general, legal, and data
+                protection matters.
               </>
             ),
           },
@@ -387,9 +386,9 @@ const LEGAL_CONTENT: ReactNode = (
           <p>
             The operator does not collect identity documents or account-registration data and generally holds no
             directly identifying information about Service users. Where you believe the operator holds personal data
-            about you, you may exercise your GDPR rights via <TextLink href="/contact">the contact form</TextLink>, and
-            you may lodge a complaint with the Luxembourg CNPD. For Sentry telemetry deletion, contact Sentry directly
-            under its own privacy policy.
+            about you, you may exercise your GDPR rights via{' '}
+            <TextLink href="https://ophis.fi/contact">the contact form</TextLink>, and you may lodge a complaint with
+            the Luxembourg CNPD. For Sentry telemetry deletion, contact Sentry directly under its own privacy policy.
           </p>
         </Accordion>
         <Accordion summary="How do I report a security issue?">

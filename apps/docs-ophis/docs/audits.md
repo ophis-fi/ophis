@@ -171,7 +171,7 @@ Licensing varies by component: the root [LICENSE](https://github.com/ophis-fi/op
 
 </Steps>
 
-For operator enquiries, use the [contact form](https://swap.ophis.fi/#/contact).
+For operator enquiries, use the [contact form](https://ophis.fi/contact).
 
 ## Next
 

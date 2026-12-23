@@ -42,6 +42,7 @@ function CompactFooter({ borderless }: { borderless: boolean }): ReactNode {
           X
         </styledEl.ExternalLink>
         <styledEl.ExternalLink href="https://t.me/ophisfi">Telegram</styledEl.ExternalLink>
+        <styledEl.ExternalLink href="https://ophis.fi/contact">Contact</styledEl.ExternalLink>
         <styledEl.InternalLink to="/legal">Legal</styledEl.InternalLink>
         <styledEl.PreferencesButton type="button" onClick={() => mountConsentBanner(true)}>
           Analytics preferences
@@ -73,7 +74,7 @@ function ReachLinks(): ReactNode {
           </styledEl.ExternalLink>
         </li>
         <li>
-          <styledEl.InternalLink to="/contact">Contact</styledEl.InternalLink>
+          <styledEl.ExternalLink href="https://ophis.fi/contact">Contact</styledEl.ExternalLink>
         </li>
       </styledEl.ColList>
     </div>
