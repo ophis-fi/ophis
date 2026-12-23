@@ -20,6 +20,7 @@ on:
     paths:
       - 'apps/docs-ophis/**'
       - 'patches/braces@3.0.3.patch'
+      - 'patches/domutils@*.patch'
       - 'scripts/test-braces.cjs'
       - 'patches/deepmerge@4.3.1.patch'
       - 'scripts/test-deepmerge-security.cjs'
@@ -47,6 +48,7 @@ on:
     paths:
       - 'apps/docs-ophis/**'
       - 'patches/braces@3.0.3.patch'
+      - 'patches/domutils@*.patch'
       - 'patches/deepmerge@4.3.1.patch'
       - '.github/workflows/docs-deploy.yml'
       - 'patches/picomatch@*.patch'

@@ -54,6 +54,7 @@
       "core-js"
     ],
     "overrides": {
+      "domutils@<4.1.0": "4.1.2",
       "nanoid@>=3.0.0 <3.3.18": ">=3.3.18 <4.0.0",
       "@babel/core": "^7.29.6",
       "body-parser@<1.20.9": "^1.20.9",
@@ -91,6 +92,7 @@
       "parse5@>=7.0.0 <8.1.1": "8.1.1"
     },
     "patchedDependencies": {
+      "domutils@4.1.2": "../../patches/domutils@4.1.2.patch",
       "picomatch@2.3.2": "../../patches/picomatch@2.3.2.patch",
       "gray-matter@4.0.3": "patches/gray-matter@4.0.3.patch",
       "braces@3.0.3": "../../patches/braces@3.0.3.patch",
