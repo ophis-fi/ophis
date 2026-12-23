@@ -17,51 +17,67 @@
       content="Live status of the Ophis apps, APIs and chains, checked automatically around the clock."
     />
     <meta property="og:url" content="https://status.ophis.fi/" />
-    <meta property="og:image" content="https://ophis.fi/og-image.png" />
+    <meta property="og:image" content="https://ophis.fi/ophis-social-20261212.png" />
+    <meta name="theme-color" content="#17191c" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@ophisfi" />
     <link rel="icon" href="/favicon.ico" />
+    <link rel="preload" href="/fonts/geist-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
     <header>
-      <a class="brand" href="https://ophis.fi/">
-        <img src="/ophis-mono.svg" alt="" width="24" height="24" />Ophis <span>Status</span>
-      </a>
-      <nav>
-        <a href="https://docs.ophis.fi/status/">Docs</a>
-        <a href="https://swap.ophis.fi/">Open app</a>
+      <nav aria-label="Main">
+        <a class="brand" href="https://ophis.fi/">
+          <img src="/ophis-mono.svg" alt="" width="24" height="24" />Ophis
+        </a>
+        <div class="links">
+          <a href="https://ophis.fi/#markets">Markets</a>
+          <a href="https://docs.ophis.fi/">Docs</a>
+          <a href="https://github.com/ophis-fi/ophis/tree/main/packages/sdk">SDK</a>
+          <a href="https://ophis.fi/ai-agent-crypto-swap-api/">Integrate</a>
+          <a href="https://ophis.fi/learn/">Learn</a>
+          <a href="https://ophis.fi/blog/">Blog</a>
+          <a href="https://ophis.fi/contact">Contact</a>
+        </div>
+        <a class="trade" href="https://swap.ophis.fi/#/swap">Trade</a>
       </nav>
     </header>
 
     <main>
-      <h1 aria-live="polite"><span id="lamp" class="dot"></span><span id="verdict">Checking every service</span></h1>
-      <p id="summary" class="quiet"></p>
+      <div class="hero">
+        <h1>System <em>status.</em></h1>
+        <div role="status">
+          <p id="summary">Checking services…</p>
+          <div id="verdict"></div>
+        </div>
+        <noscript><p>Enable JavaScript to see the latest checks.</p></noscript>
+        <section id="notes" aria-label="Active incidents" hidden></section>
+      </div>
 
-      <section id="notes" hidden></section>
-
-      <section id="board" hidden>
-        <div class="switch" role="group" aria-label="History shown for each service">
-          <button type="button" data-view="recent">Last 60 checks</button>
-          <button type="button" data-view="days">90 days</button>
+      <section id="board" aria-label="Service checks" hidden>
+        <div class="toolbar">
+          <div>
+            <p id="metric"></p>
+            <p id="key" class="quiet"></p>
+          </div>
+          <div class="switch" role="group" aria-label="History shown for each service">
+            <button type="button" data-view="recent">Last 60 checks</button>
+            <button type="button" data-view="days">90 days</button>
+          </div>
         </div>
         <div id="groups"></div>
       </section>
-
-      <section id="history" hidden>
-        <h2>Outage history</h2>
-        <ul id="log"></ul>
-      </section>
     </main>
 
-    <footer class="quiet">
-      <p>
-        Checked automatically: every minute for the chains Ophis operates and the rewards indexer,
-        every 5 or 10 minutes for the rest. Partner-hosted chains and cross-chain routes are run by
-        partners; this page shows whether Ophis can reach them. Times are in your time zone.
+    <footer>
+      <p class="quiet">
+        Ophis checks its own chains and the rewards indexer every minute and other services every 5 or 10 minutes.
+        For partner services, checks measure whether Ophis can reach them. Times are local to you.
       </p>
+      <a href="https://docs.ophis.fi/status/">How checks work</a>
+      <a href="https://ophis.fi/contact">Contact Ophis</a>
     </footer>
-    <noscript><p class="quiet">This page needs JavaScript to show live status.</p></noscript>
   </body>
 </html>

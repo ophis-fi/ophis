@@ -6,7 +6,7 @@
  */
 import { ReactNode, useCallback, useState } from 'react'
 
-import { Badge, Callout, InlineCode, MetricCard, PageShell, Section, Table, Tbody, Td, Th, Thead, Tr } from 'ophis/ds'
+import { Badge, Callout, InlineCode, MetricCard, PageShell, Section, Table, Tbody, Td, TextLink, Th, Thead, Tr } from 'ophis/ds'
 
 import {
   type PartnerDashboard,
@@ -67,7 +67,8 @@ function PartnerAccess({ busy, onAccess, state }: PartnerAccessProps): ReactNode
         <Callout tone="warning" title="Signature not verified">
           <p>
             Your signature could not be verified or has expired. For a contract wallet, use its Ophis-approved
-            authentication chain; contact Ophis if that chain has not been configured.
+            authentication chain. Please <TextLink href="https://ophis.fi/contact">contact Ophis</TextLink> if that
+            chain has not been configured.
           </p>
         </Callout>
       )}

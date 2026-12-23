@@ -2,7 +2,7 @@
 # Audit P2-1 (2026-06): the explorer shipped with NO security headers while the
 # swap + landing apps both carry a full set. This mirrors the swap app's policy
 # (apps/frontend/apps/cowswap-frontend/public/_headers): the explorer is the same
-# Vite SPA stack, minus the GA4 / Turnstile / Formspree allowances the explorer
+# Vite SPA stack, minus the GA4 allowances the explorer
 # doesn't use, plus an X-Frame-Options fallback.
 #
 # Notes:

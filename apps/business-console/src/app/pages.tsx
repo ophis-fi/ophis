@@ -1349,7 +1349,7 @@ export function Closed({ kind, onSignOut, signedIn = true }: { kind: string; onS
         <p className="lede">{kind === 'org_frozen' ? 'Ophis froze it. Nothing can be read or changed until it is unfrozen. The freeze is a row in your audit log.' : 'Its application was refused, or it was archived. Nothing can be read or changed.'}</p>
       </div></header>
       <div className="panel stack">
-        <p>If you think this is a mistake, write to Ophis by email.</p>
+        <p>If you think this is a mistake, <a href="https://ophis.fi/contact" target="_blank" rel="noopener noreferrer">contact Ophis</a>.</p>
         <div><button className="btn primary md" type="button" onClick={onSignOut}><Icon name="log-out" size={16} />{signedIn ? 'Sign out' : 'Back to sign-in'}</button></div>
       </div>
     </section>

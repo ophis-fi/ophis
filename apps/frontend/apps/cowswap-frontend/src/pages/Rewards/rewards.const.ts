@@ -10,7 +10,7 @@
 
 export const XP_PER_USD = 1
 
-export const CLAIM_EMAIL = 'contact@ophis.fi'
+export const CONTACT_URL = 'https://ophis.fi/contact'
 
 export interface RewardPerk {
   id: string

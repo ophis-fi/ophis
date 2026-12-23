@@ -71,7 +71,7 @@ Ophis intentionally does NOT implement x402 (HTTP-native payments). The wallet-s
 - **Custody**: users authorize orders or transactions with their wallet. An external NEAR source uses a deposit, not a CoW EIP-712 order; recovery follows that provider's rules.
 - **Smart contracts**: On the Ophis-operated networks Optimism (chain 10), Robinhood Chain (4663), and Arc (5042), Ophis settles through its OWN GPv2Settlement deployments at non-canonical addresses; on Optimism that is `0x310784c7FCE12d578dA6f53460777bAc9718B859`, which is NOT CoW Protocol's canonical settlement address (`0x9008D19f58AAbD9eD0D60971565AA8510560ab41`). These deployments derive from CoW's GPv2Settlement. Upstream audits cover their stated shared-code scope, not every Ophis modification or deployment: [github.com/cowprotocol/contracts/tree/main/docs](https://github.com/cowprotocol/contracts/tree/main/docs). Agents MUST resolve the per-chain settlement domain via the `@ophis/sdk` helpers or the MCP `list_chains` tool before signing; signing against CoW's canonical address on an Ophis-operated network yields a domain the deployed contract rejects.
 - **Ophis-specific code**: Frontend fork, intent-parser CF Pages Function, trade and referral indexing service. Source: [github.com/ophis-fi/ophis](https://github.com/ophis-fi/ophis).
-- **Operator contact**: [/#/contact](https://swap.ophis.fi/#/contact) (form) or contact@ophis.fi.
+- **Operator contact**: [Contact Ophis](https://ophis.fi/contact).
 
 ## Optional
 

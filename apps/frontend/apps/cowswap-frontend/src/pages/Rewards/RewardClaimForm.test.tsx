@@ -54,5 +54,6 @@ it('never submits a claim when the wallet declines the email signature', async (
   if (!form) throw new Error('claim form missing')
   fireEvent.submit(form)
   await screen.findByText(/Could not record your claim/)
+  expect(screen.getByRole('link', { name: 'contact Ophis' }).getAttribute('href')).toBe('https://ophis.fi/contact')
   expect(submitRewardClaim).not.toHaveBeenCalled()
 })

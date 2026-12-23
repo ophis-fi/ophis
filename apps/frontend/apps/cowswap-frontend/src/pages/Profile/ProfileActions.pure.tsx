@@ -26,7 +26,7 @@ export function ProfileActions(): ReactNode {
       <FeatureCard title="Institutional">
         <p>For OTC desks, funds, treasuries. Non-custodial routing, MEV-protected execution, transparent fees.</p>
         <p>
-          <TextLink href="https://business.ophis.fi" external>
+          <TextLink href="https://ophis.fi/contact" external>
             Talk to us →
           </TextLink>
         </p>

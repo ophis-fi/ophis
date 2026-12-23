@@ -38,8 +38,8 @@ If the account spends its 100,000 requests, Cloudflare refuses until 00:00 UTC a
 
 ## Change something
 
-- **Add, remove or rename a service:** the `SERVICES` list in `core.ts`. `every` follows the rule written above the list. A removed service leaves the page at the next run; its past outages stay in the history.
-- **Write an incident note:** add an entry to `public/incidents.json` and merge. While `status` is not `resolved` the note shows under the headline; afterwards it stays in the outage history. `updates` are oldest first, times in UTC.
+- Edit the `SERVICES` list in `core.ts` to add, remove or rename a service. Set `every` according to the rule above the list. A removed service leaves the page at the next run. The monitor retains past outages in `status.json`.
+- Add incident notes to `public/incidents.json` with updates in chronological order and times in UTC. The latest update appears below the headline until the status is `resolved`. The page shows no separate incident archive.
 
   ```json
   [
@@ -56,7 +56,7 @@ If the account spends its 100,000 requests, Cloudflare refuses until 00:00 UTC a
   ]
   ```
 
-- **Change the look:** `public/style.css`. The tokens are the landing's (`apps/frontend/apps/ophis-landing/scripts/tokens-to-css.mjs`).
+- Edit `public/style.css` to change the design. Keep the locally served Geist font and its license in sync with `apps/frontend/apps/ophis-landing/public/fonts`.
 
 ## Run it
 

@@ -82,5 +82,5 @@ export const ANSWERS: readonly Answer[] = [
     text: 'The recovery sheet holds what you need when no Owner can sign in: the organisation id, the address of the console, the recovery wallet and the steps. An Owner opens Organisation, Recovery readiness at the end of the page, and chooses Print the recovery sheet. Keep the paper with the signers of the recovery wallet. It holds no secret: no key, no passkey, no password.' },
   { id: 'KB-25', title: 'Support and how to reach a person', link: SUPPORT,
     about: 'Contacting the Ophis team, support hours, reply times, complaints.',
-    text: 'This page matches your question to a fixed set of help texts. If none fits, choose Write to Ophis: it opens an email to the Ophis team in your own mail program. Say what you were doing, what you expected and what happened. Never send a passkey, a private key or a seed phrase. No reply time is promised.' },
+    text: 'This page matches your question to a fixed set of help texts. If none fits, choose Write to Ophis to open the contact form. Say what you were doing, what you expected and what happened. Never send a passkey, a private key or a seed phrase. No reply time is promised.' },
 ]

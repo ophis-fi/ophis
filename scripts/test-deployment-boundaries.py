@@ -9,7 +9,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "github.ref == 'refs/heads/main'"
 PREVIEW = "${{ github.ref == 'refs/heads/main' && 'Production' || 'Preview' }}"
-SECRETS = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_WORKERS_TOKEN', 'FORMSPREE_DEPLOY_KEY', 'OTC_CONTROL_TOKEN']
+SECRETS = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_WORKERS_TOKEN', 'OTC_CONTROL_TOKEN']
 
 
 class DeploymentBoundaries(unittest.TestCase):

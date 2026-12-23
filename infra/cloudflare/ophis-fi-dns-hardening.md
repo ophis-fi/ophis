@@ -261,12 +261,20 @@ post-soak step (tracked in `ophis-domains.md`) is actually ready.
 
 ## Email authentication — no-mail lockdown (applied 2026-06-05)
 
-The Security Center flagged the ophis zones for missing email authentication. All
-four ophis zones send and receive **no mail** (`getOwners`-style audit: zero `MX`
-records; outbound contact mail goes via Formspree's own domain, not `@ophis.*`),
-so the correct hardening is to publish records that say "this domain sends no
-mail", which makes spoofing fail closed. Applied to **ophis.fi, ophis.xyz,
-ophis.finance, ophis.exchange** (idempotent; verified via `dig @1.1.1.1`):
+**Do not apply these historical records to ophis.fi.** As of 2026-12-23,
+Gandi handles inbound mail at the apex. [The contact form](https://ophis.fi/contact)
+uses Cloudflare Email Sending with separate records at `cf-bounce.ophis.fi` and
+`cf-bounce._domainkey.ophis.fi`. Preserve the existing apex MX and SPF records.
+
+The contact handler rejects redirects from Turnstile and Email Sending. For
+`ophis-landing` compatibility dates before 2026-12-22, keep
+[`fetch_redirect_error`](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch)
+enabled in production. Redeploy after a flag change. A well-formed submission
+with a deliberately invalid Turnstile token should return HTTP 403. HTTP 502
+can indicate the runtime rejected the redirect mode before contacting Turnstile.
+
+The June 2026 audit found no inbound or outbound mail on ophis.fi, ophis.xyz,
+ophis.finance or ophis.exchange. The table records the policy applied then.
 
 | Name | Type | Content |
 |---|---|---|

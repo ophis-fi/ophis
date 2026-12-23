@@ -72,7 +72,8 @@ describe('PartnerPage referee-table truncation note', () => {
     render(<PartnerPage />)
     fireEvent.click(screen.getByRole('button', { name: /Access Partner Dashboard/i }))
     expect(await screen.findByText('Signature not verified')).toBeTruthy()
-    expect(screen.getByText(/contact Ophis if that chain has not been configured/i)).toBeTruthy()
+    expect(screen.getByText(/if that chain has not been configured/i)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'contact Ophis' }).getAttribute('href')).toBe('https://ophis.fi/contact')
     expect(screen.queryByText('Signature expired')).toBeNull()
   })
 

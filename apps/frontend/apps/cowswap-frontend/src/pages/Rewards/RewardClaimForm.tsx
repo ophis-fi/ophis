@@ -14,9 +14,7 @@
  * the claim to the rebate indexer (POST /rewards/claim), which re-checks
  * eligibility server-side and records (address, email) for the hand-off.
  *
- * The mailto stays as the FALLBACK for a failed POST: a claimer whose request
- * is blocked (offline, CORS, indexer down) can still reach a human, so a
- * backend outage never strands an eligible reward.
+ * The fallback links to support without putting wallet or email details in a URL.
  */
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
@@ -24,7 +22,7 @@ import { TextLink } from 'ophis/ds'
 
 import { AffiliateApiError, submitRewardClaim, useOphisAffiliateSign } from 'modules/affiliate'
 
-import { CLAIM_EMAIL, RewardPerk } from './rewards.const'
+import { CONTACT_URL, RewardPerk } from './rewards.const'
 import * as styledEl from './Rewards.styled'
 
 type SubmitState =
@@ -37,18 +35,6 @@ interface RewardClaimFormProps {
   perk: RewardPerk
   /** The address already validated by RewardCard. */
   wallet: string
-}
-
-/** Fallback contact request; the team must verify eligibility and ownership. */
-function claimHref(perk: RewardPerk, account: string): string {
-  const subject = `Reward claim: ${perk.title}`
-  const body = [
-    `Reward: ${perk.id}`,
-    `Address: ${account}`,
-    '',
-    `Please send my ${perk.partner} discount code to this email address.`,
-  ].join('\n')
-  return `mailto:${CLAIM_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
 // The signature is valid for 5 minutes server-side (PARTNER_SIG_MAX_AGE_SEC), so
@@ -140,7 +126,7 @@ export function RewardClaimForm({ perk, wallet }: RewardClaimFormProps): ReactNo
           {state.message}{' '}
           {state.message === EXPIRED_MESSAGE ? null : (
             <>
-              You can also <TextLink href={claimHref(perk, wallet)}>request it by email</TextLink>.
+              You can also <TextLink href={CONTACT_URL}>contact Ophis</TextLink> about your {perk.partner} reward.
             </>
           )}
         </styledEl.ClaimNote>

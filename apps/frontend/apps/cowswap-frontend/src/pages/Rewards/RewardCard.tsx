@@ -26,7 +26,7 @@ import { Badge, TextLink } from 'ophis/ds'
 import { useOphisAffiliateSign } from 'modules/affiliate'
 
 import { RewardClaimForm } from './RewardClaimForm'
-import { CLAIM_EMAIL, RewardPerk } from './rewards.const'
+import { CONTACT_URL, RewardPerk } from './rewards.const'
 import * as styledEl from './Rewards.styled'
 
 function formatXp(value: number): string {
@@ -189,9 +189,9 @@ function RewardFooter({ model, perk, xp }: RewardFooterProps): ReactNode {
     return (
       <styledEl.ClaimPanel>
         <styledEl.ClaimNote>
-          Smart-contract wallets are not supported for signature claims yet. Email{' '}
-          <TextLink href={`mailto:${CLAIM_EMAIL}`}>{CLAIM_EMAIL}</TextLink> from your project contact and include your
-          Safe address; eligibility is checked on-chain.
+          Smart-contract wallets are not supported for signature claims yet. Ask your project contact to{' '}
+          <TextLink href={CONTACT_URL}>contact Ophis</TextLink> with the reward name and Safe address. Eligibility is
+          checked on-chain.
         </styledEl.ClaimNote>
       </styledEl.ClaimPanel>
     )
