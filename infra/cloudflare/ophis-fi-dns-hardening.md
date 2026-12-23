@@ -266,6 +266,13 @@ Gandi handles inbound mail at the apex. [The contact form](https://ophis.fi/cont
 uses Cloudflare Email Sending with separate records at `cf-bounce.ophis.fi` and
 `cf-bounce._domainkey.ophis.fi`. Preserve the existing apex MX and SPF records.
 
+The contact handler rejects redirects from Turnstile and Email Sending. For
+`ophis-landing` compatibility dates before 2026-12-22, keep
+[`fetch_redirect_error`](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch)
+enabled in production. Redeploy after a flag change. A well-formed submission
+with a deliberately invalid Turnstile token should return HTTP 403. HTTP 502
+can indicate the runtime rejected the redirect mode before contacting Turnstile.
+
 The June 2026 audit found no inbound or outbound mail on ophis.fi, ophis.xyz,
 ophis.finance or ophis.exchange. The table records the policy applied then.
 
