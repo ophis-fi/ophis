@@ -89,6 +89,8 @@ jobs:
 
       - name: build
         working-directory: apps/frontend
+        env:
+          PUBLIC_CONTACT_SITE_KEY: ${{ vars.PUBLIC_CONTACT_SITE_KEY }}
         run: pnpm --filter @ophis/landing build
 
       - name: playwright install

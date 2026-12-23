@@ -30,7 +30,8 @@ test('nav renders mono logo + nav links + Trade CTA', async ({ page }) => {
   await expect(mark).toBeVisible()
   await expect(mark).toHaveAttribute('src', '/ophis-mono.svg')
   const links = page.locator('.nav .nav-links a')
-  await expect(links).toHaveCount(6)
+  await expect(links).toHaveCount(7)
+  await expect(links.filter({ hasText: 'Contact' })).toHaveAttribute('href', '/contact')
   await expect(page.locator('.nav .nav-cta')).toHaveText(/Trade/)
 })
 
@@ -63,8 +64,8 @@ test('mobile nav: hamburger opens the drawer; Escape closes it and restores scro
   // On mobile the burger replaces the (now-hidden) desktop links.
   await expect(burger).toBeVisible()
   await expect(page.locator('.nav .nav-links')).toBeHidden()
-  // Drawer mirrors the 6 links + the Trade CTA.
-  await expect(page.locator('#nav-drawer .nav-drawer-links a')).toHaveCount(7)
+  // Drawer mirrors the 7 links + the Trade CTA.
+  await expect(page.locator('#nav-drawer .nav-drawer-links a')).toHaveCount(8)
   // Open.
   await burger.click()
   await expect(burger).toHaveAttribute('aria-expanded', 'true')

@@ -49,7 +49,8 @@
       "opensea-js"
     ],
     "overrides": {
-      "axios": "^1.20.0",
+      "es-toolkit@<1.53.1": "1.53.2",
+      "axios": "1.21.1",
       "form-data": "^2.5.4",
       "underscore": "^1.12.1",
       "@babel/traverse": "^7.23.2",

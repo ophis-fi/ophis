@@ -176,7 +176,7 @@ const howToJsonLd = `{"@context":"https://schema.org","@type":"HowTo","@id":"htt
           txt.style.cssText = 'flex:1 1 240px;min-width:200px';
           var lead = document.createTextNode('We use privacy-respecting analytics (anonymized IP, no ads). ');
           var link = document.createElement('a');
-          link.href = 'https://swap.ophis.fi/#/legal';
+          link.href = '/privacy';
           link.textContent = 'Read the privacy policy';
           link.style.cssText = 'color:#17191c;text-decoration:underline';
           txt.appendChild(lead);
@@ -229,7 +229,9 @@ const howToJsonLd = `{"@context":"https://schema.org","@type":"HowTo","@id":"htt
   <!-- WebMCP: expose Ophis's parse-intent + open-swap tools to in-browser AI
        agents (navigator.modelContext). External script, covered by
        script-src 'self', so no inline CSP hash is needed. -->
-  <script is:inline src="/webmcp.js" data-chain-ids={JSON.stringify(Object.fromEntries(EVM_CHAINS.map(({ slug, chainId }) => [slug, chainId])))} defer></script>
+  {Astro.url.pathname !== '/contact' && (
+    <script is:inline src="/webmcp.js" data-chain-ids={JSON.stringify(Object.fromEntries(EVM_CHAINS.map(({ slug, chainId }) => [slug, chainId])))} defer></script>
+  )}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
