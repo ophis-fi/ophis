@@ -21,6 +21,7 @@
 import { keccak256, toBytes } from 'viem';
 import {
   addressesEqual,
+  assertOphisOrderTokens,
   assertReceiverIsOwner,
   buildOphisFullAppData,
   buildOrder,
@@ -188,6 +189,7 @@ interface QuoteArtifacts {
 
 async function quoteCore(env: Env, deps: Deps, req: CompatQuoteRequest): Promise<QuoteArtifacts> {
   assertChainEnabled(env, req.chainId);
+  assertOphisOrderTokens(req.chainId, req.sellToken, req.buyToken);
   const warnings: CompatWarning[] = [...req.warnings];
   const extraPartnerFees = req.partnerFee ? [req.partnerFee] : undefined;
 
@@ -714,6 +716,7 @@ async function handleSubmit(
 ): Promise<Response> {
   const req = parseSubmitRequest(await readJsonBody(request));
   assertChainEnabled(env, req.chainId);
+  assertOphisOrderTokens(req.chainId, req.order.sellToken, req.order.buyToken);
 
   // Defence in depth, mirroring the MCP relay posture: refuse a non-owner
   // receiver unless explicitly acknowledged, even though the signature already

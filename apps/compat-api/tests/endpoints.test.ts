@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildOrder } from '@ophis/sdk';
+import { buildOrder, NATIVE_TOKEN_SENTINEL } from '@ophis/sdk';
 import { sha256, toBytes } from 'viem';
 
 import { clearStatusCache, handleRequest, type Deps } from '../src/index.js';
@@ -9,6 +9,8 @@ import type { Env, PathIdPayload } from '../src/types.js';
 
 const USER = '0x931e9f531cdd4835Def0dEDE1452BA8aFbe5ff9b';
 const USDC_OP = '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85';
+const USDC_ARC = '0x3600000000000000000000000000000000000000';
+const EURC_ARC = '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1';
 const WETH_OP = '0x4200000000000000000000000000000000000006';
 const OTHER = '0x000000000000000000000000000000000000dEaD';
 const UID = `0x${'12'.repeat(56)}`;
@@ -59,6 +61,8 @@ const stubFetch = (opts: StubOptions = {}): typeof fetch =>
       return (opts.quote ?? (() => Response.json(liveQuoteBody)))();
     }
     if (url.includes('/native_price')) {
+      if (url.includes(USDC_ARC)) return Response.json({ price: 1e12 });
+      if (url.toLowerCase().includes(EURC_ARC.toLowerCase())) return Response.json({ price: 1.069e12 });
       const price = url.toLowerCase().includes(USDC_OP.toLowerCase()) ? 538821428.2368592 : 1.0;
       return Response.json({ price });
     }
@@ -117,6 +121,59 @@ const EXPECTED_MIN_OUT = ((538126832449298940n * 9970n) / 10000n).toString();
 beforeEach(() => {
   clearPriceCache();
   clearStatusCache();
+});
+
+describe('Arc (5042)', () => {
+  const arc = quoteBody({
+    chainId: 5042,
+    inputTokens: [{ tokenAddress: USDC_ARC, amount: '1000000000' }],
+    outputTokens: [{ tokenAddress: EURC_ARC, proportion: 1 }],
+  });
+
+  it('quotes ERC-20 USDC, assembles and relays to the Arc orderbook', async () => {
+    const onRequest = vi.fn();
+    const d = deps(stubFetch({
+      onRequest,
+      quote: () => Response.json({
+        ...liveQuoteBody,
+        quote: { ...liveQuoteBody.quote, sellToken: USDC_ARC, buyToken: EURC_ARC, buyAmount: '935000000' },
+      }),
+    }));
+    const res = await handleRequest(post('/sor/quote/v3', arc), ENV, d);
+    expect(res.status).toBe(200);
+    const { pathId, ophis, partnerFeePercent, inValues } = (await res.json()) as Record<string, any>;
+    expect(inValues).toEqual([1000]);
+    expect(onRequest).toHaveBeenCalledWith('https://arc-mainnet.ophis.fi/api/v1/quote', expect.anything());
+    expect(ophis.signing.domain).toMatchObject({
+      chainId: 5042,
+      verifyingContract: '0x78799F98276efba1EdeeD32eae03a3fd8Cdfec3A',
+    });
+    expect(partnerFeePercent).toBe(0.01);
+    expect(ophis.order.buyAmount).toBe('932195000');
+    const assembled = await handleRequest(post('/sor/assemble', { userAddr: USER, pathId }), ENV, d);
+    expect(await assembled.json()).toMatchObject({ ophis: { order: ophis.order } });
+    const submitted = await handleRequest(post('/sor/submit', {
+      chainId: 5042,
+      order: ophis.order,
+      fullAppData: ophis.fullAppData,
+      signature: '0xdeadbeef',
+      from: USER,
+    }), ENV, d);
+    expect(await submitted.json()).toMatchObject({ orderUid: UID });
+    expect(onRequest).toHaveBeenCalledWith('https://arc-mainnet.ophis.fi/api/v1/orders', expect.anything());
+  });
+
+  it.each([NATIVE_TOKEN_SENTINEL, `0x${'0'.repeat(40)}`])(
+    'rejects native input %s before requesting a quote without an owner',
+    async (tokenAddress) => {
+      const onRequest = vi.fn();
+      const request = { ...arc, userAddr: undefined, inputTokens: [{ tokenAddress, amount: '1000000' }] };
+      const res = await handleRequest(post('/sor/quote/v3', request), ENV, deps(stubFetch({ onRequest })));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: { code: 'INVALID_REQUEST' } });
+      expect(onRequest).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('POST /sor/quote/v3', () => {
@@ -341,7 +398,7 @@ describe('POST /sor/quote/v3', () => {
     expect(res.status).toBe(400);
     const body = (await res.json()) as Record<string, any>;
     expect(body.error.code).toBe('UNSUPPORTED_CHAIN');
-    expect(body.error.message).toContain('10, 4663');
+    expect(body.error.message).toContain('10, 4663, 5042');
   });
 
   it('rejects the retired Unichain (130) as unsupported', async () => {
@@ -353,7 +410,7 @@ describe('POST /sor/quote/v3', () => {
     expect(res.status).toBe(400);
     const body = (await res.json()) as Record<string, any>;
     expect(body.error.code).toBe('UNSUPPORTED_CHAIN');
-    expect(body.error.message).toContain('10, 4663');
+    expect(body.error.message).toContain('10, 4663, 5042');
   });
 
   it('fails loudly when the pathId key is missing and a draft is needed', async () => {
@@ -831,6 +888,25 @@ describe('POST /sor/submit', () => {
       NOW_S,
     );
 
+  it('rejects native Arc output before relaying', async () => {
+    const { order, fullAppData } = draft();
+    const onRequest = vi.fn();
+    const res = await handleRequest(
+      post('/sor/submit', {
+        chainId: 5042,
+        order: { ...order, buyToken: NATIVE_TOKEN_SENTINEL },
+        signature: '0xdeadbeef',
+        from: USER,
+        fullAppData,
+      }),
+      ENV,
+      deps(stubFetch({ onRequest })),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: 'INVALID_REQUEST' } });
+    expect(onRequest).not.toHaveBeenCalled();
+  });
+
   it('re-validates and relays with quoteId', async () => {
     const built = draft();
     let posted: Record<string, unknown> | null = null;
@@ -1014,7 +1090,7 @@ describe('worker plumbing', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, any>;
     expect(body.status).toBe('ok');
-    expect(body.chains).toEqual([10, 4663]);
+    expect(body.chains).toEqual([10, 4663, 5042]);
   });
 
   it('applies the per-IP rate limit on /sor/*', async () => {

@@ -33,7 +33,7 @@
   "vars": {
     // Public verifier only. Rotate by deploying the SHA-256 of a new random 256-bit partner key.
     "LIFI_KEY_SHA256": "0xafa0aeacb29f99ca95acc659e8c0a50c71f5cc69052a0d9b62bb0b7a985dbca3",
-    "COMPAT_ENABLED_CHAINS": "10,4663",
+    "COMPAT_ENABLED_CHAINS": "10,4663,5042",
     // Master switch for mapping a non-zero Odos `referralFee` to a CIP-75 Volume
     // `metadata.partnerFee` entry (partner-fees Phase A, #926). MUST be flipped
     // in lockstep with the backend's `partner-fee-registry.registration-enabled`:

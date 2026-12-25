@@ -45,7 +45,7 @@ export const CANONICAL_PAGES: CanonicalPage[] = [
   { path: '/swap/ethereum/', updated: new Date('2026-12-21') },
   { path: '/swap/bitcoin/', updated: new Date('2026-12-21') },
   { path: '/swap/solana/', updated: new Date('2026-12-20') },
-  { path: '/migrate/odos-api/', updated: new Date('2026-11-22') },
+  { path: '/migrate/odos-api/', updated: new Date('2026-12-25') },
   { path: '/learn/', updated: new Date('2026-12-11') },
   { path: '/learn/intent-based-dex-aggregator/', updated: new Date('2026-12-11') },
   { path: '/learn/mev-protected-swaps/', updated: new Date('2026-11-22') },
