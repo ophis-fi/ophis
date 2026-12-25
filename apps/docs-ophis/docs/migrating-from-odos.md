@@ -31,7 +31,7 @@ Use your Odos v3 quote requests to trade one ERC-20 input for one ERC-20 output 
 
 Threshold-ECDSA MPC signers controlling an EOA use the same signing flow. For Safe or other contract-wallet orders, use [Partner integration](/partners).
 
-Use wrapped tokens such as WETH. A native-token input using `0xEeee…EEeE` returns `UPSTREAM_VALIDATION` (400, numeric 4913), and the zero address returns `UPSTREAM_UNAVAILABLE` (503, numeric 3000); replace the token instead of retrying.
+Use ERC-20 token addresses. For ETH, use WETH. On Arc, use ERC-20 USDC (`0x3600000000000000000000000000000000000000`, 6 decimals). One USDC is `1000000` units. Native USDC uses 18 decimals. Arc rejects both the zero address and `0xEeee…EEeE` as input or output with `INVALID_REQUEST` (HTTP 400).
 
 ## Supported chains {/* #chains */}
 
@@ -39,8 +39,9 @@ Use wrapped tokens such as WETH. A native-token input using `0xEeee…EEeE` retu
 | --- | --- | --- | --- |
 | 10 | Optimism | `https://optimism-mainnet.ophis.fi` | [Version endpoint](https://optimism-mainnet.ophis.fi/api/v1/version) |
 | 4663 | Robinhood Chain | `https://robinhood-mainnet.ophis.fi` | [Version endpoint](https://robinhood-mainnet.ophis.fi/api/v1/version) |
+| 5042 | Arc | `https://arc-mainnet.ophis.fi` | [Version endpoint](https://arc-mainnet.ophis.fi/api/v1/version) |
 
-Other chains return `UNSUPPORTED_CHAIN` (4903). Use the [SDK](/partners) for Arc and the other supported mainnets.
+Other chains return `UNSUPPORTED_CHAIN` (4903). Use the [SDK](/partners) for other supported mainnets.
 
 ## Swap fees
 
@@ -191,7 +192,7 @@ Use the returned status and settlement amounts to update your app after executio
 
 | v3 request field | Ophis behavior |
 | --- | --- |
-| `chainId` | 10 or 4663 |
+| `chainId` | 10, 4663 or 5042 |
 | `inputTokens` | One sell token and exact-in amount; extra entries return `MULTI_TOKEN_UNSUPPORTED` |
 | `outputTokens` | One output with `proportion` 1; extra outputs return `MULTI_TOKEN_UNSUPPORTED` |
 | `userAddr` | Include the order owner for a signed `pathId`, order draft, and signing envelope; omit for quote-only use |
@@ -203,7 +204,7 @@ Use the returned status and settlement amounts to update your app after executio
 | `sourceWhitelist`, `sourceBlacklist`, `poolBlacklist` | Ignored with a warning; solvers choose routing |
 | `disableRFQs`, `compact` | Ignored |
 | `likeAsset` | Ignored with a warning |
-| `pathViz`, `pathVizImage`, `pathVizImageConfig` | Route graph and rendered SVG on Optimism; Robinhood Chain returns `null` with a warning |
+| `pathViz`, `pathVizImage`, `pathVizImageConfig` | Route graph and rendered SVG when available. Otherwise the response includes `null` and a warning. |
 | `permit2` | `null` with `PERMIT2_UNAVAILABLE`; approve the vault relayer |
 
 ## Response field mapping
@@ -218,7 +219,7 @@ Use the returned status and settlement amounts to update your app after executio
 | `permit2Message`, `permit2Hash` | `null` |
 | `partnerFeePercent` | AppData base as a percent: `0.01` = 1 bp; improvement capture is applied separately |
 | `pathId` | Signed token for `/sor/assemble` when `userAddr` is supplied; `null` for quote-only requests |
-| `pathViz`, `pathVizImage` | Requested Optimism route graph and base64 SVG; otherwise `null` |
+| `pathViz`, `pathVizImage` | Requested route graph and base64 SVG when available, otherwise `null` |
 | `blockNumber` | 0 with a warning; use `ophis.expiration` for quote validity |
 | `transaction` | `null`; sign `ophis.order` |
 | `simulation` | `null`; the orderbook validates at submission |
