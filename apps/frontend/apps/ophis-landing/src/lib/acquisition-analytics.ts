@@ -60,8 +60,10 @@ document.addEventListener('click', (event) => {
   try {
     const canonical = new URL(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || 'https://ophis.fi/')
     const inkTrade = acquisition.event === 'trade_click' && /^#\/57073\/swap(?:[/?]|$)/.test(url.hash)
+    const ctaPlacement = inkTrade ? swapPlacement(link) : undefined
     gtag?.('event', acquisition.event, {
-      ...(inkTrade && { chainId: '57073', cta_placement: swapPlacement(link) }),
+      // Keep the registered GA4 dimension as an alias at the provider boundary.
+      ...(ctaPlacement && { chainId: '57073', ctaPlacement, cta_placement: ctaPlacement }),
       destination: acquisition.destination,
       // Attribute guide CTAs to their canonical page without leaking query/hash
       // values. Keep campaign attribution on the session, not internal links.

@@ -146,7 +146,7 @@ test('Ink opens on the right chain and only sends the placement and network with
     return calls
   })
   expect(clicks).toEqual(['hero', 'example', 'closing'].map(placement => [
-    'event', 'trade_click', { chainId: '57073', cta_placement: placement, destination: 'swap_app', page_location: canonical },
+    'event', 'trade_click', { chainId: '57073', ctaPlacement: placement, cta_placement: placement, destination: 'swap_app', page_location: canonical },
   ]))
   await page.setViewportSize({ width: 320, height: 640 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
