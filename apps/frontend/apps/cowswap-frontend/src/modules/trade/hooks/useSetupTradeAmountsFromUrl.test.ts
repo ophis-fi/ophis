@@ -1,4 +1,6 @@
-import { ARC_USDC, USDC_MAINNET } from '@cowprotocol/common-const'
+import { ARC_USDC, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { FractionUtils } from '@cowprotocol/common-utils'
+import { OrderKind } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
 
 import { renderHook } from '@testing-library/react'
@@ -79,4 +81,23 @@ it('keeps the URL sell amount when the URL is cleaned before the parsed amount u
   jest.mocked(useLocation).mockReturnValue({ search: '' } as ReturnType<typeof useLocation>)
   rerender()
   expect(updateState).toHaveBeenCalledTimes(1)
+})
+
+it('waits for the buy token before applying a URL buy amount without a default sell amount', () => {
+  const swap = { ...DEFAULT_TRADE_DERIVED_STATE, inputCurrency: WETH_MAINNET, tradeType: TradeType.SWAP }
+  jest.mocked(useDerivedTradeState).mockReturnValue(swap)
+  jest.mocked(useLocation).mockReturnValue({ search: '?buyAmount=100' } as ReturnType<typeof useLocation>)
+
+  const { rerender } = renderHook(() => useSetupTradeAmountsFromUrl({}))
+  expect(updateState).not.toHaveBeenCalled()
+
+  jest.mocked(useDerivedTradeState).mockReturnValue({ ...swap, outputCurrency: USDC_MAINNET })
+  rerender()
+  expect(updateState).toHaveBeenCalledTimes(1)
+  expect(updateState).toHaveBeenCalledWith({
+    orderKind: OrderKind.BUY,
+    outputCurrencyAmount: FractionUtils.serializeFractionToJSON(
+      CurrencyAmount.fromRawAmount(USDC_MAINNET, 100_000_000),
+    ),
+  })
 })
