@@ -19,6 +19,7 @@ export function emitFulfilledOrderEvent(
   if (!bridgeOrder) {
     trackGa4Event('order_filled', {
       chainId,
+      destinationChainId: chainId,
       isBridge: false,
     })
   }

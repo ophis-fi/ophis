@@ -6,13 +6,20 @@ import type { SwapPage, networkDirectory } from '../data/swapPages'
 interface Props { page: SwapPage | typeof networkDirectory }
 const { page } = Astro.props
 const solana = page.slug === 'solana'
-const primary = solana ? page.app : { href: 'https://business.ophis.fi/', label: 'Ophis for Business' }
+const tradeFirst = solana || page.slug === 'ink'
+const primary = tradeFirst ? page.app : { href: 'https://business.ophis.fi/', label: 'Ophis for Business' }
 
-const wallets = [
+const walletConnect = { name: 'WalletConnect', logo: '/logos/wallets/walletconnect.svg' }
+const wallets = page.slug === 'ink' ? [
+  { name: 'MetaMask', logo: '/logos/wallets/metamask.png' },
+  { name: 'Kraken Wallet', logo: '/logos/wallets/kraken-wallet.webp' },
+  { name: 'Rabby', logo: '/logos/wallets/rabby.png' },
+  walletConnect,
+] : [
   { name: 'Phantom', logo: '/logos/wallets/phantom.svg' },
   { name: 'Solflare', logo: '/logos/wallets/solflare.svg' },
   { name: 'Backpack', logo: '/logos/wallets/backpack.png' },
-  { name: 'WalletConnect', logo: '/logos/wallets/walletconnect.svg' },
+  walletConnect,
 ]
 const solanaFacts = [
   { title: 'Base fees from 0.01%', text: '0.01% on stablecoin pairs and on SOL against a stablecoin. 0.05% on other pairs.' },
@@ -35,9 +42,9 @@ const facts: { title: string; text: string; href?: string }[] = solana ? solanaF
     <p class="lede">{page.intro}</p>
     <div class="ctas">
       <a class="cta-primary" href={primary.href}>{primary.label}</a>
-      <a class="cta-secondary" href={solana ? '#how' : '#wallets'}>{solana ? 'How it works' : page.wallets.label}</a>
+      <a class="cta-secondary" href={tradeFirst ? '#how' : '#wallets'}>{tradeFirst ? 'How it works' : page.wallets.label}</a>
     </div>
-    {solana ? (
+    {tradeFirst ? (
       <div class="wallets">
         <span id="walletsLabel">Works with</span>
         <ul aria-labelledby="walletsLabel">

@@ -17,8 +17,13 @@ export interface TradeFlowAnalyticsContext {
   orderType: UiOrderType
 }
 
+export interface InitiatedTradeAnalyticsContext extends TradeFlowAnalyticsContext {
+  chainId: number
+  destinationChainId: number
+}
+
 export interface TradeFlowAnalytics {
-  trade(context: TradeFlowAnalyticsContext): void
+  trade(context: InitiatedTradeAnalyticsContext): void
   sign(context: TradeFlowAnalyticsContext): void
   approveAndPresign(context: TradeFlowAnalyticsContext): void
   placeAdvancedOrder(context: TradeFlowAnalyticsContext): void
@@ -47,14 +52,17 @@ export function useTradeFlowAnalytics(): TradeFlowAnalytics {
     }
 
     return {
-      trade(context: TradeFlowAnalyticsContext) {
-        sendTradeAnalytics('Send', context.orderType, context.marketLabel, undefined, context.isBridgeOrder)
-        // GA4 funnel conversion, in parallel with the GTM event. PII-safe:
-        // order type + market symbols + bridge flag only, never an address.
+      trade(context: InitiatedTradeAnalyticsContext) {
+        const { chainId, destinationChainId } = context
+        const isBridge = chainId !== destinationChainId
+        sendTradeAnalytics('Send', context.orderType, context.marketLabel, undefined, isBridge)
         trackGa4Event('swap_initiated', {
+          chainId,
+          destinationChainId,
+          isBridge,
           order_type: context.orderType,
           token_pair: context.marketLabel,
-          is_bridge: !!context.isBridgeOrder,
+          is_bridge: isBridge, // Legacy GA4 alias.
         })
       },
       sign(context: TradeFlowAnalyticsContext) {

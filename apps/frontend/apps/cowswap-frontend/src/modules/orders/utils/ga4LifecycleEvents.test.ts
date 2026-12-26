@@ -64,10 +64,11 @@ describe('GA4 order lifecycle events', () => {
   })
 
   it('tracks fulfillment without the order UID', () => {
-    emitFulfilledOrderEvent(SupportedChainId.MAINNET, { uid: 'private-order-uid' } as EnrichedOrder)
+    emitFulfilledOrderEvent(SupportedChainId.INK, { uid: 'private-order-uid' } as EnrichedOrder)
 
     expect(trackGa4Event).toHaveBeenCalledWith('order_filled', {
-      chainId: SupportedChainId.MAINNET,
+      chainId: SupportedChainId.INK,
+      destinationChainId: SupportedChainId.INK,
       isBridge: false,
     })
   })
