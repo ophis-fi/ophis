@@ -66,6 +66,7 @@ describe('useTradeQuoteManager GA4 events', () => {
 
     expect(trackGa4Event).toHaveBeenCalledTimes(2)
     expect(trackGa4Event).toHaveBeenNthCalledWith(1, 'quote_received', {
+      chainId: SupportedChainId.MAINNET,
       sourceChainId: SupportedChainId.MAINNET,
       destinationChainId: SupportedChainId.MAINNET,
       isBridge: false,

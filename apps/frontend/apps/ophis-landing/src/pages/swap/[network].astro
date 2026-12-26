@@ -19,7 +19,8 @@ interface Props { page: SwapPage }
 const { page } = Astro.props
 const { title, description, name, app, proof } = page
 const solana = page.slug === 'solana'
-const swap = page.slug === 'ethereum' ? 'an Ethereum swap' : `a ${name} swap`
+const tradeFirst = solana || page.slug === 'ink'
+const swap = `${page.slug === 'ethereum' || page.slug === 'ink' ? 'an' : 'a'} ${name} swap`
 const { updated, path } = canonicalPage(`/swap/${page.slug}/`)
 const url = `https://ophis.fi${path}`
 const guides = (await Promise.all(page.guides.map(id => getEntry('blog', id))))
@@ -52,7 +53,7 @@ const jsonLd = [
     isPartOf: { '@id': 'https://ophis.fi/#website' },
     publisher: { '@id': 'https://ophis.fi/#organization' },
     breadcrumb: { '@id': `${url}#breadcrumb` },
-    about: { '@type': 'Thing', name, sameAs: `https://en.wikipedia.org/wiki/${solana ? 'Solana_(blockchain_platform)' : name}` },
+    about: { '@type': 'Thing', name, sameAs: page.slug === 'ink' ? 'https://inkonchain.com/' : `https://en.wikipedia.org/wiki/${solana ? 'Solana_(blockchain_platform)' : name}` },
     ...(ogImage ? { primaryImageOfPage: { '@type': 'ImageObject', url: ogImage, width: 1280, height: 640 } } : {}),
   },
   {
@@ -177,11 +178,11 @@ const jsonLd = [
     <SwapGuides page={page} guides={guides} />
     <FAQSection faqs={page.faqs} schemaId={`${url}#faq`} lead="Questions about" emphasis={`${name} swaps.`} />
     <FinalCTA
-      lead={solana ? 'Your next swap on Solana.' : `${name} swaps`}
-      emphasis={solana ? 'On your terms.' : 'for your desk.'}
-      text={solana ? 'Connect your wallet. Check your minimum. Take it from there.' : 'Tell us which assets you move and how your team approves a transfer.'}
-      primary={solana ? app : { href: '/contact', label: 'Talk to us' }}
-      secondary={solana ? { href: proof.docs, label: 'Read the docs' } : app}
+      lead={tradeFirst ? `Your next swap on ${name}.` : `${name} swaps`}
+      emphasis={tradeFirst ? 'On your terms.' : 'for your desk.'}
+      text={tradeFirst ? 'Connect your wallet. Check your minimum. Take it from there.' : 'Tell us which assets you move and how your team approves a transfer.'}
+      primary={tradeFirst ? app : { href: '/contact', label: 'Talk to us' }}
+      secondary={tradeFirst ? { href: proof.docs, label: 'Read the docs' } : app}
     />
   </main>
   <Footer />

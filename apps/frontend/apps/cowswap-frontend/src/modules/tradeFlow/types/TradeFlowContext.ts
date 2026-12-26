@@ -12,8 +12,7 @@ import type { PostOrderParams } from 'legacy/utils/trade'
 
 import type { TypedAppDataHooks } from 'modules/appData'
 import type { GeneratePermitHook, IsTokenPermittableResult, useGetCachedPermit } from 'modules/permit'
-import type { TradeConfirmActions } from 'modules/trade'
-import type { TradeFlowAnalyticsContext } from 'modules/trade/utils/tradeFlowAnalytics'
+import type { InitiatedTradeAnalyticsContext, TradeConfirmActions } from 'modules/trade'
 import type { TradeQuoteState } from 'modules/tradeQuote'
 
 import type { VerifyOphisRecipientName } from 'common/hooks/useVerifyOphisRecipientName'
@@ -48,7 +47,7 @@ export interface TradeFlowContext {
     verifyRecipientName: VerifyOphisRecipientName
   }
   tradeConfirmActions: TradeConfirmActions
-  swapFlowAnalyticsContext: TradeFlowAnalyticsContext
+  swapFlowAnalyticsContext: InitiatedTradeAnalyticsContext
   orderParams: PostOrderParams
   contract: GPv2Settlement
   permitInfo: IsTokenPermittableResult

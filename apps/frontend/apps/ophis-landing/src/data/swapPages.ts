@@ -7,6 +7,13 @@ const bitcoinPreview = 'https://swap.ophis.fi/#/42161/swap/0xaf88d065e77c8cc2239
 
 const usdc = { name: 'USDC', logo: '/logos/swap-story/usdc.svg' }
 
+const standardColumns = ['Charge', 'Rate', 'When it applies']
+const standardFees = (baseRule: string) => [
+  { pair: 'Ophis base fee', detail: 'Standard batch order', base: '0.01%', rule: baseRule },
+  { pair: 'Upstream volume fee', detail: 'CoW Protocol', base: '0.02%', rule: 'Applies to volatile pairs. Correlated pairs such as eligible stablecoin pairs have no upstream volume fee.' },
+  { pair: 'Price improvement', detail: 'Ophis share of the gain', base: '50% or 80%', rule: 'On stablecoin pairs, 50% of the improvement, capped at 0.20% of trade value. On volatile pairs, 80%, capped at 0.99%.' },
+]
+
 const ethereum = {
   slug: 'ethereum' as const, name: 'Ethereum',
   sell: { name: 'WETH', logo: '/logos/swap-story/ethereum.svg' }, buy: usdc,
@@ -33,12 +40,8 @@ const ethereum = {
     { name: 'Reconcile the fill', text: 'Check the order status. For a fill, match the transaction hash and token transfers to your records. Check any remaining amount before placing another order.' },
   ],
   feeIntro: 'For a standard WETH to USDC batch order, volume fees total 0.03%. A separate charge can apply if the trade beats the reference quote.',
-  columns: ['Charge', 'Rate', 'When it applies'],
-  fees: [
-    { pair: 'Ophis base fee', detail: 'Standard batch order', base: '0.01%', rule: 'On a sale of 10 WETH, the base fee is 0.001 WETH.' },
-    { pair: 'Upstream volume fee', detail: 'CoW Protocol', base: '0.02%', rule: 'Applies to volatile pairs. Correlated pairs such as eligible stablecoin pairs have no upstream volume fee.' },
-    { pair: 'Price improvement', detail: 'Ophis share of the gain', base: '50% or 80%', rule: 'On stablecoin pairs, 50% of the improvement, capped at 0.20% of trade value. On volatile pairs, 80%, capped at 0.99%.' },
-  ],
+  columns: standardColumns,
+  fees: standardFees('On a sale of 10 WETH, the base fee is 0.001 WETH.'),
   note: 'Upstream price improvement rules apply separately. Compare the net quote and allow for any approval gas. Eligible Smart Save orders waive the upstream volume fee.',
   proof: {
     title: 'Verify settlement', emphasis: 'on Ethereum.',
@@ -63,6 +66,66 @@ const ethereum = {
     { q: 'Why does my wallet ask for an approval and a signature?', a: 'An approval lets a spender move a token up to an allowance. An order signature authorizes a particular trade with a minimum output and an expiry. Check both requests separately.' },
     { q: 'Do I need ETH to swap ERC-20 tokens?', a: 'For a standard order with enough allowance, a solver pays settlement gas and the quote reflects execution costs. A separate approval or a transaction involving native ETH can require ETH in your wallet.' },
     { q: 'What if the order expires?', a: 'Check the order status and any transfers first. Only the unfilled amount expires. Request a fresh quote if you still want to trade the remaining balance.' },
+  ],
+}
+
+const inkApp = 'https://swap.ophis.fi/#/57073/swap'
+const inkUsdt0 = '0x0200C29006150606B650577BBE7B6248F58470c1'
+const inkUsdc = '0x2D270e6886d130D724215A266106e6832161EAEd'
+
+const ink = {
+  slug: 'ink' as const, name: 'Ink',
+  sell: { name: 'USDT0', logo: '/logos/swap-story/usdt0.png' }, buy: usdc,
+  title: 'Ink Swap | DEX Aggregator for Ink | Ophis',
+  description: 'Swap tokens on Ink with Ophis. Get a USDT0 to native USDC quote, check fees and your minimum received, then sign the order in your wallet.',
+  crumb: 'Swap on Ink', eyebrow: 'Ink DEX aggregator',
+  headline: 'Swap on Ink.', emphasis: 'Set your limits.',
+  intro: 'Trade USDT0 for native USDC or choose another pair on Ink. Check the fees and the minimum you’ll receive before you sign in your wallet.',
+  app: { href: inkApp, label: 'Swap on Ink' },
+  example: { href: `${inkApp}/${inkUsdt0}/${inkUsdc}?sellAmount=100`, label: 'Preview 100 USDT0 in USDC' },
+  facts: [
+    { title: 'One network', text: 'Both tokens stay on Ink, chain ID 57073. You can trade a balance you already hold on Ink without bridging.' },
+    { title: 'Signed minimum', text: 'You set the least USDC you’ll accept. The settlement contract enforces that limit.' },
+    { title: 'Solver competition', text: 'Solvers compete to fill your order through a CoW Protocol batch auction.' },
+    { title: 'Wallet approval', text: 'Check the spender and amount if your wallet asks for a token approval before you sign the order.' },
+  ],
+  how: 'How to swap USDT0 for USDC on Ink',
+  summary: 'Start with 100 USDT0 and change the amount to suit your balance. The app shows a live quote when a route is available.',
+  tool: 'An EVM wallet with USDT0 on Ink',
+  steps: [
+    { name: 'Select Ink', text: 'Connect your wallet on Ink. If your tokens are on another network, check the bridge route and its costs separately.' },
+    { name: 'Choose USDT0 and native USDC', text: 'Enter the amount to sell. Check the token addresses, especially if your wallet also lists bridged USDC.e.' },
+    { name: 'Review the quote', text: 'Compare the expected USDC after fees with the minimum you’ll accept. Check the receiving address and expiry.' },
+    { name: 'Approve and sign', text: 'If an allowance is needed, verify the spender and amount first. Then review and sign the swap order in your wallet.' },
+    { name: 'Check the result', text: 'Open the order status and check the USDC transfer on the Ink explorer. If the order expires, check for any fills before trading the remaining balance.' },
+  ],
+  feeIntro: 'On a standard order for 100 USDT0, the Ophis base fee is 0.01 USDT0. The final amount you receive also depends on the route and any price improvement.',
+  columns: standardColumns,
+  fees: standardFees('Applies to standard swaps on Ink, including eligible Smart Save orders.'),
+  note: 'Upstream price improvement rules apply separately. Smart Save waives the upstream volume fee when it applies. A pair with no upstream volume fee has no extra volume saving.',
+  proof: {
+    title: 'Verify settlement', emphasis: 'on Ink.',
+    intro: 'Open the filled order’s transaction on the Ink explorer. Check the token contracts, amounts and receiving address.',
+    label: 'CoW Protocol · Ink mainnet',
+    value: settlement,
+    text: 'This contract settles orders on Ink. The spender for a token approval can be different. Check the requested allowance separately.',
+    href: `https://explorer.inkonchain.com/address/${settlement}`, link: 'View on Ink explorer',
+    docs: 'https://docs.ophis.fi/fees/', docsLabel: 'Read the fee policy',
+  },
+  wallets: {
+    label: 'Token contracts', title: 'Which USDC', emphasis: 'on Ink?',
+    text: 'Circle issues native USDC on Ink. Bridged USDC.e has a separate contract and balance. The example uses native USDC. Check both token addresses before you trade.',
+    href: `https://explorer.inkonchain.com/token/${inkUsdc}`, link: 'Native USDC on Ink',
+    docs: `https://explorer.inkonchain.com/token/${inkUsdt0}`, docsLabel: 'USDT0 on Ink',
+  },
+  guides: ['gasless-swaps-how-intents-work'],
+  faqs: [
+    { q: 'How does the Ophis DEX aggregator work on Ink?', a: 'Ophis lets you swap tokens on Ink from your own wallet. You sign an order with a minimum amount and an expiry. Solvers compete to fill it through CoW Protocol. An order can expire without a fill.' },
+    { q: 'Which tokens can I swap on Ink?', a: 'Examples include USDT0, native USDC and WETH. Select both tokens and enter your amount to check the current route. A token listing alone does not guarantee a quote.' },
+    { q: 'Do I need ETH for gas on Ink?', a: 'Signing a standard ERC-20 order is gasless. The solver pays settlement gas and the quote reflects execution costs. A token approval or a native ETH deposit can require ETH on Ink.' },
+    { q: 'What fees apply to an Ink swap?', a: 'Ophis charges a 0.01% base fee on standard orders. Price improvement and upstream fees can also apply. Smart Save can waive an applicable upstream volume fee. The Ophis base fee still applies.' },
+    { q: 'How can I check an Ink swap before signing?', a: 'Verify Ink as the network, both token contracts, the spender and allowance, your minimum received, the recipient and the expiry. Reject the request if any detail differs from your intended trade.' },
+    { q: 'Do I need to bridge to swap on Ink?', a: 'No. If you hold the sell token on Ink and want to receive another token on Ink, use a same-chain swap. Moving assets between networks requires a separate cross-chain route.' },
   ],
 }
 
@@ -154,7 +217,10 @@ const solana = {
   faqs: FAQS,
 }
 
-export const swapPages = [ethereum, bitcoin, solana].map(page => ({ ...page, logo: page.slug === 'bitcoin' ? page.buy.logo : page.sell.logo }))
+export const swapPages = [ethereum, ink, bitcoin, solana].map(page => ({
+  ...page,
+  logo: page.slug === 'bitcoin' ? page.buy.logo : page.slug === 'ink' ? '/logos/chain-ink.svg' : page.sell.logo,
+}))
 export type SwapPage = (typeof swapPages)[number]
 
 export const networkDirectory = {

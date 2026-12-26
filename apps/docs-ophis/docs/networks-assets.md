@@ -29,7 +29,7 @@ Published packages from before retirement can still map chain 130. Reject it exp
 | Orderbook operator | Networks |
 | --- | --- |
 | Ophis | Optimism, Robinhood Chain, Arc |
-| Partner-operated | Ethereum, Arbitrum, Avalanche, Base, BNB Chain, Gnosis, Ink, Linea, Plasma, Polygon |
+| Partner-operated | Ethereum, Arbitrum, Avalanche, Base, BNB Chain, Gnosis, [Ink](https://ophis.fi/swap/ink/), Linea, Plasma, Polygon |
 
 Use the SDK's chain-specific orderbook and signing-domain helpers for Arc orders.
 

@@ -54,6 +54,7 @@ curl -X POST https://swap.ophis.fi/api/intent \
 - [Stablecoin swaps](https://ophis.fi/stablecoin-swaps/): USDC vs USDT, fee and network comparisons, and how to check same-chain and cross-chain stablecoin quotes.
 - [Tokenized stocks and RWAs](https://ophis.fi/tokenized-stocks-rwa/): the product and legal distinctions between Robinhood Chain Stock Tokens, Coinbase Tokenized Stocks on Base, and other supported real-world assets.
 - [Swap on Ethereum](https://ophis.fi/swap/ethereum/) covers ERC-20 approvals, order signatures, minimum amounts and settlement.
+- [Swap on Ink](https://ophis.fi/swap/ink/) explains how to swap USDT0 for native USDC on Ink (chain ID 57073), when approvals cost ETH and which fees apply.
 - [Swap USDC to Bitcoin](https://ophis.fi/swap/bitcoin/) covers supported routes, onchain addresses, Lightning invoices and recovery.
 - [Swap on Solana](https://ophis.fi/swap/solana/): native swaps of SOL and SPL tokens with a Solana wallet: how a native market swap works, venues, fees, wallets and the settlement program address.
 - [How to trade tokenized stocks on Solana](https://ophis.fi/blog/how-to-trade-tokenized-stocks-on-solana/) explains how to identify the Sunrise listing for Apple (AAPL), preview a USDC quote and track an order on Ophis.

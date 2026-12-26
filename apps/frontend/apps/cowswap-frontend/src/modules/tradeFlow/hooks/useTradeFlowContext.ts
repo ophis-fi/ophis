@@ -122,6 +122,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
       return null
     }
 
+    const destinationChainId = (bridgeOutputAmount ?? outputAmount).currency.chainId
     return {
       tradeQuoteState: tradeQuote,
       tradeQuote: quote,
@@ -136,12 +137,14 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
       callbacks: { closeModals, getCachedPermit, dispatch, addBridgeOrder, setSigningStep, verifyRecipientName },
       tradeConfirmActions,
       swapFlowAnalyticsContext: {
+        chainId: settlementChainId,
+        destinationChainId,
         account,
         recipient,
         recipientAddress,
         marketLabel: [inputAmount.currency.symbol, outputAmount.currency.symbol].join(','),
         orderType: uiOrderType,
-        isBridgeOrder: inputAmount.currency.chainId !== outputAmount.currency.chainId,
+        isBridgeOrder: settlementChainId !== destinationChainId,
       },
       contract: settlementContract,
       permitInfo: !enoughAllowance ? permitInfo : undefined,

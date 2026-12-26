@@ -35,6 +35,7 @@ const PAGES = [
     canonical: 'https://ophis.fi/swap/robinhood-chain/',
     h1: 'Swap on Robinhood Chain',
   },
+  { route: '/swap/ink', canonical: 'https://ophis.fi/swap/ink/', h1: 'Swap on Ink. Set your limits.' },
   { route: '/swap/ethereum', canonical: 'https://ophis.fi/swap/ethereum/', h1: 'Swap on Ethereum. Set your limits.' },
   { route: '/swap/bitcoin', canonical: 'https://ophis.fi/swap/bitcoin/', h1: 'From USDC to native Bitcoin.' },
   { route: '/swap/solana', canonical: 'https://ophis.fi/swap/solana/', h1: 'Swap on Solana. On your terms.' },
@@ -110,6 +111,43 @@ const PAGES = [
   },
 ]
 
+test('Ink opens on the right chain and only sends the placement and network with the canonical click', async ({ page }) => {
+  const app = 'https://swap.ophis.fi/#/57073/swap'
+  const sample = app + '/0x0200C29006150606B650577BBE7B6248F58470c1/0x2D270e6886d130D724215A266106e6832161EAEd?sellAmount=100'
+  const canonical = 'https://ophis.fi/swap/ink/'
+  await page.goto('/swap/ink?utm_source=private#hidden')
+  await expect(page).toHaveTitle('Ink Swap | DEX Aggregator for Ink | Ophis')
+  await expect(page.locator('main a[href="' + app + '"]')).toHaveCount(3)
+  await expect(page.locator('.hero .cta-primary')).toHaveAttribute('href', app)
+  await expect(page.locator('.hero .example')).toHaveAttribute('href', sample)
+  await expect(page.locator('.hero .example')).toHaveText('Preview 100 USDT0 in USDC')
+  const schema = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(s => JSON.parse(s))
+  expect(schema.find(s => s['@type'] === 'WebPage').about.sameAs).toBe('https://inkonchain.com/')
+  expect(schema.find(s => s['@type'] === 'HowTo').step).toHaveLength(5)
+  expect(schema.find(s => s['@type'] === 'FAQPage').mainEntity).toHaveLength(6)
+  expect(readFileSync(dist('sitemap.xml'), 'utf8')).toContain(canonical)
+  expect(readFileSync(dist('llms.txt'), 'utf8')).toContain(canonical)
+  const clicks = await page.evaluate(() => {
+    const calls: unknown[][] = []
+    const state = window as unknown as { gtag: (...args: unknown[]) => void }
+    state.gtag = (...args) => calls.push(args)
+    document.querySelectorAll<HTMLAnchorElement>('main a[href^="https://swap.ophis.fi/"]').forEach(link => {
+      link.addEventListener('click', event => event.preventDefault())
+      link.click()
+    })
+    return calls
+  })
+  expect(clicks).toEqual(['hero', 'example', 'steps', 'closing'].map(placement => [
+    'event', 'trade_click', { chainId: '57073', cta_placement: placement, destination: 'swap_app', page_location: canonical },
+  ]))
+  await page.setViewportSize({ width: 320, height: 640 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  for (const route of ['/supported-chains', '/stablecoin-swaps']) {
+    await page.goto(route)
+    await expect(page.locator('main a[href="/swap/ink/"]')).toBeVisible()
+  }
+})
+
 test('swap guides open the selected network with a labeled BTC example and no recipient', async ({ page }) => {
   for (const [network, target] of [
     ['ethereum', '#/1/swap'],
@@ -163,7 +201,7 @@ for (const p of PAGES) {
     expect(types).toContain('BreadcrumbList')
     expect(types).toContain('FAQPage')
 
-    if (['/supported-chains', '/swap/ethereum', '/swap/bitcoin', '/swap/solana'].includes(p.route)) {
+    if (['/supported-chains', '/swap/ink', '/swap/ethereum', '/swap/bitcoin', '/swap/solana'].includes(p.route)) {
       await expect(page.locator('main')).not.toContainText('Last updated')
     } else {
       await expect(page.locator('.updated time')).toBeVisible()
@@ -274,7 +312,7 @@ test('supported-chains explains the current SDK, Arc referrals and enrollment', 
   await expect(body.locator('a[href="https://swap.ophis.fi/#/rewards"]')).toBeVisible()
   const ldBlocks = await page.locator('script[type="application/ld+json"]').allTextContents()
   const schemas = ldBlocks.map(block => JSON.parse(block))
-  expect(schemas.find(block => block['@type'] === 'WebPage').dateModified).toBe('2026-12-21')
+  expect(schemas.find(block => block['@type'] === 'WebPage').dateModified).toBe('2026-12-26')
   const faq = schemas.find(block => block['@type'] === 'FAQPage')
   expect(JSON.stringify(faq)).toContain(`SDK v${sdk.version} and hosted MCP include Arc (5042)`)
   const guide = await request.get('/.well-known/agent-skills/ophis/SKILL.md')
@@ -283,7 +321,7 @@ test('supported-chains explains the current SDK, Arc referrals and enrollment', 
   expect(guideText).toContain('Arc (5042) is also Ophis-operated and is supported by the published SDK and hosted MCP.')
   expect(guideText).toContain("It remains outside this skill's two-chain execution policy.")
   const sitemap = readFileSync(dist('sitemap.xml'), 'utf8')
-  expect(sitemap).toMatch(/<loc>https:\/\/ophis\.fi\/supported-chains\/<\/loc>\s*<lastmod>2026-12-21/)
+  expect(sitemap).toMatch(/<loc>https:\/\/ophis\.fi\/supported-chains\/<\/loc>\s*<lastmod>2026-12-26/)
 })
 
 test('sitemap lists the canonical pages with trailing-slash URLs', () => {

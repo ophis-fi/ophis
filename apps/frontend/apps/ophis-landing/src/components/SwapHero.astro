@@ -6,7 +6,9 @@ import type { SwapPage, networkDirectory } from '../data/swapPages'
 interface Props { page: SwapPage | typeof networkDirectory }
 const { page } = Astro.props
 const solana = page.slug === 'solana'
-const primary = solana ? page.app : { href: 'https://business.ophis.fi/', label: 'Ophis for Business' }
+const tradeFirst = solana || page.slug === 'ink'
+const example = page.slug === 'ink' ? page.example : undefined
+const primary = tradeFirst ? page.app : { href: 'https://business.ophis.fi/', label: 'Ophis for Business' }
 
 const wallets = [
   { name: 'Phantom', logo: '/logos/wallets/phantom.svg' },
@@ -35,7 +37,7 @@ const facts: { title: string; text: string; href?: string }[] = solana ? solanaF
     <p class="lede">{page.intro}</p>
     <div class="ctas">
       <a class="cta-primary" href={primary.href}>{primary.label}</a>
-      <a class="cta-secondary" href={solana ? '#how' : '#wallets'}>{solana ? 'How it works' : page.wallets.label}</a>
+      <a class="cta-secondary" href={tradeFirst ? '#how' : '#wallets'}>{tradeFirst ? 'How it works' : page.wallets.label}</a>
     </div>
     {solana ? (
       <div class="wallets">
@@ -53,10 +55,10 @@ const facts: { title: string; text: string; href?: string }[] = solana ? solanaF
         Browse networks
       </a>
     ) : (
-      <a class="example" href={page.app.href}>
+      <a class="example" href={example?.href ?? page.app.href}>
         <img src={page.sell.logo} alt="" width="24" height="24" />
         <img src={page.buy.logo} alt="" width="24" height="24" />
-        {page.app.label}
+        {example?.label ?? page.app.label}
       </a>
     )}
   </div>
