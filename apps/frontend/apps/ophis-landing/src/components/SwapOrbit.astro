@@ -15,21 +15,29 @@ const place = (deg: number, order: number) => {
   return `left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--i:${order}`
 }
 
-// The same ring shows liquidity sources on Solana and order checks elsewhere.
+// The ring illustrates Solana venues, Ink solvers or order checks for the other routes.
 type Node = { name: string } & ({ logo: string; fill?: boolean } | { path: string; color: string })
 const clock = { path: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2', color: '#b45521' }
 const receipt = { name: 'Receipt', path: 'M5 22V2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2zM9 9h6m-6 5h4', color: '#4759ae' }
-const orderChecks: Node[] = [
-  { name: 'Wallet', path: 'M20 8V5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1 0-4M21 13h-5v4h5z', color: '#6853b8' },
-  { name: 'Signed limit', path: 'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4M13 21h8', color: '#12658e' },
-  { name: 'Expiry', ...clock },
-  { name: 'Receiver', path: 'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5', color: '#17725a' },
-  receipt,
-  { name: 'CoW Protocol', logo: '/logos/partners/cow-icon.svg' },
-]
 const nodes: Record<SwapPage['slug'], Node[]> = {
-  ethereum: orderChecks,
-  ink: orderChecks,
+  ethereum: [
+    { name: 'Wallet', path: 'M20 8V5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1 0-4M21 13h-5v4h5z', color: '#6853b8' },
+    { name: 'Signed limit', path: 'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4M13 21h8', color: '#12658e' },
+    { name: 'Expiry', ...clock },
+    { name: 'Receiver', path: 'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5', color: '#17725a' },
+    receipt,
+    { name: 'CoW Protocol', logo: '/logos/partners/cow-icon.svg' },
+  ],
+  // Examples of CoW solvers that settled on Ink. Auction IDs in display order
+  // (api.cow.fi/ink/api/v2/solver_competition/): 6989186, 6923468, 6923491, 6945173, 6989210, 6989172.
+  ink: [
+    { name: 'Bitget', logo: '/logos/swap-story/solver-bitget.png', fill: true },
+    { name: 'Baseline', logo: '/logos/swap-story/solver-baseline.svg', fill: true },
+    { name: 'Helixbox', logo: '/logos/swap-story/solver-helixbox.jpg', fill: true },
+    { name: 'Tsolver', logo: '/logos/swap-story/solver-tsolver.svg', fill: true },
+    { name: 'Arc', logo: '/logos/swap-story/solver-arc.png', fill: true },
+    { name: 'Rosato', logo: '/logos/swap-story/solver-rosato.jpg', fill: true },
+  ],
   bitcoin: [
     { name: 'Arbitrum', logo: '/logos/chain-arbitrum.jpg', fill: true },
     { name: 'Fees', path: 'M5 19 19 5M10 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0', color: '#12658e' },
@@ -56,6 +64,8 @@ const venues = ring.map((node, i) => {
   return { node, deg, ...point(deg) }
 })
 const description = !page ? 'A selection of networks supported by Ophis.'
+  : page.slug === 'ink'
+    ? 'A USDT0 to USDC swap on Ink with examples of CoW Protocol solvers. Participants vary by auction.'
   : page.slug === 'solana'
     ? 'A Solana swap on Ophis: SOL goes in, the Ophis solver prices five venues and can route through Jupiter, USDC comes out.'
     : `${page.sell.name} to ${page.buy.name} on Ophis. Review the ${page.name} order details and check the receipt.`

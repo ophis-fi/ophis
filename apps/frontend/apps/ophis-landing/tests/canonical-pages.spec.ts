@@ -35,7 +35,7 @@ const PAGES = [
     canonical: 'https://ophis.fi/swap/robinhood-chain/',
     h1: 'Swap on Robinhood Chain',
   },
-  { route: '/swap/ink', canonical: 'https://ophis.fi/swap/ink/', h1: 'Swap on Ink. Set your limits.' },
+  { route: '/swap/ink', canonical: 'https://ophis.fi/swap/ink/', h1: 'Swap tokens on Ink. On your terms.' },
   { route: '/swap/ethereum', canonical: 'https://ophis.fi/swap/ethereum/', h1: 'Swap on Ethereum. Set your limits.' },
   { route: '/swap/bitcoin', canonical: 'https://ophis.fi/swap/bitcoin/', h1: 'From USDC to native Bitcoin.' },
   { route: '/swap/solana', canonical: 'https://ophis.fi/swap/solana/', h1: 'Swap on Solana. On your terms.' },
@@ -117,10 +117,14 @@ test('Ink opens on the right chain and only sends the placement and network with
   const canonical = 'https://ophis.fi/swap/ink/'
   await page.goto('/swap/ink?utm_source=private#hidden')
   await expect(page).toHaveTitle('Ink Swap | DEX Aggregator for Ink | Ophis')
-  await expect(page.locator('main a[href="' + app + '"]')).toHaveCount(3)
+  await expect(page.locator('main a[href="' + app + '"]')).toHaveCount(2)
   await expect(page.locator('.hero .cta-primary')).toHaveAttribute('href', app)
-  await expect(page.locator('.hero .example')).toHaveAttribute('href', sample)
-  await expect(page.locator('.hero .example')).toHaveText('Preview 100 USDT0 in USDC')
+  await expect(page.locator('.hero .cta-secondary')).toHaveAttribute('href', '#how')
+  await expect(page.locator('.hero .wallets li')).toHaveText(['MetaMask', 'Kraken Wallet', 'Rabby', 'WalletConnect'])
+  await expect(page.locator('.orbit .venue .name')).toHaveText(['Bitget', 'Baseline', 'Helixbox', 'Tsolver', 'Arc', 'Rosato'])
+  await expect(page.locator('.orbit .venue img')).toHaveCount(6)
+  await expect(page.locator('#how .example')).toHaveAttribute('href', sample)
+  await expect(page.locator('#how .example')).toHaveText('Preview 100 USDT0 in USDC')
   const schema = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(s => JSON.parse(s))
   expect(schema.find(s => s['@type'] === 'WebPage').about.sameAs).toBe('https://inkonchain.com/')
   expect(schema.find(s => s['@type'] === 'HowTo').step).toHaveLength(5)
@@ -137,11 +141,13 @@ test('Ink opens on the right chain and only sends the placement and network with
     })
     return calls
   })
-  expect(clicks).toEqual(['hero', 'example', 'steps', 'closing'].map(placement => [
+  expect(clicks).toEqual(['hero', 'example', 'closing'].map(placement => [
     'event', 'trade_click', { chainId: '57073', cta_placement: placement, destination: 'swap_app', page_location: canonical },
   ]))
   await page.setViewportSize({ width: 320, height: 640 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  const rows = await page.locator('.hero .wallets li').evaluateAll(items => items.map(item => item.getBoundingClientRect().top))
+  expect(new Set(rows).size).toBe(2)
   for (const route of ['/supported-chains', '/stablecoin-swaps']) {
     await page.goto(route)
     await expect(page.locator('main a[href="/swap/ink/"]')).toBeVisible()
