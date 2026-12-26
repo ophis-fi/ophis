@@ -1,20 +1,8 @@
-/**
- * POST /api/beat-market
- *
- * Returns a reference all-DEX (KyberSwap) sell quote for a token pair so the
- * trade widget can show "you save ~X bps vs the best DEX-aggregator route".
- * Browser → this function → KyberSwap.
- *
- * Server-side because KyberSwap 403s a browser User-Agent and serves no CORS
- * headers, so the FE cannot call it directly. This proxy sets a browser-like
- * UA and returns only the single number the widget needs (the reference
- * amountOut), never the full route. Holds no secrets; KyberSwap's aggregator
- * API is itself keyless and public.
- *
- * Mirrors the security posture of functions/api/intent.ts: origin allow-list,
- * per-IP Cloudflare Rate Limiting binding (isolate fallback), bounded upstream timeout, generic
- * errors, no-store.
- */
+// Indicative sell comparison only. This endpoint never builds or selects a swap.
+import { getKyberReference } from '../_shared/kyber-reference.ts'
+import { isAmount, isToken, type ReferenceInput, type ReferenceResult } from '../_shared/market-reference.ts'
+import { readLimitedBody } from '../_shared/readLimitedBody.ts'
+import { getVeloraReference, VELORA_CHAINS } from '../_shared/velora-reference.ts'
 
 interface RateLimitBinding {
   limit(input: { key: string }): Promise<{ success: boolean }>
@@ -23,17 +11,14 @@ interface RateLimitBinding {
 interface Env {
   /** Cloudflare Rate Limiting binding for authoritative per-IP admission. */
   OPHIS_BEAT_MARKET_RATE_LIMITER?: RateLimitBinding
+  KYBERSWAP_API_KEY?: string
 }
 
 type ErrorCode = 'BAD_INPUT' | 'UNSUPPORTED' | 'UPSTREAM' | 'TIMEOUT' | 'RATE_LIMITED' | 'FORBIDDEN'
 
-type BeatMarketResponse =
-  | { ok: true; data: { source: 'kyberswap'; amountOut: string } }
-  | { ok: false; error: { code: ErrorCode; message: string } }
+type Reference = { source: 'kyberswap' | 'velora'; amountOut: string }
+type BeatMarketResponse = { ok: true; data: Reference } | { ok: false; error: { code: ErrorCode; message: string } }
 
-// KyberSwap aggregator path-slug per chain. Only chains KyberSwap serves; an
-// unlisted chain returns UNSUPPORTED (the widget just hides the number) rather
-// than erroring. Mirrors KYBER_SLUG in apps/mcp-server/src/ophis.ts.
 const KYBER_SLUG: Record<number, string> = {
   1: 'ethereum',
   10: 'optimism',
@@ -45,12 +30,11 @@ const KYBER_SLUG: Record<number, string> = {
   59144: 'linea',
 }
 
-const TIMEOUT_MS = 6000
-// KyberSwap's "expected no-route" error codes, mirrored from the solver's
-// classification (apps/backend/crates/solvers/src/infra/dex/kyberswap/mod.rs):
-// the pair is unknown or unroutable, not an API failure.
-const KYBER_NO_ROUTE_CODES = new Set([4008, 4009, 4010, 4011, 4221])
-const MAX_AMOUNT_LEN = 80 // a uint256 in decimal is at most 78 digits
+const TTL_MS = 5000
+const CACHE_SIZE = 256
+// Share only completed, wallet-independent data across requests in a Workers isolate.
+const cache = new Map<string, { data: Reference; expires: number }>()
+const retryAt = { public: 0, authenticated: 0, velora: 0 }
 
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX_REQUESTS = 60
@@ -80,14 +64,18 @@ function checkRateLimitIsolate(ip: string): { ok: true } | { ok: false; retryAft
   const now = Date.now()
   const cutoff = now - RATE_LIMIT_WINDOW_MS
   if (ipBuckets.size > RATE_LIMIT_MAX_KEYS) {
-    for (const k of Array.from(ipBuckets.keys()).slice(0, ipBuckets.size - RATE_LIMIT_MAX_KEYS + 64)) ipBuckets.delete(k)
+    for (const k of Array.from(ipBuckets.keys()).slice(0, ipBuckets.size - RATE_LIMIT_MAX_KEYS + 64))
+      ipBuckets.delete(k)
   }
   const recent = (ipBuckets.get(ip) ?? []).filter((t) => t >= cutoff)
   if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
     ipBuckets.set(ip, recent)
     // recent[0] is always present here (length >= MAX_REQUESTS > 0); the ?? keeps
     // a slipped invariant from turning Retry-After into NaN.
-    return { ok: false, retryAfterSec: Math.max(1, Math.ceil(((recent[0] ?? now) + RATE_LIMIT_WINDOW_MS - now) / 1000)) }
+    return {
+      ok: false,
+      retryAfterSec: Math.max(1, Math.ceil(((recent[0] ?? now) + RATE_LIMIT_WINDOW_MS - now) / 1000)),
+    }
   }
   recent.push(now)
   ipBuckets.set(ip, recent)
@@ -106,27 +94,57 @@ async function checkRateLimit(env: Env, ip: string): Promise<{ ok: true } | { ok
   return checkRateLimitIsolate(ip)
 }
 
-const isAbortError = (err: unknown): boolean => err instanceof Error && err.name === 'AbortError'
-const timedOut = (): Response => json({ ok: false, error: { code: 'TIMEOUT', message: 'reference timed out' } }, 504)
-
-/**
- * KyberSwap's numeric error code from a failed response body, or NaN for a
- * malformed body. A read aborted by the timeout propagates (it is a timeout,
- * not a malformed body).
- */
-async function readKyberErrorCode(res: Response): Promise<number> {
-  try {
-    const code = ((await res.json()) as { code?: unknown } | null)?.code
-    return typeof code === 'number' ? code : NaN
-  } catch (err: unknown) {
-    if (isAbortError(err)) throw err
-    return NaN
-  }
+function success(data: Reference, ttlMs: number, elapsedMs = 0): Response {
+  return json({ ok: true, data }, 200, {
+    'X-Reference-TTL-Ms': String(ttlMs),
+    'X-Reference-Elapsed-Ms': String(elapsedMs),
+  })
 }
 
-const isAddress = (v: unknown): v is string => typeof v === 'string' && /^0x[0-9a-fA-F]{40}$/.test(v)
-const isAtoms = (v: unknown): v is string =>
-  typeof v === 'string' && /^[0-9]+$/.test(v) && v.length <= MAX_AMOUNT_LEN && v !== '0'
+async function quote(
+  provider: keyof typeof retryAt,
+  input: ReferenceInput,
+  colo: unknown,
+  signal: AbortSignal,
+  fetchQuote: () => Promise<ReferenceResult>,
+): Promise<ReferenceResult> {
+  const start = Date.now()
+  if (retryAt[provider] > start) {
+    return {
+      amountOut: null,
+      status: 429,
+      reason: 'rate_limited',
+      retryAfterSec: Math.ceil((retryAt[provider] - start) / 1000),
+    }
+  }
+  // Best effort per isolate. This does not enforce a global quota.
+  if (provider === 'velora') retryAt.velora = start + 1000
+  let result: ReferenceResult
+  try {
+    result = await fetchQuote()
+  } catch (error) {
+    const timeout = signal.aborted || (error instanceof Error && error.name === 'AbortError')
+    result = { amountOut: null, status: 0, reason: timeout ? 'timeout' : 'fetch_failed' }
+  }
+  if (result.retryAfterSec) {
+    retryAt[provider] = Math.max(retryAt[provider], Date.now() + result.retryAfterSec * 1000)
+  }
+  if (!result.amountOut && result.reason !== 'unsupported') {
+    // Never log requests, provider bodies or exceptions. They can contain credentials.
+    console.warn('market_reference', {
+      provider: provider === 'velora' ? 'velora' : 'kyberswap',
+      status: result.status,
+      code: result.code,
+      reason: result.reason,
+      elapsedMs: Date.now() - start,
+      chainId: input.chainId,
+      sellToken: input.sellToken,
+      buyToken: input.buyToken,
+      colo,
+    })
+  }
+  return result
+}
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const { request, env } = context
@@ -146,7 +164,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   let body: unknown
   try {
-    body = await request.json()
+    body = JSON.parse(await readLimitedBody(request, 4096))
   } catch {
     return json({ ok: false, error: { code: 'BAD_INPUT', message: 'invalid JSON body' } }, 400)
   }
@@ -158,87 +176,71 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (typeof chainId !== 'number' || !Number.isInteger(chainId) || chainId <= 0) {
     return json({ ok: false, error: { code: 'BAD_INPUT', message: 'chainId must be a positive integer' } }, 400)
   }
-  if (!isAddress(sellToken) || !isAddress(buyToken)) {
-    return json({ ok: false, error: { code: 'BAD_INPUT', message: 'sellToken/buyToken must be 0x addresses' } }, 400)
+  if (!isToken(sellToken) || !isToken(buyToken) || sellToken.toLowerCase() === buyToken.toLowerCase()) {
+    return json(
+      { ok: false, error: { code: 'BAD_INPUT', message: 'sellToken/buyToken must be distinct nonzero addresses' } },
+      400,
+    )
   }
-  if (!isAtoms(sellAmount)) {
-    return json({ ok: false, error: { code: 'BAD_INPUT', message: 'sellAmount must be a positive integer string of atoms' } }, 400)
+  if (!isAmount(sellAmount)) {
+    return json(
+      { ok: false, error: { code: 'BAD_INPUT', message: 'sellAmount must be a positive integer string of atoms' } },
+      400,
+    )
   }
 
   const slug = KYBER_SLUG[chainId]
-  if (!slug) {
-    return json({ ok: false, error: { code: 'UNSUPPORTED', message: `no reference aggregator for chain ${chainId}` } }, 200)
+  const velora = VELORA_CHAINS.has(chainId)
+  if (!slug && !velora) {
+    return json(
+      { ok: false, error: { code: 'UNSUPPORTED', message: `no reference aggregator for chain ${chainId}` } },
+      200,
+    )
   }
 
-  const url = `https://aggregator-api.kyberswap.com/${slug}/api/v1/routes?tokenIn=${sellToken}&tokenOut=${buyToken}&amountIn=${sellAmount}`
+  const input = { chainId, sellToken: sellToken.toLowerCase(), buyToken: buyToken.toLowerCase(), sellAmount }
+  const key = env.KYBERSWAP_API_KEY?.trim()
+  const kyber = key ? 'authenticated' : 'public'
+  // Keep cached results local to a market without using location to choose a provider.
+  const id = [kyber, request.cf?.country, chainId, input.sellToken, input.buyToken, sellAmount].join(':')
+  const hit = cache.get(id)
+  const now = Date.now()
+  if (hit && hit.expires > now) return success(hit.data, hit.expires - now)
+
+  // Keep the first answer fresh even if the other provider stalls.
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
-  // The timer bounds the body reads too: KyberSwap answering headers promptly
-  // and then stalling the body must not keep the function pending.
+  const { signal } = controller
+  const timer = setTimeout(() => controller.abort(), velora && slug ? 4000 : 6000)
+  const colo = request.cf?.colo
   try {
-    let upstream: Response
-    try {
-      upstream = await fetch(url, {
-        signal: controller.signal,
-        // KyberSwap 403s the default fetch UA; send a browser-like one. The
-        // client id puts this traffic in its own rate-limit bucket instead of the
-        // tighter anonymous one (same convention as the solver's kyberswap.toml).
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Macintosh) ophis-beat-market',
-          accept: 'application/json',
-          'x-client-id': 'ophis-swap-beat-market',
-        },
+    const [kyberResult, veloraResult] = await Promise.all([
+      slug ? quote(kyber, input, colo, signal, () => getKyberReference(input, slug, key, signal)) : null,
+      velora ? quote('velora', input, colo, signal, () => getVeloraReference(input, signal)) : null,
+    ])
+    let data: Reference | undefined
+    if (kyberResult?.amountOut) data = { source: 'kyberswap', amountOut: kyberResult.amountOut }
+    if (veloraResult?.amountOut && (!data || BigInt(veloraResult.amountOut) > BigInt(data.amountOut))) {
+      data = { source: 'velora', amountOut: veloraResult.amountOut }
+    }
+    if (data) {
+      const finished = Date.now()
+      const expires = (velora && slug ? now : finished) + TTL_MS
+      const oldest = cache.keys().next().value
+      if (cache.size >= CACHE_SIZE && oldest) cache.delete(oldest)
+      cache.set(id, { data, expires })
+      return success(data, Math.max(0, expires - finished), finished - now)
+    }
+    const retry = Math.min(kyberResult?.retryAfterSec ?? Infinity, veloraResult?.retryAfterSec ?? Infinity)
+    if (Number.isFinite(retry)) {
+      return json({ ok: false, error: { code: 'RATE_LIMITED', message: 'reference rate limited' } }, 503, {
+        'retry-after': String(retry),
       })
-    } catch (err: unknown) {
-      if (isAbortError(err)) return timedOut()
-      return json({ ok: false, error: { code: 'UPSTREAM', message: 'failed to reach reference' } }, 502)
     }
-
-    if (!upstream.ok) {
-      const message = `reference returned ${upstream.status}`
-      // Upstream throttling stays visible, with its Retry-After.
-      if (upstream.status === 429) {
-        return json({ ok: false, error: { code: 'RATE_LIMITED', message } }, 503, {
-          'retry-after': upstream.headers.get('retry-after') ?? '60',
-        })
-      }
-      // Only KyberSwap declining the PAIR (a known no-route code in the 4xx
-      // body, e.g. 4011 "token not found") is "no reference", which the widget
-      // hides quietly. Every other failure, a broken slug or endpoint included,
-      // stays a 502 so status-based monitoring keeps seeing it (Cloudflare
-      // renders that as its own "error code: 502" page).
-      if (upstream.status < 500) {
-        let code: number
-        try {
-          code = await readKyberErrorCode(upstream)
-        } catch {
-          // Only an aborted read propagates: the body stalled past the timeout.
-          return timedOut()
-        }
-        if (KYBER_NO_ROUTE_CODES.has(code)) return json({ ok: false, error: { code: 'UPSTREAM', message } }, 200)
-      }
-      return json({ ok: false, error: { code: 'UPSTREAM', message } }, 502)
+    if (kyberResult?.reason === 'timeout' || veloraResult?.reason === 'timeout') {
+      return json({ ok: false, error: { code: 'TIMEOUT', message: 'reference timed out' } }, 504)
     }
-
-    let raw: unknown
-    try {
-      raw = await upstream.json()
-    } catch (err: unknown) {
-      if (isAbortError(err)) return timedOut()
-      return json({ ok: false, error: { code: 'UPSTREAM', message: 'reference returned non-JSON' } }, 502)
-    }
-
-    const amountOut = (raw as { data?: { routeSummary?: { amountOut?: unknown } } })?.data?.routeSummary?.amountOut
-    // Length-cap the upstream value too (symmetric with the inbound sellAmount cap):
-    // a misbehaving / compromised KyberSwap returning a megabyte-long all-digit
-    // string would otherwise flow through to a heavy client-side BigInt parse.
-    if (typeof amountOut !== 'string' || !/^[0-9]+$/.test(amountOut) || amountOut.length > MAX_AMOUNT_LEN) {
-      // No route / unexpected shape: not an error the widget should toast — just
-      // no reference available, so the savings line hides.
-      return json({ ok: false, error: { code: 'UPSTREAM', message: 'no reference route available' } }, 200)
-    }
-
-    return json({ ok: true, data: { source: 'kyberswap', amountOut } })
+    const noRoute = [kyberResult, veloraResult].every((result) => !result || result.reason === 'no_route')
+    return json({ ok: false, error: { code: 'UPSTREAM', message: 'no reference available' } }, noRoute ? 200 : 502)
   } finally {
     clearTimeout(timer)
   }
