@@ -75,7 +75,7 @@ const inkUsdc = '0x2D270e6886d130D724215A266106e6832161EAEd'
 
 const ink = {
   slug: 'ink' as const, name: 'Ink',
-  sell: { name: 'Ink', logo: '/logos/chain-ink.svg' }, buy: usdc,
+  sell: { name: 'USDT0', logo: '/logos/swap-story/usdt0.png' }, buy: usdc,
   title: 'Ink Swap | DEX Aggregator for Ink | Ophis',
   description: 'Swap tokens on Ink with Ophis. Get a USDT0 to native USDC quote, check fees and your minimum received, then sign the order in your wallet.',
   crumb: 'Swap on Ink', eyebrow: 'Ink DEX aggregator',
@@ -219,7 +219,7 @@ const solana = {
 
 export const swapPages = [ethereum, ink, bitcoin, solana].map(page => ({
   ...page,
-  logo: page.slug === 'bitcoin' ? page.buy.logo : page.sell.logo,
+  logo: page.slug === 'bitcoin' ? page.buy.logo : page.slug === 'ink' ? '/logos/chain-ink.svg' : page.sell.logo,
 }))
 export type SwapPage = (typeof swapPages)[number]
 

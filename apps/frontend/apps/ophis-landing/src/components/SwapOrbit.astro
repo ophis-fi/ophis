@@ -4,6 +4,8 @@ import type { SwapPage } from '../data/swapPages'
 
 interface Props { page?: SwapPage }
 const { page } = Astro.props
+const isInk = page?.slug === 'ink'
+const source = isInk ? page : page?.sell
 
 const RING = 36.54 // ring radius, in % of the square
 const point = (deg: number) => {
@@ -64,8 +66,8 @@ const venues = ring.map((node, i) => {
   return { node, deg, ...point(deg) }
 })
 const description = !page ? 'A selection of networks supported by Ophis.'
-  : page.slug === 'ink'
-    ? 'A swap for USDC on Ink with examples of CoW Protocol solvers. Participants vary by auction.'
+  : isInk
+    ? 'A USDT0 to USDC swap on Ink with examples of CoW Protocol solvers. Participants vary by auction.'
   : page.slug === 'solana'
     ? 'A Solana swap on Ophis: SOL goes in, the Ophis solver prices five venues and can route through Jupiter, USDC comes out.'
     : `${page.sell.name} to ${page.buy.name} on Ophis. Review the ${page.name} order details and check the receipt.`
@@ -100,10 +102,10 @@ const description = !page ? 'A selection of networks supported by Ophis.'
 
     <span class="hub"><img src="/logos/swap-story/ophis.svg" alt="Ophis" width="64" height="64" /></span>
 
-    {page && (
+    {source && (
       <span class="node token" style={place(180, 0)}>
-        <span class="disc"><img src={page.sell.logo} alt="" width="66" height="66" /></span>
-        <span class="name"><small>{page.slug === 'ink' ? 'Network' : 'You sell'}</small>{page.sell.name}</span>
+        <span class="disc"><img src={source.logo} alt="" width="66" height="66" /></span>
+        <span class="name"><small>{isInk ? 'Network' : 'You sell'}</small>{source.name}</span>
       </span>
     )}
     {venues.map(({ node, deg }, index) => (
