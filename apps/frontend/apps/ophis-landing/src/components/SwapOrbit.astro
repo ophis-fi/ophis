@@ -65,7 +65,7 @@ const venues = ring.map((node, i) => {
 })
 const description = !page ? 'A selection of networks supported by Ophis.'
   : page.slug === 'ink'
-    ? 'A USDT0 to USDC swap on Ink with examples of CoW Protocol solvers. Participants vary by auction.'
+    ? 'A swap for USDC on Ink with examples of CoW Protocol solvers. Participants vary by auction.'
   : page.slug === 'solana'
     ? 'A Solana swap on Ophis: SOL goes in, the Ophis solver prices five venues and can route through Jupiter, USDC comes out.'
     : `${page.sell.name} to ${page.buy.name} on Ophis. Review the ${page.name} order details and check the receipt.`
@@ -103,7 +103,7 @@ const description = !page ? 'A selection of networks supported by Ophis.'
     {page && (
       <span class="node token" style={place(180, 0)}>
         <span class="disc"><img src={page.sell.logo} alt="" width="66" height="66" /></span>
-        <span class="name"><small>You sell</small>{page.sell.name}</span>
+        <span class="name"><small>{page.slug === 'ink' ? 'Network' : 'You sell'}</small>{page.sell.name}</span>
       </span>
     )}
     {venues.map(({ node, deg }, index) => (
