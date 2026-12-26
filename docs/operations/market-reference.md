@@ -11,6 +11,6 @@ The widget requests a reference from `POST /api/beat-market` for a final, valid,
 
 ## Verification
 
-Run `pnpm typecheck:functions` and `pnpm test:functions`. For a read-only smoke check, compare a listed pair twice with the same chain, addresses and sell amount. A cache hit returns the same provider and output with a shorter `X-Reference-TTL-Ms`. The reuse window is at most five seconds. The browser shares requests in progress and retains a paired estimate only while that same Ophis quote is valid.
+Run `pnpm typecheck:functions` and `pnpm test:functions`. For a read-only smoke check, compare a listed pair twice with the same chain, addresses and sell amount. A cache hit returns the same provider and output with a shorter `X-Reference-TTL-Ms`. The reuse window is at most five seconds. The browser subtracts transport and parsing time, using `X-Reference-Elapsed-Ms` to avoid counting the server wait twice. Only HTTP 429 pauses requests across inputs. Pages handles upstream cooldowns separately for each provider. The browser shares requests in progress and retains a paired estimate only while that same Ophis quote is valid.
 
 Check `market_reference` events for the provider, status, numeric error code when available, reason, elapsed milliseconds, chain, token addresses and Cloudflare location. A failure can coexist with a successful comparison from the other provider. Never log request bodies, raw upstream errors, wallet addresses, IPs or credentials.

@@ -94,8 +94,11 @@ async function checkRateLimit(env: Env, ip: string): Promise<{ ok: true } | { ok
   return checkRateLimitIsolate(ip)
 }
 
-function success(data: Reference, ttlMs: number): Response {
-  return json({ ok: true, data }, 200, { 'X-Reference-TTL-Ms': String(ttlMs) })
+function success(data: Reference, ttlMs: number, elapsedMs = 0): Response {
+  return json({ ok: true, data }, 200, {
+    'X-Reference-TTL-Ms': String(ttlMs),
+    'X-Reference-Elapsed-Ms': String(elapsedMs),
+  })
 }
 
 async function quote(
@@ -220,11 +223,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       data = { source: 'velora', amountOut: veloraResult.amountOut }
     }
     if (data) {
-      const expires = (velora && slug ? now : Date.now()) + TTL_MS
+      const finished = Date.now()
+      const expires = (velora && slug ? now : finished) + TTL_MS
       const oldest = cache.keys().next().value
       if (cache.size >= CACHE_SIZE && oldest) cache.delete(oldest)
       cache.set(id, { data, expires })
-      return success(data, Math.max(0, expires - Date.now()))
+      return success(data, Math.max(0, expires - finished), finished - now)
     }
     const retry = Math.min(kyberResult?.retryAfterSec ?? Infinity, veloraResult?.retryAfterSec ?? Infinity)
     if (Number.isFinite(retry)) {

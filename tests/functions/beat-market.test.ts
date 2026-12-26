@@ -314,7 +314,12 @@ test('a provider outage or timeout does not discard the other provider’s quote
   const pending = call('208', {}, 'VN');
   await new Promise((r) => setImmediate(r));
   t.mock.timers.tick(4001);
-  assert.equal((await (await pending).json()).data.source, 'kyberswap');
+  const fallback = await pending;
+  assert.equal((await fallback.json()).data.source, 'kyberswap');
+  assert.equal(fallback.headers.get('x-reference-ttl-ms'), '999');
+  assert.equal(fallback.headers.get('x-reference-elapsed-ms'), '4001');
+  const hit = await call('208', {}, 'VN');
+  assert.equal(hit.headers.get('x-reference-elapsed-ms'), '0');
 });
 
 test('429 backs off only the throttled provider and honors Retry-After across inputs', async (t) => {

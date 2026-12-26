@@ -20,7 +20,7 @@ const RETRY_AT = [ENDPOINT, 'retryAt']
 interface MarketReference {
   source: 'kyberswap' | 'velora'
   amountOut: string
-  ttlMs: number
+  expiresAt: number
 }
 
 type BeatMarketApiResponse =
@@ -83,7 +83,8 @@ function buildMarketState(buyAmount: CurrencyAmount<Currency>, reference: Market
 }
 
 async function fetchReference(body: string, client: QueryClient): Promise<MarketReference | null> {
-  if (Date.now() < (client.getQueryData<number>(RETRY_AT) ?? 0)) throw new Error('Reference rate limited')
+  const startedAt = Date.now()
+  if (startedAt < (client.getQueryData<number>(RETRY_AT) ?? 0)) throw new Error('Reference rate limited')
 
   const res = await fetchWithTimeout(ENDPOINT, {
     method: 'POST',
@@ -93,18 +94,26 @@ async function fetchReference(body: string, client: QueryClient): Promise<Market
   })
   if (!res.ok) {
     const retry = res.headers.get('Retry-After')
-    if (retry && (res.status === 429 || res.status === 503)) {
+    // Pages handles upstream 503 cooldowns per provider. Only a 429 limits every input.
+    if (retry && res.status === 429) {
       const until = /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry)
-      if (Number.isFinite(until)) client.setQueryData<number>(RETRY_AT, (prev = 0) => Math.max(prev, until))
+      if (Number.isFinite(until)) {
+        // Keep this single deadline even when Retry-After exceeds the inactive query lifetime.
+        client.setQueryDefaults(RETRY_AT, { gcTime: Infinity })
+        client.setQueryData<number>(RETRY_AT, (prev = 0) => Math.max(prev, until))
+      }
     }
     throw new Error('Reference unavailable')
   }
 
   const ttlMs = Math.min(MAX_AGE_MS, Number(res.headers.get('X-Reference-TTL-Ms') ?? MAX_AGE_MS))
-  return parseReference(await res.json(), ttlMs)
+  // The server already deducted its wait for the other provider. Charge transport and parsing once.
+  const elapsedMs = Math.max(0, Number(res.headers.get('X-Reference-Elapsed-Ms')))
+  const expiresAt = Math.min(startedAt + elapsedMs, Date.now()) + ttlMs
+  return parseReference(await res.json(), expiresAt)
 }
 
-function parseReference(result: BeatMarketApiResponse, ttlMs: number): MarketReference | null {
+function parseReference(result: BeatMarketApiResponse, expiresAt: number): MarketReference | null {
   if (!result.ok && ['UNSUPPORTED', 'UPSTREAM'].includes(result.error.code)) return null
   if (result.ok !== true) throw new Error('Invalid reference response')
 
@@ -117,7 +126,7 @@ function parseReference(result: BeatMarketApiResponse, ttlMs: number): MarketRef
   ) {
     throw new Error('Invalid reference quote')
   }
-  return ttlMs > 0 ? { source, amountOut, ttlMs } : null
+  return expiresAt > Date.now() ? { source, amountOut, expiresAt } : null
 }
 
 export function useBeatMarket(info: ReceiveAmountInfo | null, quoteTimestamp: number | null): BeatMarketState {
@@ -141,7 +150,7 @@ export function useBeatMarket(info: ReceiveAmountInfo | null, quoteTimestamp: nu
           client.fetchQuery<MarketReference | null>({
             queryKey: [ENDPOINT, body],
             queryFn: () => fetchReference(body, client),
-            staleTime: ({ state }) => state.data?.ttlMs ?? 0,
+            staleTime: ({ state }) => (state.data ? Math.max(0, state.data.expiresAt - state.dataUpdatedAt) : 0),
             gcTime: MAX_AGE_MS,
             retry: false,
           }),
