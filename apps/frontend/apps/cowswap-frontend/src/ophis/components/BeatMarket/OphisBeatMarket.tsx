@@ -1,17 +1,3 @@
-/**
- * Pre-trade "beat the market" line for the Ophis swap widget.
- *
- * Drop-in: reads the current quote itself (useGetReceiveAmountInfo) and the
- * reference comparison (useBeatMarket), and renders the savings line, or
- * nothing. Mounted in the trade rate details (quote time) and the swap confirm
- * screen. Renders only when Ophis beats the all-DEX reference (positive saving)
- * on a sell order; otherwise it is invisible.
- *
- * The saving is shown as a concrete dollar amount plus the percentage (e.g.
- * "~$4.82 (0.48%)"), which is more legible than basis points. The dollar figure
- * is the USD value of the extra buy-token Ophis returns over the reference; if no
- * USD price is available it degrades to the percentage alone.
- */
 import { ReactNode, useMemo } from 'react'
 
 import { FiatAmount, TokenAmount } from '@cowprotocol/ui'
@@ -19,10 +5,11 @@ import { FiatAmount, TokenAmount } from '@cowprotocol/ui'
 import styled from 'styled-components/macro'
 
 import { useGetReceiveAmountInfo } from 'modules/trade'
-import { getIsFastQuote, useTradeQuote } from 'modules/tradeQuote'
+import { isQuoteExpired, useTradeQuote } from 'modules/tradeQuote'
 import { useUsdAmount } from 'modules/usdAmount'
 
 import { useBeatMarket } from '../../hooks/useBeatMarket'
+import { ophisSolverRouteLabel } from '../../solvers'
 
 const Wrapper = styled.div`
   display: flex;
@@ -51,9 +38,13 @@ const Sub = styled.span`
 
 export function OphisBeatMarket(): ReactNode {
   const info = useGetReceiveAmountInfo()
-  const { error, fetchParams } = useTradeQuote()
-  const canCompare = !error && !getIsFastQuote(fetchParams)
-  const { status, savingBps, ophisAmount, marketAmount } = useBeatMarket(canCompare ? info : null)
+  const quote = useTradeQuote()
+  const canCompare = !quote.error && !quote.hasParamsChanged && isQuoteExpired(quote) === false
+  const { status, source, savingBps, ophisAmount, marketAmount } = useBeatMarket(
+    canCompare ? info : null,
+    quote.fetchParams?.fetchStartTimestamp ?? quote.localQuoteTimestamp,
+  )
+  const provider = source && ophisSolverRouteLabel(source)
 
   // The extra buy-token Ophis returns over the reference, in the buy currency.
   // Computed before any early return so the USD hook is always called (rules of hooks).
@@ -66,16 +57,16 @@ export function OphisBeatMarket(): ReactNode {
 
   // Hide a sub-1-bps edge: integer bps truncates to 0, and a near-zero saving
   // reads as no saving. Only show a number that rounds to at least 1 bp.
-  if (!canCompare || status !== 'ok' || savingBps == null || savingBps < 1 || !ophisAmount || !marketAmount) return null
+  if (!provider || status !== 'ok' || savingBps == null || savingBps < 1 || !ophisAmount || !marketAmount) return null
 
   const percent = `${(savingBps / 100).toFixed(2)}%`
 
   return (
     <Wrapper>
-      <Headline title="Compared against a reference quote from a public market aggregator. For low-liquidity or volatile pairs the reference can be imprecise, so treat this as an estimate, not a guarantee.">
+      <Headline title="Ophis shows the estimated amount after fees. The reference uses the same sell amount and excludes network costs. Low liquidity or rapid price changes can make the estimate less reliable.">
         {/* FiatAmount already prefixes "≈", so no extra "~" in the dollar branch;
             the percent-only fallback adds its own "~". */}
-        You save{' '}
+        Estimated savings{' '}
         {savedUsd ? (
           <>
             <FiatAmount amount={savedUsd} /> ({percent})
@@ -83,10 +74,10 @@ export function OphisBeatMarket(): ReactNode {
         ) : (
           <>~{percent}</>
         )}{' '}
-        vs. a market reference route
+        vs. {provider} at quote time
       </Headline>
       <Sub>
-        Ophis <TokenAmount amount={ophisAmount} tokenSymbol={ophisAmount.currency} /> · market{' '}
+        Ophis <TokenAmount amount={ophisAmount} tokenSymbol={ophisAmount.currency} /> · {provider}{' '}
         <TokenAmount amount={marketAmount} tokenSymbol={marketAmount.currency} />
       </Sub>
     </Wrapper>

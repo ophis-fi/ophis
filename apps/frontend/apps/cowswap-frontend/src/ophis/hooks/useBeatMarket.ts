@@ -1,173 +1,165 @@
-/**
- * Hook: the pre-trade "beat the market" number.
- *
- * Given the current Ophis quote (ReceiveAmountInfo), fetches a reference
- * all-DEX (KyberSwap) quote for the same sell via the CF Pages Function
- * /api/beat-market and computes how many bips better Ophis executes.
- *
- * Scope: SELL orders only (KyberSwap's public routes API is exact-in). Only a
- * POSITIVE saving is ever surfaced: the reference is the aggregator's gross
- * output (the user still pays gas + MEV on a real DEX route), while the Ophis
- * figure is net of network costs, so a non-positive raw delta does NOT mean
- * Ophis is worse — we just hide it rather than show a misleading negative.
- *
- * The endpoint is the CF Pages Function at functions/api/beat-market.ts.
- */
-import { useEffect, useRef, useState } from 'react'
+import { useAtomValue } from 'jotai'
+import { useEffect, useMemo, useState } from 'react'
 
+import { NATIVE_CURRENCY_ADDRESS } from '@cowprotocol/common-const'
+import { fetchWithTimeout } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
+
+import { atomWithQuery } from 'jotai-tanstack-query'
+import { maxUint256 } from 'viem'
 
 import type { ReceiveAmountInfo } from 'modules/trade'
 
+import type { QueryClient } from '@tanstack/react-query'
+
 const ENDPOINT = '/api/beat-market'
 const DEBOUNCE_MS = 500
-// The native-ETH sentinel KyberSwap (and OKX-style aggregators) expect.
-const AGG_NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'
+const MAX_AGE_MS = 5000
+const RETRY_AT = [ENDPOINT, 'retryAt']
+
+interface MarketReference {
+  source: 'kyberswap' | 'velora'
+  amountOut: string
+  ttlMs: number
+}
 
 type BeatMarketApiResponse =
-  | { ok: true; data: { source: string; amountOut: string } }
-  | { ok: false; error: { code: string; message: string } }
+  | { ok: true; data: Pick<MarketReference, 'source' | 'amountOut'> }
+  | { ok: false; error: { code: string } }
 
 export type BeatMarketStatus = 'idle' | 'pending' | 'ok' | 'error'
 
 export interface BeatMarketState {
   status: BeatMarketStatus
-  /** Bips Ophis beats the reference by (always > 0 when present; null otherwise). */
+  source: MarketReference['source'] | null
   savingBps: number | null
-  /** Ophis net output for the sell (the buy currency). */
   ophisAmount: CurrencyAmount<Currency> | null
-  /** Reference all-DEX output for the same sell (same buy currency). */
   marketAmount: CurrencyAmount<Currency> | null
 }
 
-const IDLE: BeatMarketState = { status: 'idle', savingBps: null, ophisAmount: null, marketAmount: null }
-const ERROR: BeatMarketState = { status: 'error', savingBps: null, ophisAmount: null, marketAmount: null }
+const IDLE: BeatMarketState = { status: 'idle', source: null, savingBps: null, ophisAmount: null, marketAmount: null }
+const ERROR: BeatMarketState = { ...IDLE, status: 'error' }
+const PENDING: BeatMarketState = { ...IDLE, status: 'pending' }
 
 interface BeatMarketRequest {
   chainId: number
   sellToken: string
   buyToken: string
   sellAmount: string
-  ophisOutAtoms: string
-  buyAmount: CurrencyAmount<Currency>
-  signature: string
 }
 
-/** The address an aggregator wants for a currency: the token address, else the native sentinel. */
-function aggAddress(currency: Currency): string | null {
-  return currency.isToken ? currency.address : AGG_NATIVE
+function aggAddress(currency: Currency): string {
+  return currency.isToken ? currency.address : NATIVE_CURRENCY_ADDRESS
 }
 
 export function buildBeatMarketRequest(info: ReceiveAmountInfo | null): BeatMarketRequest | null {
   if (!info?.isSell) return null
-  const sellAmount = info.afterNetworkCosts.sellAmount
-  const buyAmount = info.afterNetworkCosts.buyAmount
+  const { sellAmount } = info.amountsToSign
+  const { buyAmount } = info.afterPartnerFees
   const chainId = sellAmount.currency.chainId
-  // A bridge trade buys on another chain: no single-chain aggregator can quote
-  // it, and asking one with the destination token address only earned a
-  // "token not found" that surfaced as a 502 in every bridge session.
-  if (buyAmount.currency.chainId !== chainId) return null
-  const sellToken = aggAddress(sellAmount.currency)
-  const buyToken = aggAddress(buyAmount.currency)
-  const sellAtoms = sellAmount.quotient.toString()
-  const ophisOutAtoms = buyAmount.quotient.toString()
-  if (!chainId || !sellToken || !buyToken || sellAtoms === '0') return null
+  // A single-chain aggregator cannot price a bridge destination.
+  if (!chainId || buyAmount.currency.chainId !== chainId || !sellAmount.greaterThan(0)) return null
 
   return {
     chainId,
-    sellToken,
-    buyToken,
-    sellAmount: sellAtoms,
-    ophisOutAtoms,
-    buyAmount,
-    signature: `${chainId}|${sellToken}|${buyToken}|${sellAtoms}|${ophisOutAtoms}`,
+    sellToken: aggAddress(sellAmount.currency),
+    buyToken: aggAddress(buyAmount.currency),
+    sellAmount: sellAmount.quotient.toString(),
   }
 }
 
-function isValidMarketResponse(body: BeatMarketApiResponse): body is Extract<BeatMarketApiResponse, { ok: true }> {
-  return body.ok && !!body.data && /^[0-9]+$/.test(body.data.amountOut) && body.data.amountOut.length <= 80
-}
-
-function buildMarketState(request: BeatMarketRequest, amountOut: string): BeatMarketState {
-  const ophisOut = BigInt(request.ophisOutAtoms)
-  const marketOut = BigInt(amountOut)
-  if (marketOut <= 0n || ophisOut <= marketOut) return IDLE
+function buildMarketState(buyAmount: CurrencyAmount<Currency>, reference: MarketReference): BeatMarketState {
+  const ophisOut = BigInt(buyAmount.quotient.toString())
+  const marketOut = BigInt(reference.amountOut)
+  if (ophisOut <= marketOut) return IDLE
 
   return {
     status: 'ok',
+    source: reference.source,
     savingBps: Number(((ophisOut - marketOut) * 10_000n) / marketOut),
-    ophisAmount: request.buyAmount,
-    marketAmount: CurrencyAmount.fromRawAmount(request.buyAmount.currency, amountOut),
+    ophisAmount: buyAmount,
+    marketAmount: CurrencyAmount.fromRawAmount(buyAmount.currency, reference.amountOut),
   }
 }
 
-async function fetchBeatMarketState(request: BeatMarketRequest, signal: AbortSignal): Promise<BeatMarketState> {
-  const res = await fetch(ENDPOINT, {
+async function fetchReference(body: string, client: QueryClient): Promise<MarketReference | null> {
+  if (Date.now() < (client.getQueryData<number>(RETRY_AT) ?? 0)) throw new Error('Reference rate limited')
+
+  const res = await fetchWithTimeout(ENDPOINT, {
     method: 'POST',
-    signal,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      chainId: request.chainId,
-      sellToken: request.sellToken,
-      buyToken: request.buyToken,
-      sellAmount: request.sellAmount,
-    }),
+    body,
+    timeout: 10000,
   })
-  if (!res.ok) return ERROR
-
-  let body: BeatMarketApiResponse
-  try {
-    body = (await res.json()) as BeatMarketApiResponse
-  } catch {
-    return ERROR
+  if (!res.ok) {
+    const retry = res.headers.get('Retry-After')
+    if (retry && (res.status === 429 || res.status === 503)) {
+      const until = /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry)
+      if (Number.isFinite(until)) client.setQueryData<number>(RETRY_AT, (prev = 0) => Math.max(prev, until))
+    }
+    throw new Error('Reference unavailable')
   }
-  return isValidMarketResponse(body) ? buildMarketState(request, body.data.amountOut) : IDLE
+
+  const ttlMs = Math.min(MAX_AGE_MS, Number(res.headers.get('X-Reference-TTL-Ms') ?? MAX_AGE_MS))
+  return parseReference(await res.json(), ttlMs)
 }
 
-export function useBeatMarket(info: ReceiveAmountInfo | null): BeatMarketState {
-  const [state, setState] = useState<BeatMarketState>(IDLE)
+function parseReference(result: BeatMarketApiResponse, ttlMs: number): MarketReference | null {
+  if (!result.ok && ['UNSUPPORTED', 'UPSTREAM'].includes(result.error.code)) return null
+  if (result.ok !== true) throw new Error('Invalid reference response')
 
-  const abortRef = useRef<AbortController | null>(null)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const requestIdRef = useRef(0)
+  const { source, amountOut } = result.data
+  if (
+    (source !== 'kyberswap' && source !== 'velora') ||
+    typeof amountOut !== 'string' ||
+    !/^[1-9]\d{0,77}$/.test(amountOut) ||
+    BigInt(amountOut) > maxUint256
+  ) {
+    throw new Error('Invalid reference quote')
+  }
+  return ttlMs > 0 ? { source, amountOut, ttlMs } : null
+}
 
+export function useBeatMarket(info: ReceiveAmountInfo | null, quoteTimestamp: number | null): BeatMarketState {
   const request = buildBeatMarketRequest(info)
-  const signature = request ? request.signature : ''
-
+  const body = request ? JSON.stringify(request) : ''
+  const [settled, setSettled] = useState('')
   useEffect(() => {
-    if (timerRef.current) clearTimeout(timerRef.current)
-    abortRef.current?.abort()
+    const timer = setTimeout(() => setSettled(body), DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [body])
 
-    if (!request) {
-      setState(IDLE)
-      return
-    }
+  const buyAmount = info?.afterPartnerFees.buyAmount
+  const netOutput = buyAmount?.quotient.toString()
+  // Keep the paired estimate for this quote. Only the underlying reference can be reused by a different quote.
+  const query = useMemo(
+    () =>
+      atomWithQuery<MarketReference | null>(() => ({
+        queryKey: [ENDPOINT, body, quoteTimestamp, netOutput],
+        enabled: !!body && body === settled && quoteTimestamp !== null,
+        queryFn: ({ client }) =>
+          client.fetchQuery<MarketReference | null>({
+            queryKey: [ENDPOINT, body],
+            queryFn: () => fetchReference(body, client),
+            staleTime: ({ state }) => state.data?.ttlMs ?? 0,
+            gcTime: MAX_AGE_MS,
+            retry: false,
+          }),
+        staleTime: ({ state }) => (state.data ? Infinity : 0),
+        // Approval can unmount the widget for the remainder of the one-minute quote.
+        gcTime: 60_000,
+        retry: false,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+      })),
+    [body, settled, quoteTimestamp, netOutput],
+  )
+  const { data, isPending, isError } = useAtomValue(query)
 
-    const id = ++requestIdRef.current
-    setState((s) => ({ ...s, status: 'pending' }))
-
-    timerRef.current = setTimeout(() => {
-      const controller = new AbortController()
-      abortRef.current = controller
-      fetchBeatMarketState(request, controller.signal)
-        .then((nextState) => {
-          if (id === requestIdRef.current) setState(nextState)
-        })
-        .catch(() => {
-          if (!controller.signal.aborted && id === requestIdRef.current) setState(ERROR)
-        })
-    }, DEBOUNCE_MS)
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-    }
-    // `signature` captures every input that should trigger a refetch; `info` is
-    // read inside but only its (signature-covered) amounts matter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature])
-
-  // Abort any in-flight request on unmount.
-  useEffect(() => () => abortRef.current?.abort(), [])
-
-  return state
+  return useMemo(() => {
+    if (!body || !buyAmount || quoteTimestamp === null) return IDLE
+    if (isPending || (body !== settled && !data)) return PENDING
+    if (isError) return ERROR
+    return data ? buildMarketState(buyAmount, data) : IDLE
+  }, [body, buyAmount, quoteTimestamp, settled, isPending, isError, data])
 }
