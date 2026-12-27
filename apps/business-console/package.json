@@ -35,6 +35,11 @@
     "viem": "2.57.16"
   },
   "pnpm": {
+    "overrides": {
+      "es-toolkit@<1.53.1": "1.53.2",
+      "miniflare>ws@8.21.0": "8.23.4",
+      "viem>ws@8.21.0": "8.23.4"
+    },
     "patchedDependencies": {
       "picomatch@2.3.2": "../../patches/picomatch@2.3.2.patch",
       "picomatch@4.0.7": "../../patches/picomatch@4.0.7.patch"
@@ -48,7 +53,7 @@
     "@types/react-dom": "19.3.0",
     "playwright-core": "1.64.1",
     "typescript": "5.9.3",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "4.1.12",
     "wrangler": "4.156.2"
   }
