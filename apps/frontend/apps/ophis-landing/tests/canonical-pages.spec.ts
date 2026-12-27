@@ -158,6 +158,14 @@ test('Ink opens on the right chain and only sends the placement and network with
   }
 })
 
+test('stablecoin illustration shows the token pair without a network badge', async ({ page }) => {
+  await page.goto('/stablecoin-swaps')
+  const diagram = page.locator('.visual svg')
+  await expect(diagram.locator('text')).toHaveText(['USDT0', 'USDC'])
+  await expect(diagram.locator('image[href*="chain-ink"]')).toHaveCount(0)
+  await expect(diagram).toHaveAccessibleName('An example swap from USDT0 to USDC through Ophis.')
+})
+
 test('swap guides open the selected network with a labeled BTC example and no recipient', async ({ page }) => {
   for (const [network, target] of [
     ['ethereum', '#/1/swap'],
@@ -211,10 +219,14 @@ for (const p of PAGES) {
     expect(types).toContain('BreadcrumbList')
     expect(types).toContain('FAQPage')
 
-    if (['/supported-chains', '/swap/ink', '/swap/ethereum', '/swap/bitcoin', '/swap/solana'].includes(p.route)) {
-      await expect(page.locator('main')).not.toContainText('Last updated')
-    } else {
+    if (p.route === '/ai-agent-crypto-swap-api') {
       await expect(page.locator('.updated time')).toBeVisible()
+    } else {
+      await expect(page.locator('main')).not.toContainText('Last updated')
+      if (!['/supported-chains', '/swap/ink', '/swap/ethereum', '/swap/bitcoin', '/swap/solana'].includes(p.route)) {
+        await expect(page.locator('.visual svg')).toBeVisible()
+        if (p.route.startsWith('/learn/')) await expect(page.locator('aside dl dt')).toHaveCount(3)
+      }
     }
   })
 }
@@ -222,9 +234,28 @@ for (const p of PAGES) {
 test('/learn hub renders and links every guide', async ({ page }) => {
   await page.goto('/learn')
   await expect(page.locator('main h1')).toHaveText('Learn')
+  await expect(page.locator('main')).not.toContainText('Last updated')
+  await expect(page.locator('.visual svg')).toBeVisible()
   for (const p of PAGES.filter((x) => x.route.startsWith('/learn/'))) {
     await expect(page.locator(`.hub a[href="${p.route}/"]`)).toBeVisible()
   }
+})
+
+test('Learn finds guides across topics and restores the list when cleared', async ({ page }) => {
+  await page.goto('/learn')
+  const search = page.getByRole('searchbox')
+  const results = page.locator('#guides li:visible')
+  const total = await results.count()
+  await search.fill('  SIGNED   slippage ')
+  await expect(results).toHaveCount(1)
+  await expect(results.locator('a')).toHaveAttribute('href', '/learn/slippage-vs-signed-limit/')
+  await search.fill('EIP-712')
+  await expect(results.locator('a')).toHaveAttribute('href', '/learn/what-is-eip-712/')
+  await search.fill('nothing-matches')
+  await expect(page.locator('#guides section:visible')).toHaveCount(0)
+  await expect(page.locator('.finder [role="status"]')).toContainText('No results')
+  await search.clear()
+  await expect(results).toHaveCount(total)
 })
 
 test('pricing page includes Arc in the standard capture policy', async ({ page }) => {
@@ -244,7 +275,6 @@ test('pricing page includes Arc in the standard capture policy', async ({ page }
   await expect(body).toContainText('Arc uses the same backend market-order policy')
   await expect(body).toContainText('Out-of-market limit orders pay the signed base without this backend improvement fee')
   await expect(body).toContainText('Historical base-only trades retain their original fees')
-  await expect(page.locator('.updated time')).toHaveAttribute('datetime', /2026-12-20/)
 })
 
 test('acquisition pages are linked from their relevant guides', async ({ page }) => {

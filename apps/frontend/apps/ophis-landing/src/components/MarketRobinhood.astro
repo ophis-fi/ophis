@@ -1,0 +1,47 @@
+<svg viewBox="0 0 500 385" role="img" aria-label="Ophis batch settlement on Robinhood Chain, chain ID 4663.">
+  <defs>
+    <linearGradient id="settlement" x2=".35" y2="1">
+      <stop stop-color="#fff9f3" />
+      <stop offset="1" stop-color="#f8cfb5" />
+    </linearGradient>
+    <linearGradient id="chain" x2=".4" y2="1">
+      <stop stop-color="#f4ffd2" />
+      <stop offset="1" stop-color="#d0fa54" />
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#a8ab53" />
+      <stop offset=".48" stop-color="#b3d737" />
+      <stop offset=".53" stop-color="#e0ff84" />
+      <stop offset="1" stop-color="#95b031" />
+    </linearGradient>
+    <path id="plate" d="M-139-11-20-61Q0-71 20-61L139-11Q161 0 139 11L20 61Q0 71-20 61L-139 11Q-161 0-139-11Z" />
+  </defs>
+  <g transform="translate(250 287)">
+    <ellipse rx="217" ry="86" fill="none" stroke="#cfa68d" stroke-dasharray="3 7" stroke-width="1.5" />
+    <use href="#plate" y="10" class="depth" fill="url(#rim)" stroke="#aabe68" />
+    <use href="#plate" fill="url(#chain)" stroke="#a7be51" />
+    <image href="/logos/robinhood-feather.svg" x="-36" y="-48" width="72" height="96" transform="scale(1 .7)" style="filter:brightness(0)" />
+  </g>
+  <g stroke="#c3a28d" stroke-width="1.5">
+    {[-126, 126].map(x => (
+      <g transform={`translate(${250 + x} 0)`}>
+        <path d="M0 86V287" stroke-dasharray="4 5" />
+        <ellipse rx="5" ry="3" cy="287" fill="#fff" />
+      </g>
+    ))}
+  </g>
+  <g transform="translate(250 86)">
+    <use href="#plate" y="10" class="depth" fill="#ebbb9a" stroke="#c69d80" />
+    <use href="#plate" fill="url(#settlement)" stroke="#d5ac91" />
+    <use href="#plate" transform="scale(.9)" fill="none" stroke="white" />
+    <image href="/logos/swap-story/ophis.svg" x="-48" y="-48" width="96" height="96" transform="scale(1 .73)" />
+  </g>
+  <circle cx="250" cy="191" r="26" fill="#fffdfb" stroke="#d7b6a4" />
+  <g fill="none" stroke="#a8704b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+    <path d="M240 176v30m-7-7 7 7 7-7m13 7v-30m-7 7 7-7 7 7" />
+  </g>
+</svg>
+<style>
+  svg { display: block; width: 100%; background: radial-gradient(closest-side, #fff2e8, transparent); }
+  .depth { filter: drop-shadow(0 12px 10px #56311922); }
+</style>

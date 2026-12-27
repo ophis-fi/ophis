@@ -5,6 +5,7 @@
  * Ophis-specific facts second; fee and chain claims link to the canonical
  * /pricing and /supported-chains pages rather than restating numbers.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -59,18 +60,18 @@ const FAQS = [
   description="Compare DEX aggregators, swap rates and executable quotes. Learn how intent-based solvers settle wallet-signed orders within your minimum received."
   path="/learn/intent-based-dex-aggregator/"
   heading="What is an intent-based DEX aggregator?"
-  lede="You sign the outcome you want, a solver competition executes it. Here is how intents differ from routers and RFQs, and why batch auctions change the trader's position."
+  lede="You choose what to sell and the minimum you’ll accept. Solvers compete to find an execution route within those terms."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> an intent-based DEX aggregator lets you sign what you want
-    (sell this token, receive at least that amount) instead of submitting a routed swap transaction
-    yourself. For standard Ophis EVM ERC-20 orders, competing solvers submit the settlement and
-    pay its gas; the settlement contract enforces your signed limit. Offchain submission and uniform
-    clearing prices in batch auctions mitigate common MEV, while settlement can still be public.
-    Ophis uses this design for supported EVM orders; native Solana swaps and bridges have distinct execution flows.
-  </p>
+  <LearnExample
+    title="From a signed order to a swap"
+    rows={[
+      ['Your order', 'You specify the tokens, amounts, receiver and expiry.'],
+      ['The auction', 'Solvers compare liquidity sources and propose ways to fill the order.'],
+      ['Settlement', 'The contract checks the signed terms. If no route meets them, the order can expire unfilled.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

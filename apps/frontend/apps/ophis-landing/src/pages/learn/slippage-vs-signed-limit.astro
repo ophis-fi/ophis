@@ -5,6 +5,7 @@
  * pre-authorized worse price, a signed limit is an enforced floor. Surplus
  * wording mirrors /pricing and llms.txt exactly.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -43,16 +44,18 @@ const FAQS = [
   description="Router minimum-output bounds and signed-order limits are both contract-enforced. Compare their submission, execution and failure models."
   path="/learn/slippage-vs-signed-limit/"
   heading="Slippage vs a signed limit price"
-  lede="Both models enforce a minimum output. The differences are how orders are submitted, who chooses the route, and how execution and failure costs are handled."
+  lede="A quote shows the expected result. The minimum sets the worst result you agree to accept. See how a router and a signed order enforce that boundary."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> router minimum-output bounds and signed limits both
-    enforce the minimum you authorize. Ophis adds offchain order submission, solver routing
-    and uniform batch prices per token pair. The solver's settlement can still be public;
-    the slippage band is not a guarantee of execution at the reference quote.
-  </p>
+  <LearnExample
+    title="A quote of 1,000 USDC"
+    rows={[
+      ['Tolerance', 'At 0.5% slippage, the allowed difference is 5 USDC.'],
+      ['Minimum', 'The resulting minimum for a full fill is 995 USDC.'],
+      ['Execution', 'A full fill at 997 USDC meets the limit. A full fill at 994 USDC fails it.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

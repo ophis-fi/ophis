@@ -1,7 +1,7 @@
 ---
 import Base, { type Props } from './Base.astro'
 import Nav from '../components/Nav.astro'
-import HomeFooter from '../components/HomeFooter.astro'
+import Footer from '../components/Footer.astro'
 ---
 <Base {...Astro.props}>
   <slot name="head" slot="head" />
@@ -12,7 +12,7 @@ import HomeFooter from '../components/HomeFooter.astro'
       <slot />
     </div>
   </main>
-  <HomeFooter />
+  <Footer />
 </Base>
 
 <style>

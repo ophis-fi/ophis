@@ -1,0 +1,68 @@
+---
+import Coin from './LearnArtCoin.astro'
+import Markets from './LearnArtMarkets.astro'
+import Agents from './LearnArtAgents.astro'
+
+interface Props { path: string }
+const slug = Astro.props.path.split('/')[2] || 'hub'
+// The hub renders the complete set together, so each drawing needs its own paint references.
+const id = 'la-' + slug
+const paint = ['paper', 'peach', 'edge', 'ink', 'shade'].map(key => `--la-${key}:url(#${id}-${key})`).join(';')
+---
+<svg
+  class="learn-art" viewBox="0 0 480 340" aria-hidden="true" focusable="false"
+  style={`display:block;width:100%;height:auto;${paint}`}
+  color="#202125" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+>
+  <defs>
+    <linearGradient id={id + '-paper'} x2=".7" y2="1">
+      <stop stop-color="#fff" /><stop offset=".55" stop-color="#fffaf6" /><stop offset="1" stop-color="#f8ddce" />
+    </linearGradient>
+    <linearGradient id={id + '-peach'} x2=".85" y2="1">
+      <stop stop-color="#fff3e7" /><stop offset=".43" stop-color="#fbdac5" /><stop offset="1" stop-color="#f4aa80" />
+    </linearGradient>
+    <linearGradient id={id + '-edge'}>
+      <stop stop-color="#f7bb99" /><stop offset=".6" stop-color="#d78861" /><stop offset="1" stop-color="#ffccae" />
+    </linearGradient>
+    <linearGradient id={id + '-ink'} x2=".9" y2=".7">
+      <stop stop-color="#595955" /><stop offset=".5" stop-color="#323438" /><stop offset="1" stop-color="#17181a" />
+    </linearGradient>
+    <radialGradient id={id + '-shade'}>
+      <stop stop-color="#73432b" stop-opacity=".24" /><stop offset=".69" stop-color="#99694c" stop-opacity=".09" />
+      <stop offset="1" stop-color="#b97554" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="243" cy="292" rx="196" ry="36" fill="var(--la-shade)" stroke="none" />
+
+  {slug === 'hub' && (
+    <g>
+      <path d="M45 218 91 107 Q186 114 240 173 Q311 110 390 107 L435 218V239Q327 247 262 298Q240 311 218 298Q130 248 45 239Z" fill="var(--la-ink)" />
+      <path d="M45 218 91 107 Q186 114 240 173 Q311 110 390 107 L435 218V231Q322 238 258 292Q240 302 222 292Q126 242 45 231Z" fill="var(--la-edge)" />
+      {[false,true].map(flip => (
+        <g transform={flip ? 'translate(480 0) scale(-1 1)' : undefined}>
+          <path d="M56 202V225Q149 224 225 284L240 282V263Z" fill="var(--la-paper)" />
+          <path d="M57 213Q143 212 219 268M62 219Q137 217 201 262" stroke="#bb8367" stroke-width="1.4" />
+          <path d="M57 204 98 99Q175 97 240 163V274Q156 212 57 204Z" fill="#fff7ef" />
+          <path d="M68 191 113 91Q189 93 240 163V274Q171 201 68 191Z" fill="var(--la-paper)" />
+          <path d="M189 115Q230 138 240 163V274Q224 253 206 244Z" fill="#b57e5b" stroke="none" opacity=".14" />
+          <path d="M87 184 121 103" stroke="#fff" stroke-width="5" />
+          <g transform="skewX(-19)" stroke-width="2" stroke="#885237">
+            <path d="M168 125Q204 133 224 152" stroke="currentColor" stroke-width="6" />
+            <path d="M166 141Q209 148 248 184M165 152Q219 162 251 197M164 163Q207 169 239 199M163 175Q209 182 254 225" />
+          </g>
+        </g>
+      ))}
+      <path d="M185 100Q201 111 209 120L178 235V279L158 256 141 259V217Z" fill="var(--la-peach)" />
+      <path d="M141 217Q158 222 178 235V279L158 256 141 259Z" fill="var(--la-edge)" />
+      <path d="M148 219 190 116" stroke="#fff" stroke-width="3" />
+      <ellipse cx="243" cy="175" rx="79" ry="18" stroke="none" fill="var(--la-shade)" />
+      <path d="M163 46C86 22 71 77 165 88M318 99C392 114 414 66 334 53" stroke-width="1.6" stroke-dasharray="4 7" />
+      <Coin x={238} y={87} r={67} tilt={-13} />
+      <path d="M324 22Q325 40 342 43Q325 44 322 63Q320 45 303 43Q321 40 324 22Z" fill="var(--la-peach)" />
+      <path d="M149 49V71M138 60H160" stroke-width="3.5" />
+    </g>
+  )}
+  <Markets slug={slug} />
+  <Agents slug={slug} />
+</svg>

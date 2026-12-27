@@ -1,0 +1,47 @@
+---
+const examples = [
+  { symbol: 'AAPLc', x: 160, angle: -12, tint: '#d8a585' },
+  { symbol: 'NVDAc', x: 340, angle: 12, tint: '#7fa2d5' },
+]
+---
+<svg viewBox="0 0 500 385" role="img" aria-label="Examples of Coinbase Tokenized Stocks on Base, AAPLc and NVDAc.">
+  <defs>
+    <linearGradient id="paper" x2=".2" y2="1">
+      <stop stop-color="#fff" />
+      <stop offset="1" stop-color="#fcfaf8" />
+    </linearGradient>
+    <linearGradient id="seal" x2=".3" y2="1">
+      <stop stop-color="#fff3e8" />
+      <stop offset="1" stop-color="#f2bc9b" />
+    </linearGradient>
+    <clipPath id="stock-icon"><circle cy="-65" r="34" /></clipPath>
+    <clipPath id="ticket-edge"><rect x="-99" y="-127" width="198" height="254" rx="20" /></clipPath>
+  </defs>
+  {examples.map(({symbol, x, angle, tint}) => (
+    <g transform={`translate(${x} 183) rotate(${angle})`}>
+      <rect class="ticket" x="-99" y="-127" width="198" height="254" rx="20" fill="url(#paper)" stroke="#e1d8d1" />
+      <g clip-path="url(#ticket-edge)" fill="none" stroke={tint} stroke-width=".75">
+        {Array.from({ length: 19 }, (_, i) => (
+          <path d={`M-105 ${56 + i * 2} C-32 ${-26 + i * 9} 34 ${132 - i * 6} 105 ${44 + i * 2}`} />
+        ))}
+      </g>
+      <circle cy="-65" r="34" fill="#141414" />
+      <image href={`/logos/swap-story/${symbol}.png`} x="-34" y="-99" width="68" height="68" clip-path="url(#stock-icon)" />
+      <text y="9" font-size="31" font-weight="550" text-anchor="middle" letter-spacing="-1">{symbol}</text>
+      <path d="M-89 84H89" stroke="#d7d1cd" stroke-dasharray="4 4" />
+      {symbol === 'AAPLc' ? (<>
+        <image href="/logos/chain-base.png" x="-79" y="94" width="21" height="21" />
+        <text x="-51" y="110">Base</text>
+      </>) : <text x="78" y="110" text-anchor="end" fill="#5b5f68">B20</text>}
+    </g>
+  ))}
+  <g class="ticket" transform="translate(250 285)">
+    <circle r="50" fill="url(#seal)" stroke="#d4ab90" />
+    <circle r="44" fill="none" stroke="#bc8667" stroke-dasharray="1 3" stroke-width="2" />
+    <image href="/logos/swap-story/ophis.svg" x="-28" y="-28" width="56" height="56" />
+  </g>
+</svg>
+<style>
+  svg { display: block; width: 100%; background: radial-gradient(closest-side, #f8e6da, transparent); fill: var(--ophis-fg); font-weight: 500; font-size: 16px; }
+  .ticket { filter: drop-shadow(0 8px 9px #5436231c); }
+</style>

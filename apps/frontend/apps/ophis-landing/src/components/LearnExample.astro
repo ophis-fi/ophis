@@ -1,0 +1,33 @@
+---
+interface Props {
+  title: string
+  rows: [string, string][]
+}
+const { title, rows } = Astro.props
+---
+<aside aria-labelledby="example-title">
+  <strong id="example-title">{title}</strong>
+  <dl>
+    {rows.map(([term, value]) => (
+      <div>
+        <dt>{term}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+</aside>
+<style>
+  aside {
+    padding: clamp(20px, 3vw, 32px); margin-bottom: 42px; border-radius: 22px;
+    background: linear-gradient(118deg, #fce6d8, #fff5ee); color: var(--ophis-fg);
+  }
+  #example-title { display: block; font-size: clamp(21px, 2vw, 26px); line-height: 1.22; font-weight: 540; letter-spacing: -.025em; }
+  dl { margin: 22px 0 0; font-size: 16px; line-height: 1.45; }
+  dl div { display: grid; grid-template-columns: 30% 1fr; gap: 20px; padding: 14px 0; border-top: 1px solid #55301923; }
+  dl div:last-child { padding-bottom: 0; }
+  dt { font-weight: 550; }
+  dd { color: #4a3f38; margin: 0; }
+  @media (max-width: 560px) {
+    dl div { grid-template-columns: 1fr; gap: 3px; }
+  }
+</style>

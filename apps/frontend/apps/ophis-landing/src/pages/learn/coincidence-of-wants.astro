@@ -4,6 +4,7 @@
  * upstream protocol is named after. No frequency statistics: match rates
  * depend on flow overlap and any number would be fabricated or stale.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 import { SOVEREIGN_CHAIN_LIST as sovereignList } from '../../data/chains'
@@ -39,17 +40,18 @@ const FAQS = [
   description="When one order sells exactly what another is buying, the two can settle against each other directly: no pool, no LP fee, no price impact. How batch auctions find these matches."
   path="/learn/coincidence-of-wants/"
   heading="What is a coincidence of wants?"
-  lede="Two orders that mirror each other can simply trade with each other. The mechanism that lets batches settle peer-to-peer before touching a pool, and the origin of CoW Protocol's name."
+  lede="When two traders want opposite sides of a swap, a solver can match their orders directly. Only the unmatched amount needs another source of liquidity."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> when one order in a batch sells what another order buys,
-    the matched portion can settle directly between the two at the batch's uniform price: no
-    pool, no liquidity-provider fee, no price impact. Whatever does not match routes to on-chain
-    liquidity as usual. It takes a solver built to combine orders: available on the CoW-hosted
-    chains, not in the current solver lineup on the Ophis-operated ones.
-  </p>
+  <LearnExample
+    title="A partial match on a CoW-hosted chain"
+    rows={[
+      ['One trader', 'Wants to sell 2 WETH for USDC.'],
+      ['Another trader', 'Wants to buy 1 WETH with USDC at a compatible price.'],
+      ['The match', 'A solver can match 1 WETH directly and look elsewhere for the remaining 1 WETH.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

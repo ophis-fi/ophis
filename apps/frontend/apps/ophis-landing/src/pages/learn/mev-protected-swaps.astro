@@ -5,6 +5,7 @@
  * "not an absolute guarantee" wording next to every strong claim (same
  * sentence as the homepage FAQ; do not strengthen it here).
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -43,16 +44,18 @@ const FAQS = [
   description="What MEV and sandwich attacks are, how batch-auction settlement mitigates them, what a signed limit price guarantees, and what is not guaranteed."
   path="/learn/mev-protected-swaps/"
   heading="MEV-protected swaps, explained"
-  lede="What sandwich attacks exploit, which of those levers batch auctions reduce, and the precise boundary of the protection."
+  lede="Trade ordering can affect the price you receive. See how offchain orders, batch auctions and a signed minimum reduce exposure to MEV."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> offchain orders and uniform clearing prices per token
-    pair reduce common MEV opportunities. Your signed limit is enforced by the settlement
-    contract, but the settlement transaction can still be public and use external pools.
-    This is mechanism-level mitigation, not an absolute guarantee against every attack.
-  </p>
+  <LearnExample
+    title="Where protection applies"
+    rows={[
+      ['Submission', 'For a standard ERC-20 swap, the trader submits a signed order offchain.'],
+      ['Execution', 'Solvers compete to settle the batch at uniform prices for each pair.'],
+      ['Remaining risk', 'Settlement can still touch public pools. The signed limit sets the worst price you accept.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

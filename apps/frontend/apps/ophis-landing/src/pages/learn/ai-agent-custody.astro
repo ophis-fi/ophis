@@ -4,6 +4,7 @@
  * should hold funds and keys. Same qualified framing as the agent-swaps
  * guide: layers bound the damage, nothing makes a compromised agent safe.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -42,17 +43,18 @@ const FAQS = [
   description="Understand custodial versus non-custodial wallets for AI agents, dedicated signing keys, bounded orders, signer policies and recovery risks."
   path="/learn/ai-agent-custody/"
   heading="How should an AI agent hold custody?"
-  lede="Give the agent its own key, fund it per mandate, and bound every signature. The layers that limit what a compromised autonomous trader can lose."
+  lede="Who holds the key, who sets the limits, and what happens if an agent goes off course? Start with the funds it can reach."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> a trading agent gets a dedicated key funded with only its
-    mandate, signs bounded EIP-712 orders instead of open-ended transactions, and operates behind
-    signer-enforced policy: token allowlist, notional caps, expiry, an independent price check,
-    and the receiver pinned to the owner. For on-chain enforcement, a smart account can enforce the
-    policy itself. Log every signed payload.
-  </p>
+  <LearnExample
+    title="One agent, one trading budget"
+    rows={[
+      ['Wallet', 'Give the agent a dedicated wallet funded only for its task.'],
+      ['Signing rules', 'Check approved tokens, amounts, prices, receiver and expiry before signing.'],
+      ['Record', 'Keep the signed order so you can verify exactly what the agent authorized.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

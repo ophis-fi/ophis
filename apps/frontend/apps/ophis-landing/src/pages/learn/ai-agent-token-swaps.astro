@@ -5,6 +5,7 @@
  * the bounded-order pattern (hard limit, receiver pinning, domain resolution,
  * expiry) rather than "give the agent your key and hope".
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 import { SOVEREIGN_CHAIN_LIST as sovereignList } from '../../data/chains'
@@ -44,19 +45,18 @@ const FAQS = [
   description="How to let an AI agent swap tokens without handing it open-ended signing power: bounded EIP-712 orders, receiver pinning, per-chain domain resolution, expiry, and the keyless MCP server."
   path="/learn/ai-agent-token-swaps/"
   heading="AI agent token swaps: the safe pattern"
-  lede="An agent should sign bounded orders, not arbitrary transactions. The pattern: hard limit price, receiver pinned to the owner, resolved per-chain domain, expiry, and keys that stay with the agent."
+  lede="An agent can request a quote and prepare a trade. Its signer decides whether the proposed order fits the rules you set."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> never give an agent open-ended signing power. On Ophis an
-    agent signs a bounded EIP-712 order (sell token, buy token, amount, hard limit price, expiry)
-    with the receiver pinned to its owner, resolved against the correct per-chain settlement
-    domain. The MCP server does the quoting and order building but never touches keys. A bounded
-    order caps what one signature can lose, but it does not choose the trade: a manipulated agent
-    can still sign a bad order within its bounds, so pair the pattern with a signer-enforced token
-    allowlist, notional caps, and an independent price check.
-  </p>
+  <LearnExample
+    title="Before an agent signs a swap"
+    rows={[
+      ['Trade', 'Check the token addresses, amount and minimum received against an independent price.'],
+      ['Destination', 'Verify the network and settlement contract. Require proceeds to go to the owner.'],
+      ['Expiry', 'Reject orders that could stay open beyond the allowed window.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

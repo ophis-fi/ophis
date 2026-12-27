@@ -1,0 +1,29 @@
+---
+interface Props {
+  x: number
+  y: number
+  r: number
+  tilt?: number
+  mark?: 'ophis' | 'ethereum' | 'usdc'
+}
+const { x, y, r, tilt = 0, mark = 'ophis' } = Astro.props
+---
+<g transform={`translate(${x} ${y}) rotate(${tilt}) scale(${r / 50})`} stroke-width={115 / r}>
+  <path d="M-46 0C-46-27-26-50 0-50H9C35-50 55-27 55 0S35 50 9 50H0C-26 50-46 27-46 0Z" fill="var(--la-edge)" />
+  <path d="M21-47h6M30-40h7M36-33h9M40-25h9M43-17h9M45-9h9M46 0h9M45 9h9M43 17h9M40 25h9M36 33h9M30 40h7M21 47h6" stroke-width="1.5" />
+  <ellipse rx="46" ry="50" fill="var(--la-peach)" />
+  <ellipse rx="38.5" ry="42" stroke-width="1.4" fill="var(--la-paper)" />
+  <path d="M-41-6Q-37-36-11-44M-30 30Q-18 44-1 45" stroke="#fff" stroke-width="2.8" />
+  {mark === 'ophis' && <image href="/logos/swap-story/ophis.svg" x="-26" y="-29" width="52" height="58" />}
+  {mark === 'ethereum' && (
+    <g stroke-width="1.1">
+      <path d="M0-31 18 2 0 13-18 2Z" fill="#fdcfb4" />
+      <path d="M0-31V-7L18 2ZM0 13-18 2 0-7Z" fill="#af6749" />
+      <path d="M0-7 18 2 0 13ZM0 19 18 8 0 32Z" fill="currentColor" />
+      <path d="M0 19-18 8 0 32Z" fill="#df9973" />
+    </g>
+  )}
+  {mark === 'usdc' && (
+    <path d="M-14-26C-35-15-35 15-14 26M14-26C35-15 35 15 14 26M9-11C8-21-10-19-10-9S10-4 10 8-11 20-11 9M0-23V-18M0 18V23" stroke-width="4.6" />
+  )}
+</g>

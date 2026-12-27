@@ -4,6 +4,7 @@
  * search-volume MEV query. MEV-protection claims keep the qualified wording
  * from the MEV guide; the slippage-tolerance-as-budget framing matches it.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -38,17 +39,18 @@ const FAQS = [
   description="A sandwich attack brackets your visible pending swap with a buy and a sell, harvesting up to your slippage tolerance. What makes it possible, what it costs, and the mitigations and their limits."
   path="/learn/what-is-a-sandwich-attack/"
   heading="What is a sandwich attack?"
-  lede="A common MEV attack on traders: a buy before your swap, a sell after it, and your slippage tolerance as the budget. Here is how it works and what mitigates it."
+  lede="A trader can lose value when someone trades immediately before and after a pending swap. The price can move against you while staying inside your limit."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> a sandwich attack needs two things: a visible pending
-    swap, and a slippage tolerance that pre-authorizes a worse price. The attacker buys before
-    you, lets your trade move the price, and sells after you, pocketing up to your tolerance.
-    Offchain orders and uniform clearing prices per token pair reduce this exposure. Signed
-    limits constrain execution, but external-pool settlement can still be public and adversarial.
-  </p>
+  <LearnExample
+    title="How the order of trades affects you"
+    rows={[
+      ['Before', 'Another trade moves the pool price against your pending swap.'],
+      ['Your swap', 'You receive less than the quote if the new price still meets your minimum.'],
+      ['After', 'The trader reverses their position and may profit from the price movement.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

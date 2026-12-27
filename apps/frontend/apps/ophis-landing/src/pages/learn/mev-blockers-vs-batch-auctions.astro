@@ -5,6 +5,7 @@
  * real upgrade for router trading; the structural difference is what gets
  * compared, and every protection claim stays qualified.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -39,16 +40,18 @@ const FAQS = [
   description="Compare private transaction submission and batch-auction execution, their trust assumptions, and the limits of MEV protection."
   path="/learn/mev-blockers-vs-batch-auctions/"
   heading="MEV blockers vs batch auctions"
-  lede="Different protections for submission and execution. What each protects, what each trusts, and why they can be combined."
+  lede="Private submission changes who can see your pending transaction. A batch auction changes how orders compete and settle."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> a private RPC changes who receives your transaction
-    before inclusion. Batch auctions change order submission and clearing, with a uniform
-    price per token pair and solver competition. Settlement may still be public; neither
-    approach removes every MEV risk. Both rely on contract-enforced execution bounds.
-  </p>
+  <LearnExample
+    title="Two layers of protection"
+    rows={[
+      ['Private RPC', 'Sends a transaction to a private endpoint before it reaches a block.'],
+      ['Batch auction', 'Groups orders for solver competition and applies a uniform price per token pair.'],
+      ['Shared limit', 'In both cases, the contract must enforce the minimum output. Settlement can still be public.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

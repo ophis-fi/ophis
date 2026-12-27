@@ -1,0 +1,64 @@
+---
+interface Props {
+  id: string
+  title: string
+  intro: string
+  links: { label: string; href: string; logo?: string; detail?: string; contract?: string }[]
+}
+
+const { id, title, intro, links } = Astro.props
+---
+<section id={id} aria-labelledby={`${id}-title`}>
+  <h2 id={`${id}-title`}>{title}</h2>
+  <p>{intro}</p>
+  <ul class:list={[{ networks: id === 'networks' }]}>
+    {links.map(({ label, href, logo, detail, contract }) => (
+      <li>
+        <a href={href}>
+          {logo && <img src={logo} alt="" width="32" height="32" />}
+          <span>{label}</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 19 19 5M6 5h13v13" />
+          </svg>
+          {detail && <span class="detail">{detail}</span>}
+          {contract && <code>{contract}</code>}
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+<style>
+  section { scroll-margin-top: 90px; margin-bottom: clamp(32px, 4vw, 56px); }
+  h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 500; letter-spacing: -.035em; line-height: 1.15; margin: 0; }
+  p { color: var(--ophis-fg-muted); line-height: 1.5; margin: 10px 0 24px; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  a {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    color: var(--ophis-fg); font-size: 20px; font-weight: 500; line-height: 1.3;
+    text-decoration: none; padding: 24px; height: 100%; box-sizing: border-box;
+    border: 1px solid var(--ophis-border); border-radius: 20px;
+    transition: background-color .18s, border-color .18s;
+  }
+  a:hover, a:focus-visible { background: #fff7f1; border-color: #e9c2aa; }
+  a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  img { border-radius: 50%; }
+  svg { margin-left: auto; flex: none; }
+  .detail, code { font-size: 16px; line-height: 1.5; font-weight: 400; flex-basis: 100%; color: var(--ophis-fg-muted); }
+  code { font-size: 14px; overflow-wrap: anywhere; }
+  .networks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .networks a { padding: 18px 22px; border-radius: 16px; font-size: 18px; }
+  @media (max-width: 860px) {
+    .networks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    ul { grid-template-columns: 1fr; gap: 10px; }
+    a { padding: 18px; font-size: 18px; }
+    .networks a { padding: 14px; gap: 8px; font-size: 16px; }
+    .networks img { width: 25px; height: 25px; }
+    .networks svg { width: 15px; }
+  }
+  @media (max-width: 480px) {
+    .networks { grid-template-columns: 1fr; gap: 0; }
+    .networks a { padding: 13px 0; border: 0; border-bottom: 1px solid var(--ophis-border); border-radius: 0; gap: 12px; }
+  }
+</style>

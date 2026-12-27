@@ -4,6 +4,7 @@
  * it. The distribution facts mirror /pricing and llms.txt verbatim in
  * substance.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -38,17 +39,18 @@ const FAQS = [
   description="Surplus is execution beyond your signed limit: where it comes from (price movement, solver competition, peer matches) and who keeps it on each chain."
   path="/learn/what-is-surplus/"
   heading="What is surplus, and who keeps it?"
-  lede="Your signed limit defines where your terms end. Everything better than that is surplus, and the rules for who keeps it are published per chain."
+  lede="Surplus is the difference between the limit you signed and a better result. Ophis calculates its improvement fee from a separate reference quote."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> surplus is the gap between what you signed for and the
-    better execution settlement achieved. It comes from price movement, solver competition, and,
-    where solvers combine orders, peer matches. The standard schedule shares reference-quote improvement under capped Ophis
-    policies; hosted chains also apply upstream CoW fees. Arc follows the same policy.
-    Check the <a href="/pricing/">current fee scope</a> before calculating the trader's remainder.
-  </p>
+  <LearnExample
+    title="One sell order, two comparisons"
+    rows={[
+      ['Signed minimum', 'You agree to receive at least 990 USDC for a full fill.'],
+      ['Reference quote', 'The quoted output is 1,000 USDC.'],
+      ['Execution', 'At 1,002 USDC before fees, the result is 12 above the minimum and 2 above the quote.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

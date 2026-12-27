@@ -1,0 +1,34 @@
+<svg viewBox="0 0 500 340" role="img" aria-label="An example swap from USDT0 to USDC through Ophis.">
+  <defs>
+    <linearGradient id="swap-ribbon">
+      <stop stop-color="#02a585" />
+      <stop offset=".48" stop-color="#ce8c62" />
+      <stop offset="1" stop-color="#285fcb" />
+    </linearGradient>
+    <linearGradient id="swap-hub" x2=".35" y2="1">
+      <stop stop-color="#fff5ed" />
+      <stop offset="1" stop-color="#f8d2ba" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#swap-ribbon)">
+    <path d="M250 170C187 78 165 65 108 65a105 105 0 0 0 0 210c57 0 79-13 142-105S335 65 392 65a105 105 0 0 1 0 210c-57 0-79-13-142-105Z" stroke-dasharray="3 7" stroke-width="1.5" opacity=".52" />
+    <path d="M250 170C180 84 162 82 108 82a88 88 0 0 0 0 176c55 0 72-2 142-88S335 82 392 82a88 88 0 0 1 0 176c-57 0-72-2-142-88Z" stroke-width="8" opacity=".09" />
+    <path d="M108 170H392" stroke="#dfc5b7" stroke-width="2.5" />
+  </g>
+  <path d="m174 165 5 5-5 5m144-10 5 5-5 5" stroke="#ad7354" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <g class="coins">
+    <circle cx="108" cy="170" r="48" />
+    <circle cx="392" cy="170" r="48" />
+    <circle cx="250" cy="170" r="54" fill="url(#swap-hub)" stroke="#dcb79f" />
+  </g>
+  <image href="/logos/swap-story/usdt0.png" x="68" y="130" width="80" height="80" />
+  <image href="/logos/swap-story/ophis.svg" x="221" y="141" width="58" height="58" />
+  <image href="/logos/swap-story/usdc.svg" x="352" y="130" width="80" height="80" />
+  <text x="108" y="244">USDT0</text>
+  <text x="392" y="244">USDC</text>
+</svg>
+<style>
+  svg { display: block; width: 100%; background: radial-gradient(ellipse closest-side, #fff4ed, transparent); }
+  .coins { fill: white; stroke: #e2d9d3; filter: drop-shadow(0 8px 7px #3425191f); }
+  text { text-anchor: middle; font-weight: 500; font-size: 18px; fill: var(--ophis-fg); }
+</style>

@@ -4,6 +4,7 @@
  * builders choosing between exchange API keys and self-custody signing.
  * Fair to both models; the comparative claims stay concrete and qualified.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
@@ -38,22 +39,21 @@ const FAQS = [
   description="Compare agentic crypto wallets and exchange API keys for automated trading: custody, per-trade signing, permissions, revocation and onchain execution."
   path="/learn/api-keys-vs-wallet-signatures/"
   heading="Agentic wallets vs exchange API keys for automated crypto trading"
-  lede="An exchange API key authorizes actions against an exchange account. An agentic wallet uses a signer to authorize onchain actions. Compare both models before choosing how your agent trades."
+  lede="An exchange API key grants permissions on an account. A wallet signature can authorize a single order. The difference matters when you need to stop trading."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> an exchange API key is standing authority over an account
-    the exchange custodies; its permissions apply at account scale until the key expires or is
-    revoked through the exchange. With wallet-authorized trading, each signature authorizes an
-    order or transaction. Standard Ophis EVM ERC-20 orders have signed limits and an expiry, but
-    a raw wallet key can sign other actions. Funding limits and signer policies help bound exposure;
-    recurring turnover caps only pace it. Either model needs enforceable permissions and a recovery
-    plan. Deposits, escrow and bridge routes have separate funding and recovery rules.
-  </p>
+  <LearnExample
+    title="What happens when you revoke access?"
+    rows={[
+      ['Exchange key', 'Revoking the key stops new API requests that rely on it.'],
+      ['Signed order', 'A signed order can remain valid until it fills, expires or is cancelled.'],
+      ['Wallet key', 'A basic wallet’s private key cannot be revoked. Limit the funds and approvals it controls.'],
+    ]}
+  />
 
   <h2>Agentic wallet vs exchange API key: what changes?</h2>
-  <table>
+  <table class="comparison">
     <thead>
       <tr><th scope="col">Trade-off</th><th scope="col">Exchange API key</th><th scope="col">Agentic wallet</th></tr>
     </thead>
@@ -90,3 +90,7 @@ const FAQS = [
     <a href="https://swap.ophis.fi/">review a wallet-authorized swap in the app</a>.
   </p>
 </ContentPage>
+
+<style>
+  .comparison { --first: 'Exchange API key'; --second: 'Agentic wallet'; }
+</style>
