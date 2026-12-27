@@ -4,6 +4,7 @@
  * signing, angled at trading agents. The domain-resolution warning mirrors
  * the supported-chains page wording; keep the two consistent.
  */
+import LearnExample from '../../components/LearnExample.astro'
 import ContentPage from '../../layouts/ContentPage.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 import { SOVEREIGN_CHAIN_LIST as sovereignList } from '../../data/chains'
@@ -39,17 +40,18 @@ const FAQS = [
   description="EIP-712 is Ethereum's typed structured-data signing standard: named fields instead of opaque hex, a domain separator against replay, and for agents, an inspectable bounded capability."
   path="/learn/what-is-eip-712/"
   heading="What is EIP-712, and why do agents sign typed data?"
-  lede="Typed fields a program can inspect before signing, a domain that pins the signature to one contract on one chain, and offchain signing without a transaction. The standard underneath signed Ophis ERC-20 orders."
+  lede="EIP-712 structures the message you sign. A wallet or automated signer can inspect the order, network and contract before signing."
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <strong>The short version:</strong> EIP-712 turns a signature from an opaque blob into a
-    typed, inspectable statement: this token, this amount, this floor price, this expiry, this
-    receiver, on this contract, on this chain. For an autonomous agent this means the
-    policy can check every field before the signature exists, and the typed payload kept with its
-    signature is the audit record.
-  </p>
+  <LearnExample
+    title="Inside a typed order"
+    rows={[
+      ['Domain', 'Identifies the chain and the contract that will verify the signature.'],
+      ['Trade terms', 'Describe the sell token, buy token, amounts, receiver and expiry.'],
+      ['Signature', 'Binds those fields together. Changing the receiver would require a new signature.'],
+    ]}
+  />
 
   {FAQS.map((f) => (
     <section>

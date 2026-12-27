@@ -1,0 +1,54 @@
+<svg viewBox="0 0 500 390" role="img" aria-labelledby="migration-title">
+  <title id="migration-title">Include userAddr when requesting an Odos v3 quote. Sign the returned Ophis order in your wallet, then submit it.</title>
+  <defs>
+    <linearGradient id="terminal" x2=".95" y2=".6">
+      <stop stop-color="#34373b" /><stop offset="1" stop-color="#17191c" />
+    </linearGradient>
+    <linearGradient id="signature" x2=".78" y2=".86">
+      <stop stop-color="#fff1e8" /><stop offset="1" stop-color="#f8c7a8" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(30 45) rotate(-5 166 75)">
+    <rect y="8" width="344" height="160" rx="20" fill="#060708" />
+    <rect width="344" height="160" rx="20" fill="url(#terminal)" stroke="#17191c" />
+    <g fill="#fbe1d1">
+      <circle cx="26" cy="22" r="4" /><circle cx="42" cy="22" r="4" opacity=".7" /><circle cx="58" cy="22" r="4" opacity=".4" />
+    </g>
+    <text x="321" y="29" fill="#fff" font-size="18" text-anchor="end">Odos v3 request</text>
+    <path d="M0 45H344" stroke="#ffffff30" />
+    <g font-size="23" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace">
+      <text x="22" y="86" fill="white"><tspan fill="#f8c7a8">POST</tspan> /sor/quote/v3</text>
+      <text x="22" y="126" fill="white" font-size="20"><tspan fill="#cccdd0">Include </tspan>userAddr</text>
+    </g>
+  </g>
+
+  <path d="M67 232v31q0 26 26 26h24m-12-12 12 12-12 12" stroke="#17191c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+
+  <g transform="translate(140 199) rotate(4 165 80)">
+    <rect y="7" width="327" height="158" rx="20" fill="#c69a7f" stroke="#976546" />
+    <rect width="327" height="158" rx="20" fill="url(#signature)" stroke="#bf8d6e" />
+    <image href="/ophis-mono.svg" x="21" y="17" width="28" height="28" />
+    <text x="59" y="38" fill="#17191c" font-size="21" font-weight="550">Ophis order</text>
+    <path d="M0 60H327" stroke="#ae744f66" />
+    <g fill="#17191c" font-size="22" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace">
+      <text x="22" y="96"><tspan fill="#773d22">Sign</tspan> ophis.order</text>
+      <text x="22" y="132"><tspan fill="#773d22">POST</tspan> /sor/submit</text>
+    </g>
+  </g>
+
+  <g transform="translate(390 164) rotate(10)" stroke="#17191c" stroke-linejoin="round">
+    <circle cy="6" r="52" fill="#17191c" />
+    <circle r="52" fill="white" stroke-width="1.75" />
+    <circle r="45" fill="none" stroke="#d7ccc4" />
+    <g transform="rotate(32)">
+      <path d="M-19-9L0 31 19-9 12-17H-12Z" fill="#fbe1d1" stroke-width="2" />
+      <path d="M0 31V0" stroke-width="2" /><circle r="3.5" fill="#17191c" />
+      <rect x="-16" y="-25" width="32" height="8" rx="2" fill="#17191c" />
+    </g>
+  </g>
+</svg>
+
+<style>
+  svg { display: block; width: 100%; height: auto; }
+</style>

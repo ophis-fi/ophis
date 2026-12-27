@@ -10,6 +10,7 @@
  * edit the FAQS constants, not the markup.
  */
 import ContentPage from '../layouts/ContentPage.astro'
+import ReferenceReceipt from '../components/ReferenceReceipt.astro'
 import { canonicalPage } from '../data/canonicalPages'
 import { SOLANA_FEE_ANSWER } from '../data/chains'
 
@@ -52,20 +53,28 @@ const FAQS = [
   description="Ophis fees: the standard base plus capped improvement policy, hosted upstream fees, native Solana swaps and bridge costs."
   path="/pricing/"
   heading="Fees and pricing"
-  lede="Pricing by settlement path: standard batch-auction fees, native Solana swaps and route-specific bridge costs."
+  lede="The standard Ophis base fee is 0.01%. See how price improvement, your network and the route you choose affect the total."
+  action={{ href: 'https://swap.ophis.fi/', label: 'Get a quote' }}
+  secondary={{ href: '#example', label: 'Fee example' }}
   updated={updated}
   faqs={FAQS}
 >
+  <ReferenceReceipt slot="visual" />
+
+  <h2 id="standard-fees">Batch-auction fees</h2>
   <p>
-    <strong>The short version:</strong> the standard schedule charges 1 bp plus 80% of
-    reference-quote improvement on volatile pairs (99 bps cap), or 50% on stable pairs (20 bps cap).
-    On Ophis-operated chains, this improvement fee applies only to in-market orders.
-    CoW-hosted chains additionally pay CoW Protocol's upstream fees.
-    Native Solana swaps follow their own schedule, set out below and on the
+    The standard base fee is one basis point (1 bp), or $1 per $10,000 traded.
+    When a solver beats the reference quote, Ophis can also keep part of that improvement.
+    On Ophis-operated chains, only in-market orders incur this extra fee.
+  </p>
+  <p>
+    For volatile pairs, Ophis keeps 80% of the improvement, capped at 99 bps of the trade.
+    For stable pairs, it keeps 50%, capped at 20 bps. CoW Protocol charges separate fees on
+    hosted chains. Native Solana swaps follow the schedule on the
     <a href="/swap/solana/">Solana swap page</a>.
   </p>
 
-  <table>
+  <table class="comparison">
     <thead>
       <tr>
         <th scope="col">Path</th>
@@ -96,6 +105,27 @@ const FAQS = [
       </tr>
     </tbody>
   </table>
+
+  <h2 id="example">A $100,000 swap on Optimism</h2>
+  <p>
+    Suppose the solver improves the reference quote by $200 (20 bps) on an eligible
+    standard order. The pair determines the share that Ophis keeps.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Ophis fees</th><th scope="col">Volatile pair</th><th scope="col">Stable pair</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Base fee</th><td>$10</td><td>$10</td></tr>
+      <tr><th scope="row">Share of $200</th><td>$160 (80%)</td><td>$100 (50%)</td></tr>
+      <tr><th scope="row">Total</th><td><strong>$170</strong></td><td><strong>$110</strong></td></tr>
+    </tbody>
+  </table>
+  <p>
+    The stable pair’s improvement fee here is 10 bps. It reaches the 20 bps cap when
+    improvement reaches 40 bps. Hosted chains apply the same Ophis base and improvement policy,
+    with CoW Protocol's separate upstream fees added on top.
+  </p>
 
   {FAQS.map((f) => (
     <section>
@@ -140,15 +170,6 @@ const FAQS = [
     and review the final quote before authorizing a transfer.
   </p>
 
-  <h2>Worked example</h2>
-  <p>
-    On $100,000 of Optimism volatile volume with 20 bps of improvement, Ophis receives $10 base
-    plus $160 of improvement capture: $170 total. On a stable pair with the same improvement, the
-    stable capture is 10 bps, producing $110 total; the 20 bps cap does not bind until improvement
-    reaches 40 bps. Hosted chains apply the same Ophis base and improvement policy, with CoW
-    Protocol's separate upstream fees added on top.
-  </p>
-
   <h2>Sources and detail</h2>
   <p>
     Read <a href="/blog/solver-aligned-pricing/">why Ophis uses solver-aligned pricing</a>
@@ -163,3 +184,7 @@ const FAQS = [
     <a href="/supported-chains/">supported chains</a> for which chains are Ophis-operated.
   </p>
 </ContentPage>
+
+<style>
+  .comparison { --first: 'Optimism / Robinhood / Arc'; --second: 'CoW-hosted'; }
+</style>

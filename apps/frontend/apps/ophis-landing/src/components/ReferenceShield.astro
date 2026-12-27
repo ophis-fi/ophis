@@ -1,0 +1,45 @@
+<svg viewBox="0 0 500 390" role="img" aria-labelledby="shield-title">
+  <title id="shield-title">A shield over a signed order represents the sell amount, receiver and minimum buy amount protected at settlement.</title>
+  <defs>
+    <linearGradient id="shell" x2=".94" y2=".36">
+      <stop stop-color="#f5c2a3" /><stop offset=".52" stop-color="#feece0" /><stop offset="1" stop-color="#efb694" />
+    </linearGradient>
+    <linearGradient id="shield-edge">
+      <stop stop-color="#17191c" /><stop offset=".45" stop-color="#464347" /><stop offset=".75" stop-color="#17191c" />
+    </linearGradient>
+    <path id="shield" d="M0-145Q50-107 117-96Q123-95 123-88V-23Q123 86 0 151Q-123 86-123-23V-88Q-123-95-117-96Q-50-107 0-145Z" />
+    <pattern id="shield-hatch" width="6" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M0 0V8" stroke="#9e6849" stroke-width="1.2" />
+    </pattern>
+  </defs>
+  <g transform="translate(63 72) rotate(-9 115 131)">
+    <rect width="229" height="270" rx="16" stroke="#cccac8" fill="#fff" class="order" />
+    <image href="/ophis-mono.svg" x="22" y="20" width="32" height="32" />
+    <text x="65" y="43" fill="#17191c" font-size="20" font-weight="550">Order</text>
+    <path d="M24 70H206M24 232H203" stroke="#cfcbc8" />
+    <g stroke="#c7c7c9" stroke-width="7" stroke-linecap="round">
+      <path d="M28 97H174M28 120H122M28 143H161" />
+    </g>
+    <path d="M18 219Q89 136 80 178C76 200 27 244 49 213S84 186 78 205Q74 217 98 190C114 172 83 227 116 204S124 216 160 185M39 233Q73 212 129 222"
+      fill="none" stroke="#17191c" stroke-linecap="round" stroke-width="2.6" />
+  </g>
+  <g transform="translate(313 186) rotate(9)" stroke-linejoin="round">
+    <use href="#shield" transform="translate(13 13)" fill="url(#shield-edge)" stroke="#17191c" stroke-width="2" />
+    <use href="#shield" transform="translate(7 7)" fill="#17191c" stroke="#d7a07d" />
+    <use href="#shield" fill="url(#shell)" stroke="#17191c" stroke-width="2.5" />
+    <use href="#shield" transform="scale(.915)" fill="url(#shield-hatch)" stroke="#995b38" />
+    <use href="#shield" transform="scale(.82)" fill="url(#shell)" stroke="#794e37" />
+    <g fill="none" stroke="#17191c" stroke-width="6" stroke-linecap="round">
+      <path d="M-62-15C-54-87 55-88 62-14Q65 15 56 41" />
+      <path d="M-64 4Q-64 25-71 36M-49 14C-42-10-60-41-14-52Q23-61 43-27M47-9Q50 29 34 62" />
+      <path d="M-57 52Q-33 34-34-9C-34-51 33-49 33-7Q34 46 12 81" />
+      <path d="M-43 65Q-18 37-18-9C-18-31 16-31 16-8Q18 51-9 85" />
+      <path d="M0-8Q0 14-5 32M-10 48Q-16 66-26 77" />
+    </g>
+  </g>
+</svg>
+
+<style>
+  svg { display: block; width: 100%; height: auto; }
+  .order { filter: drop-shadow(0 12px 14px #352a2214); }
+</style>

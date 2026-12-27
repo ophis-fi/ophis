@@ -7,6 +7,7 @@
  * relationship. MEV claims keep the qualified wording from the homepage FAQ.
  */
 import ContentPage from '../layouts/ContentPage.astro'
+import ReferenceShield from '../components/ReferenceShield.astro'
 import AuditMethodology from '../components/AuditMethodology.astro'
 import { canonicalPage } from '../data/canonicalPages'
 import { SOVEREIGN_CHAIN_LIST as sovereignList } from '../data/chains'
@@ -46,15 +47,23 @@ const FAQS = [
   description="Ophis wallet authorization, custodial gas-credit limits, solver governance, scoped security reviews, MEV protection and vulnerability disclosure."
   path="/security/"
   heading="Security"
-  lede="Wallet-authorized trading with signed execution limits. Understand the differences between offchain orders, deposits and bridge routes, and the scope of security reviews."
+  lede="See what your wallet signature protects, when a route requires a deposit and which contracts have been reviewed."
+  action={{ href: 'https://docs.ophis.fi/audits', label: 'Audit scope' }}
+  secondary={{ href: 'https://github.com/ophis-fi/ophis/blob/main/SECURITY.md', label: 'Disclosure policy' }}
   updated={updated}
   faqs={FAQS}
 >
+  <ReferenceShield slot="visual" />
+
+  <h2 id="signed-limits">What your signature protects</h2>
   <p>
-    <strong>The short version:</strong> standard signed orders enforce your sell amount,
-    receiver and minimum buy amount in the settlement contract. This does not remove bridge,
-    token-issuer, wallet-compromise or infrastructure risk. Native-token and bridge deposits
-    have different expiry and recovery rules. Review the scope of each linked security report.
+    For a standard signed order, the settlement contract enforces your sell amount, receiver
+    and minimum buy amount. Check all three in your wallet before signing.
+  </p>
+  <p>
+    A compromised wallet, a token issuer, a bridge or a failure in the underlying infrastructure
+    can still put funds at risk. Native-token and bridge deposits have separate expiry and recovery
+    rules. Check which contracts and changes each security report covers.
   </p>
 
   <AuditMethodology />

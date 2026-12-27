@@ -1,0 +1,160 @@
+---
+import Coin from './LearnArtCoin.astro'
+interface Props { slug: string }
+const { slug } = Astro.props
+---
+{slug === 'ai-agent-custody' && (
+  <g>
+    <path d="M101 68 272 24Q286 21 302 28L379 65Q393 71 393 88V237Q393 253 380 259L312 298Z" fill="var(--la-peach)" />
+    <path d="M312 105 391 76Q393 79 393 88V237Q393 253 380 259L312 298Z" fill="var(--la-edge)" />
+    <path d="M136 66 284 31M323 107 385 81" stroke="#fff" stroke-width="3" />
+    <path d="M359 115 379 107M359 124 379 116M359 133 379 125M359 142 379 134" />
+    <g transform="matrix(1 .145 0 1 88 64)">
+      <rect width="237" height="202" rx="19" fill="var(--la-peach)" />
+      <rect x="17" y="16" width="203" height="171" rx="14" fill="var(--la-ink)" />
+      <rect x="25" y="23" width="193" height="162" rx="12" fill="var(--la-paper)" />
+      <path d="M7 67V21Q7 7 22 7H171M181 7H196" stroke="#fff" stroke-width="3" />
+      {[38,128].map(y => (
+        <g transform={`translate(15 ${y})`}>
+          <rect width="20" height="42" rx="5" fill="var(--la-ink)" />
+          <path d="M0 11H20V30H0Z" fill="var(--la-peach)" />
+          <path d="M5 15V25" stroke="#fff" />
+        </g>
+      ))}
+      <g transform="translate(117 103)">
+        <circle cx="7" r="63" fill="var(--la-ink)" />
+        <circle r="63" fill="var(--la-peach)" />
+        <circle r="46" fill="var(--la-ink)" />
+        {Array.from({ length: 24 }, (_,i) => <path d={i % 3 === 0 ? 'M0-59V-51' : 'M0-58V-55'} transform={`rotate(${i * 15})`} stroke-width="2" />)}
+        {[15,135,255].map(angle => <path d="M0-34V0" transform={`rotate(${angle})`} stroke="#fff0e4" stroke-width="11" />)}
+        <circle r="19" fill="var(--la-edge)" />
+        <circle cx="-4" cy="-1" r="16" fill="var(--la-paper)" />
+      </g>
+      <path d="M196 105A7 7 0 1 1 204 105L207 119H193Z" fill="currentColor" />
+    </g>
+    <Coin x={351} y={260} r={55} tilt={16} />
+  </g>
+)}
+
+{slug === 'ai-agent-token-swaps' && (
+  <g>
+    <path d="M79 129C67 38 223 10 324 52M306 34 325 53 302 58M400 210Q413 276 349 291M364 271 348 292 373 296" stroke-width="3.5" />
+    <g transform="translate(240 171) rotate(-6)">
+      <path d="M0-71V-115" stroke-width="8" />
+      <circle cy="-116" r="13" fill="var(--la-peach)" />
+      <path d="M-7-119-4-123" stroke="#fff" stroke-width="3" />
+      <path d="M-80 95Q-70 39-13 37H38Q99 43 102 101L73 117H-53Z" fill="var(--la-edge)" />
+      <rect x="-90" y="49" width="171" height="72" rx="34" fill="var(--la-paper)" />
+      <path d="M-56 68V112M49 68V111" stroke="#bf8261" stroke-dasharray="3 5" />
+      <image href="/logos/swap-story/ophis.svg" x="-26" y="75" width="38" height="38" />
+      <rect x="-106" y="-80" width="221" height="146" rx="46" fill="var(--la-edge)" />
+      <rect x="-122" y="-78" width="214" height="146" rx="43" fill="var(--la-peach)" />
+      <rect x="-105" y="-53" width="179" height="98" rx="35" fill="var(--la-ink)" />
+      <path d="M-114-32Q-112-70-77-70H6M17-70H39M-73 59H27" stroke="#fff" stroke-width="3.5" />
+      <path d="M-91-22Q-85-42-66-42H-17" stroke="#fff3ef" stroke-width="3" />
+      <path d="M-51-13V4M19-13V4" stroke="#ffe0cc" stroke-width="15" />
+      <path d="M-24 13Q-16 20-8 13" stroke="#fff" stroke-width="3" />
+      <path d="M107-27Q129-25 129-9V9Q129 29 107 31Z" fill="var(--la-ink)" />
+      <path d="M117-13V17" stroke="#ffd8c1" stroke-width="4" />
+    </g>
+    <Coin x={92} y={235} r={55} mark="ethereum" tilt={-18} />
+    <Coin x={384} y={95} r={53} mark="usdc" tilt={14} />
+    <path d="M151 62Q154 80 168 82Q154 85 151 101Q149 85 134 82Q149 80 151 62Z" fill="var(--la-peach)" />
+  </g>
+)}
+
+{slug === 'api-keys-vs-wallet-signatures' && (
+  <g>
+    <g transform="translate(75 88) skewY(-9)">
+      <path d="M-7 36Q-7 10 16 10H261Q278 10 278 28V203H17Q-7 203-7 177Z" fill="var(--la-ink)" />
+      <g transform="translate(33 27) rotate(-10)">
+        <rect width="189" height="112" rx="12" fill="var(--la-peach)" />
+        <path d="M0 25H189V46H0Z" fill="var(--la-ink)" />
+      </g>
+      <g transform="translate(79 10) rotate(9)">
+        <rect width="182" height="109" rx="10" fill="var(--la-paper)" />
+        <circle cx="149" cy="21" r="11" fill="var(--la-edge)" />
+        <circle cx="136" cy="21" r="11" fill="var(--la-peach)" />
+      </g>
+      <path d="M-7 33Q-3 53 18 53H262Q281 53 281 72V206Q281 228 261 228H19Q-7 228-7 201Z" fill="var(--la-edge)" />
+      <path d="M-7 32Q-3 53 18 53H253Q271 53 271 72V196Q271 217 253 217H19Q-7 217-7 194Z" fill="var(--la-peach)" />
+      <path d="M5 63Q12 67 21 67H250Q257 67 257 75V195Q257 204 248 204H23Q5 204 5 188Z" stroke="#aa6646" stroke-dasharray="5 6" stroke-width="1.7" />
+      <path d="M31 59H156M166 59H180" stroke="#fff" stroke-width="3" />
+      <image href="/logos/swap-story/ophis.svg" x="31" y="94" width="78" height="78" />
+      <path d="M276 103H204A29 29 0 0 0 204 161H275Q289 161 289 147V117Q289 103 276 103Z" fill="var(--la-ink)" />
+      <circle cx="205" cy="132" r="13" fill="var(--la-peach)" />
+      <path d="M199 127Q202 123 206 124" stroke="#fff" stroke-width="3" />
+    </g>
+    <g transform="translate(365 218) rotate(-21)">
+      {[9,0].map(y => (
+        <path transform={`translate(0 ${y})`} d="M-49-20A53 53 0 1 1-49 20H-86V38H-109V20H-127V35H-148V20H-162L-181 1-166-20Z"
+          fill={y ? 'var(--la-edge)' : 'var(--la-paper)'} />
+      ))}
+      <path d="M-164-5H-53M-41-22Q-21-60 21-40" stroke="#cf8760" stroke-width="4" />
+      <circle cx="13" cy="0" r="18" fill="var(--la-edge)" />
+      <path d="M-4 4Q13-21 30 4A18 18 0 0 1-4 4Z" fill="var(--la-ink)" />
+    </g>
+  </g>
+)}
+
+{slug === 'mcp-server-for-trading' && (
+  <g>
+    <path d="M327 134C431 106 460 219 367 243L255 272" stroke-width="19" />
+    <path d="M327 134C431 106 460 219 367 243L255 272" stroke="#fac7a9" stroke-width="13" />
+    <path d="M369 130Q410 139 412 172" stroke="white" stroke-width="3" />
+    {[135,80,25].map(y => (
+      <g transform={`translate(69 ${y})`}>
+        <path d="M0 55V94Q0 102 12 105L188 146Q196 148 205 144L290 103Q298 99 298 91V52Z" fill="var(--la-edge)" />
+        <path d="M0 55V94Q0 102 12 105L188 146Q196 148 205 144V92Z" fill="var(--la-ink)" />
+        <path d="M4 48 93 6Q102 2 114 4L292 43Q304 46 294 54L205 99Q198 102 186 100L9 60Q-6 55 4 48Z" fill="var(--la-peach)" />
+        <path d="M12 52 96 12M110 10 256 42" stroke="#fff" stroke-width="3" />
+        <g transform="skewY(13)" stroke="#ffdcc8">
+          <circle cx="22" cy="78" r="5" fill="#ffc099" />
+          <circle cx="41" cy="78" r="5" />
+          <path d="M77 79H129M151 73V85M159 73V85M167 73V85M175 73V85" stroke-width="3" />
+        </g>
+        <path d="M222 105 275 79M222 115 275 89" stroke="#98512d" stroke-width="3" />
+      </g>
+    ))}
+    <g transform="matrix(.96 .22 -.97 .48 218 75)">
+      <image href="/logos/swap-story/ophis.svg" x="-43" y="-43" width="86" height="86" />
+    </g>
+    <g transform="translate(315 261) rotate(-15)">
+      <rect x="-86" y="-16" width="41" height="32" fill="var(--la-paper)" />
+      <path d="M-76-6H-67M-76 6H-67" stroke-width="5" />
+      <rect x="-53" y="-26" width="72" height="52" rx="11" fill="var(--la-peach)" />
+      <rect x="12" y="-16" width="23" height="32" rx="6" fill="var(--la-ink)" />
+      <path d="M-32-11V11M-23-11V11M-14-11V11M-5-11V11" stroke-width="3" />
+    </g>
+  </g>
+)}
+
+{slug === 'what-is-eip-712' && (
+  <g>
+    <g transform="translate(123 29) rotate(7 109 134)">
+      <rect x="-12" y="11" width="219" height="265" rx="12" fill="var(--la-edge)" />
+      <path d="M12 0H168L219 51V252Q219 265 206 265H12Q0 265 0 253V12Q0 0 12 0Z" fill="var(--la-paper)" />
+      <path d="M168 0V39Q168 51 180 51H219Z" fill="var(--la-peach)" />
+      <image href="/logos/swap-story/ophis.svg" x="22" y="19" width="42" height="42" />
+      <path d="M79 33H144M79 46H119" stroke-width="5" />
+      {[86,116,146].map(y => (
+        <g transform={`translate(27 ${y})`}>
+          <rect width="16" height="16" rx="3" fill="var(--la-peach)" />
+          <path d="M29 4H84M29 12H113" stroke="#a36d53" stroke-width="3" />
+        </g>
+      ))}
+      <path d="M28 229H168" stroke="#ac7e6a" stroke-dasharray="4 5" />
+      <path d="M30 216Q60 170 63 187C68 211 9 254 52 217Q88 182 74 208Q59 233 90 207C103 191 96 208 103 206S119 198 127 202Q137 204 152 198M89 220Q117 211 145 217" stroke-width="3" />
+    </g>
+    <g transform="translate(308 157) rotate(40)">
+      <path d="M-18 25-16-130Q-15-149 0-149Q15-149 16-130L18 25Z" fill="var(--la-ink)" />
+      <path d="M-9-132V12" stroke="white" stroke-width="2.6" />
+      <path d="M14-130Q29-130 29-112V-50" stroke-width="6" />
+      <rect x="-21" y="-63" width="42" height="14" rx="3" fill="var(--la-peach)" />
+      <rect x="-21" y="20" width="42" height="12" rx="3" fill="var(--la-peach)" />
+      <path d="M-13 32-19 57Q-5 75 0 105Q5 75 19 57L13 32Z" fill="var(--la-peach)" />
+      <circle cy="55" r="5" fill="currentColor" />
+      <path d="M0 55V105" />
+    </g>
+  </g>
+)}

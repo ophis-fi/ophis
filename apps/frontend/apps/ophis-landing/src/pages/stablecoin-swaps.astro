@@ -1,5 +1,8 @@
 ---
 import ContentPage from '../layouts/ContentPage.astro'
+import MarketStablecoins from '../components/MarketStablecoins.astro'
+import MarketLinks from '../components/MarketLinks.astro'
+import { EVM_CHAINS, SOLANA_SWAP_URL, destinationLogos } from '../data/chains'
 import { canonicalPage } from '../data/canonicalPages'
 
 const { updated } = canonicalPage('/stablecoin-swaps/')
@@ -32,10 +35,27 @@ const FAQS = [
   description="Compare USDC and USDT, stablecoin swap fees and supported networks. Check same-chain and cross-chain quotes in the Ophis swap app."
   path="/stablecoin-swaps/"
   heading="Stablecoin swaps across onchain markets"
-  lede="Choose a supported stablecoin pair and network, compare the quote and review the fees. Use one swap app for supported same-chain exchanges and cross-chain transfers."
+  lede="Swap USDC, USDT and other stablecoins on one network or across chains. Review the fees and the minimum you’ll receive before you sign."
+  eyebrow="Stablecoins"
+  icon="/logos/swap-story/usdc.svg"
+  action={{ href: 'https://swap.ophis.fi/', label: 'Swap stablecoins' }}
+  secondary={{ href: '#networks', label: 'Choose a network' }}
   updated={updated}
   faqs={FAQS}
 >
+  <MarketStablecoins slot="visual" />
+  <MarketLinks
+    slot="highlights"
+    id="networks"
+    title="Choose your starting network"
+    intro="Open the swap app on your network. Select your tokens and amount to check for a live quote."
+    links={[
+      ...EVM_CHAINS.filter(({slug}) => ['base', 'avalanche', 'ink', 'robinhood', 'arc'].includes(slug))
+        .map(({name, logo, chainId}) => ({ label: name, logo, href: `https://swap.ophis.fi/#/${chainId}/swap` })),
+      { label: 'Solana', logo: destinationLogos.Solana, href: SOLANA_SWAP_URL },
+    ]}
+  />
+
   <p>
     Stablecoin trading is not one market. Liquidity, canonical contracts, and execution quality vary
     by network. Standard EVM batch-auction orders use an offchain signature with a hard minimum

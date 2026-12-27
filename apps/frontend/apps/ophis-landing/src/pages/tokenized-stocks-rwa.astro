@@ -1,5 +1,7 @@
 ---
 import ContentPage from '../layouts/ContentPage.astro'
+import MarketStocks from '../components/MarketStocks.astro'
+import MarketLinks from '../components/MarketLinks.astro'
 import { canonicalPage } from '../data/canonicalPages'
 
 const { updated } = canonicalPage('/tokenized-stocks-rwa/')
@@ -24,10 +26,31 @@ const FAQS = [
   description="Explore Robinhood Chain Stock Tokens, Coinbase Tokenized Stocks on Base, and supported tokenized real-world assets with Ophis."
   path="/tokenized-stocks-rwa/"
   heading="Tokenized markets need precise execution"
-  lede="Explore supported Stock Tokens, tokenized stocks, and real-world assets without treating unlike products as interchangeable. Ophis verifies what it can, then lets the live quote decide whether a route exists."
+  lede="A ticker alone won’t tell you what you own. Compare the issuer, contract and rights behind each token before requesting a quote."
+  eyebrow="Tokenized stocks and real-world assets"
+  action={{ href: 'https://swap.ophis.fi/', label: 'Open swap app' }}
+  secondary={{ href: '#products', label: 'Compare products' }}
   updated={updated}
   faqs={FAQS}
 >
+  <MarketStocks slot="visual" />
+  <MarketLinks
+    slot="highlights"
+    id="products"
+    title="Two ways to get stock exposure"
+    intro="Choose a network to check for a quote. Eligibility and available liquidity vary by product."
+    links={[
+      {
+        label: 'Robinhood Chain', logo: '/logos/chain-robinhood-v2.svg', href: 'https://swap.ophis.fi/#/4663/swap',
+        detail: 'Robinhood Stock Tokens are debt securities linked to stocks or ETFs. They don’t grant ownership of the underlying shares.',
+      },
+      {
+        label: 'Base', logo: '/logos/chain-base.png', href: 'https://swap.ophis.fi/#/8453/swap',
+        detail: 'Coinbase Tokenized Stocks are B20 tokens representing claims on shares held in regulated custody for eligible users outside the US.',
+      },
+    ]}
+  />
+
   <p>
     “Tokenized stocks” and “RWA” cover products with very different claims, issuers, restrictions,
     and corporate-action mechanics. The contract address and issuer documentation matter as much as

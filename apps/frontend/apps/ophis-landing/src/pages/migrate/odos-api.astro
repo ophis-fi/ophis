@@ -1,5 +1,6 @@
 ---
 import ContentPage from '../../layouts/ContentPage.astro'
+import ReferenceMigration from '../../components/ReferenceMigration.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
 const { updated } = canonicalPage('/migrate/odos-api/')
@@ -24,16 +25,21 @@ const FAQS = [
   description="Check whether the narrow Odos v3 quote-shape compatibility layer fits your integration, or move to the Ophis SDK for broader chain and signer support."
   path="/migrate/odos-api/"
   heading="Migrating an Odos API integration"
-  lede="Ophis offers a narrow quote-shape compatibility layer, not a drop-in replacement for a router. Check the boundaries before changing a base URL."
+  lede="Reuse Odos v3 quote fields to swap one ERC-20 token for another. Sign the Ophis order in your wallet and track settlement."
+  action={{ href: 'https://docs.ophis.fi/migrating-from-odos', label: 'API reference' }}
+  secondary={{ href: '#compatibility', label: 'Requirements' }}
   updated={updated}
   faqs={FAQS}
 >
-  <h2>Use the compatibility layer only when all of this is true</h2>
+  <ReferenceMigration slot="visual" />
+
+  <h2 id="compatibility">Does the compatibility layer fit?</h2>
+  <p>Use this route only if your integration meets all five conditions.</p>
   <ul>
     <li>You send one ERC-20 input and request one ERC-20 output.</li>
-    <li>An EOA signs the resulting order with EIP-712 or <code>ethsign</code>.</li>
+    <li>An externally owned account (EOA) signs the resulting order with EIP-712 or <code>ethsign</code>.</li>
     <li>You trade on Optimism, Robinhood Chain or Arc. For USDC on Arc, use the ERC-20 address and six decimals.</li>
-    <li>You can settle asynchronously through an intent rather than receive router calldata.</li>
+    <li>Your app can track an intent through asynchronous settlement.</li>
     <li>You do not require native ETH, zaps, baskets, or the wider Odos endpoint surface.</li>
   </ul>
   <p>
@@ -50,15 +56,20 @@ const FAQS = [
     resolves the correct domain and host across supported chains, including Base, Avalanche, and Ink.
   </p>
 
-  <h2>The settlement-model difference</h2>
+  <h2>How settlement changes</h2>
   <p>
-    A router API typically returns calldata for an atomic transaction. Ophis returns a bounded,
-    signable order that solvers compete to settle later. There is no transaction object to compose
-    inside another contract call. That is an architectural boundary, not a missing response field.
+    A router typically returns calldata for an atomic transaction. Ophis returns a signable
+    order that solvers compete to settle in a batch auction. The response has no transaction
+    to embed in another contract call.
   </p>
+  <ol>
+    <li>Send <code>POST /sor/quote/v3</code> with <code>userAddr</code> to receive an order and signing data. Omit the address for a price quote only.</li>
+    <li>Check the receiver and minimum amount. Approve the sell token if needed, then sign <code>ophis.order</code> with the returned signing data.</li>
+    <li>Send the signed order to <code>POST /sor/submit</code>. Track its status until it fills, expires or is cancelled.</li>
+  </ol>
   <p>
-    The trade-off is a gasless user order with a hard signed limit and batch-auction MEV protection.
-    Your integration must follow order status until the order fills, expires, or is cancelled.
+    Signing the order costs no gas. A token approval can require gas. The batch auction
+    mitigates MEV, and settlement must respect the signed limit.
   </p>
 
   {FAQS.map((faq) => (

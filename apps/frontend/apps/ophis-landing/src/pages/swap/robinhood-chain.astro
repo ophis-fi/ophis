@@ -1,5 +1,7 @@
 ---
 import ContentPage from '../../layouts/ContentPage.astro'
+import MarketRobinhood from '../../components/MarketRobinhood.astro'
+import MarketLinks from '../../components/MarketLinks.astro'
 import { canonicalPage } from '../../data/canonicalPages'
 
 const { updated } = canonicalPage('/swap/robinhood-chain/')
@@ -24,13 +26,26 @@ const FAQS = [
   description="Trade supported assets and Stock Tokens on Robinhood Chain through Ophis with canonical-asset checks, signed limits, and batch-auction settlement."
   path="/swap/robinhood-chain/"
   heading="Swap on Robinhood Chain"
-  lede="Open the live Robinhood Chain market with canonical-asset checks, a hard signed limit, and MEV-protected batch settlement."
+  lede="Trade USDG and supported Stock Tokens. Check the token details and set the minimum you’ll accept before signing your order."
+  eyebrow="Chain ID 4663"
+  icon="/logos/chain-robinhood-v2.svg"
+  action={{ href: 'https://swap.ophis.fi/#/4663/swap', label: 'Open swap app' }}
+  secondary={{ href: '#contracts', label: 'Check contracts' }}
   updated={updated}
   faqs={FAQS}
 >
-  <p>
-    <a href="https://swap.ophis.fi/#/4663/swap"><strong>Open the Robinhood Chain swap →</strong></a>
-  </p>
+  <MarketRobinhood slot="visual" />
+  <MarketLinks
+    slot="highlights"
+    id="contracts"
+    title="Check the token contracts"
+    intro="Match the address in your wallet with the contract on Robinhood Chain. Each link opens the block explorer."
+    links={[
+      { label: 'WETH', detail: 'Wrapped Ether', contract: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73' },
+      { label: 'USDG', detail: 'Global Dollar', contract: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168' },
+    ].map(token => ({ ...token, href: `https://robinhoodchain.blockscout.com/address/${token.contract}` }))}
+  />
+
   <p>
     Ophis is an independent protocol and is not affiliated with, endorsed by, or officially
     connected with Robinhood Markets, Inc. Eligibility and jurisdictional restrictions can apply
