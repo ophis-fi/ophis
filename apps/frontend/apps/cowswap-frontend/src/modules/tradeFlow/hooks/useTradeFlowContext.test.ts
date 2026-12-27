@@ -1,4 +1,4 @@
-import { OrderKind, PriceQuality } from '@cowprotocol/cow-sdk'
+import { OrderKind, PriceQuality, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { renderHook } from '@testing-library/react'
 import { useSWRConfig } from 'swr'
@@ -17,7 +17,7 @@ jest.mock('legacy/state/application/hooks', () => ({ useCloseModals: () => mockC
 jest.mock('modules/appData', () => ({ useAppData: () => mockEmpty, useAppDataHooks: () => undefined }))
 jest.mock('modules/waitAndSave', () => ({ useWaitOrder: () => mockWaitOrder }))
 
-jest.mock('modules/bridge', () => ({ useBridgeQuoteAmounts: () => null }))
+jest.mock('modules/bridge', () => ({ useBridgeQuoteAmounts: () => mockBridgeQuoteAmounts }))
 jest.mock('modules/erc20Approve', () => ({ useGetAmountToSignApprove: () => mockInputAmount }))
 jest.mock('modules/permit', () => ({
   useGeneratePermitHook: () => mockCallback,
@@ -46,6 +46,7 @@ jest.mock('./useSetSigningStep', () => ({ useSetSigningStep: () => mockCallback 
 const mockCallback = jest.fn()
 const mockEmpty = {}
 const mockSdkGraphReads = jest.fn()
+let mockBridgeQuoteAmounts: { bridgeMinReceiveAmount: { currency: { chainId: number } } } | null = null
 let mockWaitOrder: { batch: number; validTo: number } | null | undefined
 
 it('blocks mismatched modes and keeps the selected batch out of the signed order fields', () => {
@@ -101,6 +102,25 @@ const mockState = {
   missingQuote: false,
   getCachedPermit: jest.fn(),
 }
+
+it('tracks the bridge destination instead of the intermediate swap chain', () => {
+  const provider = mockState.provider
+  mockState.provider = createProvider()
+  try {
+    const { result, rerender } = renderHook(() => useTradeFlowContext({ deadline: 1200 }))
+    expect(result.current?.swapFlowAnalyticsContext.destinationChainId).toBe(mockState.chainId)
+    mockBridgeQuoteAmounts = { bridgeMinReceiveAmount: { currency: { chainId: SupportedChainId.INK } } }
+    rerender()
+    expect(result.current?.swapFlowAnalyticsContext).toMatchObject({
+      chainId: mockState.chainId,
+      destinationChainId: SupportedChainId.INK,
+      isBridgeOrder: true,
+    })
+  } finally {
+    mockBridgeQuoteAmounts = null
+    mockState.provider = provider
+  }
+})
 
 it('derives current contexts without serializing or caching the live wallet graph', () => {
   const { result, rerender } = renderHook(

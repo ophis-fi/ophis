@@ -38,6 +38,14 @@ function classifyAcquisition(url: URL): Acquisition | undefined {
   }
 }
 
+function swapPlacement(link: HTMLAnchorElement): string {
+  if (link.matches('.example')) return 'example'
+  if (link.closest('.hero')) return 'hero'
+  if (link.closest('#how')) return 'steps'
+  if (link.closest('.final')) return 'closing'
+  return 'other'
+}
+
 document.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
 
@@ -51,7 +59,11 @@ document.addEventListener('click', (event) => {
   const gtag = (window as unknown as { gtag?: Gtag }).gtag
   try {
     const canonical = new URL(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || 'https://ophis.fi/')
+    const inkTrade = acquisition.event === 'trade_click' && /^#\/57073\/swap(?:[/?]|$)/.test(url.hash)
+    const ctaPlacement = inkTrade ? swapPlacement(link) : undefined
     gtag?.('event', acquisition.event, {
+      // Keep the registered GA4 dimension as an alias at the provider boundary.
+      ...(ctaPlacement && { chainId: '57073', ctaPlacement, cta_placement: ctaPlacement }),
       destination: acquisition.destination,
       // Attribute guide CTAs to their canonical page without leaking query/hash
       // values. Keep campaign attribution on the session, not internal links.

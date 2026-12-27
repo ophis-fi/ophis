@@ -36,6 +36,7 @@ The standalone app supports Bitcoin, Solana, Monad, Hyperliquid (Hypercore), X L
 - [Solana bridge guide](https://ophis.fi/blog/solana-bridge/): ETH, SOL and USDC cross-chain route questions.
 - [DEX quote comparison](https://ophis.fi/learn/intent-based-dex-aggregator/): compare executable quotes and understand settlement.
 - [Stablecoin swaps](https://ophis.fi/stablecoin-swaps/): USDC vs USDT and supported routes.
+- [Swap on Ink](https://ophis.fi/swap/ink/) explains token selection, approvals and fees. [Open the swap form on Ink](https://swap.ophis.fi/#/57073/swap).
 - [Agentic wallets vs exchange API keys](https://ophis.fi/learn/api-keys-vs-wallet-signatures/): custody and authorization comparison.
 - [Ophis CLI](https://docs.ophis.fi/cli) requires 0.1.12 or later for Across bridges. CLI 0.1.11 cannot request an Across bridge quote. Check the installed version before bridging. Use it to quote, swap and bridge by typing commands. Install with `npm install -g @ophis/cli` (Node.js 20 or later), run `ophis connect` to link your wallet, then try `ophis quote 5 USDC ETH`. Base is the default chain. Your keys stay in your wallet.
 - [/#/swap](https://swap.ophis.fi/#/swap): Trade, standard swap UI (token A → token B, subject to an executable quote and solver settlement).
@@ -59,8 +60,9 @@ Ophis is designed to be agent-friendly. The intent endpoint above accepts free-f
 
 1. POST your user's request (or your agent-generated trade idea) to `/api/intent`.
 2. Receive `ParsedIntent` with normalized `sellToken`, `buyToken`, `amount`, `chain` entities.
-3. Construct a deep-link: `https://swap.ophis.fi/#/<chainId>/swap/<sellTokenSymbol>/<buyTokenSymbol>?inputCurrency=<amount>`.
-4. Open the link for the user to review and sign. Ophis never auto-signs, every order requires explicit wallet approval.
+3. For a same-chain EVM swap, confirm the network and token pair. Fill in `https://swap.ophis.fi/#/{chainId}/swap/{sellToken}/{buyToken}` with the numeric chain ID and verified token addresses for that chain. For a supported native asset, use its symbol.
+4. Specify one amount in decimal token units. For example, append `?sellAmount=100` to sell 100 units of the first token or `?buyAmount=100` to request 100 units of the second. Omit the amount if the user did not specify the side or quantity.
+5. Open the link for the user to check the network, tokens, amount and live quote. Each order requires explicit wallet approval.
 
 Agents must reject Unichain (130) regardless of SDK version; published packages from before retirement still map it. Use the current SDK source or the Ophis MCP server so the orderbook URL and EIP-712 signing domain are resolved safely per chain. Ophis supports batch-auction orders on 13 EVM chains: Ethereum, Arbitrum One, Arc, Avalanche, Base, BNB Smart Chain, Gnosis Chain, Ink, Linea, Optimism, Plasma, Polygon, Robinhood Chain, plus Sepolia for integration testing. CoW-hosted chain endpoints live at `api.cow.fi`; Ophis-operated deployments use `optimism-mainnet.ophis.fi`, `robinhood-mainnet.ophis.fi`, and `arc-mainnet.ophis.fi`. All follow the same orderbook schema. Arc uses its own signing domain and has no supported EthFlow deployment; use ERC-20 token addresses. For Arc referrals, MCP clients pass `referrerCode` to `build_order`; direct SDK integrations use v0.4.4 or later. See [Ophis AI agent integration](https://docs.ophis.fi/ai-agents) for the safe programmatic flow.
 

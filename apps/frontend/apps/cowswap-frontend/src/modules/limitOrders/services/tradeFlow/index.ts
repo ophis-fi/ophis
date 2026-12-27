@@ -17,10 +17,9 @@ import { LimitOrdersSettingsState } from 'modules/limitOrders/state/limitOrdersS
 import { calculateLimitOrdersDeadline } from 'modules/limitOrders/utils/calculateLimitOrdersDeadline'
 import { emitPostedOrderEvent } from 'modules/orders'
 import { callDataContainsPermitSigner, handlePermit } from 'modules/permit'
+import type { InitiatedTradeAnalyticsContext, TradeFlowAnalytics } from 'modules/trade'
 import { addPendingOrderStep } from 'modules/trade/utils/addPendingOrderStep'
 import { logTradeFlow } from 'modules/trade/utils/logger'
-import type { TradeFlowAnalyticsContext } from 'modules/trade/utils/tradeFlowAnalytics'
-import { TradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 import { assertOrderUidMatches } from 'utils/orderUtils/assertOrderUidMatches'
@@ -60,7 +59,9 @@ export async function tradeFlow(
     TokenPolicyProfile.ESTABLISHED_SETTLEMENT,
   )
 
-  const swapFlowAnalyticsContext: TradeFlowAnalyticsContext = {
+  const swapFlowAnalyticsContext: InitiatedTradeAnalyticsContext = {
+    chainId,
+    destinationChainId: buyToken.chainId,
     account,
     recipient: recipientAddressOrName,
     recipientAddress: recipientAddressOrName,

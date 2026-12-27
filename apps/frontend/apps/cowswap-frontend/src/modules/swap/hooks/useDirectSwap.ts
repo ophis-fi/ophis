@@ -55,6 +55,8 @@ export function useDirectSwap(requestKey: string): {
       busy.current = true
       setStatus((previous) => ({ ...previous, pending: true, message: t`Confirm in your wallet` }))
       const context = {
+        chainId: inputCurrency.chainId,
+        destinationChainId: outputCurrency.chainId,
         account: quote.account,
         orderType: UiOrderType.SWAP,
         marketLabel: `${inputCurrency.symbol}/${outputCurrency.symbol}`,

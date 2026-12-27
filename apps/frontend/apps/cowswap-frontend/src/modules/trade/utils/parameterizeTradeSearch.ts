@@ -7,6 +7,7 @@ export type TradeSearchParams = {
   amount?: string
   kind?: OrderKind
   targetChainId?: number
+  clearBuyAmount?: boolean
   clearRecipient?: boolean
 }
 
@@ -17,9 +18,14 @@ export type TradeSearchParams = {
  */
 export function parameterizeTradeSearch(search: string, searchParamsToAdd?: TradeSearchParams): string {
   const searchParams = new URLSearchParams(search)
-  const { amount, kind, targetChainId, clearRecipient } = searchParamsToAdd ?? {}
+  const { amount, kind, targetChainId, clearBuyAmount, clearRecipient } = searchParamsToAdd ?? {}
 
   const amountQueryKey = kind ? (isSellOrder(kind) ? TRADE_URL_SELL_AMOUNT_KEY : TRADE_URL_BUY_AMOUNT_KEY) : undefined
+
+  if (clearBuyAmount) {
+    searchParams.delete(TRADE_URL_BUY_AMOUNT_KEY)
+    searchParams.delete(TRADE_URL_ORDER_KIND_KEY, OrderKind.BUY)
+  }
 
   if (amount === '') {
     searchParams.delete(TRADE_URL_SELL_AMOUNT_KEY)

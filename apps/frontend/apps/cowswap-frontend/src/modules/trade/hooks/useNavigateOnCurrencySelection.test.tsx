@@ -13,6 +13,8 @@ import { useNavigateOnCurrencySelection } from './useNavigateOnCurrencySelection
 import { useTradeNavigate } from './useTradeNavigate'
 import { useTradeState } from './useTradeState'
 
+import { parameterizeTradeSearch } from '../utils/parameterizeTradeSearch'
+
 // Mock dependencies
 jest.mock('@cowprotocol/tokens', () => ({
   useAreThereTokensWithSameSymbol: jest.fn(),
@@ -265,8 +267,15 @@ describe('useNavigateOnCurrencySelection - cross-chain', () => {
         inputCurrencyId: null,
         outputCurrencyId: USDC_GNOSIS.address,
       },
-      { targetChainId: SupportedChainId.GNOSIS_CHAIN },
+      { targetChainId: SupportedChainId.GNOSIS_CHAIN, clearBuyAmount: true },
     )
+    const query = 'sellAmount=5&buyAmount=100&orderKind=buy&keep=1'
+    const params = new URLSearchParams(parameterizeTradeSearch(query, mockNavigate.mock.calls[0][2]))
+    expect(Object.fromEntries(params)).toEqual({
+      sellAmount: '5',
+      keep: '1',
+      targetChainId: String(USDC_GNOSIS.chainId),
+    })
   })
 
   it('preserves a replacement destination before a sell token or bridge networks are available', () => {

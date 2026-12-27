@@ -136,7 +136,8 @@ export function useTradeQuoteManager(
 
 function trackQuoteReceived({ sellTokenChainId, buyTokenChainId, kind }: QuoteBridgeRequest): void {
   trackGa4Event('quote_received', {
-    sourceChainId: sellTokenChainId,
+    chainId: sellTokenChainId,
+    sourceChainId: sellTokenChainId, // Legacy GA4 alias.
     destinationChainId: buyTokenChainId,
     isBridge: sellTokenChainId !== buyTokenChainId,
     orderKind: kind,
