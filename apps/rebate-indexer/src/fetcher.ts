@@ -1170,6 +1170,18 @@ export async function walletScanCutoff(): Promise<Date> {
   return new Date(row!.cutoff);
 }
 
+// Manual commands hold the pipeline lock and attempt each owner once, including on failure.
+export async function fetchWalletPages(deps?: FetcherDeps): Promise<number> {
+  const staleBefore = await walletScanCutoff();
+  let inserted = 0;
+  for (let page = 0; page < 100; page++) {
+    const fetched = await runFetcher(deps, { staleBefore, schedule: 'backfill' });
+    inserted += fetched.inserted;
+    if (!fetched.more) return inserted;
+  }
+  throw new Error('wallet backfill reached the page limit, scoring deferred');
+}
+
 export async function runFetcher(
   _deps?: FetcherDeps,
   opts: RunFetcherOptions = {},

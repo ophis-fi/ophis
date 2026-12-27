@@ -238,6 +238,19 @@ async function runPipelineSteps(requested: Date): Promise<void> {
     await alerts.alert('reconcile', `Nightly batch reconciliation failed: ${err instanceof Error ? err.message : String(err)}`).catch(() => {});
   }
 
+  // A new month's funds cannot safely be used to retry an earlier cycle automatically.
+  const [last] = await sql<{ previous: string | null }[]>`
+    SELECT max(serviced_boundary)::text AS previous FROM pipeline_runs
+  `;
+  if (last?.previous) {
+    const prior = new Date(last.previous);
+    const month = prior.toISOString().slice(0, 7);
+    if (month < servicedBoundary.toISOString().slice(0, 7) && !(await batcherRanThisMonth(prior))) {
+      log.error({ month }, 'previous monthly rebate cycle incomplete');
+      await alerts.alert('batcher', `No completed rebate cycle for ${month}. Review the ledger and Safe queue before approving proposals.`).catch(() => {});
+    }
+  }
+
   // All owners were attempted. Keep healthy chains updating, but leave the monthly step due.
   if (walletScanFailed) {
     log.error('nightly wallet fetch failures, deferring payouts');

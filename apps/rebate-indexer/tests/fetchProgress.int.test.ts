@@ -290,6 +290,21 @@ it('does not mistake exactly 500 wallets for overflow or revisit failed wallets 
   expect(await sql`SELECT 1 FROM wallet_scan_windows`).toHaveLength(0);
 }, 20_000);
 
+it('finishes a manual fetch when all 501 wallets fail on one chain', async () => {
+  const { fetchWalletPages, DECODER_ETHFLOW_OWNERS } = await import('../src/fetcher.js');
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 500) n`;
+  mocks.trades.mockImplementation(async ({ chainId }) => {
+    if (chainId === 4663) throw new Error('one chain unavailable');
+    return [];
+  });
+  expect(await fetchWalletPages(deps)).toBe(0);
+  expect(await sql`SELECT 1 FROM wallet_chain_fetches WHERE failed`).toHaveLength(501);
+  const calls = mocks.trades.mock.calls.filter(([p]) => p.chainId === 4663 && !DECODER_ETHFLOW_OWNERS.has(p.owner));
+  expect(calls).toHaveLength(501);
+  expect(new Set(calls.map(([p]) => p.owner)).size).toBe(501);
+}, 25_000);
+
 it('uses one database clock even if the worker jumps across a refresh boundary', async () => {
   const { walletScanCutoff } = await import('../src/fetcher.js');
   const staleBefore = await walletScanCutoff();
@@ -606,7 +621,8 @@ it('retains decoder identities and invalidates coverage and cursors during a ful
   await sql`INSERT INTO wallet_scan_windows VALUES ('intraday', now(), now())`;
   // Exercise the actual reset statements only, against this disposable database.
   const source = readFileSync(new URL('../src/cli.ts', import.meta.url), 'utf8');
-  const reset = source.split("async ['replay-from-genesis']()", 2)[1]!.split('for (let i = 0;', 1)[0]!;
+  const reset = source.split("async ['replay-from-genesis']()", 2)[1]!.split('await fetchWalletPages()', 1)[0]!;
+  expect(reset).toMatch(/await withPipelineLock\(async \(\) => \{[^}]*TRUNCATE rebate_batch_entries/);
   const statements = [...reset.matchAll(/await sql`([^`]+)`/g)];
   expect(statements.length).toBeGreaterThan(0);
   for (const [, statement] of statements) {

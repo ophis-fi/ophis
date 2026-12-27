@@ -60,6 +60,12 @@ and request throttling after each change in demand.
 If active production wallet reads fail, completed sources can still advance. New
 nightly payout proposals are deferred and the monthly completion flag stays false.
 Check source health and the monthly catch-up before triggering a manual retry.
+At rollover, an alert names a prior month with no completed rebate cycle. Review
+the ledger and Safe queue for that month before approving any new proposals.
+Never backdate a new proposal using the current pool. Startup retries every five
+minutes while blocked and starts rewards only after the attribution repair.
+The manual fetch and replay commands each hold the pipeline lock and attempt the
+registered wallets in up to 100 pages. Replay refuses to reset an active scan.
 The per-origin request pacing and public enrollment limits still apply.
 
 When `scannedThrough` advances and `coveredThrough` stays fixed, check `unresolvedOrders`.

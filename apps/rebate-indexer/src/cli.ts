@@ -1,5 +1,5 @@
 import { runMigrations } from './db/migrate.js';
-import { runFetcher, walletScanCutoff, backfillOwnFee, withPipelineLock } from './fetcher.js';
+import { fetchWalletPages, backfillOwnFee, withPipelineLock } from './fetcher.js';
 import { runPricer } from './pricer.js';
 import { completeDefiLlamaBackfillIfReady } from './defillamaBackfill.js';
 import { runScorer } from './scorer.js';
@@ -23,8 +23,7 @@ const cmds: Record<string, (args: string[]) => Promise<void>> = {
   // the nightly cron. Idempotent (trades upsert onConflictDoNothing).
   async fetch() {
     const ran = await withPipelineLock(async () => {
-      const { inserted, more } = await runFetcher();
-      if (more) throw new Error('one fetch page persisted, further wallets remain. Run fetch again before scoring');
+      const inserted = await fetchWalletPages();
       log.info({ inserted }, 'fetch complete');
       await runPricer();
       await runScorer();
@@ -73,28 +72,21 @@ const cmds: Record<string, (args: string[]) => Promise<void>> = {
   },
   async ['replay-from-genesis']() {
     await runMigrations();
-    log.info('clearing derived state');
-    await sql`TRUNCATE rebate_batch_entries, rebate_batches, defillama_fills, trades, wallet_chain_fetches, wallet_scan_windows, chain_scan_coverage, settle_scan_cursor RESTART IDENTITY CASCADE`;
-    // Retain required source identities while invalidating their old coverage.
-    await sql`UPDATE chain_source_fetches SET last_attempt_at = now(), last_success_at = NULL, covered_through = NULL, failed = true`;
-    await sql`UPDATE defillama_reporting_state SET backfill_started_at = now(), completed_at = NULL, arc_reconciled_through_block = NULL WHERE singleton = true`;
-    await sql`TRUNCATE defillama_backfill_wallets`;
-    await sql`INSERT INTO defillama_backfill_wallets (wallet) SELECT wallet FROM tracked_wallets`;
-    // Reset the fetch cursor too: runFetcher only re-fetches wallets whose
-    // last_fetched is NULL or older than 6h. After a truncate, a replay run
-    // shortly after the nightly fetch would otherwise skip every recently-
-    // fetched wallet and rebuild an empty/partial ledger. Clearing last_fetched
-    // forces a full re-fetch of all tracked wallets from scratch.
-    await sql`UPDATE tracked_wallets SET last_fetched = NULL`;
-    const staleBefore = await walletScanCutoff();
-    for (let i = 0; i < 100; i++) {
-      const { more } = await runFetcher(undefined, { staleBefore, schedule: 'backfill' });
-      if (!more) break;
-      if (i === 99) throw new Error('replay-from-genesis reached the page limit, scoring deferred');
-    }
-    await runPricer();
-    await completeDefiLlamaBackfillIfReady();
-    await runScorer();
+    const ran = await withPipelineLock(async () => {
+      log.info('clearing derived state');
+      await sql`TRUNCATE rebate_batch_entries, rebate_batches, defillama_fills, trades, wallet_chain_fetches, wallet_scan_windows, chain_scan_coverage, settle_scan_cursor RESTART IDENTITY CASCADE`;
+      // Retain required source identities while invalidating their old coverage.
+      await sql`UPDATE chain_source_fetches SET last_attempt_at = now(), last_success_at = NULL, covered_through = NULL, failed = true`;
+      await sql`UPDATE defillama_reporting_state SET backfill_started_at = now(), completed_at = NULL, arc_reconciled_through_block = NULL WHERE singleton = true`;
+      await sql`TRUNCATE defillama_backfill_wallets`;
+      await sql`INSERT INTO defillama_backfill_wallets (wallet) SELECT wallet FROM tracked_wallets`;
+      await sql`UPDATE tracked_wallets SET last_fetched = NULL`;
+      await fetchWalletPages();
+      await runPricer();
+      await completeDefiLlamaBackfillIfReady();
+      await runScorer();
+    });
+    if (!ran) throw new Error('refresh in progress, replay did not start');
   },
   async ['replay-pricer'](args) {
     const sinceArg = args.find((a) => a.startsWith('--since='))?.split('=')[1];
