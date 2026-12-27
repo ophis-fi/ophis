@@ -93,11 +93,7 @@ it('waits for the buy token before applying a URL buy amount without a default s
 
   jest.mocked(useDerivedTradeState).mockReturnValue({ ...swap, outputCurrency: USDC_MAINNET })
   rerender()
-  expect(updateState).toHaveBeenCalledTimes(1)
-  expect(updateState).toHaveBeenCalledWith({
-    orderKind: OrderKind.BUY,
-    outputCurrencyAmount: FractionUtils.serializeFractionToJSON(
-      CurrencyAmount.fromRawAmount(USDC_MAINNET, 100_000_000),
-    ),
-  })
+  const amount = CurrencyAmount.fromRawAmount(USDC_MAINNET, 100_000_000)
+  const outputCurrencyAmount = FractionUtils.serializeFractionToJSON(amount)
+  expect(updateState.mock.calls).toEqual([[{ orderKind: OrderKind.BUY, outputCurrencyAmount }]])
 })

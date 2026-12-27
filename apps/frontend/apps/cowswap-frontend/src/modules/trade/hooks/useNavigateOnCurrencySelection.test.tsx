@@ -10,9 +10,10 @@ import { Field } from 'legacy/state/types'
 
 import { useDerivedTradeState } from './useDerivedTradeState'
 import { useNavigateOnCurrencySelection } from './useNavigateOnCurrencySelection'
-import { useOnCurrencySelection } from './useOnCurrencySelection'
 import { useTradeNavigate } from './useTradeNavigate'
 import { useTradeState } from './useTradeState'
+
+import { parameterizeTradeSearch } from '../utils/parameterizeTradeSearch'
 
 // Mock dependencies
 jest.mock('@cowprotocol/tokens', () => ({
@@ -88,18 +89,6 @@ describe('useNavigateOnCurrencySelection - basic', () => {
     mockNavigate = jest.fn()
     mockAreThereTokensWithSameSymbol = jest.fn().mockReturnValue(false)
     setupDefaultMocks(mockNavigate, mockAreThereTokensWithSameSymbol)
-  })
-
-  it('clears a pending buy amount when the user replaces an unresolved receive token', () => {
-    mockedUseTradeState.mockReturnValue({ state: { outputCurrencyId: 'DAI' } } as never)
-    mockedUseDerivedTradeState.mockReturnValue({ inputCurrency: WETH_MAINNET, outputCurrency: null } as never)
-    const { result } = renderHook(() => useOnCurrencySelection())
-    act(() => result.current(Field.OUTPUT, USDC_MAINNET))
-    expect(mockNavigate).toHaveBeenCalledWith(
-      SupportedChainId.MAINNET,
-      { inputCurrencyId: WETH_MAINNET.symbol, outputCurrencyId: USDC_MAINNET.symbol },
-      { amount: '' },
-    )
   })
 
   describe('Basic currency selection', () => {
@@ -278,8 +267,15 @@ describe('useNavigateOnCurrencySelection - cross-chain', () => {
         inputCurrencyId: null,
         outputCurrencyId: USDC_GNOSIS.address,
       },
-      { targetChainId: SupportedChainId.GNOSIS_CHAIN },
+      { targetChainId: SupportedChainId.GNOSIS_CHAIN, clearBuyAmount: true },
     )
+    const query = 'sellAmount=5&buyAmount=100&orderKind=buy&keep=1'
+    const params = new URLSearchParams(parameterizeTradeSearch(query, mockNavigate.mock.calls[0][2]))
+    expect(Object.fromEntries(params)).toEqual({
+      sellAmount: '5',
+      keep: '1',
+      targetChainId: String(USDC_GNOSIS.chainId),
+    })
   })
 
   it('preserves a replacement destination before a sell token or bridge networks are available', () => {

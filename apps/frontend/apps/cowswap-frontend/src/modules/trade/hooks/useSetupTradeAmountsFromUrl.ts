@@ -82,14 +82,13 @@ export function useSetupTradeAmountsFromUrl({
     const update: Partial<Writeable<ExtendedTradeRawState>> = {}
 
     const isSellAmountValid = inputCurrency && sellAmount && +sellAmount > 0
-    const isBuyAmountValid = buyAmount && +buyAmount > 0
+    const isBuyAmountValid = outputCurrency && buyAmount && +buyAmount > 0
 
     // A default sell quote would clear the requested buy amount before token import finishes.
-    if (!onlySell && isBuyAmountValid && !outputCurrency) return
+    if (!onlySell && !outputCurrency && buyAmount && +buyAmount > 0) return
 
     const sellCurrencyAmount = isSellAmountValid ? tryParseCurrencyAmount(sellAmount, inputCurrency) : null
-    const buyCurrencyAmount =
-      isBuyAmountValid && outputCurrency ? tryParseCurrencyAmount(buyAmount, outputCurrency) : null
+    const buyCurrencyAmount = isBuyAmountValid ? tryParseCurrencyAmount(buyAmount, outputCurrency) : null
 
     const hasSellAmount = !isFractionFalsy(sellCurrencyAmount)
     const hasBuyAmount = !isFractionFalsy(buyCurrencyAmount)
@@ -133,7 +132,8 @@ export function useSetupTradeAmountsFromUrl({
     if (hasUpdates) {
       // Clean params only when an update was applied or currencies are loaded
       if (inputCurrency || outputCurrency) {
-        setTimeout(cleanParams)
+        const linkedHash = location.hash
+        setTimeout(() => location.hash === linkedHash && cleanParams())
       }
 
       updateState?.(update)

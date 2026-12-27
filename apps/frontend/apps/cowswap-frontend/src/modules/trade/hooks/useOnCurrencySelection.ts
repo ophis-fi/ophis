@@ -13,10 +13,9 @@ import { useNavigateOnCurrencySelection } from './useNavigateOnCurrencySelection
 import { useTradeState } from './useTradeState'
 
 export function useOnCurrencySelection(): (field: Field, currency: Currency | null, callback?: Command) => void {
-  const { inputCurrencyAmount, outputCurrencyAmount, outputCurrency } = useDerivedTradeState() || {}
+  const { inputCurrencyAmount, outputCurrencyAmount } = useDerivedTradeState() || {}
   const navigateOnCurrencySelection = useNavigateOnCurrencySelection()
-  const { state, updateState } = useTradeState()
-  const pendingOutput = !outputCurrency && !!state?.outputCurrencyId
+  const { updateState } = useTradeState()
 
   return useCallback(
     (field: Field, currency: Currency | null, callback?: Command) => {
@@ -44,13 +43,8 @@ export function useOnCurrencySelection(): (field: Field, currency: Currency | nu
         })
       }
 
-      // Discard the pending link amount when the user picks a replacement token.
-      if (field === Field.OUTPUT && pendingOutput) {
-        return navigateOnCurrencySelection(field, currency, callback, { amount: '' })
-      }
-
       return navigateOnCurrencySelection(field, currency, callback)
     },
-    [navigateOnCurrencySelection, updateState, inputCurrencyAmount, outputCurrencyAmount, pendingOutput],
+    [navigateOnCurrencySelection, updateState, inputCurrencyAmount, outputCurrencyAmount],
   )
 }

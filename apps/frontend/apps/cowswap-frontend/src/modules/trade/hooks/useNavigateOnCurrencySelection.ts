@@ -88,6 +88,8 @@ export function useNavigateOnCurrencySelection(): CurrencySelectionCallback {
 
       const shouldResetBuyOrder = targetChainMismatch && orderKind === OrderKind.BUY
 
+      if (!isInputField && currency && !outputCurrency) searchParams = { ...searchParams, clearBuyAmount: true }
+
       // Keep the destination even when the receive token is selected before the sell token.
       if (isBridgeTrade || (!isInputField && targetChainMismatch)) {
         searchParams = {
