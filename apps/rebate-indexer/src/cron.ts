@@ -106,8 +106,9 @@ export async function batcherRanThisMonth(servicedBoundary: Date): Promise<boole
 // The actual pipeline steps. Always invoked via runNightlyPipeline (under the
 // pipeline advisory lock); never call this directly or you reintroduce the race
 // with the startup backfill.
-async function runPipelineSteps(servicedBoundary: Date): Promise<void> {
-  const { inserted, more, walletScanFailed } = await runFetcher(undefined, { staleBefore: servicedBoundary, schedule: 'nightly' });
+async function runPipelineSteps(requested: Date): Promise<void> {
+  const { inserted, more, walletScanFailed, servicedBoundary = requested } =
+    await runFetcher(undefined, { staleBefore: requested, schedule: 'nightly' });
   // Leave the nightly due. No payout or completion heartbeat on a partial wallet scan.
   if (more) return;
   log.info({ inserted }, 'fetcher complete');

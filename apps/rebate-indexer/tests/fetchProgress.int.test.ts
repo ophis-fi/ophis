@@ -338,6 +338,21 @@ it('resumes 1,001 wallets across polls without moving the boundary or admitting 
   expect((await runFetcher(deps, { staleBefore: cutoff, schedule: 'intraday' })).owners).toBe(1);
 }, 30_000);
 
+it('finishes the original nightly page after the next 02:00 boundary and leaves the new one due', async () => {
+  const { recordPipelineRun, isNightlyDue } = await import('../src/cron.js');
+  const first = new Date('2026-11-30T02:00:00Z');
+  const next = new Date('2026-12-01T02:00:00Z');
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 500) n`;
+  mocks.trades.mockResolvedValue([]);
+  expect(await runFetcher(deps, { staleBefore: first, schedule: 'nightly' })).toMatchObject({ owners: 500, more: true });
+  const last = await runFetcher(deps, { staleBefore: next, schedule: 'nightly' });
+  expect(last).toMatchObject({ owners: 1, more: false, servicedBoundary: first, walletScanFailed: false });
+  await recordPipelineRun(false, last.servicedBoundary!);
+  expect(await sql`SELECT * FROM wallet_scan_windows`).toHaveLength(0);
+  expect(await isNightlyDue(next)).toBe(true);
+}, 30_000);
+
 it('prioritizes untouched owners, retains healthy coverage and retries only missing chains', async () => {
   const { recordPipelineRun } = await import('../src/cron.js');
   const { withPipelineLock } = await import('../src/fetcher.js');

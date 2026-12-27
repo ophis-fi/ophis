@@ -49,7 +49,8 @@ GROUP BY kind, serviced_boundary, started_at;
 ```
 
 This diagnostic includes fresh wallets and historical routers that can be skipped.
-The next eligible poll resumes the original cohort. The overnight quiet period
+The next eligible poll resumes the original cohort even after the next daily
+boundary. A later boundary remains due after the previous run. The quiet period
 still applies. A due nightly takes priority. The final heartbeat clears its window
 atomically. Avoid clearing the table by hand. Rewards, startup and other jobs
 taking the pipeline lock defer between pages. Repeated polls do not imply that

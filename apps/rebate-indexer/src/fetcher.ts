@@ -1268,13 +1268,10 @@ export async function runFetcher(
     } else if (opts.schedule) {
       if (!opts.staleBefore) throw new Error('scheduled fetch requires a boundary');
       const [window] = await sql<{ started_at: string; serviced_boundary: string }[]>`
-        INSERT INTO wallet_scan_windows AS w (kind, serviced_boundary, started_at)
+        INSERT INTO wallet_scan_windows (kind, serviced_boundary, started_at)
         VALUES (${opts.schedule}, ${opts.staleBefore.toISOString()}::timestamptz, ${startedAt}::timestamptz)
-        ON CONFLICT (kind) DO UPDATE SET
-          serviced_boundary = CASE WHEN w.kind = 'nightly' AND w.serviced_boundary < excluded.serviced_boundary
-            THEN excluded.serviced_boundary ELSE w.serviced_boundary END,
-          started_at = CASE WHEN w.kind = 'nightly' AND w.serviced_boundary < excluded.serviced_boundary
-            THEN excluded.started_at ELSE w.started_at END
+        -- A later poll can cross midnight or even a month boundary. Only completion retires the cohort.
+        ON CONFLICT (kind) DO UPDATE SET kind = excluded.kind
         RETURNING started_at::text, serviced_boundary::text
       `;
       startedAt = window!.started_at;

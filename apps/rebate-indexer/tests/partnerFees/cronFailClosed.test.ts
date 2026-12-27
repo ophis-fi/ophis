@@ -93,6 +93,18 @@ describe('P1.2 cron fail-closed on partner accrual failure', () => {
     expect(sql).not.toHaveBeenCalled();
   });
 
+  it('keeps the original month for accrual and the heartbeat when the last page arrives later', async () => {
+    const { runNightlyPipeline } = await import('../../src/cron.js');
+    const { runFetcher } = await import('../../src/fetcher.js');
+    const { sql } = await import('../../src/db/index.js');
+    const first = new Date('2026-11-01T02:00:00Z');
+    vi.mocked(runFetcher).mockResolvedValueOnce({ inserted: 1, owners: 1, more: false, servicedBoundary: first });
+    await runNightlyPipeline(new Date('2026-12-01T02:00:00Z'));
+    expect(accruePartnerFees).toHaveBeenCalledWith({ now: first });
+    expect(runBatcher).toHaveBeenCalledWith(expect.anything(), first);
+    expect(sql).toHaveBeenCalledWith(expect.anything(), first.toISOString(), true, first.toISOString());
+  });
+
   it('publishes healthy chains but leaves payouts pending after failed mainnet wallet checks', async () => {
     const { runNightlyPipeline } = await import('../../src/cron.js');
     const { runFetcher } = await import('../../src/fetcher.js');
