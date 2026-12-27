@@ -10,6 +10,7 @@ import { Field } from 'legacy/state/types'
 
 import { useDerivedTradeState } from './useDerivedTradeState'
 import { useNavigateOnCurrencySelection } from './useNavigateOnCurrencySelection'
+import { useOnCurrencySelection } from './useOnCurrencySelection'
 import { useTradeNavigate } from './useTradeNavigate'
 import { useTradeState } from './useTradeState'
 
@@ -87,6 +88,18 @@ describe('useNavigateOnCurrencySelection - basic', () => {
     mockNavigate = jest.fn()
     mockAreThereTokensWithSameSymbol = jest.fn().mockReturnValue(false)
     setupDefaultMocks(mockNavigate, mockAreThereTokensWithSameSymbol)
+  })
+
+  it('clears a pending buy amount when the user replaces an unresolved receive token', () => {
+    mockedUseTradeState.mockReturnValue({ state: { outputCurrencyId: 'DAI' } } as never)
+    mockedUseDerivedTradeState.mockReturnValue({ inputCurrency: WETH_MAINNET, outputCurrency: null } as never)
+    const { result } = renderHook(() => useOnCurrencySelection())
+    act(() => result.current(Field.OUTPUT, USDC_MAINNET))
+    expect(mockNavigate).toHaveBeenCalledWith(
+      SupportedChainId.MAINNET,
+      { inputCurrencyId: WETH_MAINNET.symbol, outputCurrencyId: USDC_MAINNET.symbol },
+      { amount: '' },
+    )
   })
 
   describe('Basic currency selection', () => {
