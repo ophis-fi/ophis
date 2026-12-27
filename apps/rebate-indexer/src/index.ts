@@ -3,7 +3,7 @@ import { startSolanaReporting } from './solana/fills.js';
 import { startApi } from './api.js';
 import { startPartnerStatementSync } from './partnerFees/statementSync.js';
 import { startCron } from './cron.js';
-import { FETCHER_MAX_OWNERS_PER_RUN, runFetcher, withPipelineLock } from './fetcher.js';
+import { runFetcher, walletScanCutoff, withPipelineLock } from './fetcher.js';
 import { runPricer } from './pricer.js';
 import { runScorer } from './scorer.js';
 import { logger } from './logger.js';
@@ -36,21 +36,18 @@ async function main() {
       const ran = await withPipelineLock(async () => {
         let inserted = 0;
         let priced = { priced: 0, failed: 0 };
-        const staleBefore = new Date();
+        const staleBefore = await walletScanCutoff();
         // Migration 0024 can requeue more owners than runFetcher's bounded batch.
         // Drain successive successful batches now; a persistent failure remains
         // fail-closed through defillama_reporting_state instead of serving partial data.
         for (let i = 0; i < 100; i++) {
-          const fetched = await runFetcher(undefined, { staleBefore });
+          const fetched = await runFetcher(undefined, { staleBefore, schedule: 'backfill' });
           inserted += fetched.inserted;
           const pass = await runPricer();
           priced = { priced: priced.priced + pass.priced, failed: priced.failed + pass.failed };
           await completeDefiLlamaBackfillIfReady();
-          // A short batch means every currently eligible owner was attempted. Do
-          // not hammer a persistently failing owner or an unpriceable fill 100 times;
-          // readiness stays false and the nightly pipeline retries it safely.
-          if (fetched.owners < FETCHER_MAX_OWNERS_PER_RUN) break;
-          if (i === 99) logger.error('DefiLlama startup backfill hit guard limit');
+          if (!fetched.more) break;
+          if (i === 99) throw new Error('startup backfill hit guard limit, scoring deferred');
         }
         // A migration can requeue eth-flow routers. runFetcher intentionally
         // filters every router out before its owner loop, so those queue rows can
@@ -72,7 +69,7 @@ async function main() {
         const scored = await runScorer();
         logger.info({ inserted, priced, scored }, 'initial backfill complete');
       });
-      if (!ran) logger.info('initial backfill skipped (nightly pipeline running)');
+      if (!ran) logger.info('initial backfill deferred while a pipeline is active');
       // This deliberately runs after the pipeline lock is released. The rewards
       // worker takes that same lock, so it can never select tickets from a
       // partially refreshed trade set. If a nightly refresh won the lock in the

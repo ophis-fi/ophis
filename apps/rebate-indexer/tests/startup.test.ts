@@ -9,7 +9,7 @@ vi.mock('../src/api.js', () => ({ startApi: vi.fn() }));
 vi.mock('../src/partnerFees/statementSync.js', () => ({ startPartnerStatementSync: mocks.statements }));
 vi.mock('../src/cron.js', () => ({ startCron: vi.fn() }));
 vi.mock('../src/fetcher.js', () => ({
-  FETCHER_MAX_OWNERS_PER_RUN: 500,
+  walletScanCutoff: async () => new Date(),
   runFetcher: mocks.fetch,
   withPipelineLock: async (fn: () => Promise<void>) => {
     await fn();
@@ -33,7 +33,7 @@ describe('startup refresh', () => {
     vi.clearAllMocks();
     mocks.released = false;
     const started = Date.now();
-    mocks.fetch.mockResolvedValueOnce({ owners: 500, inserted: 1 }).mockResolvedValue({ owners: 1, inserted: 0 });
+    mocks.fetch.mockResolvedValueOnce({ owners: 500, inserted: 1, more: true }).mockResolvedValue({ owners: 500, inserted: 0, more: false });
     mocks.price.mockResolvedValue({ priced: 1, failed: 0 });
     mocks.ready.mockResolvedValue(ready);
     mocks.repair.mockResolvedValue({ scanned: 0, dequeued: 0 });
@@ -45,6 +45,7 @@ describe('startup refresh', () => {
     expect(mocks.archive).not.toHaveBeenCalled();
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
     const cutoff = mocks.fetch.mock.calls[0]![1]?.staleBefore;
+    expect(mocks.fetch.mock.calls[0]![1]?.schedule).toBe('backfill');
     expect(cutoff).toBeInstanceOf(Date);
     expect(cutoff.getTime()).toBeGreaterThanOrEqual(started);
     expect(mocks.fetch.mock.calls[1]![1]?.staleBefore).toBe(cutoff);

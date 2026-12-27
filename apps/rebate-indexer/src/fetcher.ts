@@ -1051,7 +1051,7 @@ const PIPELINE_LOCK_RETRY_MS = 5_000;
  */
 export async function withPipelineLock(
   fn: () => Promise<void>,
-  options: { wait?: boolean } = {},
+  options: { wait?: boolean; resumeIntraday?: boolean } = {},
 ): Promise<boolean> {
   const { sql } = await import('./db/index.js');
   const lockConn = await sql.reserve();
@@ -1113,6 +1113,11 @@ export async function withPipelineLock(
         log.info('another pipeline run holds the lock; skipping');
         return false;
       }
+      // Keep other jobs out between pages, even across a process restart.
+      const [inProgress] = await lockConn`
+        SELECT 1 FROM wallet_scan_windows WHERE kind = 'nightly' OR NOT ${options.resumeIntraday === true} LIMIT 1
+      `;
+      if (inProgress) return false;
     }
     await fn();
     return true;
@@ -1152,14 +1157,23 @@ export interface RunFetcherOptions {
    * anything not fetched since it opened eligible, once per boundary.
    */
   staleBefore?: Date;
+  /** The scheduler persists a cohort. Backfills pass the same cutoff on each page. */
+  schedule?: 'intraday' | 'nightly' | 'backfill';
 }
 
 const DEFAULT_FETCH_STALE_AFTER_MS = 6 * 60 * 60 * 1_000;
 
+// Use the same clock as last_attempt_at and last_fetched across backfill pages.
+export async function walletScanCutoff(): Promise<Date> {
+  const { sql } = await import('./db/index.js');
+  const [row] = await sql<{ cutoff: string }[]>`SELECT statement_timestamp()::text AS cutoff`;
+  return new Date(row!.cutoff);
+}
+
 export async function runFetcher(
   _deps?: FetcherDeps,
   opts: RunFetcherOptions = {},
-): Promise<{ inserted: number; owners: number }> {
+): Promise<{ inserted: number; owners: number; more: boolean; walletScanFailed?: boolean; servicedBoundary?: Date }> {
   // Import real db lazily so this module can be loaded without DATABASE_URL set.
   const { db, sql, schema } = await import('./db/index.js');
 
@@ -1180,8 +1194,9 @@ export async function runFetcher(
     `;
     locked = lockRow?.locked === true;
     if (!locked) {
+      if (opts.schedule) throw new Error('scheduled fetch could not acquire the fetcher lock');
       log.info('fetcher already running (advisory lock held); skipping');
-      return { inserted: 0, owners: 0 };
+      return { inserted: 0, owners: 0, more: false };
     }
 
     const cached = await sql<{ key: string; pending: boolean }[]>`
@@ -1242,44 +1257,52 @@ export async function runFetcher(
       getSettlementTimestamp: _deps?.getSettlementTimestamp ?? getSettlementTimestamp,
     };
 
-    // Bounded, round-robin owner set. `/tier` is public, so tracked_wallets can
-    // be spammed with arbitrary addresses; without a cap, runFetcher would do
-    // (rows × 12 chains) CoW calls and amplify that into a self-DoS + CoW
-    // rate-limit exhaustion. We process at most MAX_OWNERS_PER_RUN per tick,
-    // proven wallets (those that already produced an Ophis trade) FIRST so spam
-    // can never starve them, then least-recently-attempted. Junk is evicted below.
-    // Lower clamp only. The upper bound is `now`: the nightly deliberately passes
-    // `now` for a boundary-complete fetch, and shaving even a minute off would
-    // exclude a wallet a startup backfill touched just before 02:00 -- exactly the
-    // trade that must not be missing when the first-of-month batcher computes an
-    // irreversible payout.
-    const nowMs = Date.now();
+    // Public enrollment is untrusted. Freeze each cohort and process one bounded page per poll.
+    const nowMs = Date.parse(lockRow!.started_at);
     const requested = (opts.staleBefore ?? new Date(nowMs - DEFAULT_FETCH_STALE_AFTER_MS)).getTime();
-    const staleBeforeIso = new Date(Math.min(Math.max(requested, nowMs - 86_400_000), nowMs)).toISOString();
-    const ownerRows = await sql<{ wallet: string }[]>`
-      SELECT '0x' || encode(wallet, 'hex') AS wallet
-      FROM tracked_wallets
+    let staleBeforeIso = new Date(Math.min(Math.max(requested, nowMs - 86_400_000), nowMs)).toISOString();
+    let startedAt = lockRow!.started_at;
+    let servicedBoundary: Date | undefined;
+    if (opts.schedule === 'backfill') {
+      startedAt = staleBeforeIso;
+    } else if (opts.schedule) {
+      if (!opts.staleBefore) throw new Error('scheduled fetch requires a boundary');
+      const [window] = await sql<{ started_at: string; serviced_boundary: string }[]>`
+        INSERT INTO wallet_scan_windows AS w (kind, serviced_boundary, started_at)
+        VALUES (${opts.schedule}, ${opts.staleBefore.toISOString()}::timestamptz, ${startedAt}::timestamptz)
+        ON CONFLICT (kind) DO UPDATE SET
+          serviced_boundary = CASE WHEN w.kind = 'nightly' AND w.serviced_boundary < excluded.serviced_boundary
+            THEN excluded.serviced_boundary ELSE w.serviced_boundary END,
+          started_at = CASE WHEN w.kind = 'nightly' AND w.serviced_boundary < excluded.serviced_boundary
+            THEN excluded.started_at ELSE w.started_at END
+        RETURNING started_at::text, serviced_boundary::text
+      `;
+      startedAt = window!.started_at;
+      servicedBoundary = new Date(window!.serviced_boundary);
+      // The nightly must include every wallet even if startup just fetched it.
+      staleBeforeIso = opts.schedule === 'nightly' ? startedAt : servicedBoundary.toISOString();
+    }
+    const active = SUPPORTED_CHAIN_IDS.filter(id => ACTIVE_PRODUCTION_CHAIN_IDS.includes(id));
+    const attempted = sql`COALESCE(last_attempt_at >= ${opts.schedule ? startedAt : null}::timestamptz, false)`;
+    const ownerRows = await sql<{ wallet: string; retry: boolean }[]>`
+      SELECT '0x' || encode(w.wallet, 'hex') AS wallet, ${attempted} AS retry
+      FROM tracked_wallets w
       WHERE (last_fetched IS NULL
          OR last_fetched < ${staleBeforeIso}::timestamptz
-         OR wallet IN (SELECT wallet FROM defillama_backfill_wallets))
-        AND ('0x' || encode(wallet, 'hex')) <> ALL(${[...DECODER_ETHFLOW_OWNERS]})
-      -- Proven traders keep priority over public enrollment spam. Rotate by
-      -- attempt age so a busy registry cannot starve older registrations.
-      ORDER BY (wallet IN (SELECT wallet FROM trades)) DESC,
-               COALESCE(last_attempt_at, first_seen) ASC,
-               first_seen ASC
-      LIMIT ${FETCHER_MAX_OWNERS_PER_RUN}
+         OR w.wallet IN (SELECT wallet FROM defillama_backfill_wallets))
+        AND ('0x' || encode(w.wallet, 'hex')) <> ALL(${[...DECODER_ETHFLOW_OWNERS]})
+        AND w.first_seen <= COALESCE(${opts.schedule ? startedAt : null}::timestamptz, 'infinity')
+        AND (NOT ${attempted} OR (${opts.schedule === 'nightly'} AND EXISTS (
+          SELECT 1 FROM wallet_chain_fetches f WHERE f.wallet = w.wallet AND f.failed AND f.chain_id = ANY(${active}::int[])
+        )))
+      -- Drain untouched owners before retrying failures, with proven traders first within each group.
+      ORDER BY retry, (w.wallet IN (SELECT wallet FROM trades)) DESC,
+               COALESCE(last_attempt_at, first_seen), first_seen, w.wallet
+      LIMIT ${FETCHER_MAX_OWNERS_PER_RUN + 1}
     `;
-    // The cap is a real bound on coverage, and making the nightly fetch
-    // boundary-complete makes it bind SOONER (every wallet is now eligible, not
-    // just those stale by 6h). At 29 tracked wallets against a cap of 500 there
-    // is a 17x margin, but if that is ever exhausted the first-of-month batcher
-    // would compute an irreversible payout from an incomplete fetch. Say so
-    // loudly rather than truncating in silence.
-    if (ownerRows.length >= FETCHER_MAX_OWNERS_PER_RUN) {
-      log.error({ cap: FETCHER_MAX_OWNERS_PER_RUN, selected: ownerRows.length },
-        'fetcher hit FETCHER_MAX_OWNERS_PER_RUN: eligible wallets were left unfetched this run. Raise the cap before the next first-of-month batcher run.');
-    }
+    // A chain outage must not keep cycling through failed wallets after everyone was attempted.
+    const extra = ownerRows.length > FETCHER_MAX_OWNERS_PER_RUN ? ownerRows.pop() : undefined;
+    const more = !!extra && !extra.retry;
 
     // Drop EVERY eth-flow contract enrolled as a tracked wallet (the /tier
     // endpoint now rejects them, but historical enrollments may persist):
@@ -1420,17 +1443,17 @@ export async function runFetcher(
       let ownerOk = true;
       let reportingOk = true;
       for (const chainId of SUPPORTED_CHAIN_IDS) {
-        const [state] = await sql<{ fresh: boolean }[]>`
-          SELECT (covered_through >= GREATEST(${staleBeforeIso}::timestamptz, COALESCE((
+        const [state] = await sql<{ fresh: boolean | null; started_at: string }[]>`
+          SELECT statement_timestamp()::text AS started_at, (SELECT (covered_through >= GREATEST(${staleBeforeIso}::timestamptz, COALESCE((
             SELECT s.backfill_started_at FROM defillama_reporting_state s
             WHERE s.singleton = true AND EXISTS (
               SELECT 1 FROM defillama_backfill_wallets q WHERE q.wallet = decode(${owner.slice(2)}, 'hex')
             )
-          ), '-infinity'::timestamptz)) AND last_success_at IS NOT NULL AND NOT failed) AS fresh
-          FROM wallet_chain_fetches WHERE wallet = decode(${owner.slice(2)}, 'hex') AND chain_id = ${chainId}
+          ), '-infinity'::timestamptz)) AND last_success_at IS NOT NULL AND NOT failed)
+          FROM wallet_chain_fetches WHERE wallet = decode(${owner.slice(2)}, 'hex') AND chain_id = ${chainId}) AS fresh
         `;
-        if (state?.fresh) continue;
-        const coveredThrough = new Date().toISOString();
+        if (state!.fresh) continue;
+        const coveredThrough = state!.started_at;
         try {
           await fetchChainTrades(chainId, owner, dbDeps);
           await sql`INSERT INTO wallet_chain_fetches (wallet, chain_id, last_success_at, covered_through)
@@ -1483,6 +1506,11 @@ export async function runFetcher(
       }
     }
 
+    if (opts.schedule && more) {
+      log.info({ owners: owners.length, inserted, servicedBoundary }, 'wallet scan continues next poll');
+      return { inserted, owners: owners.length, more, servicedBoundary };
+    }
+
     // eth-flow synthetic owners: eth-flow orders settle with owner = the Ophis
     // eth-flow contract (not the trader). CoW lists them under their on-chain
     // sender too, but only for wallets we track; fetching each dedicated Ophis
@@ -1493,7 +1521,7 @@ export async function runFetcher(
     for (const [chainIdStr, ethFlowOwner] of Object.entries(OPHIS_ETHFLOW_OWNER_BY_CHAIN)) {
       const chainId = Number(chainIdStr);
       if (!SUPPORTED_CHAIN_IDS.includes(chainId)) continue;
-      const coveredThrough = new Date().toISOString();
+      const coveredThrough = lockRow!.started_at;
       try {
         await fetchChainTrades(chainId, ethFlowOwner, dbDeps);
         await sql`INSERT INTO chain_source_fetches (source, chain_id, last_success_at, covered_through)
@@ -1549,10 +1577,11 @@ export async function runFetcher(
     // runFetcher is invoked in a LOOP by replay-from-genesis; pruning inside it
     // would delete aged, not-yet-refetched wallets before later iterations reach
     // them, silently rebuilding an incomplete ledger.
-    const { recordCompletedCoverage } = await import('./freshness.js');
-    await recordCompletedCoverage(sql, lockRow!.started_at);
+    const { recordCompletedCoverage, walletScanFailed } = await import('./freshness.js');
+    await recordCompletedCoverage(sql, startedAt);
     log.info({ owners: owners.length, inserted }, 'fetcher complete');
-    return { inserted, owners: owners.length };
+    return { inserted, owners: owners.length, more, servicedBoundary,
+      walletScanFailed: opts.schedule === 'nightly' && await walletScanFailed(sql, active, startedAt) };
   } finally {
     // Always runs — even if the lock acquire or unlock throws — so a transient
     // error can't leak the reserved connection. Unlock on the SAME connection

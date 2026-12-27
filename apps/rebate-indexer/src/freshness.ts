@@ -97,6 +97,17 @@ function requiredSources(sql: ISql, chainIds: readonly number[], enrolledThrough
   `;
 }
 
+// Recheck the whole cohort before money steps. The last page cannot speak for earlier pages.
+export async function walletScanFailed(sql: Sql, chainIds: readonly number[], startedAt: string): Promise<boolean> {
+  const [missing] = await sql`
+    WITH sources AS (${requiredSources(sql, chainIds, startedAt)})
+    SELECT 1 FROM sources WHERE source IN ('wallet', 'ethflow')
+      AND (failed IS NOT FALSE OR last_success_at IS NULL OR (covered_through >= ${startedAt}::timestamptz) IS NOT TRUE)
+    LIMIT 1
+  `;
+  return !!missing;
+}
+
 /** Only a completed fetch may publish proof for the wallet cohort enrolled when it started. */
 export async function recordCompletedCoverage(sql: Sql, startedAt: string): Promise<void> {
   await sql`

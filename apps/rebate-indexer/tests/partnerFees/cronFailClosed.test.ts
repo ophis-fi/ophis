@@ -29,7 +29,7 @@ const accruePartnerFees = vi.fn(async () => ({ status: 'computed', batchId: 1 })
 
 vi.mock('../../src/fetcher.js', () => ({
   DECODER_ETHFLOW_OWNERS: new Set<string>(),
-  runFetcher: vi.fn(async () => ({ inserted: 0, owners: 0 })),
+  runFetcher: vi.fn(async () => ({ inserted: 0, owners: 0, more: false })),
   pruneStaleWallets: vi.fn(async () => ({ pruned: 0 })),
   withPipelineLock: vi.fn(async (fn: () => Promise<void>) => { await fn(); return true; }),
 }));
@@ -73,6 +73,41 @@ describe('P1.2 cron fail-closed on partner accrual failure', () => {
     cronState.batcherRanThisMonth = false;
     cronState.feed = { inserted: 0, skipped: 0, enriched: 0, capped: false, misconfigured: false };
     cronState.pricer = { priced: 0, failed: 0, anomalous: 0 };
+  });
+
+  it('does not score, pay or mark a partial first-of-month scan as serviced', async () => {
+    const { runNightlyPipeline } = await import('../../src/cron.js');
+    const { runFetcher } = await import('../../src/fetcher.js');
+    const { runScorer } = await import('../../src/scorer.js');
+    const { sql } = await import('../../src/db/index.js');
+    vi.mocked(runFetcher).mockResolvedValueOnce({ inserted: 1, owners: 500, more: true });
+    const first = new Date('2026-12-01T02:00:00Z');
+    await runNightlyPipeline(first);
+    expect(runFetcher).toHaveBeenCalledWith(undefined, { staleBefore: first, schedule: 'nightly' });
+    expect(runScorer).not.toHaveBeenCalled();
+    expect(runBatcher).not.toHaveBeenCalled();
+    expect(accruePartnerFees).not.toHaveBeenCalled();
+    expect(runAffiliatePayout).not.toHaveBeenCalled();
+    expect(proposeOwnFeeBatches).not.toHaveBeenCalled();
+    expect(proposePartnerFeeBatches).not.toHaveBeenCalled();
+    expect(sql).not.toHaveBeenCalled();
+  });
+
+  it('publishes healthy chains but leaves payouts pending after failed mainnet wallet checks', async () => {
+    const { runNightlyPipeline } = await import('../../src/cron.js');
+    const { runFetcher } = await import('../../src/fetcher.js');
+    const { runScorer } = await import('../../src/scorer.js');
+    const { sql } = await import('../../src/db/index.js');
+    vi.mocked(runFetcher).mockResolvedValueOnce({ inserted: 1, owners: 1, more: false, walletScanFailed: true });
+    const first = new Date('2026-12-01T02:00:00Z');
+    await runNightlyPipeline(first);
+    expect(runScorer).toHaveBeenCalledOnce();
+    expect(runBatcher).not.toHaveBeenCalled();
+    expect(accruePartnerFees).not.toHaveBeenCalled();
+    expect(proposePartnerFeeBatches).not.toHaveBeenCalled();
+    expect(runAffiliatePayout).not.toHaveBeenCalled();
+    expect(proposeOwnFeeBatches).not.toHaveBeenCalled();
+    expect(sql).toHaveBeenCalledWith(expect.anything(), first.toISOString(), false, first.toISOString());
   });
 
   it('waits for the pipeline lock so a reward tick cannot cancel the daily refresh', async () => {
