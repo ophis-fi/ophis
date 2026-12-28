@@ -15,6 +15,7 @@ process.env.PARTNER_FEE_PAYOUT_ENABLED = 'true';
 const cronState = vi.hoisted(() => ({
   firstOfMonth: true,
   batcherRanThisMonth: false,
+  previous: null as string | null,
   feed: { inserted: 0, skipped: 0, enriched: 0, capped: false, misconfigured: false },
   pricer: { priced: 0, failed: 0, anomalous: 0 },
 }));
@@ -29,7 +30,7 @@ const accruePartnerFees = vi.fn(async () => ({ status: 'computed', batchId: 1 })
 
 vi.mock('../../src/fetcher.js', () => ({
   DECODER_ETHFLOW_OWNERS: new Set<string>(),
-  runFetcher: vi.fn(async () => ({ inserted: 0, owners: 0 })),
+  runFetcher: vi.fn(async () => ({ inserted: 0, owners: 0, more: false })),
   pruneStaleWallets: vi.fn(async () => ({ pruned: 0 })),
   withPipelineLock: vi.fn(async (fn: () => Promise<void>) => { await fn(); return true; }),
 }));
@@ -61,7 +62,7 @@ vi.mock('../../src/telegram/alerter.js', () => ({
 vi.mock('../../src/db/index.js', () => ({
   // One generic row serves every raw-sql read in cron: the Telegram summary (new_trades/
   // volume) and batcherRanThisMonth's EXISTS probe (ok).
-  sql: vi.fn(async () => [{ ok: cronState.batcherRanThisMonth, new_trades: '0', volume: '0' }]),
+  sql: vi.fn(async () => [{ previous: cronState.previous, ok: cronState.batcherRanThisMonth, new_trades: '0', volume: '0' }]),
   db: {},
   schema: {},
 }));
@@ -70,9 +71,69 @@ describe('P1.2 cron fail-closed on partner accrual failure', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     cronState.firstOfMonth = true;
+    cronState.previous = null;
     cronState.batcherRanThisMonth = false;
     cronState.feed = { inserted: 0, skipped: 0, enriched: 0, capped: false, misconfigured: false };
     cronState.pricer = { priced: 0, failed: 0, anomalous: 0 };
+  });
+
+  it('does not score, pay or mark a partial first-of-month scan as serviced', async () => {
+    const { runNightlyPipeline } = await import('../../src/cron.js');
+    const { runFetcher } = await import('../../src/fetcher.js');
+    const { runScorer } = await import('../../src/scorer.js');
+    const { sql } = await import('../../src/db/index.js');
+    vi.mocked(runFetcher).mockResolvedValueOnce({ inserted: 1, owners: 500, more: true });
+    const first = new Date('2026-12-01T02:00:00Z');
+    await runNightlyPipeline(first);
+    expect(runFetcher).toHaveBeenCalledWith(undefined, { staleBefore: first, schedule: 'nightly' });
+    expect(runScorer).not.toHaveBeenCalled();
+    expect(runBatcher).not.toHaveBeenCalled();
+    expect(accruePartnerFees).not.toHaveBeenCalled();
+    expect(runAffiliatePayout).not.toHaveBeenCalled();
+    expect(proposeOwnFeeBatches).not.toHaveBeenCalled();
+    expect(proposePartnerFeeBatches).not.toHaveBeenCalled();
+    expect(sql).not.toHaveBeenCalled();
+  });
+
+  it('keeps the original month for accrual and the heartbeat when the last page arrives later', async () => {
+    const { runNightlyPipeline } = await import('../../src/cron.js');
+    const { runFetcher } = await import('../../src/fetcher.js');
+    const { sql } = await import('../../src/db/index.js');
+    const first = new Date('2026-11-01T02:00:00Z');
+    vi.mocked(runFetcher).mockResolvedValueOnce({ inserted: 1, owners: 1, more: false, servicedBoundary: first });
+    await runNightlyPipeline(new Date('2026-12-01T02:00:00Z'));
+    expect(accruePartnerFees).toHaveBeenCalledWith({ now: first });
+    expect(runBatcher).toHaveBeenCalledWith(expect.anything(), first);
+    expect(sql).toHaveBeenCalledWith(expect.anything(), first.toISOString(), true, first.toISOString());
+  });
+
+  it.each([true, false])('checks the previous UTC cycle on rollover (completed: %s)', async (completed) => {
+    const { runNightlyPipeline } = await import('../../src/cron.js');
+    const { alerts } = await import('../../src/telegram/alerter.js');
+    cronState.previous = '2026-11-30T02:00:00Z';
+    cronState.batcherRanThisMonth = completed;
+    const december = new Date('2026-12-01T02:00:00Z');
+    await runNightlyPipeline(december);
+    expect(vi.mocked(alerts.alert).mock.calls.some(([, message]) => message.includes('2026-11'))).toBe(!completed);
+    expect(runBatcher).toHaveBeenCalledOnce();
+    expect(runBatcher).toHaveBeenCalledWith(expect.anything(), december);
+  });
+
+  it('publishes healthy chains but leaves payouts pending after failed mainnet wallet checks', async () => {
+    const { runNightlyPipeline } = await import('../../src/cron.js');
+    const { runFetcher } = await import('../../src/fetcher.js');
+    const { runScorer } = await import('../../src/scorer.js');
+    const { sql } = await import('../../src/db/index.js');
+    vi.mocked(runFetcher).mockResolvedValueOnce({ inserted: 1, owners: 1, more: false, walletScanFailed: true });
+    const first = new Date('2026-12-01T02:00:00Z');
+    await runNightlyPipeline(first);
+    expect(runScorer).toHaveBeenCalledOnce();
+    expect(runBatcher).not.toHaveBeenCalled();
+    expect(accruePartnerFees).not.toHaveBeenCalled();
+    expect(proposePartnerFeeBatches).not.toHaveBeenCalled();
+    expect(runAffiliatePayout).not.toHaveBeenCalled();
+    expect(proposeOwnFeeBatches).not.toHaveBeenCalled();
+    expect(sql).toHaveBeenCalledWith(expect.anything(), first.toISOString(), false, first.toISOString());
   });
 
   it('waits for the pipeline lock so a reward tick cannot cancel the daily refresh', async () => {

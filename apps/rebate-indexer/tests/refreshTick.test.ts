@@ -33,7 +33,8 @@ const sql = Object.assign(
   { reserve: vi.fn(async () => Object.assign(lockSql, { release })) },
 );
 
-const runFetcher = vi.fn(async () => ({ inserted: 0 }));
+const runFetcher = vi.fn(async (): Promise<{ inserted: number; more: boolean; servicedBoundary?: Date }> =>
+  ({ inserted: 0, more: false }));
 
 vi.mock('../src/db/index.js', () => ({ sql }));
 // The REAL withPipelineLock, so the test exercises the lock the two ticks share.
@@ -75,6 +76,16 @@ describe('refreshTick against the trade-rewards tick', () => {
 
     expect(runFetcher).toHaveBeenCalledTimes(1);
     expect(state.recorded).toEqual(['2026-12-01T13:00:00.000Z']);
+  });
+
+  it('only records the original boundary after the last page', async () => {
+    const original = new Date('2026-12-01T12:00:00Z');
+    runFetcher.mockResolvedValueOnce({ inserted: 2, more: true, servicedBoundary: original });
+    await refreshTick();
+    expect(state.recorded).toEqual([]);
+    runFetcher.mockResolvedValueOnce({ inserted: 1, more: false, servicedBoundary: original });
+    await refreshTick();
+    expect(state.recorded).toEqual([original.toISOString()]);
   });
 
   // A startup backfill or a nightly run holds the lock for many minutes. The

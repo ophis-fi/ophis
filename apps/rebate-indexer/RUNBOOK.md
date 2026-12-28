@@ -35,6 +35,39 @@ wallets enrolled when it began. Later enrollments and failures retain that date.
 Use `pendingWallets`, `failedWallets`, `unresolvedOrders`, `incompleteSources` and `unpricedTrades` in
 `data_sources` to diagnose outstanding work after a refresh.
 
+A scheduled wallet refresh handles up to 500 eligible wallets per poll. The SQL
+query reads one extra address to detect a further page. A late registration joins
+the next scan. To inspect an interrupted scan without listing wallet addresses,
+run the following query.
+
+```sql
+SELECT kind, serviced_boundary, started_at,
+       count(*) FILTER (WHERE w.last_attempt_at IS NULL OR w.last_attempt_at < s.started_at) AS not_attempted
+FROM wallet_scan_windows s
+JOIN tracked_wallets w ON w.first_seen <= s.started_at
+GROUP BY kind, serviced_boundary, started_at;
+```
+
+This diagnostic includes fresh wallets and historical routers that can be skipped.
+The next eligible poll resumes the original cohort even after the next daily
+boundary. A later boundary remains due after the previous run. The quiet period
+still applies. A due nightly takes priority. The final heartbeat clears its window
+atomically. Avoid clearing the table by hand. Rewards, startup and other jobs
+taking the pipeline lock defer between pages. Repeated polls do not imply that
+a scan can finish within an hour. Confirm the timestamps, per-chain failures
+and request throttling after each change in demand.
+
+If active production wallet reads fail, completed sources can still advance. New
+nightly payout proposals are deferred and the monthly completion flag stays false.
+Check source health and the monthly catch-up before triggering a manual retry.
+At rollover, an alert names a prior month with no completed rebate cycle. Review
+the ledger and Safe queue for that month before approving any new proposals.
+Never backdate a new proposal using the current pool. Startup retries every five
+minutes while blocked and starts rewards only after the attribution repair.
+The manual fetch and replay commands each hold the pipeline lock and attempt the
+registered wallets in up to 100 pages. Replay refuses to reset an active scan.
+The per-origin request pacing and public enrollment limits still apply.
+
 When `scannedThrough` advances and `coveredThrough` stays fixed, check `unresolvedOrders`.
 The indexer records fills with missing order metadata in `unresolved_app_data` and retries
 up to 25 orders per fetch, oldest attempt first. The queue survives restarts and replay.

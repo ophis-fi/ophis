@@ -106,14 +106,11 @@ export async function batcherRanThisMonth(servicedBoundary: Date): Promise<boole
 // The actual pipeline steps. Always invoked via runNightlyPipeline (under the
 // pipeline advisory lock); never call this directly or you reintroduce the race
 // with the startup backfill.
-async function runPipelineSteps(servicedBoundary: Date): Promise<void> {
-  // BOUNDARY-COMPLETE, not "stale by 6 hours". With an intraday refresh running,
-  // the 01:00 tick has just stamped last_fetched on every wallet, so the old 6h
-  // default would make the nightly SKIP them -- and a trade settling between that
-  // refresh and 02:00 would be missing when the first-of-month batcher reads the
-  // wallets view and computes an IRREVERSIBLE payout. `now` makes every wallet
-  // eligible exactly once here.
-  const { inserted } = await runFetcher(undefined, { staleBefore: new Date() });
+async function runPipelineSteps(requested: Date): Promise<void> {
+  const { inserted, more, walletScanFailed, servicedBoundary = requested } =
+    await runFetcher(undefined, { staleBefore: requested, schedule: 'nightly' });
+  // Leave the nightly due. No payout or completion heartbeat on a partial wallet scan.
+  if (more) return;
   log.info({ inserted }, 'fetcher complete');
 
   // Registry maintenance — nightly only (never inside runFetcher / the replay
@@ -239,6 +236,27 @@ async function runPipelineSteps(servicedBoundary: Date): Promise<void> {
   } catch (err) {
     log.error({ err }, 'reconcile failed (non-fatal; observability only)');
     await alerts.alert('reconcile', `Nightly batch reconciliation failed: ${err instanceof Error ? err.message : String(err)}`).catch(() => {});
+  }
+
+  // A new month's funds cannot safely be used to retry an earlier cycle automatically.
+  const [last] = await sql<{ previous: string | null }[]>`
+    SELECT max(serviced_boundary)::text AS previous FROM pipeline_runs
+  `;
+  if (last?.previous) {
+    const prior = new Date(last.previous);
+    const month = prior.toISOString().slice(0, 7);
+    if (month < servicedBoundary.toISOString().slice(0, 7) && !(await batcherRanThisMonth(prior))) {
+      log.error({ month }, 'previous monthly rebate cycle incomplete');
+      await alerts.alert('batcher', `No completed rebate cycle for ${month}. Review the ledger and Safe queue before approving proposals.`).catch(() => {});
+    }
+  }
+
+  // All owners were attempted. Keep healthy chains updating, but leave the monthly step due.
+  if (walletScanFailed) {
+    log.error('nightly wallet fetch failures, deferring payouts');
+    await alerts.alert('batcher', 'Wallet fetch incomplete. No new payouts proposed. Check failed wallets before retrying.').catch(() => {});
+    await recordPipelineRun(false, servicedBoundary);
+    return;
   }
 
   // Telegram summary.
@@ -482,7 +500,12 @@ async function runPipelineSteps(servicedBoundary: Date): Promise<void> {
  * because nothing else executes this SQL.
  */
 export async function recordPipelineRun(batcherRan: boolean, servicedBoundary: Date): Promise<void> {
-  await sql`INSERT INTO pipeline_runs (first_of_month, serviced_boundary) VALUES (${batcherRan}, ${servicedBoundary.toISOString()}::timestamptz)`;
+  await sql`
+    WITH finished AS (
+      DELETE FROM wallet_scan_windows WHERE kind = 'intraday' OR serviced_boundary = ${servicedBoundary.toISOString()}::timestamptz
+    )
+    INSERT INTO pipeline_runs (first_of_month, serviced_boundary) VALUES (${batcherRan}, ${servicedBoundary.toISOString()}::timestamptz)
+  `;
 }
 
 export async function runNightlyPipeline(
@@ -526,7 +549,7 @@ export async function runNightlyPipeline(
     await alerts.alert('pipeline', String(err?.message ?? err));
     throw err;
   }
-  log.info({ ms: Date.now() - t0 }, 'pipeline complete');
+  log.info({ ms: Date.now() - t0 }, 'nightly poll finished');
 }
 
 /**
@@ -647,7 +670,12 @@ export async function isRefreshDue(boundary: Date): Promise<boolean> {
 }
 
 export async function recordRefreshRun(servicedBoundary: Date): Promise<void> {
-  await sql`INSERT INTO refresh_runs (serviced_boundary) VALUES (${servicedBoundary.toISOString()}::timestamptz)`;
+  await sql`
+    WITH finished AS (
+      DELETE FROM wallet_scan_windows WHERE kind = 'intraday' AND serviced_boundary = ${servicedBoundary.toISOString()}::timestamptz
+    )
+    INSERT INTO refresh_runs (serviced_boundary) VALUES (${servicedBoundary.toISOString()}::timestamptz)
+  `;
 }
 
 /**
@@ -664,41 +692,20 @@ export async function recordRefreshRun(servicedBoundary: Date): Promise<void> {
  * /stats and /leaderboard report dataFresh.
  */
 export async function runRefreshSteps(staleBefore: Date): Promise<void> {
-  const { inserted } = await runFetcher(undefined, { staleBefore });
+  const { inserted, more, servicedBoundary } = await runFetcher(undefined, { staleBefore, schedule: 'intraday' });
+  if (more) return;
   const priced = await runPricer();
   const scored = await runScorer();
+  await recordRefreshRun(servicedBoundary ?? staleBefore);
   log.info({ inserted, priced, scored }, 'intraday refresh complete');
 }
 
 let refreshStartedAt = 0; // 0 = no refresh in flight
-// Enforced COOPERATIVELY inside runFetcher (it stops between owners) and again
-// before price/score -- NOT by racing a timeout, which would release the PIPELINE
-// lock while FETCHER_LOCK_KEY was still held and make the nightly's own fetch
-// return a silent zero before first-of-month money steps.
-// In-flight guard only: it releases the FLAG so ticks resume, it never cancels
-// work. Must sit ABOVE the legitimate worst case, not below it. At 20 minutes —
-// the value that made sense when a budget truncated runs — a genuine 68-minute
-// outage run would trip it every time, logging "presumed wedged" and letting a
-// second tick start against a first that is working perfectly well. 90 minutes
-// clears the ~68-minute worst case and still catches a real wedge well inside
-// the two-hour quiet window.
+// This guard releases only the timer flag. The pipeline and fetcher locks still
+// protect a long page. Never race the fetch or cancel a wallet mid-pagination.
 const REFRESH_MAX_RUNTIME_MS = 90 * 60 * 1_000;
-// A refresh must never still be running when the nightly comes due, and the way
-// to guarantee that is to make the window WIDER THAN THE WORST-CASE RUN rather
-// than to truncate mid-run.
-//
-// Worst case, measured not guessed: ~29 tracked wallets x 14 sequential chain
-// requests x the existing 10s request timeout = about 68 minutes during a
-// sustained orderbook outage. Two hours covers it with ~52 minutes of margin.
-//
-// WHY NOT A DEADLINE. Truncating a run to fit a 60-minute window created a
-// strictly worse family of bugs, each of which had to be found by review rather
-// than by the tests: a re-selected failing prefix starved every owner behind it;
-// a partial fetch that threw discarded its accumulated rows so a large wallet
-// restarted at offset 0 forever and blocked every refresh; and a partial fetch
-// that returned normally stamped last_fetched, making the omitted pages
-// permanently invisible. Not truncating removes all of them, and costs only that
-// there is no intraday refresh between midnight and 02:00 UTC.
+// Recheck before each new page. Network timeouts and large trade histories
+// mean a quiet window alone cannot guarantee a completion time.
 const REFRESH_QUIET_BEFORE_NIGHTLY_MS = 2 * 60 * 60 * 1_000;
 
 /**
@@ -756,9 +763,8 @@ export async function refreshTick(): Promise<void> {
   try {
     const refresh = async () => {
       await runRefreshSteps(boundary);
-      await recordRefreshRun(boundary);
     };
-    let ran = await withPipelineLock(refresh);
+    let ran = await withPipelineLock(refresh, { resumeIntraday: true });
     for (let attempt = 2; !ran && attempt <= REFRESH_LOCK_ATTEMPTS; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, REFRESH_LOCK_RETRY_MS));
       // A retry is a new start, so it gets the same check on a fresh clock. Cadia
@@ -768,7 +774,7 @@ export async function refreshTick(): Promise<void> {
         log.info('intraday refresh deferred: the nightly became due, or the quiet window opened, while retrying');
         return;
       }
-      ran = await withPipelineLock(refresh);
+      ran = await withPipelineLock(refresh, { resumeIntraday: true });
     }
     if (!ran) log.info('intraday refresh skipped: pipeline busy');
   } catch (err: any) {

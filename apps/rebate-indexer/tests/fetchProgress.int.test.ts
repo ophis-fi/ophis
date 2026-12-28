@@ -39,7 +39,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   mocks.decoder.mockReset().mockResolvedValue(0);
-  await sql`TRUNCATE tracked_wallets, trades, defillama_fills, defillama_backfill_wallets, non_ophis_orders, unresolved_app_data, chain_source_fetches, chain_scan_coverage, retired_chain_backfills CASCADE`;
+  await sql`TRUNCATE wallet_scan_windows, tracked_wallets, trades, defillama_fills, defillama_backfill_wallets, non_ophis_orders, unresolved_app_data, chain_source_fetches, chain_scan_coverage, retired_chain_backfills CASCADE`;
   await sql`INSERT INTO tracked_wallets (wallet) VALUES (decode(${owner.slice(2)}, 'hex'))`;
   mocks.trades.mockReset().mockImplementation(async ({ chainId, owner: account }) => {
     if (chainId === 4663) throw new Error('Robinhood orderbook unavailable');
@@ -261,7 +261,8 @@ it('excludes historical router enrollments before filling a bounded wallet batch
   await sql`INSERT INTO tracked_wallets (wallet)
     SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 500) n`;
   mocks.trades.mockResolvedValue([]);
-  const cutoff = new Date();
+  const { walletScanCutoff } = await import('../src/fetcher.js');
+  const cutoff = await walletScanCutoff();
   expect((await runFetcher(deps, { staleBefore: cutoff })).owners).toBe(500);
   expect((await runFetcher(deps, { staleBefore: cutoff })).owners).toBe(1);
   const [coverage] = await sql`SELECT count(DISTINCT wallet)::int AS wallets
@@ -270,6 +271,170 @@ it('excludes historical router enrollments before filling a bounded wallet batch
   expect(mocks.trades.mock.calls.some(([request]) => request.owner === router)).toBe(false);
   const freshness = await (await import('../src/freshness.js')).readPublicDataFreshness(sql);
   expect(freshness.dataSources?.find(source => source.chainId === 100)?.status).toBe('fresh');
+}, 20_000);
+
+it('does not mistake exactly 500 wallets for overflow or revisit failed wallets in a backfill', async () => {
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 499) n`;
+  await sql`UPDATE tracked_wallets SET first_seen = now() - interval '1 minute'`;
+  const { walletScanCutoff } = await import('../src/fetcher.js');
+  const options = { staleBefore: await walletScanCutoff(), schedule: 'backfill' } as const;
+  mocks.trades.mockImplementation(async ({ chainId, owner: account }) => {
+    if (chainId === 4663 && account === owner) throw new Error('one wallet unavailable');
+    return [];
+  });
+  expect(await runFetcher(deps, options)).toMatchObject({ owners: 500, more: false });
+  expect(await sql`SELECT 1 FROM wallet_chain_fetches WHERE failed`).toHaveLength(1);
+  expect(await runFetcher(deps, options)).toMatchObject({ owners: 0, more: false });
+  expect(mocks.trades.mock.calls.filter(([p]) => p.owner === owner)).toHaveLength(2);
+  expect(await sql`SELECT 1 FROM wallet_scan_windows`).toHaveLength(0);
+}, 20_000);
+
+it('finishes a manual fetch when all 501 wallets fail on one chain', async () => {
+  const { fetchWalletPages, DECODER_ETHFLOW_OWNERS } = await import('../src/fetcher.js');
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 500) n`;
+  mocks.trades.mockImplementation(async ({ chainId }) => {
+    if (chainId === 4663) throw new Error('one chain unavailable');
+    return [];
+  });
+  expect(await fetchWalletPages(deps)).toBe(0);
+  expect(await sql`SELECT 1 FROM wallet_chain_fetches WHERE failed`).toHaveLength(501);
+  const calls = mocks.trades.mock.calls.filter(([p]) => p.chainId === 4663 && !DECODER_ETHFLOW_OWNERS.has(p.owner));
+  expect(calls).toHaveLength(501);
+  expect(new Set(calls.map(([p]) => p.owner)).size).toBe(501);
+}, 25_000);
+
+it('uses one database clock even if the worker jumps across a refresh boundary', async () => {
+  const { walletScanCutoff } = await import('../src/fetcher.js');
+  const staleBefore = await walletScanCutoff();
+  const clock = vi.spyOn(Date, 'now');
+  try {
+    clock.mockReturnValue(staleBefore.getTime() - 3_600_000);
+    mocks.trades.mockResolvedValue([]);
+    const options = { staleBefore, schedule: 'nightly' } as const;
+    expect(await runFetcher(deps, options)).toMatchObject({ owners: 1, more: false, walletScanFailed: false });
+    clock.mockReturnValue(staleBefore.getTime() + 3_600_000);
+    expect(await runFetcher(deps, options)).toMatchObject({ owners: 0, more: false, walletScanFailed: false });
+    expect(mocks.trades.mock.calls.filter(([p]) => p.owner === owner)).toHaveLength(2);
+    // Losing an earlier page's proof must block payout even if the last page itself is clean.
+    await sql`DELETE FROM wallet_chain_fetches WHERE chain_id = 100`;
+    expect(await runFetcher(deps, options)).toMatchObject({ owners: 0, walletScanFailed: true });
+  } finally { clock.mockRestore(); }
+});
+
+it('resumes 1,001 wallets across polls without moving the boundary or admitting late arrivals', async () => {
+  const { withPipelineLock } = await import('../src/fetcher.js');
+  const { recordRefreshRun } = await import('../src/cron.js');
+  const cutoff = new Date(Date.now() - 3_600_000);
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 1000) n`;
+  mocks.trades.mockResolvedValue([]);
+  const first = await runFetcher(deps, { staleBefore: cutoff, schedule: 'intraday' });
+  expect(first).toMatchObject({ owners: 500, more: true, servicedBoundary: cutoff });
+  expect(await sql`SELECT * FROM chain_scan_coverage`).toHaveLength(0);
+  const spend = vi.fn(async () => {});
+  expect(await withPipelineLock(spend)).toBe(false);
+  expect(spend).not.toHaveBeenCalled();
+  expect(await withPipelineLock(async () => {}, { resumeIntraday: true })).toBe(true);
+  await sql`INSERT INTO tracked_wallets (wallet) VALUES (decode(${'bb'.repeat(20)}, 'hex'))`;
+  const next = { staleBefore: new Date(), schedule: 'intraday' } as const;
+  expect(await runFetcher(deps, next)).toMatchObject({ owners: 500, more: true, servicedBoundary: cutoff });
+  const last = await runFetcher(deps, next);
+  expect(last).toMatchObject({ owners: 1, more: false, servicedBoundary: cutoff });
+  const wallets = mocks.trades.mock.calls.filter(([p]) => p.chainId === 100).map(([p]) => p.owner);
+  expect(wallets).toHaveLength(1001);
+  expect(new Set(wallets).size).toBe(1001);
+  expect(wallets).not.toContain('0x' + 'bb'.repeat(20));
+  await recordRefreshRun(last.servicedBoundary!);
+  expect(await sql`SELECT * FROM wallet_scan_windows`).toHaveLength(0);
+  expect(await withPipelineLock(spend)).toBe(true);
+  expect(new Date((await sql`SELECT serviced_boundary::text FROM refresh_runs ORDER BY id DESC LIMIT 1`)[0]!.serviced_boundary)).toEqual(cutoff);
+  expect((await runFetcher(deps, { staleBefore: cutoff, schedule: 'intraday' })).owners).toBe(1);
+}, 30_000);
+
+it('finishes the original nightly page after the next 02:00 boundary and leaves the new one due', async () => {
+  const { recordPipelineRun, isNightlyDue } = await import('../src/cron.js');
+  const first = new Date('2026-11-30T02:00:00Z');
+  const next = new Date('2026-12-01T02:00:00Z');
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 500) n`;
+  mocks.trades.mockResolvedValue([]);
+  expect(await runFetcher(deps, { staleBefore: first, schedule: 'nightly' })).toMatchObject({ owners: 500, more: true });
+  const last = await runFetcher(deps, { staleBefore: next, schedule: 'nightly' });
+  expect(last).toMatchObject({ owners: 1, more: false, servicedBoundary: first, walletScanFailed: false });
+  await recordPipelineRun(false, last.servicedBoundary!);
+  expect(await sql`SELECT * FROM wallet_scan_windows`).toHaveLength(0);
+  expect(await isNightlyDue(next)).toBe(true);
+}, 30_000);
+
+it('prioritizes untouched owners, retains healthy coverage and retries only missing chains', async () => {
+  const { recordPipelineRun } = await import('../src/cron.js');
+  const { withPipelineLock } = await import('../src/fetcher.js');
+  const boundary = new Date(Date.now() - 60_000);
+  const options = { staleBefore: boundary, schedule: 'nightly' } as const;
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 500) n`;
+  mocks.trades.mockImplementation(async ({ chainId, owner: account }) => {
+    if (chainId === 4663 && account === owner) throw new Error('one wallet unavailable');
+    return [];
+  });
+  expect(await runFetcher(deps, options)).toMatchObject({ owners: 500, more: true });
+  expect(await withPipelineLock(async () => {}, { resumeIntraday: true })).toBe(false);
+  expect(await runFetcher(deps, options)).toMatchObject({ more: false, walletScanFailed: true });
+  expect(await sql`SELECT 1 FROM wallet_scan_windows WHERE kind = 'nightly'`).toHaveLength(1);
+  expect(await sql`SELECT chain_id FROM chain_scan_coverage`).toEqual([{ chain_id: 100 }]);
+  expect(mocks.trades.mock.calls.filter(([p]) => p.chainId === 100)).toHaveLength(501);
+  expect(mocks.trades.mock.calls.filter(([p]) => p.chainId === 4663 && p.owner === owner)).toHaveLength(2);
+  mocks.trades.mockClear().mockResolvedValue([]);
+  expect(await runFetcher(deps, options)).toMatchObject({ owners: 1, more: false, walletScanFailed: false });
+  expect(mocks.trades.mock.calls.filter(([p]) => p.owner === owner).map(([p]) => p.chainId)).toEqual([4663]);
+  await recordPipelineRun(false, boundary);
+  expect(await sql`SELECT * FROM wallet_scan_windows`).toHaveLength(0);
+}, 20_000);
+
+it('stops at a bounded page when a full page of failed wallets remains after the last new owner', async () => {
+  const options = { staleBefore: new Date(), schedule: 'nightly' } as const;
+  await sql`INSERT INTO tracked_wallets (wallet)
+    SELECT decode(lpad(to_hex(n), 40, '0'), 'hex') FROM generate_series(1, 500) n`;
+  mocks.trades.mockResolvedValue([]);
+  expect(await runFetcher(deps, options)).toMatchObject({ owners: 500, more: true });
+  // Simulate a full page that persisted its failed chain status but could not move last_fetched.
+  await sql`UPDATE wallet_chain_fetches SET failed = true WHERE chain_id = 4663`;
+  await sql`UPDATE tracked_wallets SET last_fetched = NULL`;
+  mocks.trades.mockClear();
+  expect(await runFetcher(deps, options)).toMatchObject({ owners: 500, more: false });
+  expect(await sql`SELECT 1 FROM wallet_chain_fetches WHERE failed`).toHaveLength(1);
+  expect(mocks.trades.mock.calls.filter(([p]) => p.chainId === 100)).toHaveLength(1);
+  expect(await sql`SELECT 1 FROM wallet_chain_fetches WHERE failed`).toHaveLength(1);
+  expect(await sql`SELECT chain_id FROM chain_scan_coverage`).toEqual([{ chain_id: 100 }]);
+}, 20_000);
+
+it('resumes after the owner update is interrupted without replaying successful network reads', async () => {
+  const options = { staleBefore: new Date(), schedule: 'nightly' } as const;
+  mocks.trades.mockResolvedValue([]);
+  await sql`ALTER TABLE tracked_wallets ADD CONSTRAINT simulate_interruption CHECK (last_fetched IS NULL)`;
+  try {
+    await expect(runFetcher(deps, options)).rejects.toThrow('simulate_interruption');
+  } finally {
+    await sql`ALTER TABLE tracked_wallets DROP CONSTRAINT simulate_interruption`;
+  }
+  expect(await sql`SELECT 1 FROM wallet_chain_fetches WHERE NOT failed`).toHaveLength(2);
+  expect(await sql`SELECT 1 FROM wallet_scan_windows`).toHaveLength(1);
+  expect(await runFetcher(deps, options)).toMatchObject({ owners: 1, more: false, walletScanFailed: false });
+  expect(mocks.trades.mock.calls.filter(([p]) => p.owner === owner)).toHaveLength(2);
+});
+
+it('does not mistake lock contention for a completed scan with no eligible owners', async () => {
+  const other = await sql.reserve();
+  try {
+    await other`SELECT pg_advisory_lock(770042)`;
+    await expect(runFetcher(deps, { staleBefore: new Date(), schedule: 'nightly' })).rejects.toThrow('fetcher lock');
+    expect(await sql`SELECT * FROM wallet_scan_windows`).toHaveLength(0);
+  } finally {
+    await other`SELECT pg_advisory_unlock(770042)`;
+    other.release();
+  }
 });
 
 it('reports a synthetic-owner failure even when the tracked wallet succeeds', async () => {
@@ -277,7 +442,7 @@ it('reports a synthetic-owner failure even when the tracked wallet succeeds', as
     if (chainId === 4663 && account !== owner) throw new Error('router metadata unavailable');
     return [];
   });
-  await runFetcher(deps);
+  expect((await runFetcher(deps, { schedule: 'nightly', staleBefore: new Date() })).walletScanFailed).toBe(true);
   const [tracked] = await sql`SELECT failed FROM wallet_chain_fetches WHERE chain_id = 4663`;
   const [synthetic] = await sql`SELECT failed FROM chain_source_fetches WHERE chain_id = 4663 AND source = 'ethflow'`;
   expect(tracked!.failed).toBe(false);
@@ -453,9 +618,11 @@ it('retains decoder identities and invalidates coverage and cursors during a ful
   await sql`INSERT INTO chain_scan_coverage VALUES (100, now())`;
   await sql`INSERT INTO unresolved_app_data (chain_id, trade_uid, block_number, log_index)
     VALUES (100, decode(${uid.slice(2)}, 'hex'), 20, 1)`;
+  await sql`INSERT INTO wallet_scan_windows VALUES ('intraday', now(), now())`;
   // Exercise the actual reset statements only, against this disposable database.
   const source = readFileSync(new URL('../src/cli.ts', import.meta.url), 'utf8');
-  const reset = source.split("async ['replay-from-genesis']()", 2)[1]!.split('for (let i = 0;', 1)[0]!;
+  const reset = source.split("async ['replay-from-genesis']()", 2)[1]!.split('await fetchWalletPages()', 1)[0]!;
+  expect(reset).toMatch(/await withPipelineLock\(async \(\) => \{[^}]*TRUNCATE rebate_batch_entries/);
   const statements = [...reset.matchAll(/await sql`([^`]+)`/g)];
   expect(statements.length).toBeGreaterThan(0);
   for (const [, statement] of statements) {
@@ -463,6 +630,7 @@ it('retains decoder identities and invalidates coverage and cursors during a ful
     await sql.unsafe(statement!);
   }
   expect(await sql`SELECT * FROM chain_scan_coverage`).toHaveLength(0);
+  expect(await sql`SELECT * FROM wallet_scan_windows`).toHaveLength(0);
   expect(await sql`SELECT * FROM unresolved_app_data`).toHaveLength(1);
   const [decoder] = await sql`SELECT chain_id, last_success_at, covered_through, failed FROM chain_source_fetches`;
   expect(decoder).toMatchObject({ chain_id: 100, last_success_at: null, covered_through: null, failed: true });

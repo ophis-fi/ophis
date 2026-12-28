@@ -3,7 +3,7 @@ import { startSolanaReporting } from './solana/fills.js';
 import { startApi } from './api.js';
 import { startPartnerStatementSync } from './partnerFees/statementSync.js';
 import { startCron } from './cron.js';
-import { FETCHER_MAX_OWNERS_PER_RUN, runFetcher, withPipelineLock } from './fetcher.js';
+import { runFetcher, walletScanCutoff, withPipelineLock } from './fetcher.js';
 import { runPricer } from './pricer.js';
 import { runScorer } from './scorer.js';
 import { logger } from './logger.js';
@@ -17,7 +17,6 @@ async function main() {
   startCron();
   startPartnerStatementSync();
   startSolanaReporting();
-  startTradeRewardsScheduler();
   logger.info('rebate-indexer ready');
 
   // Initial backfill so freshly-deployed / newly-seeded tracked wallets populate
@@ -29,28 +28,27 @@ async function main() {
   // outage) or left the matview stale — gating on `inserted > 0` would mean a
   // restart could never heal that. Both are cheap no-ops when there's nothing
   // pending (pricer scans `value_usd IS NULL`; scorer just refreshes the view).
-  void (async () => {
+  let cutoff: Date | undefined;
+  void (async function initialBackfill() {
+    let ran = false;
     try {
-      // Under the pipeline lock so it can't overlap the nightly cron (which
-      // batches on the 1st). If the nightly is already running, just skip.
-      const ran = await withPipelineLock(async () => {
+      ran = await withPipelineLock(async () => {
         let inserted = 0;
         let priced = { priced: 0, failed: 0 };
-        const staleBefore = new Date();
+        // A retry after a repair failure must not fetch every wallet again.
+        cutoff ??= await walletScanCutoff();
+        const staleBefore = cutoff;
         // Migration 0024 can requeue more owners than runFetcher's bounded batch.
         // Drain successive successful batches now; a persistent failure remains
         // fail-closed through defillama_reporting_state instead of serving partial data.
         for (let i = 0; i < 100; i++) {
-          const fetched = await runFetcher(undefined, { staleBefore });
+          const fetched = await runFetcher(undefined, { staleBefore, schedule: 'backfill' });
           inserted += fetched.inserted;
           const pass = await runPricer();
           priced = { priced: priced.priced + pass.priced, failed: priced.failed + pass.failed };
           await completeDefiLlamaBackfillIfReady();
-          // A short batch means every currently eligible owner was attempted. Do
-          // not hammer a persistently failing owner or an unpriceable fill 100 times;
-          // readiness stays false and the nightly pipeline retries it safely.
-          if (fetched.owners < FETCHER_MAX_OWNERS_PER_RUN) break;
-          if (i === 99) logger.error('DefiLlama startup backfill hit guard limit');
+          if (!fetched.more) break;
+          if (i === 99) throw new Error('startup backfill hit guard limit, scoring deferred');
         }
         // A migration can requeue eth-flow routers. runFetcher intentionally
         // filters every router out before its owner loop, so those queue rows can
@@ -58,13 +56,9 @@ async function main() {
         // The nightly pipeline already performs this repair; startup must do the
         // same so a recovery deploy converges immediately instead of waiting for
         // the next 02:00 UTC tick.
-        try {
-          const routerRepair = await repairRouterTrades();
-          if (routerRepair.scanned > 0 || routerRepair.dequeued > 0) {
-            logger.info(routerRepair, 'startup router repair complete');
-          }
-        } catch (err) {
-          logger.error({ err }, 'startup router repair failed (pipeline continues)');
+        const routerRepair = await repairRouterTrades();
+        if (routerRepair.scanned > 0 || routerRepair.dequeued > 0) {
+          logger.info(routerRepair, 'startup router repair complete');
         }
         // Archive reconciliation stays in the nightly pipeline: restarting must
         // not monopolize the refresh lock or repeat full-history RPC scans.
@@ -72,15 +66,18 @@ async function main() {
         const scored = await runScorer();
         logger.info({ inserted, priced, scored }, 'initial backfill complete');
       });
-      if (!ran) logger.info('initial backfill skipped (nightly pipeline running)');
-      // This deliberately runs after the pipeline lock is released. The rewards
-      // worker takes that same lock, so it can never select tickets from a
-      // partially refreshed trade set. If a nightly refresh won the lock in the
-      // meantime, the independent five-minute scheduler retries it.
-      // An isolated reporting rollout can leave reward assignments to their normal five-minute tick.
-      if (process.env.REBATE_DEFER_STARTUP_REWARDS !== 'true') await runScheduledTradeRewards('startup');
     } catch (err) {
       logger.error({ err: err instanceof Error ? err.message : err }, 'initial backfill failed');
+    }
+    // A restart between pages must repair attribution before any reward pass.
+    if (!ran) {
+      logger.info('startup recovery and rewards deferred for five minutes');
+      setTimeout(() => { void initialBackfill(); }, 5 * 60_000);
+      return;
+    }
+    startTradeRewardsScheduler();
+    if (process.env.REBATE_DEFER_STARTUP_REWARDS !== 'true') {
+      await runScheduledTradeRewards('startup').catch((err) => logger.error({ err }, 'startup rewards failed'));
     }
   })();
 }
