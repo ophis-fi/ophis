@@ -36,14 +36,14 @@ export interface CanonicalPage {
 }
 
 export const CANONICAL_PAGES: CanonicalPage[] = [
-  { path: '/pricing/', updated: new Date('2026-12-27') },
+  { path: '/pricing/', updated: new Date('2026-12-29') },
   { path: '/supported-chains/', updated: new Date('2026-12-26') },
   { path: '/security/', updated: new Date('2026-12-27') },
   { path: '/stablecoin-swaps/', updated: new Date('2026-12-27') },
   { path: '/tokenized-stocks-rwa/', updated: new Date('2026-12-27') },
   { path: '/ai-agent-crypto-swap-api/', updated: new Date('2026-12-11') },
   { path: '/swap/robinhood-chain/', updated: new Date('2026-12-27') },
-  { path: '/swap/ink/', updated: new Date('2026-12-26') },
+  { path: '/swap/ink/', updated: new Date('2026-12-29') },
   { path: '/swap/ethereum/', updated: new Date('2026-12-21') },
   { path: '/swap/bitcoin/', updated: new Date('2026-12-21') },
   { path: '/swap/solana/', updated: new Date('2026-12-20') },

@@ -10,6 +10,7 @@
  * edit the FAQS constants, not the markup.
  */
 import ContentPage from '../layouts/ContentPage.astro'
+import FeeEstimate from '../components/FeeEstimate.astro'
 import ReferenceReceipt from '../components/ReferenceReceipt.astro'
 import { canonicalPage } from '../data/canonicalPages'
 import { SOLANA_FEE_ANSWER } from '../data/chains'
@@ -55,7 +56,7 @@ const FAQS = [
   heading="Fees and pricing"
   lede="The standard Ophis base fee is 0.01%. See how price improvement, your network and the route you choose affect the total."
   action={{ href: 'https://swap.ophis.fi/', label: 'Get a quote' }}
-  secondary={{ href: '#example', label: 'Fee example' }}
+  secondary={{ href: '#example', label: 'Estimate fees' }}
   updated={updated}
   faqs={FAQS}
 >
@@ -106,24 +107,10 @@ const FAQS = [
     </tbody>
   </table>
 
-  <h2 id="example">A $100,000 swap on Optimism</h2>
+  <FeeEstimate />
   <p>
-    Suppose the solver improves the reference quote by $200 (20 bps) on an eligible
-    standard order. The pair determines the share that Ophis keeps.
-  </p>
-  <table>
-    <thead>
-      <tr><th scope="col">Ophis fees</th><th scope="col">Volatile pair</th><th scope="col">Stable pair</th></tr>
-    </thead>
-    <tbody>
-      <tr><th scope="row">Base fee</th><td>$10</td><td>$10</td></tr>
-      <tr><th scope="row">Share of $200</th><td>$160 (80%)</td><td>$100 (50%)</td></tr>
-      <tr><th scope="row">Total</th><td><strong>$170</strong></td><td><strong>$110</strong></td></tr>
-    </tbody>
-  </table>
-  <p>
-    The stable pair’s improvement fee here is 10 bps. It reaches the 20 bps cap when
-    improvement reaches 40 bps. Hosted chains apply the same Ophis base and improvement policy,
+    For stablecoin pairs the 20 bps cap applies once the price improvement reaches 40 bps.
+    Hosted chains apply the same Ophis base and improvement policy,
     with CoW Protocol's separate upstream fees added on top.
   </p>
 
@@ -158,7 +145,7 @@ const FAQS = [
     See the <a href="https://docs.ophis.fi/fees#arc-price-improvement-policy">Arc fee details</a>.
   </p>
 
-  <h2>Bridge costs and gas</h2>
+  <h2><span id="bridge-costs">Bridge costs and gas</span></h2>
   <p>
     These rates are not a total execution-cost estimate. Pool fees, price impact and wallet
     gas can affect net output. NEAR quotes include a 3 bps Ophis app fee and provider costs;

@@ -46,10 +46,19 @@ large price move cannot create an unlimited fee.
 
 ## The exact schedule
 
-| Pair | Base | Ophis share of improvement | Capture cap | Maximum Ophis charge |
-| --- | ---: | ---: | ---: | ---: |
-| Volatile | 1 bp | 80% | 99 bps of volume | 100 bps |
-| Stablecoin | 1 bp | 50% | 20 bps of volume | 21 bps |
+<table class="fee-table" aria-labelledby="the-exact-schedule">
+  <thead>
+    <tr><th scope="col">Fee</th><th scope="col">Volatile</th><th scope="col">Stablecoin</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Base fee</th><td>1 bp</td><td>1 bp</td></tr>
+    <tr><th scope="row">Ophis share of improvement</th><td>80%</td><td>50%</td></tr>
+    <tr><th scope="row">Improvement fee cap<small>Based on trade value</small></th><td>99 bps</td><td>20 bps</td></tr>
+  </tbody>
+  <tfoot>
+    <tr><th scope="row">Maximum Ophis fee</th><td>1.00%<small>100 bps</small></td><td>0.21%<small>21 bps</small></td></tr>
+  </tfoot>
+</table>
 
 For a $100,000 volatile trade with 20 bps of reference-quote improvement, the
 base is $10 and the improvement capture is $160, for $170 total. The trader
