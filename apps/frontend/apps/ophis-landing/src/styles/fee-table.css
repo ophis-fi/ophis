@@ -1,0 +1,58 @@
+/* Keep the article schedule and the editable example in the same column order. */
+article .prose table.fee-table {
+  width: 100%;
+  margin: 20px 0 28px;
+  table-layout: auto;
+  border: 1px solid var(--ophis-border);
+  border-radius: 18px;
+  border-spacing: 0;
+  overflow: hidden;
+  overflow-wrap: normal;
+  background: var(--ophis-bg);
+  color: var(--ophis-fg);
+  font-size: 15px;
+  line-height: 1.4;
+}
+article .prose .fee-table :is(th, td) {
+  padding: 15px 20px;
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 520;
+}
+article .prose .fee-table th:first-child {
+  text-align: left;
+  white-space: normal;
+  text-wrap: balance;
+  width: 46%;
+}
+article .prose .fee-table thead th { background: var(--ophis-fog); font-weight: 600; }
+article .prose .fee-table tbody tr { background: var(--ophis-bg); }
+article .prose .fee-table tbody :is(th, td) { border-top: 1px solid var(--ophis-border); }
+article .prose .fee-table tbody th { color: var(--ophis-fg-muted); font-weight: 450; }
+.fee-table small { display: block; font-size: 13px; font-weight: 450; color: var(--ophis-fg-muted); margin-top: 2px; }
+article .prose .fee-table tfoot :is(th, td) {
+  background: #fff1e8;
+  border-top: 1px solid #f4dccc;
+  font-weight: 600;
+}
+.fee-table tfoot td { font-size: 22px; letter-spacing: -.025em; }
+.fee-table tfoot small { color: var(--ophis-brown); letter-spacing: normal; }
+@media (max-width: 640px) {
+  article .prose table.fee-table { font-size: 14px; border-radius: 14px; }
+  article .prose .fee-table :is(th, td) { padding: 13px 10px; }
+  article .prose .fee-table th:first-child { width: 38%; }
+  .fee-table tfoot td { font-size: 18px; }
+  .fee-table small { font-size: 12px; }
+}
+@media (max-width: 375px) {
+  article .prose .fee-table :is(th, td) { padding: 12px 6px; font-size: 13px; }
+  article .prose .fee-table tfoot td { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  article .prose .large-amounts tr :is(th, td) {
+    font-size: clamp(12px, 3.6vw, 16px);
+    padding-inline: clamp(4px, 1.4vw, 7px);
+    letter-spacing: -.025em;
+  }
+}

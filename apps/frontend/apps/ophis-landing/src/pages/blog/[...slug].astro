@@ -7,6 +7,8 @@ import { Image, getImage } from 'astro:assets'
 import { isPublished } from '../../lib/posts'
 import { jsonLdSafe } from '../../lib/jsonld'
 import { AUTHOR } from '../../data/site'
+import { BLOG_ACTIONS } from '../../data/blogActions'
+import '../../styles/fee-table.css'
 // Shared with scripts/check-faq-schema.mjs so the gate and the generator cannot
 // disagree about what the visible text is.
 import { htmlToText } from '../../../scripts/lib/html-text.mjs'
@@ -18,6 +20,7 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props
 const { Content } = await render(post)
+const next = BLOG_ACTIONS.find(({ tag }) => post.data.tags.includes(tag))
 
 // Trailing slash: CF Pages serves the directory-style route at /blog/<id>/ (it
 // 308-redirects the no-slash form), so the canonical must match the 200 URL.
@@ -207,14 +210,13 @@ const breadcrumbLd = {
       </div>
     </article>
 
-    <aside class="post-cta">
-      <h2>Build agent-ready swaps</h2>
-      <p>Wallet-authorized swaps with MEV mitigation. A 1 bp base fee plus capped price-improvement capture.</p>
+    {next && <aside class="post-cta" aria-labelledby="next-step">
+      <h2 id="next-step">{next.heading}</h2>
       <div class="cta-row">
-        <a class="cta-primary" href="https://docs.ophis.fi/ai-agents">Read the docs</a>
-        <a class="cta-ghost" href="https://swap.ophis.fi/">Try a swap</a>
+        <a class="cta-primary" href={next.action[1]}>{next.action[0]}</a>
+        <a class="cta-ghost" href={next.guide[1]}>{next.guide[0]}</a>
       </div>
-    </aside>
+    </aside>}
   </main>
   <Footer />
 </Base>
@@ -361,23 +363,23 @@ const breadcrumbLd = {
     font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
   }
 
-  /* Tables (e.g. the MCP tools list) */
-  .prose :global(table) {
+  /* Let wide reference tables scroll instead of splitting short words. */
+  .prose :global(table:not(.fee-table)) {
     width: 100%;
+    overflow-wrap: normal;
     border-collapse: collapse;
     font-size: 14.5px;
     margin: 0 0 24px;
     display: block;
     overflow-x: auto;
   }
-  .prose :global(th),
-  .prose :global(td) {
+  .prose :global(table:not(.fee-table) :is(th, td)) {
     text-align: left;
     padding: 10px 14px;
     border: 1px solid var(--ophis-border);
     vertical-align: top;
   }
-  .prose :global(th) { color: var(--ophis-fg); font-weight: 600; background: var(--ophis-fog); }
+  .prose :global(table:not(.fee-table) th) { color: var(--ophis-fg); font-weight: 600; background: var(--ophis-fog); }
 
   .prose :global(blockquote) {
     margin: 0 0 24px;
@@ -401,11 +403,10 @@ const breadcrumbLd = {
     background: var(--ophis-surface);
     text-align: center;
   }
-  .post-cta h2 { font-size: 22px; font-weight: 600; margin: 0 0 8px; color: var(--ophis-fg); }
-  .post-cta p { color: var(--ophis-fg-muted); margin: 0 0 20px; font-size: 15.5px; }
+  .post-cta h2 { font-size: 22px; font-weight: 600; margin: 0 0 20px; color: var(--ophis-fg); text-wrap: balance; }
   .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .cta-primary {
-    background: var(--ophis-saffron-60);
+    background: var(--ophis-fg);
     color: #fff;
     padding: 10px 20px;
     border-radius: 9999px;

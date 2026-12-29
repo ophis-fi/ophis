@@ -1,0 +1,149 @@
+---
+import '../styles/fee-table.css'
+---
+<section id="fee-estimate" class="estimate" aria-labelledby="example">
+  <h2 id="example">Estimate Ophis fees on Optimism</h2>
+  <p>For a standard in-market swap without Smart Save.</p>
+  <p class="sample">A $100,000 trade with $200 of price improvement above the reference quote.</p>
+  <div class="controls" hidden>
+    <div class="amounts">
+      <label>Trade value <span class="currency">(USD)</span>
+        <span class="input"><span aria-hidden="true">$</span><input id="trade-value" inputmode="decimal" value="100,000" autocomplete="off" required /></span>
+      </label>
+      <label>Price improvement <span class="currency">(USD)</span>
+        <span class="input"><span aria-hidden="true">$</span><input id="improvement" inputmode="decimal" value="200" autocomplete="off" aria-describedby="gain-help" required /></span>
+      </label>
+    </div>
+    <div class="help">
+      <span id="gain-help">Enter the extra value above the reference quote before fees. Use $0 if there’s no improvement.</span>
+      <button type="button">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2v4h4M2.3 6a6 6 0 1 1 0 4"/></svg>
+        Reset example
+      </button>
+    </div>
+    <div role="alert"></div>
+  </div>
+  <table class="fee-table" aria-label="Ophis fee breakdown in US dollars">
+    <thead>
+      <tr><th scope="col">Fee</th><th scope="col">Volatile</th><th scope="col">Stablecoin</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Base fee<small>0.01% of trade value</small></th><td>$10.00</td><td>$10.00</td></tr>
+      <tr>
+        <th scope="row">Improvement fee</th>
+        <td><span>$160.00</span><small>80% share</small></td>
+        <td><span>$100.00</span><small>50% share</small></td>
+      </tr>
+    </tbody>
+    <tfoot aria-live="polite" aria-atomic="true">
+      <tr>
+        <th scope="row">Total Ophis fee</th>
+        <td><span>$170.00</span><small>0.17%</small></td>
+        <td><span>$110.00</span><small>0.11%</small></td>
+      </tr>
+    </tfoot>
+  </table>
+  <p class="note">Percentages in the total row are based on trade value. Gas and other execution costs are excluded.</p>
+</section>
+
+<script>
+  const widget = document.querySelector<HTMLElement>('#fee-estimate')
+  if (widget) {
+    const controls = widget.querySelector<HTMLElement>('.controls')
+    const trade = widget.querySelector<HTMLInputElement>('#trade-value')
+    const gain = widget.querySelector<HTMLInputElement>('#improvement')
+    const table = widget.querySelector('table')
+    const error = widget.querySelector<HTMLElement>('[role="alert"]')
+    const reset = widget.querySelector('button')
+    if (controls && trade && gain && table && error && reset) {
+      const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+      const grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+      const cents = (field: HTMLInputElement): number => {
+        const raw = field.value.trim().replace(/^\$\s*/, '')
+        const valid = /^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw)
+        const amount = valid ? Number(raw.replaceAll(',', '')) : NaN
+        return amount <= 1_000_000_000 ? Math.round(amount * 100) : NaN
+      }
+      // Cents times basis points are millionths of a dollar. Round only for display.
+      const money = (value: number): string =>
+        value > 0 && value < 10_000 ? 'Under $0.01' : usd.format(value / 1_000_000)
+      const update = (): void => {
+        const value = cents(trade)
+        const improvement = cents(gain)
+        trade.setAttribute('aria-invalid', String(!(value > 0)))
+        gain.setAttribute('aria-invalid', String(!(improvement >= 0)))
+        const invalid = !(value > 0) || !(improvement >= 0)
+        table.hidden = invalid
+        if (invalid) {
+          error.textContent = (!(value > 0) ? 'Enter a trade value above $0.' : 'Enter a price improvement of $0 or more.') +
+            ' Use up to two decimals and a maximum of $1 billion.'
+          return
+        }
+        error.textContent = ''
+        const [base, share, total] = Array.from(table.rows).slice(1)
+        const fill = (column: number, sharePercent: number, capBps: number): void => {
+          const uncapped = improvement * sharePercent * 100
+          const cap = value * capBps
+          const fee = Math.min(uncapped, cap)
+          base.cells[column].textContent = money(value)
+          share.cells[column].children[0].textContent = money(fee)
+          share.cells[column].children[1].textContent = uncapped >= cap ? `${capBps} bps cap` : `${sharePercent}% share`
+          total.cells[column].children[0].textContent = money(value + fee)
+          total.cells[column].children[1].textContent = ((value + fee) / value / 100).toFixed(2) + '%'
+        }
+        fill(1, 80, 99)
+        fill(2, 50, 20)
+        // The volatile total is always the wider of the two dollar amounts.
+        table.classList.toggle('large-amounts', total.cells[1].children[0].textContent.length > 8)
+      }
+      for (const input of [trade, gain]) {
+        input.addEventListener('input', update)
+        input.addEventListener('blur', () => {
+          const value = cents(input)
+          if (Number.isFinite(value)) input.value = grouped.format(value / 100)
+        })
+      }
+      reset.addEventListener('click', () => {
+        trade.value = trade.defaultValue
+        gain.value = gain.defaultValue
+        update()
+      })
+      update()
+      widget.querySelector('.sample')?.remove()
+      controls.hidden = false
+    }
+  }
+</script>
+
+<style>
+  .estimate { margin: 52px 0 36px; scroll-margin-top: 112px; }
+  .estimate h2 { margin: 0 0 8px; scroll-margin-top: 112px; }
+  .amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  label { color: var(--ophis-fg); font-weight: 550; font-size: 15px; }
+  .currency { font-weight: 400; color: var(--ophis-fg-muted); }
+  .input {
+    display: flex; align-items: center; gap: 6px; background: var(--ophis-bg);
+    border: 1px solid #93969b; border-radius: 12px; margin-top: 6px; padding: 12px 16px;
+    color: var(--ophis-fg-muted); font: 500 21px/1.35 var(--ophis-font-body);
+  }
+  input { font: inherit; letter-spacing: -.025em; color: var(--ophis-fg); width: 100%; min-width: 0; border: 0; background: none; padding: 0; }
+  input:focus { outline: none; }
+  .input:focus-within { outline: 2px solid var(--ophis-fg); outline-offset: 2px; }
+  .input:has([aria-invalid="true"]) { border-color: #9c311d; }
+  .help, .note, [role="alert"] { font-size: 14px; line-height: 1.5; }
+  .help { margin-top: 12px; display: flex; align-items: baseline; gap: 8px 26px; }
+  button {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ophis-fg);
+    cursor: pointer; border: 0; font: inherit; font-weight: 550; padding: 6px 0; background: none;
+  }
+  button:hover { text-decoration: underline; text-underline-offset: 4px; }
+  [role="alert"]:not(:empty) { margin-top: 12px; color: #9c311d; }
+  .estimate table[hidden] { display: none; }
+  .estimate .note { margin: -12px 0 18px; }
+  .controls:has([aria-invalid="true"]) ~ .note { display: none; }
+  @media (max-width: 560px) {
+    .amounts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .input { padding: 9px 14px; }
+    .help { flex-direction: column; }
+  }
+</style>
