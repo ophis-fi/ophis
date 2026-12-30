@@ -210,6 +210,15 @@ async fn run_with(args: cli::Args, bind: Option<oneshot::Sender<SocketAddr>>) {
                 config.base,
             )))
         }
+        cli::Command::HyperEvm { config: path } => {
+            let (base, group) = config::dex::hyperevm::load(&path).await;
+            let source = dex::hyperevm::HyperEvm::new(base.node_url.clone(), group)
+                .expect("invalid HyperEVM RPC");
+            solver::Solver::Dex(Box::new(solver::Dex::new(
+                dex::Dex::HyperEvm(Box::new(source)),
+                base,
+            )))
+        }
         cli::Command::Arc { config: path } => {
             let (base, venue) = config::dex::arc::load(&path).await;
             solver::Solver::Dex(Box::new(solver::Dex::new(

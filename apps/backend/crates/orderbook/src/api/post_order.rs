@@ -95,6 +95,14 @@ impl IntoResponse for PartialValidationErrorWrapper {
                 error("ExcessiveValidTo", "validTo is too far into the future"),
             )
                 .into_response(),
+            PartialValidationError::UnsupportedNativeReceiver => (
+                StatusCode::BAD_REQUEST,
+                error(
+                    "UnsupportedNativeReceiver",
+                    "Choose an address without contract code to receive native HYPE.",
+                ),
+            )
+                .into_response(),
             PartialValidationError::InvalidNativeSellToken => (
                 StatusCode::BAD_REQUEST,
                 error(

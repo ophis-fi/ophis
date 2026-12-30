@@ -21,6 +21,8 @@ pub enum QuoteVerificationMode {
     /// Quotes get discarded if they can't be verified.
     /// Some scenarios like missing sell token balance are exempt.
     EnforceWhenPossible,
+    /// Require a verified simulation even before a native deposit is funded.
+    Enforce,
 }
 
 const fn default_quote_timeout() -> Duration {

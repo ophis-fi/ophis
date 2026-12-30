@@ -19,6 +19,11 @@ use {
 mod native;
 mod quote;
 
+tokio::task_local! {
+    // One id across concurrent estimators, including background native-price refreshes.
+    pub(crate) static QUOTE_BATCH: u128;
+}
+
 /// Stage index and index within stage of an estimator stored in the
 /// [`CompetitionEstimator`] used as an identifier.
 #[derive(Copy, Debug, Clone, Default, Eq, PartialEq)]
@@ -90,6 +95,7 @@ impl<T: Send + Sync + 'static> CompetitionEstimator<T> {
         let start = Instant::now();
         let mut results = vec![];
         let mut stage_index = 0;
+        let batch = rand::random::<u128>();
 
         let missing_results = |results: &[ResultWithIndex<R>]| {
             let usable = results.iter().filter(|(_, r)| result_is_usable(r)).count();
@@ -109,13 +115,15 @@ impl<T: Send + Sync + 'static> CompetitionEstimator<T> {
             while stage_index < self.stages.len() && requests.len() < requests_for_batch {
                 let stage = &self.stages.get(stage_index).expect("index checked by loop");
                 let futures = stage.iter().enumerate().map(|(index, (_name, estimator))| {
-                    get_single_result(Context {
+                    let result = get_single_result(Context {
                         estimator,
                         query: query.clone(),
                         remaining_stages: Arc::clone(&remaining_stages),
-                    })
-                    .map(move |result| (EstimatorIndex(stage_index, index), result))
-                    .boxed()
+                    });
+                    QUOTE_BATCH
+                        .scope(batch, result)
+                        .map(move |result| (EstimatorIndex(stage_index, index), result))
+                        .boxed()
                 });
                 requests.extend(futures);
                 stage_index += 1;

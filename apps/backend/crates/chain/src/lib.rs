@@ -38,6 +38,7 @@ pub enum Chain {
     // (0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73), NOT the 0x4200..0006 predeploy.
     Robinhood = 4663,
     Arc = 5042,
+    HyperEvmMainnet = 999,
 }
 
 impl Chain {
@@ -82,6 +83,7 @@ impl Chain {
             Self::MantleMainnet => "Mantle",
             Self::Robinhood => "Robinhood",
             Self::Arc => "Arc",
+            Self::HyperEvmMainnet => "HyperEVM",
         }
     }
 
@@ -108,6 +110,8 @@ impl Chain {
             | Self::Robinhood => U256::from(10u128.pow(17)),
             Self::Arc => U256::from(1_000_000u64), // 1 USDC through its ERC20 interface
             Self::Gnosis | Self::Avalanche => U256::from(10u128.pow(18)),
+            // Driver native pricing sells the counterasset. The 999 solver only accepts USDT0.
+            Self::HyperEvmMainnet => U256::from(100_000_000u64),
             Self::Polygon | Self::Plasma => U256::from(10u128.pow(20)),
             Self::Hardhat => {
                 panic!("unsupported chain for default amount to estimate native prices with")
@@ -150,6 +154,7 @@ impl Chain {
             // here — see `blocks_in` callers before assuming a default is safe.
             Self::Robinhood => Duration::from_millis(100),
             Self::Arc => Duration::from_millis(500),
+            Self::HyperEvmMainnet => Duration::from_secs(1),
         }
     }
 
@@ -189,6 +194,7 @@ impl TryFrom<u64> for Chain {
             x if x == Self::MantleMainnet as u64 => Self::MantleMainnet,
             x if x == Self::Robinhood as u64 => Self::Robinhood,
             x if x == Self::Arc as u64 => Self::Arc,
+            x if x == Self::HyperEvmMainnet as u64 => Self::HyperEvmMainnet,
             _ => Err(ChainIdNotSupported)?,
         };
         Ok(network)
@@ -255,6 +261,20 @@ impl Error for ChainIdNotSupported {}
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn hyper_evm_mainnet_uses_native_hype() {
+        let c = Chain::try_from(999u64).unwrap();
+        assert_eq!(c.id(), 999);
+        assert_eq!(c.name(), "HyperEVM");
+        assert_eq!(c.native_token_unit_scale(), 1);
+        assert_eq!(
+            c.default_amount_to_estimate_native_prices_with(),
+            U256::from(100_000_000u64)
+        );
+        assert_eq!(c.blocks_in(2000), 2.);
+        assert!(Chain::try_from(998u64).is_err());
+    }
 
     #[test]
     fn test_blocks_in() {

@@ -58,6 +58,7 @@ fn min_balance_for(chain: Chain) -> u128 {
         // 0.002 ETH leaves ~7 settlements of headroom. The generic 0.01 ETH
         // floor caused watchdog restart loops at a funded 0.009985 ETH.
         Chain::Robinhood => 2_000_000_000_000_000, // 0.002 ETH
+        Chain::HyperEvmMainnet => 100_000_000_000_000_000, // 0.1 HYPE
         // Anything else (Sepolia, Goerli, Base, Arbitrum, etc.): default.
         _ => DEFAULT_MIN_BALANCE_WEI,
     }

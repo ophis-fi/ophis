@@ -48,6 +48,11 @@ where
         self
     }
 
+    pub fn with_local_archive(mut self, height: u64) -> Self {
+        self.0.get_mut().use_local_archive_through(height);
+        self
+    }
+
     /// Creates a new event updater.
     ///
     /// Similar to [`Self::new()`]: the main different is that the required

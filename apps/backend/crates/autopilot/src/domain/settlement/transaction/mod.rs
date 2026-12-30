@@ -121,18 +121,10 @@ impl Transaction {
                 let mut trades = Vec::with_capacity(decoded_trades.len());
                 for trade in decoded_trades {
                     let flags = tokenized::TradeFlags(trade.flags);
-                    let sell_token_index = usize::try_from(trade.sellTokenIndex)
-                        .expect("SC was able to look up this index");
-                    let buy_token_index = usize::try_from(trade.buyTokenIndex)
-                        .expect("SC was able to look up this index");
-                    let sell_token = tokens[sell_token_index];
-                    let buy_token = tokens[buy_token_index];
-                    let uniform_sell_token_index = tokens
-                        .iter()
-                        .position(|token| token == &sell_token)
-                        .unwrap();
-                    let uniform_buy_token_index =
-                        tokens.iter().position(|token| token == &buy_token).unwrap();
+                    let (sell_token, uniform_sell, custom_sell) =
+                        token_prices(&tokens, &clearing_prices, trade.sellTokenIndex)?;
+                    let (buy_token, uniform_buy, custom_buy) =
+                        token_prices(&tokens, &clearing_prices, trade.buyTokenIndex)?;
                     trades.push(EncodedTrade {
                         uid: tokenized::order_uid(&trade, &tokens, domain_separator)
                             .map_err(Error::OrderUidRecover)?,
@@ -161,12 +153,12 @@ impl Transaction {
                         executed: trade.executedAmount.into(),
                         prices: Prices {
                             uniform: ClearingPrices {
-                                sell: clearing_prices[uniform_sell_token_index],
-                                buy: clearing_prices[uniform_buy_token_index],
+                                sell: uniform_sell,
+                                buy: uniform_buy,
                             },
                             custom: ClearingPrices {
-                                sell: clearing_prices[sell_token_index],
-                                buy: clearing_prices[buy_token_index],
+                                sell: custom_sell,
+                                buy: custom_buy,
                             },
                         },
                     })
@@ -175,6 +167,39 @@ impl Transaction {
             },
         })
     }
+}
+
+// The first occurrence supplies the uniform price. The trade can point to
+// another occurrence of the same token for its custom price.
+fn token_prices(
+    tokens: &[eth::Address],
+    prices: &[eth::U256],
+    index: eth::U256,
+) -> Result<(eth::Address, eth::U256, eth::U256), alloy::sol_types::Error> {
+    let invalid = || alloy::sol_types::Error::custom("invalid settlement token or price index");
+    let index = usize::try_from(index).map_err(|_| invalid())?;
+    let token = *tokens.get(index).ok_or_else(invalid)?;
+    let first = tokens.iter().position(|t| *t == token).ok_or_else(invalid)?;
+    Ok((
+        token,
+        *prices.get(first).ok_or_else(invalid)?,
+        *prices.get(index).ok_or_else(invalid)?,
+    ))
+}
+
+#[test]
+fn settlement_prices_check_indices_and_preserve_custom_prices() {
+    let token = eth::Address::repeat_byte(1);
+    let tokens = [token, eth::Address::repeat_byte(2), token];
+    let prices = [10, 20, 30].map(eth::U256::from);
+    let index = eth::U256::from(2);
+    assert_eq!(
+        token_prices(&tokens, &prices, index).unwrap(),
+        (token, prices[0], prices[2])
+    );
+    assert!(token_prices(&tokens, &prices, eth::U256::MAX).is_err());
+    assert!(token_prices(&tokens[..2], &prices, index).is_err());
+    assert!(token_prices(&tokens, &prices[..2], index).is_err());
 }
 
 fn find_settlement_trace_and_callers(
@@ -200,7 +225,10 @@ fn find_settlement_trace_and_callers(
     None
 }
 
-fn is_settlement_trace(trace: &blockchain::CallFrame, settlement_contract: eth::Address) -> bool {
+pub(crate) fn is_settlement_trace(
+    trace: &blockchain::CallFrame,
+    settlement_contract: eth::Address,
+) -> bool {
     let settle_selector = &GPv2Settlement::GPv2Settlement::settleCall::SELECTOR;
     trace.to.unwrap_or_default() == settlement_contract
         && trace.input.0.starts_with(settle_selector)

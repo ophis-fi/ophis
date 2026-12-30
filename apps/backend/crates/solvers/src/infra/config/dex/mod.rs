@@ -7,6 +7,7 @@ pub mod elfomo;
 pub mod enso;
 pub mod file;
 pub mod fx;
+pub mod hyperevm;
 pub mod kyberswap;
 pub mod lifi;
 pub mod metric;

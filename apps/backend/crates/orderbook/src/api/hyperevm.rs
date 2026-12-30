@@ -1,0 +1,170 @@
+//! A live operator check authorizes short-lived admission only on chain 999.
+//! The file belongs to the local supervisor. No HTTP header can open the gate.
+use {
+    axum::{
+        extract::{Request, State},
+        http::{HeaderValue, StatusCode, header::CACHE_CONTROL},
+        middleware::{self, Next},
+        response::{IntoResponse, Response},
+        routing::MethodRouter,
+    },
+    std::{
+        path::PathBuf,
+        sync::Arc,
+        time::{Duration, SystemTime},
+    },
+    tokio::sync::Mutex,
+};
+
+pub(super) const READY: &str = "/api/hyperevm/ready";
+const REVISION: &str = env!("VERGEN_GIT_DESCRIBE");
+
+#[derive(Clone)]
+pub(super) struct Admission {
+    proof: Option<PathBuf>,
+    since: Arc<Mutex<SystemTime>>,
+}
+
+impl Admission {
+    pub(super) fn load() -> Self {
+        Self {
+            proof: std::env::var_os("OPHIS_HYPEREVM_ADMISSION_FILE")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute()),
+            since: Arc::new(Mutex::new(SystemTime::now())),
+        }
+    }
+
+    pub(super) fn protect<S: Clone + Send + Sync + 'static>(
+        &self,
+        route: MethodRouter<S>,
+    ) -> MethodRouter<S> {
+        route.layer(middleware::from_fn_with_state(self.clone(), admit))
+    }
+
+    async fn current(&self, since: SystemTime) -> bool {
+        let Some(path) = self.proof.as_ref() else {
+            return false;
+        };
+        let Ok(meta) = tokio::fs::symlink_metadata(path).await else {
+            return false;
+        };
+        let Ok(issued) = meta.modified() else {
+            return false;
+        };
+        meta.is_file()
+            && meta.len() == REVISION.len() as u64
+            && issued > since
+            && issued
+                .elapsed()
+                .is_ok_and(|age| age < Duration::from_secs(8))
+            && tokio::fs::read(path)
+                .await
+                .is_ok_and(|value| value == REVISION.as_bytes())
+    }
+}
+
+// A disconnected client can leave an order committed without a response.
+struct Submission<'a>(Option<&'a mut SystemTime>);
+
+impl Drop for Submission<'_> {
+    fn drop(&mut self) {
+        if let Some(since) = self.0.take() {
+            *since = SystemTime::now();
+        }
+    }
+}
+
+async fn admit(State(gate): State<Admission>, request: Request, next: Next) -> Response {
+    let mut result = StatusCode::SERVICE_UNAVAILABLE.into_response();
+    if let Ok(mut since) = gate.since.try_lock()
+        && gate.current(*since).await
+    {
+        let mut submission = Submission((request.uri().path() != READY).then_some(&mut *since));
+        result = next.run(request).await;
+        if result.status().is_client_error() {
+            submission.0 = None;
+        }
+    }
+    result
+        .headers_mut()
+        .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use {
+        super::*,
+        axum::{
+            Router,
+            body::Body,
+            routing::{delete, post},
+        },
+        std::{fs, time::UNIX_EPOCH},
+        tower::ServiceExt as _,
+    };
+
+    #[test]
+    fn interrupted_submission_requires_a_new_check() {
+        let mut since = UNIX_EPOCH;
+        drop(Submission(Some(&mut since)));
+        assert!(since > UNIX_EPOCH);
+    }
+
+    #[tokio::test]
+    async fn admission_expires_across_failures_and_restarts_but_cancellation_stays_open() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("proof");
+        let gate = Admission {
+            proof: Some(file.clone()),
+            since: Arc::new(Mutex::new(UNIX_EPOCH)),
+        };
+        let app = Router::new()
+            .route(
+                READY,
+                gate.protect(post(|| async { StatusCode::NO_CONTENT })),
+            )
+            .route(
+                "/api/v1/orders",
+                gate.protect(post(|| async { StatusCode::CREATED })),
+            )
+            .route("/api/v1/orders", delete(|| async { StatusCode::OK }));
+        let call = async |method: &'static str, path: &'static str| {
+            let req = Request::builder()
+                .method(method)
+                .uri(path)
+                .header("Authorization", REVISION)
+                .body(Body::empty())
+                .unwrap();
+            app.clone().oneshot(req).await.unwrap()
+        };
+        assert_eq!(call("POST", READY).await.status(), 503);
+        assert_eq!(call("DELETE", "/api/v1/orders").await.status(), 200);
+        fs::write(&file, "wrong release").unwrap();
+        assert_eq!(call("POST", "/api/v1/orders").await.status(), 503);
+        fs::write(&file, REVISION).unwrap();
+        let reply = call("POST", READY).await;
+        assert_eq!(reply.status(), 204);
+        assert_eq!(reply.headers()[CACHE_CONTROL], "no-store");
+        let submit = || call("POST", "/api/v1/orders");
+        let (first, second) = tokio::join!(submit(), submit());
+        let mut statuses = [first.status().as_u16(), second.status().as_u16()];
+        statuses.sort();
+        assert_eq!(statuses, [201, 503]);
+        assert_eq!(call("POST", READY).await.status(), 503);
+        assert_eq!(submit().await.status(), 503);
+        assert_eq!(call("DELETE", "/api/v1/orders").await.status(), 200);
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        fs::write(&file, REVISION).unwrap();
+        assert_eq!(call("POST", READY).await.status(), 204);
+        let restart = SystemTime::now() + Duration::from_secs(1);
+        assert!(!gate.current(restart).await);
+        fs::File::open(&file)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(1))
+            .unwrap();
+        assert_eq!(call("POST", READY).await.status(), 503);
+        assert_eq!(call("POST", "/api/v1/orders").await.status(), 503);
+    }
+}

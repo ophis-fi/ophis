@@ -23,6 +23,7 @@ fn required_custom_amounts(
     solution: &solvers_dto::solution::Solution,
     orders: &[competition::Order],
     weth: eth::WrappedNativeToken,
+    chain_id: u64,
 ) -> Result<Option<competition::solution::custom_allowlist::RequiredAmounts>, super::Error> {
     const FXUSD: alloy::primitives::Address =
         alloy::primitives::address!("085780639CC2cACd35E474e71f4d000e2405d8f6");
@@ -33,7 +34,7 @@ fn required_custom_amounts(
             let solvers_dto::solution::Interaction::Custom(custom) = interaction else {
                 return None;
             };
-            competition::solution::custom_allowlist::is_protected_target(custom.target)
+            competition::solution::custom_allowlist::is_protected_target(custom.target, chain_id)
                 .then_some(custom.target)
         })
         .collect();
@@ -234,7 +235,12 @@ impl Solutions {
                 if !solution.wrappers.is_empty() {
                     return Err(super::Error("wrappers are not supported".to_owned()));
                 }
-                let required_custom_amounts = required_custom_amounts(&solution, auction.orders(), weth)?;
+                let required_custom_amounts = required_custom_amounts(
+                    &solution,
+                    auction.orders(),
+                    weth,
+                    solver.eth.chain().id(),
+                )?;
                 competition::Solution::new(
                     competition::solution::Id::new(solution.id),
                     solution
@@ -671,10 +677,14 @@ mod protected_interaction_tests {
                 "trades":[{"kind":"fulfillment","order":format!("0x{}", "00".repeat(56)),"executedAmount":"1000"}],
                 "interactions":[{"kind":"custom","internalize":false,"target":target,"value":"0","callData":"0x","allowances":[],"inputs":[],"outputs":[]}]
             })).unwrap();
-            let amounts =
-                required_custom_amounts(&solution, std::slice::from_ref(&order), TEST_WETH.into())
-                    .unwrap()
-                    .unwrap();
+            let amounts = required_custom_amounts(
+                &solution,
+                std::slice::from_ref(&order),
+                TEST_WETH.into(),
+                10,
+            )
+            .unwrap()
+            .unwrap();
             assert_eq!((amounts.sell_token, amounts.buy_token), (sell, TEST_WETH));
             assert_eq!(
                 (amounts.max_input, amounts.min_output),
@@ -682,8 +692,13 @@ mod protected_interaction_tests {
             );
             solution.prices.remove(&TEST_WETH);
             assert!(
-                required_custom_amounts(&solution, std::slice::from_ref(&order), TEST_WETH.into())
-                    .is_err()
+                required_custom_amounts(
+                    &solution,
+                    std::slice::from_ref(&order),
+                    TEST_WETH.into(),
+                    10
+                )
+                .is_err()
             );
         }
     }
@@ -734,10 +749,14 @@ mod protected_interaction_tests {
                 }))
                 .unwrap();
 
-            let context =
-                required_custom_amounts(&solution, std::slice::from_ref(&order), TEST_WETH.into())
-                    .unwrap()
-                    .unwrap();
+            let context = required_custom_amounts(
+                &solution,
+                std::slice::from_ref(&order),
+                TEST_WETH.into(),
+                10,
+            )
+            .unwrap()
+            .unwrap();
             assert_eq!(context.sell_token, sell);
             assert_eq!(context.buy_token, buy);
             assert_eq!(context.max_input, U256::from(1_000));
@@ -770,7 +789,12 @@ mod protected_interaction_tests {
                 }]
             }))
             .unwrap();
-            required_custom_amounts(&solution, std::slice::from_ref(&order), TEST_WETH.into())
+            required_custom_amounts(
+                &solution,
+                std::slice::from_ref(&order),
+                TEST_WETH.into(),
+                10,
+            )
         };
         // The router may spend what the trader pays before the fee and must
         // return the whole bought amount.
@@ -846,6 +870,7 @@ mod protected_interaction_tests {
                 &serde_json::from_value(value).unwrap(),
                 &orders,
                 TEST_WETH.into(),
+                5042,
             )
         };
         assert_eq!(
@@ -920,7 +945,7 @@ mod protected_interaction_tests {
         }))
         .unwrap();
 
-        let err = required_custom_amounts(&solution, &[], TEST_WETH.into()).unwrap_err();
+        let err = required_custom_amounts(&solution, &[], TEST_WETH.into(), 10).unwrap_err();
         assert!(
             err.0
                 .contains("exactly one fulfillment and one interaction")
@@ -959,7 +984,7 @@ mod protected_interaction_tests {
     #[test]
     fn protected_solution_rejects_a_pre_interaction() {
         let solution = protected_solution_with_raw_interaction("preInteractions");
-        let err = required_custom_amounts(&solution, &[], TEST_WETH.into()).unwrap_err();
+        let err = required_custom_amounts(&solution, &[], TEST_WETH.into(), 10).unwrap_err();
         assert!(
             err.0
                 .contains("exactly one fulfillment and one interaction")
@@ -969,7 +994,7 @@ mod protected_interaction_tests {
     #[test]
     fn protected_solution_rejects_a_post_interaction() {
         let solution = protected_solution_with_raw_interaction("postInteractions");
-        let err = required_custom_amounts(&solution, &[], TEST_WETH.into()).unwrap_err();
+        let err = required_custom_amounts(&solution, &[], TEST_WETH.into(), 10).unwrap_err();
         assert!(
             err.0
                 .contains("exactly one fulfillment and one interaction")

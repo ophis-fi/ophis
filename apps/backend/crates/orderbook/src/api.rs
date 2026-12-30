@@ -51,6 +51,7 @@ mod get_total_surplus;
 mod get_trades;
 mod get_trades_v2;
 mod get_user_orders;
+mod hyperevm;
 mod post_order;
 mod post_partner;
 mod post_quote;
@@ -409,12 +410,24 @@ pub fn handle_all_routes(
 
     let restricted = restricted::Credentials::load(&api_config);
     let mut api_router = Router::new();
+    let admission = (state.contracts.chain_id == 999).then(hyperevm::Admission::load);
+    if let Some(gate) = &admission {
+        metrics.reset_requests_complete("POST", hyperevm::READY);
+        api_router = api_router.route(
+            hyperevm::READY,
+            gate.protect(post(|| async { StatusCode::NO_CONTENT })),
+        );
+    }
     for (method, path, method_router) in routes {
         if path == "/api/v1/partners" && !partner_fee_registration_enabled {
             continue;
         }
         let Some(method_router) = restricted.protect(path, method_router) else {
             continue;
+        };
+        let method_router = match (&admission, method, path) {
+            (Some(gate), "POST", "/api/v1/orders") => gate.protect(method_router),
+            _ => method_router,
         };
         metrics.reset_requests_complete(method, path);
         api_router = api_router.route(path, method_router);

@@ -11,7 +11,10 @@ use {
             solver::{self, Account, BadOrderDetection, SolutionMerging},
         },
     },
-    alloy::signers::{aws::AwsSigner, local::PrivateKeySigner},
+    alloy::{
+        network::TxSigner,
+        signers::{aws::AwsSigner, local::PrivateKeySigner},
+    },
     chain::Chain,
     eth_domain_types as eth,
     futures::future::join_all,
@@ -64,9 +67,39 @@ pub async fn load(chain: Chain, path: &Path) -> infra::Config {
     if let Err(e) = super::validate_config_for_load(&config) {
         panic!("config: {e}");
     }
+    if chain == Chain::HyperEvmMainnet {
+        for solver in &config.solvers {
+            // Address-only accounts are used by the quote-only deployment.
+            if matches!(solver.account, file::Account::Address(_))
+                && solver.submission_accounts.is_empty()
+            {
+                continue;
+            }
+            assert!(
+                config.chain_id == Some(chain.id())
+                    && solver.submission_accounts.is_empty()
+                    && solver.forwarder_contract.is_none()
+                    && valid_hyperevm_account(&solver.account),
+                "HyperEVM signing requires an address-pinned guarded account without delegation"
+            );
+        }
+    }
+    let pipe = if chain == Chain::HyperEvmMainnet
+        && config.solvers.iter().any(|s| {
+            matches!(&s.account, file::Account::PolicyGuarded { guarded, .. }
+            if matches!(guarded.as_ref(), file::Account::PrivateKeyPipe { stdin:true }))
+        }) {
+        use std::io::IsTerminal;
+        let input = std::io::stdin();
+        assert!(!input.is_terminal(), "driver requires a private pipe");
+        Some(read_driver_pipe(input.lock()).expect("invalid driver input"))
+    } else {
+        None
+    };
+    let pipe = pipe.as_ref();
     infra::Config {
         solvers: join_all(config.solvers.into_iter().map(|solver_config| async move {
-            let account = load_account(solver_config.account, config.chain_id).await;
+            let account = load_account(solver_config.account, config.chain_id, pipe).await;
             solver::Config {
                 endpoint: solver_config.endpoint,
                 name: solver::Name::try_new(solver_config.name).unwrap_or_else(|err| {
@@ -159,7 +192,7 @@ pub async fn load(chain: Chain, path: &Path) -> infra::Config {
                     solver_config
                         .submission_accounts
                         .into_iter()
-                        .map(|acc| load_account(acc, config.chain_id)),
+                        .map(|acc| load_account(acc, config.chain_id, None)),
                 )
                 .await,
                 forwarder_contract: solver_config.forwarder_contract,
@@ -388,8 +421,50 @@ pub async fn load(chain: Chain, path: &Path) -> infra::Config {
     }
 }
 
-async fn load_account(account: file::Account, chain_id: Option<u64>) -> Account {
+fn valid_hyperevm_account(account: &file::Account) -> bool {
+    let file::Account::PolicyGuarded {
+        guarded,
+        expected_address: Some(address),
+        settlement_targets,
+        require_zero_value: true,
+    } = account
+    else {
+        return false;
+    };
+    let [target] = settlement_targets.as_slice() else {
+        return false;
+    };
+    !address.is_zero()
+        && matches!(
+            guarded.as_ref(),
+            file::Account::PrivateKeyFile { .. }
+                | file::Account::Kms(_)
+                | file::Account::PrivateKeyPipe { stdin: true }
+        )
+        && target.address == shared::hyperevm::SETTLEMENT
+        && target.selectors == ["0x13d79a0b"]
+}
+
+fn read_driver_pipe(mut input: impl std::io::Read) -> anyhow::Result<PrivateKeySigner> {
+    let mut bytes = [0u8; 32];
+    let read = input.read_exact(&mut bytes);
+    let key = read.map(|_| PrivateKeySigner::from_slice(&bytes));
+    bytes.fill(0);
+    let key = key?.map_err(|_| anyhow::anyhow!("invalid driver signer"))?;
+    anyhow::ensure!(input.read(&mut [0])? == 0, "extra signer data");
+    Ok(key)
+}
+
+async fn load_account(
+    account: file::Account,
+    chain_id: Option<u64>,
+    pipe: Option<&PrivateKeySigner>,
+) -> Account {
     match account {
+        file::Account::PrivateKeyPipe { stdin } => {
+            assert!(stdin && chain_id == Some(999), "unexpected driver input");
+            pipe.expect("missing guarded signer").clone().into()
+        }
         file::Account::PrivateKey(pk) => PrivateKeySigner::from_bytes(&pk)
             .expect("invalid private key")
             .into(),
@@ -412,11 +487,19 @@ async fn load_account(account: file::Account, chain_id: Option<u64>) -> Account 
         file::Account::Address(address) => Account::Address(address),
         file::Account::PolicyGuarded {
             guarded,
+            expected_address,
             settlement_targets,
             require_zero_value,
         } => {
             // Recursively load the inner signer (async recursion -> Box::pin).
-            let inner = Box::pin(load_account(*guarded, chain_id)).await;
+            let inner = Box::pin(load_account(*guarded, chain_id, pipe)).await;
+            if let Some(expected) = expected_address {
+                assert_eq!(
+                    inner.address(),
+                    expected,
+                    "signer address does not match configuration"
+                );
+            }
             let allowed = settlement_targets
                 .into_iter()
                 .map(|t| solver::AllowedTarget {
@@ -426,6 +509,7 @@ async fn load_account(account: file::Account, chain_id: Option<u64>) -> Account 
                 .collect();
             Account::PolicyGuarded {
                 inner: Box::new(inner),
+                hyper_evm: chain_id == Some(chain::Chain::HyperEvmMainnet.id()),
                 policy: solver::SettlementPolicy { allowed, require_zero_value },
             }
         }
@@ -531,8 +615,61 @@ async fn load_private_key_file(path: &Path) -> anyhow::Result<eth_domain_types::
 mod tests {
     use super::*;
 
-    const VALID_HEX: &str =
-        "0101010101010101010101010101010101010101010101010101010101010101";
+    #[test]
+    fn hyperevm_requires_a_pinned_guarded_signer() {
+        let account = r#"
+            guarded = { path = "/run/ophis/driver.key" }
+            expected-address = "0x0000000000000000000000000000000000000011"
+            settlement-targets = [
+                { address = "0x0864b65F1EFe752a699d119Ae0419E7331a8Bfce", selectors = ["0x13d79a0b"] },
+            ]
+        "#;
+        let valid = |toml: &str| valid_hyperevm_account(&toml::from_str(toml).unwrap());
+        assert!(valid(account));
+        assert!(valid(
+            &account.replace(r#"path = "/run/ophis/driver.key""#, "stdin = true")
+        ));
+        assert!(!valid(
+            &account.replace(r#"path = "/run/ophis/driver.key""#, "stdin = false")
+        ));
+        assert!(!valid("stdin = true"));
+        assert!(!valid(&account.replace("expected-address", "wrong-field")));
+        assert!(!valid(&account.replace("0x13d79a0b", "0x095ea7b3")));
+        assert!(!valid(&account.replace("0x0864", "0x1864")));
+        assert!(!valid(&format!("{account}require-zero-value = false")));
+        assert!(!valid(r#"path = "/run/ophis/driver.key""#));
+    }
+
+    #[tokio::test]
+    #[should_panic(expected = "signer address does not match configuration")]
+    async fn hyperevm_refuses_a_mismatched_key() {
+        let (_dir, path) = write_key(VALID_HEX, 0o600).await;
+        let account = file::Account::PolicyGuarded {
+            guarded: Box::new(file::Account::PrivateKeyFile { path }),
+            expected_address: Some(eth::Address::repeat_byte(0x11)),
+            settlement_targets: vec![file::SettlementTarget {
+                address: shared::hyperevm::SETTLEMENT,
+                selectors: vec!["0x13d79a0b".into()],
+            }],
+            require_zero_value: true,
+        };
+        load_account(account, Some(999), None).await;
+    }
+
+    #[test]
+    fn hyperevm_pipe_is_exact_and_checked() {
+        let signer = PrivateKeySigner::random();
+        let bytes = signer.to_bytes();
+        assert!(read_driver_pipe(&bytes[..31]).is_err());
+        assert!(read_driver_pipe(&[0; 32][..]).is_err());
+        assert!(read_driver_pipe(&[&bytes[..], &[0]].concat()[..]).is_err());
+        assert_eq!(
+            read_driver_pipe(&bytes[..]).unwrap().address(),
+            signer.address()
+        );
+    }
+
+    const VALID_HEX: &str = "0101010101010101010101010101010101010101010101010101010101010101";
 
     async fn write_key(contents: &str, mode: u32) -> (tempfile::TempDir, std::path::PathBuf) {
         let dir = tempfile::tempdir().unwrap();

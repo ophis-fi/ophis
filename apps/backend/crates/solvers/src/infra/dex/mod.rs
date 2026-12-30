@@ -13,6 +13,7 @@ pub mod ekubo;
 pub mod elfomo;
 pub mod enso;
 pub mod fx;
+pub mod hyperevm;
 pub mod kyberswap;
 pub mod lifi;
 pub mod metric;
@@ -30,6 +31,7 @@ pub use self::simulator::Simulator;
 /// A supported external DEX/DEX aggregator API.
 pub enum Dex {
     Arc(Box<arc::Arc>),
+    HyperEvm(Box<hyperevm::HyperEvm>),
     Bitget(bitget::Bitget),
     Curve(Box<curve::Curve>),
     Okx(Box<okx::Okx>),
@@ -65,6 +67,7 @@ impl Dex {
         is_quote: bool,
     ) -> Result<dex::Swap, Error> {
         let swap = match self {
+            Dex::HyperEvm(h) => h.swap(order, slippage, is_quote).await?,
             Dex::Arc(arc) => arc.swap(order, slippage, is_quote).await?,
             Dex::Bitget(bitget) => bitget.swap(order, slippage, tokens).await?,
             Dex::Curve(curve) => curve.swap(order, slippage, is_quote).await?,

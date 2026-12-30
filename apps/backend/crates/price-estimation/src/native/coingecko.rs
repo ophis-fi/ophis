@@ -114,6 +114,7 @@ impl CoinGecko {
             // config ("a brand-new chain usually is NOT listed") — it is listed now.
             Chain::Robinhood => "robinhood".to_string(),
             Chain::Arc
+            | Chain::HyperEvmMainnet
             | Chain::Sepolia
             | Chain::Goerli
             | Chain::Hardhat

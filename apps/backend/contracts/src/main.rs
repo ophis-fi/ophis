@@ -337,6 +337,7 @@ fn build_module() -> Module {
             LINEA => "0x42bE4D6527829FeFA1493e1fb9F3676d2425C3C1",
             PLASMA => "0xaa52bB8110fE38D0d2d2AF0B85C3A3eE622CA455",
             INK => "0x96b572D2d880cf2Fa2563651BD23ADE6f5516652",
+            HYPEREVM => "0x03a918028f22d9e1473b7959c927ad7425a45c7c", // HyperSwap V3
         ]))
         .add_contract(
             Contract::new("UniswapV3SwapRouterV2").with_networks(networks![
@@ -351,6 +352,7 @@ fn build_module() -> Module {
                 LINEA => "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
                 PLASMA => "0x807F4E281B7A3B324825C64ca53c69F0b418dE40",
                 INK => "0x177778F19E89dD1012BdBe603F144088A95C4B53",
+                HYPEREVM => "0x6D99e7f6747AF2cDbB5164b6DD50e40D4fDe1e77", // HyperSwap V3
             ]),
         )
         .add_contract(Contract::new("IUniswapV3Factory").with_networks(networks![
@@ -366,6 +368,7 @@ fn build_module() -> Module {
             LINEA => "0x31FAfd4889FA1269F7a13A66eE0fB458f27D72A9",
             PLASMA => "0xcb2436774C3e191c85056d248EF4260ce5f27A9D",
             INK => "0x640887A9ba3A9C53Ed27D0F7e8246A4F933f3424",
+            HYPEREVM => "0xB1c0fa0B789320044A6F623cFe5eBda9562602E3", // HyperSwap V3
         ]))
         .add_contract(Contract::new("HooksTrampoline").with_networks(networks![
             MAINNET => "0x60Bf78233f48eC42eE3F101b9a05eC7878728006",

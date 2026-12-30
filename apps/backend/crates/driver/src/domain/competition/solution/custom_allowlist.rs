@@ -56,7 +56,7 @@
 use {
     crate::domain::competition::solution::interaction,
     alloy::primitives::{Address, U256, address},
-    shared::{arc_routes, arc_sushi, metric},
+    shared::{arc_routes, arc_sushi, hyperevm, metric},
     std::time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -402,8 +402,9 @@ const PROTECTED_TARGETS: &[Address] = &[
     metric::ROUTER,
 ];
 
-pub(crate) fn is_protected_target(target: Address) -> bool {
+pub(crate) fn is_protected_target(target: Address, chain_id: u64) -> bool {
     PROTECTED_TARGETS.contains(&target)
+        || (chain_id == 999 && hyperevm::router_venue(target).is_some())
 }
 
 pub fn validate(custom: &interaction::Custom, chain_id: u64) -> Result<(), Error> {
@@ -426,6 +427,52 @@ pub fn validate_with_settlement(
     settlement: Option<Address>,
 ) -> Result<(), Error> {
     let target = Address::from(custom.target);
+    if chain_id == 999 {
+        // No generic routers, native value, arbitrary recipients or
+        // approval-only calls.
+        let reject = || Error::CallDataNotAllowed { target, chain_id };
+        let venue = hyperevm::router_venue(target).ok_or_else(reject)?;
+        let required = required_amounts.ok_or_else(reject)?;
+        if settlement != Some(hyperevm::SETTLEMENT) {
+            return Err(reject());
+        }
+        let input = custom.inputs.first().ok_or_else(reject)?.amount.0;
+        let output = custom.outputs.first().ok_or_else(reject)?.amount.0;
+        let data = custom.call_data.as_ref();
+        let deadline = if let Some(word) = venue.deadline_word() {
+            let start = 4 + word * 32;
+            let time = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_err(|_| reject())?
+                .as_secs();
+            let expiry = u64::try_from(U256::from_be_slice(
+                data.get(start..start + 32).ok_or_else(reject)?,
+            ))
+            .map_err(|_| reject())?;
+            if expiry <= time || expiry > time.saturating_add(120) {
+                return Err(reject());
+            }
+            expiry
+        } else {
+            0
+        };
+        let expected = venue
+            .calldata(
+                required.sell_token,
+                required.buy_token,
+                input,
+                output,
+                deadline,
+            )
+            .ok_or_else(reject)?;
+        return if data == expected
+            && validate_common_direct_swap(custom, required, target, input, output)
+        {
+            Ok(())
+        } else {
+            Err(reject())
+        };
+    }
     if chain_id == 5042 && target == arc_routes::AERO_ROUTER {
         let reject = || Error::CallDataNotAllowed { target, chain_id };
         let required = required_amounts.ok_or_else(reject)?;
@@ -1598,6 +1645,75 @@ mod tests {
                 amount: eth::TokenAmount(U256::from(output)),
             }],
             internalize: false,
+        }
+    }
+
+    #[test]
+    fn hyperevm_limits_routes_to_the_exact_fulfillment() {
+        use hyperevm::{FIRST, SECOND, SETTLEMENT, USDT0, WRAPPED};
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        for venue in FIRST.iter().chain(SECOND) {
+            let Some(target) = venue.router() else {
+                continue;
+            };
+            assert!(is_protected_target(target, 999));
+            assert_eq!(
+                is_protected_target(target, 10),
+                PROTECTED_TARGETS.contains(&target)
+            );
+            assert!(validate_target(target, 999).is_err());
+            for (sell, buy) in [(WRAPPED, USDT0), (USDT0, WRAPPED)] {
+                let amounts = Some(required(sell, buy, 1000, 990));
+                let make = |deadline| {
+                    direct_custom(
+                        target,
+                        sell,
+                        buy,
+                        1000,
+                        990,
+                        venue
+                            .calldata(sell, buy, U256::from(1000), U256::from(990), deadline)
+                            .unwrap(),
+                    )
+                };
+                let validate =
+                    |c: &Custom| validate_with_settlement(c, 999, amounts, Some(SETTLEMENT));
+                let normal = make(now + 90);
+                assert_eq!(validate(&normal), Ok(()));
+                assert!(validate_with_settlement(&normal, 999, None, Some(SETTLEMENT)).is_err());
+                assert!(validate_with_settlement(&normal, 999, amounts, None).is_err());
+                assert!(validate_with_settlement(&normal, 10, amounts, Some(SETTLEMENT)).is_err());
+                assert!(
+                    validate_with_settlement(
+                        &normal,
+                        999,
+                        Some(required(sell, buy, 1000, 991)),
+                        Some(SETTLEMENT)
+                    )
+                    .is_err()
+                );
+                if venue.deadline_word().is_some() {
+                    assert!(validate(&make(now - 1)).is_err());
+                    assert!(validate(&make(now + 3600)).is_err());
+                }
+                let mut bad = make(now + 90);
+                bad.allowances.clear();
+                assert!(validate(&bad).is_err());
+                bad = make(now + 90);
+                bad.value = eth::Ether(U256::from(1));
+                assert!(validate(&bad).is_err());
+                bad = make(now + 90);
+                let mut data = bad.call_data.to_vec();
+                for i in [0, 4, 36, 68, 100, data.len() - 1] {
+                    data[i] ^= 1;
+                    bad.call_data = data.clone().into();
+                    assert!(validate(&bad).is_err());
+                    data[i] ^= 1;
+                }
+            }
         }
     }
 

@@ -557,7 +557,10 @@ fn calculate_status(order: &FullOrder) -> OrderStatus {
     if order.invalidated {
         return OrderStatus::Cancelled;
     }
-    if order.valid_to() < Utc::now().timestamp() {
+    // A confirmed refund closes the order even when the host clock lags the chain.
+    if matches!(order.ethflow_data, Some((Some(_), _)))
+        || order.valid_to() < Utc::now().timestamp()
+    {
         return OrderStatus::Expired;
     }
     if order.presignature_pending {
@@ -906,6 +909,19 @@ mod tests {
             }),
             OrderStatus::Expired
         );
+
+        // A chain timestamp ahead of the host must not reopen a refunded deposit.
+        for (invalidated, expected) in [(false, OrderStatus::Expired), (true, OrderStatus::Cancelled)]
+        {
+            assert_eq!(
+                calculate_status(&FullOrder {
+                    invalidated,
+                    ethflow_data: Some((Some(ByteArray([1; 32])), valid_to_timestamp.timestamp())),
+                    ..order_row()
+                }),
+                expected
+            );
+        }
 
         // Expired - for ethflow orders
         assert_eq!(

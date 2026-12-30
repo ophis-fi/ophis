@@ -457,6 +457,7 @@ impl Solver {
         let gas = Arc::new(
             infra::blockchain::GasPriceEstimator::new(
                 rpc.web3(),
+                rpc.chain(),
                 &Default::default(),
                 &[infra::mempool::Config::test_config(
                     config.blockchain.web3_url.parse().unwrap(),

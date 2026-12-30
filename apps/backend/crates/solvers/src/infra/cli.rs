@@ -38,6 +38,11 @@ pub struct Args {
 #[derive(Subcommand, Debug)]
 #[clap(rename_all = "lowercase")]
 pub enum Command {
+    /// HyperEVM grouped direct routes.
+    HyperEvm {
+        #[clap(long, env)]
+        config: PathBuf,
+    },
     /// Direct Aero and hookless Uniswap v4 routing on Arc.
     Arc {
         #[clap(long, env)]

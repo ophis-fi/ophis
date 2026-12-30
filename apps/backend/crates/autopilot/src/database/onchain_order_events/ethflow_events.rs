@@ -207,6 +207,7 @@ pub async fn determine_ethflow_refund_indexing_start(
     ethflow_indexing_start: Option<u64>,
     web3: &Web3,
     chain_id: u64,
+    settlement_deployment_block: Option<u64>,
     db: crate::database::Postgres,
 ) -> BlockNumberHash {
     if let Some(block_number_hash) = skip_event_sync_start {
@@ -226,7 +227,7 @@ pub async fn determine_ethflow_refund_indexing_start(
         &db.pool,
         web3,
         crate::boundary::events::settlement::INDEX_NAME,
-        None,
+        settlement_deployment_block,
         Some(chain_id),
     )
     .await

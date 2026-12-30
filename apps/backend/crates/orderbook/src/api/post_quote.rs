@@ -9,24 +9,63 @@ use {
         extract::State,
         response::{IntoResponse, Response},
     },
-    model::quote::OrderQuoteRequest,
+    model::quote::{OrderQuoteRequest, PriceQuality},
     price_estimation::PriceEstimationError,
     reqwest::StatusCode,
     shared::order_quoting::CalculateQuoteError,
-    std::sync::Arc,
+    std::{sync::Arc, time::Duration},
+    tokio::time::{Instant, timeout_at},
 };
 
 pub async fn post_quote_handler(
     State(state): State<Arc<AppState>>,
     Json(request): Json<OrderQuoteRequest>,
 ) -> Response {
-    state
-        .quotes
-        .calculate_quote(&request)
+    let calculate = || state.quotes.calculate_quote(&request);
+    let result = if state.contracts.chain_id == 999 && request.price_quality != PriceQuality::Fast {
+        let budget = request
+            .timeout
+            .unwrap_or(state.quote_timeout)
+            .min(state.quote_timeout);
+        refresh_unverified(
+            budget,
+            || state.current_block_stream.borrow().number,
+            calculate,
+        )
         .await
+    } else {
+        calculate().await
+    };
+    result
         .map(Json)
         .inspect_err(|err| tracing::warn!(%err, ?request, "post_quote error"))
         .into_response()
+}
+
+// A pool can move between quote and simulation. Reprice once on a newer
+// verified block within the original timeout. This never retries an order.
+async fn refresh_unverified<T, F: Future<Output = Result<T, OrderQuoteError>>>(
+    budget: Duration,
+    height: impl Fn() -> u64,
+    calculate: impl Fn() -> F,
+) -> Result<T, OrderQuoteError> {
+    let start = Instant::now();
+    let block = height();
+    let first = calculate().await;
+    if matches!(
+        first,
+        Err(OrderQuoteError::CalculateQuote(
+            CalculateQuoteError::QuoteNotVerified
+        ))
+    ) && height() > block
+        && start.elapsed() < budget
+    {
+        tracing::info!(block, "refreshing an unverified HyperEVM quote");
+        return timeout_at(start + budget, calculate())
+            .await
+            .unwrap_or(first);
+    }
+    first
 }
 
 impl IntoResponse for OrderQuoteError {
@@ -94,12 +133,7 @@ mod tests {
         model::{
             order::{BuyTokenDestination, SellTokenSource},
             quote::{
-                OrderQuote,
-                OrderQuoteResponse,
-                OrderQuoteSide,
-                PriceQuality,
-                QuoteSigningScheme,
-                SellAmount,
+                OrderQuote, OrderQuoteResponse, OrderQuoteSide, QuoteSigningScheme, SellAmount,
                 Validity,
             },
         },
@@ -109,6 +143,45 @@ mod tests {
         shared::order_quoting::{CalculateQuoteError, EstimatorKind},
         std::{str::FromStr, time::Duration},
     };
+
+    #[tokio::test]
+    async fn hyperevm_refresh_is_bounded_and_never_relaxes_verification() {
+        use std::cell::Cell;
+        for (next, budget, succeeds, expected) in [
+            (7, 5, true, 1),
+            (8, 0, true, 1),
+            (8, 5, false, 2),
+            (8, 5, true, 2),
+        ] {
+            let calls = Cell::new(0);
+            let quote = refresh_unverified(
+                Duration::from_secs(budget),
+                || if calls.get() == 0 { 7 } else { next },
+                || async {
+                    calls.set(calls.get() + 1);
+                    if calls.get() == 2 && succeeds {
+                        Ok(1)
+                    } else {
+                        Err(CalculateQuoteError::QuoteNotVerified.into())
+                    }
+                },
+            )
+            .await;
+            assert_eq!(calls.get(), expected);
+            assert_eq!(quote.is_ok(), expected == 2 && succeeds);
+        }
+        let height = Cell::new(1);
+        let _ = refresh_unverified(
+            Duration::from_secs(5),
+            || height.get(),
+            || async {
+                height.set(height.get() + 1);
+                Err::<(), _>(CalculateQuoteError::Other(anyhow!("unavailable")).into())
+            },
+        )
+        .await;
+        assert_eq!(height.get(), 2);
+    }
 
     #[test]
     fn deserializes_sell_after_fees_quote_request() {

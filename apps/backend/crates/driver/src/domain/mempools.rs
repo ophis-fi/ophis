@@ -4,8 +4,13 @@ use {
         domain::{blockchain::TxStatus, competition::solution::Settlement},
         infra::{self, Ethereum, blockchain, observe},
     },
-    alloy::{consensus::Transaction, eips::eip1559::Eip1559Estimation, sol_types::SolCall},
+    alloy::{
+        consensus::Transaction,
+        eips::{BlockId, eip1559::Eip1559Estimation},
+        sol_types::SolCall,
+    },
     anyhow::Context,
+    chain::Chain,
     contracts::CowSettlementForwarder::CowSettlementForwarder,
     eth_domain_types::{self as eth, BlockNo, TxId},
     ethrpc::block_stream::into_stream,
@@ -27,6 +32,15 @@ const GAS_PRICE_BUMP_PCT: u64 = 13;
 
 /// The gas amount required to cancel a transaction.
 const CANCELLATION_GAS_AMOUNT: u64 = 21000;
+
+fn resimulation_block(chain: Chain) -> BlockId {
+    // HyperEVM's pending state can include our own settlement. Replaying it
+    // there can report "order filled" and cause us to cancel the original.
+    match chain {
+        Chain::HyperEvmMainnet => BlockId::latest(),
+        _ => BlockId::pending(),
+    }
+}
 
 /// How the settlement transaction should be submitted on-chain.
 #[derive(Debug, Clone)]
@@ -354,8 +368,8 @@ impl Mempools {
                                 submission_deadline,
                             });
                         }
-                        // Check if transaction still simulates
-                        if let Err(err) = self.ethereum.estimate_gas(tx.clone()).await {
+                        let at = resimulation_block(self.ethereum.chain());
+                        if let Err(err) = self.ethereum.estimate_gas_at(tx.clone(), at).await {
                             if err.is_revert() {
                                 // A re-sim revert here is AMBIGUOUS. Either the
                                 // settlement genuinely can no longer be mined (a
@@ -982,6 +996,17 @@ fn check_cap(estimate: Eip1559Estimation, cap: eth::U256) -> Option<(eth::U256, 
 #[cfg(test)]
 mod tests {
     use {super::*, alloy::eips::eip1559::Eip1559Estimation};
+
+    #[test]
+    fn hyperevm_rechecks_submitted_settlements_against_mined_state() {
+        assert_eq!(
+            resimulation_block(Chain::HyperEvmMainnet),
+            BlockId::latest()
+        );
+        for chain in [Chain::Mainnet, Chain::Optimism, Chain::Arc] {
+            assert_eq!(resimulation_block(chain), BlockId::pending());
+        }
+    }
 
     #[test]
     fn delegated_submission_preserves_outer_attribution_and_inner_call() {

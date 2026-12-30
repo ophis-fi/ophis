@@ -443,11 +443,15 @@ pub async fn run(config: Configuration) {
         ))
     };
     let optimal_quoter = create_quoter(price_estimator, config.price_estimation.quote_verification);
-    // Fast quoting is able to return early and if none of the produced quotes are
-    // verifiable we are left with no quote at all. Since fast estimates don't
-    // make any promises on correctness we can just skip quote verification for
-    // them.
-    let fast_quoter = create_quoter(fast_price_estimator, QuoteVerificationMode::Unverified);
+    // Explicitly strict deployments must never bypass simulation via fast quotes.
+    let fast_quoter = if matches!(
+        config.price_estimation.quote_verification,
+        QuoteVerificationMode::Enforce
+    ) {
+        optimal_quoter.clone()
+    } else {
+        create_quoter(fast_price_estimator, QuoteVerificationMode::Unverified)
+    };
 
     // Honor provisioned recipients at ingress independently of public registration.
     // Both services must use the same enablement flags; neither flag set retains
@@ -488,7 +492,7 @@ pub async fn run(config: Configuration) {
         .await
         .expect("valid and fresh sanctions screening snapshot"),
     );
-    let order_validator = Arc::new(OrderValidator::new(
+    let order_validator = OrderValidator::new(
         native_token.clone(),
         banned_users.clone(),
         validity_configuration,
@@ -504,7 +508,12 @@ pub async fn run(config: Configuration) {
         app_data_validator.clone(),
         config.order_validation.max_gas_per_order,
         config.order_validation.same_tokens_policy,
-    ));
+    );
+    let order_validator = Arc::new(if chain == Chain::HyperEvmMainnet {
+        order_validator.with_hyperevm_checks(Arc::new(web3.clone()))
+    } else {
+        order_validator
+    });
     let ipfs = config
         .ipfs
         .map(|ipfs| {

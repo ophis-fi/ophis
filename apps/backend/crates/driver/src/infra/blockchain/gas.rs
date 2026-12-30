@@ -10,8 +10,7 @@ use {
     eth_domain_types as eth,
     ethrpc::Web3,
     gas_price_estimation::{
-        GasPriceEstimating,
-        configurable_alloy::ConfigurableGasPriceEstimator,
+        GasPriceEstimating, configurable_alloy::ConfigurableGasPriceEstimator,
         eth_node::NodeGasPriceEstimator,
     },
     std::sync::Arc,
@@ -23,6 +22,7 @@ type AdditionalTip = (MaxAdditionalTip, AdditionalTipPercentage);
 
 pub struct GasPriceEstimator {
     pub(super) gas: Arc<dyn GasPriceEstimating>,
+    hyperevm_alloy: bool,
     additional_tip: AdditionalTip,
     max_fee_per_gas: eth::U256,
     min_priority_fee: eth::U256,
@@ -31,6 +31,7 @@ pub struct GasPriceEstimator {
 impl GasPriceEstimator {
     pub async fn new(
         web3: &Web3,
+        chain: chain::Chain,
         gas_estimator_type: &GasEstimatorType,
         mempools: &[mempool::Config],
     ) -> Result<Self, Error> {
@@ -64,16 +65,18 @@ impl GasPriceEstimator {
             .iter()
             .map(|mempool| mempool.gas_price_cap)
             .min()
-            .expect("at least one mempool");
+            .ok_or_else(|| Error::GasPrice(anyhow!("at least one mempool is required")))?;
 
         // Use the highest min_priority_fee of all mempools as the min_priority_fee
         let min_priority_fee = mempools
             .iter()
             .map(|mempool| mempool.min_priority_fee)
             .max()
-            .expect("at least one mempool");
+            .ok_or_else(|| Error::GasPrice(anyhow!("at least one mempool is required")))?;
         Ok(Self {
             gas,
+            hyperevm_alloy: chain == chain::Chain::HyperEvmMainnet
+                && matches!(gas_estimator_type, GasEstimatorType::Alloy { .. }),
             additional_tip,
             max_fee_per_gas,
             min_priority_fee,
@@ -120,6 +123,19 @@ impl GasPriceEstimator {
         let suggested_max_fee_per_gas = eth::U256::from(estimate.max_fee_per_gas);
         let suggested_max_fee_per_gas =
             std::cmp::max(suggested_max_fee_per_gas, max_priority_fee_per_gas);
+        // Alloy doubles the base fee. A smaller cushion can still cover the next
+        // HyperEVM block without raising the cap or cutting the selected tip.
+        let suggested_max_fee_per_gas = if self.hyperevm_alloy
+            && suggested_max_fee_per_gas > self.max_fee_per_gas
+            && fits_hyperevm_cap(
+                self.gas.base_fee().await.map_err(Error::GasPrice)?,
+                max_priority_fee_per_gas,
+                self.max_fee_per_gas,
+            ) {
+            self.max_fee_per_gas
+        } else {
+            suggested_max_fee_per_gas
+        };
         if suggested_max_fee_per_gas > self.max_fee_per_gas {
             return Err(Error::GasPrice(anyhow::anyhow!(
                 "suggested gas price is higher than maximum allowed gas price (network is too \
@@ -134,6 +150,26 @@ impl GasPriceEstimator {
                 .map_err(|err| Error::GasPrice(err.into()))?,
         })
     }
+}
+
+fn fits_hyperevm_cap(base: Option<u64>, tip: eth::U256, cap: eth::U256) -> bool {
+    let Some(base) = base.filter(|v| *v != 0) else {
+        return false;
+    };
+    let base = u128::from(base);
+    tip.checked_add(eth::U256::from(base + base.div_ceil(8)))
+        .is_some_and(|cost| cost <= cap)
+}
+
+#[test]
+fn hyperevm_respects_the_tip_and_inclusion_margin() {
+    let cap = eth::U256::from(250_000_000);
+    let tip = eth::U256::from(25_000_000);
+    assert!(fits_hyperevm_cap(Some(200_000_000), tip, cap));
+    assert!(!fits_hyperevm_cap(Some(200_000_001), tip, cap));
+    assert!(!fits_hyperevm_cap(None, tip, cap));
+    assert!(!fits_hyperevm_cap(Some(0), tip, cap));
+    assert!(!fits_hyperevm_cap(Some(1), eth::U256::MAX, cap));
 }
 
 #[async_trait::async_trait]

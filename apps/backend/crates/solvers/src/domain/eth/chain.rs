@@ -24,6 +24,7 @@ pub enum ChainId {
     // deserializer rejects 4663 at startup.
     Robinhood = 4663,
     Arc = 5042,
+    HyperEvm = 999,
 }
 
 impl ChainId {
@@ -44,6 +45,7 @@ impl ChainId {
             130 => Ok(Self::Unichain),
             4663 => Ok(Self::Robinhood),
             5042 => Ok(Self::Arc),
+            999 => Ok(Self::HyperEvm),
             _ => Err(UnsupportedChain),
         }
     }
@@ -66,6 +68,7 @@ impl ChainId {
             ChainId::Unichain => "130",
             ChainId::Robinhood => "4663",
             ChainId::Arc => "5042",
+            ChainId::HyperEvm => "999",
         }
     }
 }
@@ -111,6 +114,16 @@ pub struct UnsupportedChain;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hyper_evm_mainnet_only() {
+        for input in ["999", r#""999""#] {
+            let chain: ChainId = serde_json::from_str(input).unwrap();
+            assert_eq!(chain, ChainId::HyperEvm);
+            assert_eq!(chain.network_id(), "999");
+        }
+        assert!(ChainId::new(998).is_err());
+    }
 
     #[test]
     fn supported_chains_number() {
