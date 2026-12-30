@@ -25,6 +25,8 @@ on:
       - 'patches/deepmerge@4.3.1.patch'
       - 'scripts/test-deepmerge-security.cjs'
       - 'scripts/test-dependency-advisories.cjs'
+      - 'scripts/test-html-minifier-security.cjs'
+      - 'tools/html-minifier-compat/**'
       - 'patches/picomatch@*.patch'
       - 'scripts/test-picomatch-security.cjs'
       - 'scripts/check-published-agent-docs.mjs'
@@ -47,6 +49,8 @@ on:
   pull_request:
     paths:
       - 'apps/docs-ophis/**'
+      - 'scripts/test-html-minifier-security.cjs'
+      - 'tools/html-minifier-compat/**'
       - 'patches/braces@3.0.3.patch'
       - 'patches/domutils@*.patch'
       - 'patches/deepmerge@4.3.1.patch'
@@ -91,6 +95,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - run: node scripts/test-picomatch-security.cjs apps/docs-ophis
+      - run: node scripts/test-html-minifier-security.cjs apps/docs-ophis
 
       - name: build docs
         working-directory: apps/docs-ophis
@@ -132,6 +137,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - run: node scripts/test-picomatch-security.cjs apps/docs-ophis
+      - run: node scripts/test-html-minifier-security.cjs apps/docs-ophis
 
       - name: dependency security regression
         run: |
