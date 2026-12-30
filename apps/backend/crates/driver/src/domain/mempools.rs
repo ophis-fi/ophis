@@ -30,6 +30,23 @@ use {
 /// we increase slightly more.
 const GAS_PRICE_BUMP_PCT: u64 = 13;
 
+// Keep a same-nonce cancellation inside the approved HyperEVM signer ceiling.
+pub(crate) const HYPEREVM_FEE_LIMIT: u128 = 2_500_000_000;
+pub(crate) const HYPEREVM_SUBMIT_LIMIT: u128 =
+    HYPEREVM_FEE_LIMIT * 100 / (100 + GAS_PRICE_BUMP_PCT as u128);
+
+#[test]
+fn hyperevm_submission_leaves_room_for_the_cancellation_bump() {
+    let cancel = Eip1559Estimation {
+        max_fee_per_gas: HYPEREVM_SUBMIT_LIMIT,
+        max_priority_fee_per_gas: HYPEREVM_SUBMIT_LIMIT,
+    }
+    .scaled_by_pct(GAS_PRICE_BUMP_PCT);
+    assert!(cancel.max_fee_per_gas > HYPEREVM_SUBMIT_LIMIT);
+    assert!(cancel.max_fee_per_gas <= HYPEREVM_FEE_LIMIT);
+    assert!(cancel.max_priority_fee_per_gas <= cancel.max_fee_per_gas);
+}
+
 /// The gas amount required to cancel a transaction.
 const CANCELLATION_GAS_AMOUNT: u64 = 21000;
 

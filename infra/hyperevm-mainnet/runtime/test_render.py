@@ -1,4 +1,5 @@
 import contextlib
+import os
 import runpy
 import tempfile
 import tomllib
@@ -15,17 +16,53 @@ class HyperEvmConfig(unittest.TestCase):
         render = runpy.run_path(HERE / "fork/render.py")["render"]
         with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), patch("os.execve") as execute:
             Path("config").mkdir()
-            render(Path("config"), "fixture", 55046965, run["SOLVER"])
+            render(Path("config"), 55046965, run["SOLVER"])
             run["start"]("first")
             env = execute.call_args.args[2]
             self.assertEqual(env["LOG"], "warn")
             self.assertNotIn("OPHIS_INTER_SERVICE_AUTH_TOKEN", env)
+            self.assertNotIn("PGPASSWORD", env)
+
+    def test_credentials_only_reach_their_services(self):
+        run = runpy.run_path(HERE / "runtime/read_service.py")
+        render = runpy.run_path(HERE / "fork/render.py")["render"]
+        private = {"db": os.urandom(18).hex(), "auth": os.urandom(32).hex()}
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), patch("os.execve") as execute:
+            Path("config").mkdir()
+            Path("logs").mkdir()
+            Path("logs/rpc.log").write_text('{"archiveThrough":55046965}\n')
+            render(Path("config"), 55046965, run["SOLVER"])
+            config = Path("config/orderbook.toml")
+            url = tomllib.loads(config.read_text())["database"]["write-url"]
+            self.assertEqual(url, "postgresql://hype@127.0.0.1:15999/hype")
+            start = run["start"]
+            with patch.dict(start.__globals__, credential=private.__getitem__):
+                for role in run["COMMANDS"]:
+                    start(role)
+                    _, argv, env = execute.call_args.args
+                    for value in private.values():
+                        self.assertNotIn(value, repr(argv))
+                    self.assertEqual(env.get("PGPASSWORD"),
+                                     private["db"] if role in ("autopilot", "orderbook") else None)
+                    self.assertEqual(env.get("OPHIS_INTER_SERVICE_AUTH_TOKEN"),
+                                     None if role in ("first", "second") else private["auth"])
+                config.write_text(config.read_text().replace("hype@", "hype:legacy@"))
+                with self.assertRaises(ValueError):
+                    start("orderbook")
+                self.assertEqual(execute.call_count, len(run["COMMANDS"]))
+
+    def test_rejects_invalid_service_credentials(self):
+        credential = runpy.run_path(HERE / "runtime/database.py")["credential"]
+        with patch.dict(credential.__globals__, store_id=lambda: "fixture", docker=lambda *args: b"bad"):
+            for name in ("db", "auth", "../db", ""):
+                with self.assertRaises(ValueError):
+                    credential(name)
 
     def test_operated_chain_policies(self):
         render = runpy.run_path(HERE / "fork/render.py")["render"]
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            render(root, "fixture", 55046965, "0x" + "11" * 20)
+            render(root, 55046965, "0x" + "11" * 20)
             auto = tomllib.loads((root / "autopilot.toml").read_text())
             book = tomllib.loads((root / "orderbook.toml").read_text())
             driver = tomllib.loads((root / "driver.toml").read_text())

@@ -66,6 +66,13 @@ impl GasPriceEstimator {
             .map(|mempool| mempool.gas_price_cap)
             .min()
             .ok_or_else(|| Error::GasPrice(anyhow!("at least one mempool is required")))?;
+        let max_fee_per_gas = if chain == chain::Chain::HyperEvmMainnet {
+            max_fee_per_gas.min(eth::U256::from(
+                crate::domain::mempools::HYPEREVM_SUBMIT_LIMIT,
+            ))
+        } else {
+            max_fee_per_gas
+        };
 
         // Use the highest min_priority_fee of all mempools as the min_priority_fee
         let min_priority_fee = mempools

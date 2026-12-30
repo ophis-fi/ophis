@@ -40,22 +40,23 @@ for headers and 1,200 ms for pinned reads.
 If neither primary has supplied a usable head, two other sources can
 confirm a common height. A second stall during backfill can use an
 additional source for the same block. Within a relay session the verified
-height cannot go back, even after a header conflict clears the cache.
+height cannot go back. A header conflict invalidates cached and in-flight
+reads, including requests for specific block hashes.
 If PublicNode falls behind on state, [SwiftNodes](https://swiftnodes.io/public-rpc/hyperliquid)
 can help confirm the tip and numbered headers up to 64 blocks behind it.
 The relay limits SwiftNodes to one request per second and 45 per minute.
 The [BlockReq public trial](https://blockreq.com/docs/build/public-endpoints/)
-can confirm a recent block during a disruption. It receives only requests for
-the latest height or a nearby block by number. Its local limits are two calls
-per second and 24 per minute. A regular provider must agree on the block,
+can confirm a recent block or supply a missing fee-history vote during a
+disruption. Its shared local limits are two calls per second and 24 per
+minute. A regular provider must agree on the block,
 including the transaction list. Missing or conflicting votes stop the read
 unless two providers agree.
 PublicNode and Purroof normally handle state calls. When PublicNode
 misses the verified tip during its first two seconds, the relay waits
 450 ms and retries that exact block once. A persistent miss lowers the
 peer's priority for 15 seconds. The relay can use
-keyless dRPC and then NodeFlare for state, or NodeFlare and then Sentio
-for fee history. If Purroof or NodeFlare refuses requests while PublicNode
+keyless dRPC and then NodeFlare for state, or NodeFlare, Sentio and
+BlockReq for fee history. If Purroof or NodeFlare refuses requests while PublicNode
 is unavailable or lagging, Sentio can also supply a state vote. The relay
 still needs two matching responses to the same request.
 For a pinned read it can wait up to 1,050 ms for a short request window
@@ -233,16 +234,37 @@ in place. Verify its removal on chain before enabling public orders.
 
 For a service rehearsal, fork the same block with Anvil on loopback port 18599
 and chain ID 999. Use a disposable migrated Postgres database named hype with
-user hype on loopback port 15999. Place its randomly generated 36-character
-lowercase hex password without a newline in a file named test-only in an empty
-private directory. Run `python3 render.py "$PRIVATE_DIR"`. The renderer verifies
-the fork and writes private TOML files there. Set one disposable inter-service
-token across the five processes. Use solver ports 18891 and 18892 for the
+user hype on loopback port 15999. Run `python3 render.py "$PRIVATE_DIR"` in
+the fork directory with an empty private output directory. The renderer
+verifies the fork and writes TOML files without passwords. Supply the disposable
+database password via PGPASSWORD only to the orderbook and autopilot processes.
+Give the orderbook, autopilot and driver one shared disposable service
+token. Use solver ports 18891 and 18892 for the
 hyperevm subcommand, driver port 19099, autopilot port 19199 and orderbook port
 18099. Bind every listener and the refunder metrics IP to loopback. The rendered
 driver uses an address-only account and cannot sign. The rehearsal requires
 verified quotes, including fast requests and stored quotes. Discard all credentials,
 configuration and local state after the run.
+
+## Database and service credentials
+
+The Mini keeps the database login and inter-service token on a private
+tmpfs in a separate container with no network or persistent volume. Only
+processes with access to the local Docker daemon can read the store directly.
+Restrict that access to the operator. Keep swap disabled in the Docker VM.
+The host passes each service its own credentials at startup. The two
+quoting solvers receive neither credential. Keep process environments out
+of diagnostics. Wallet keys remain outside Docker.
+
+Each full check verifies the presence, format and permissions of both
+credentials. A relay restart or detected fork invalidates the operator's
+cached checks. Loss of the store closes admission on the next full check. Before recovery,
+close intake, stop both protected roles and stop the orderbook, autopilot
+and driver. Verify the existing database and confirm no client sessions
+remain. With the verified runtime, call `start_credentials()` and
+`rotate_login()` from `database.py` in that order. Restart the read
+services, verify the three cursors and reconcile deposits and gas records
+before resuming. Never initialize a new index to recover credentials.
 
 ## Attended production signing
 
@@ -256,7 +278,8 @@ the operator in the protected session.
 
 The first release reserves up to 0.005 HYPE for settlement and cancellations
 and 0.0075 HYPE for refunds across restarts. A settlement has a maximum of
-1,000,000 gas at 2.5 gwei. A refund batch has a maximum of 2,500,000 gas at
+1,000,000 gas at 2.21238938 gwei. This leaves room for a 13% replacement
+at the same nonce within the 2.5 gwei limit. A refund batch has a maximum of 2,500,000 gas at
 1.5 gwei. The combined 0.0125 HYPE authorization has no automatic renewal.
 Only the pinned macOS roles can use these allowances. The protected installer
 creates one root-owned, append-only journal per role and retires the earlier

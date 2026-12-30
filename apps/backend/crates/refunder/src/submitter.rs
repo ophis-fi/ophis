@@ -76,9 +76,6 @@ impl ChainWrite for Submitter {
                 self.start_priority_fee_tip,
             )?;
 
-            self.gas_parameters_of_last_tx = Some(gas_price);
-            self.nonce_of_last_submission = Some(nonce);
-
             let gas_limit = REFUND_BASE_GAS.saturating_add(
                 REFUND_GAS_PER_ORDER.saturating_mul(encoded_ethflow_orders.len() as u64),
             );
@@ -97,6 +94,10 @@ impl ChainWrite for Submitter {
                     false,
                 )?;
             }
+            // A rejected reservation never reached the network. Only bump an
+            // authorized attempt, including one with an ambiguous send result.
+            self.gas_parameters_of_last_tx = Some(gas_price);
+            self.nonce_of_last_submission = Some(nonce);
             let ethflow_contract =
                 CoWSwapEthFlow::Instance::new(ethflow_contract, self.web3.provider.clone());
             let tx_result = ethflow_contract

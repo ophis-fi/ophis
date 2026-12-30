@@ -7,7 +7,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 
 
-def render(out, password, block, solver):
+def render(out, block, solver):
     rpc = "http://127.0.0.1:18599"
     w = "0x5555555555555555555555555555555555555555"
     usd = "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb"
@@ -36,7 +36,7 @@ registry-enabled = true
 registration-enabled = false
 refresh-interval = "30s"
 [database]
-write-url = "postgresql://hype:{password}@127.0.0.1:15999/hype"
+write-url = "postgresql://hype@127.0.0.1:15999/hype"
 max-connections = 4
 [order-quoting]
 price-estimation-drivers = [{drivers}]
@@ -196,7 +196,4 @@ if __name__ == "__main__":
         != "0x56b356afd02f713d2d11883425448917c0c53e14b2395bca1c805df8898a5795"
     ):
         raise ValueError("unexpected block")
-    password = (out / "test-only").read_text()
-    if len(password) != 36 or not all(c in "0123456789abcdef" for c in password):
-        raise ValueError("expected a disposable database")
-    render(out, password, block, "0x00000000000000000000000000000000a0000202")
+    render(out, block, "0x00000000000000000000000000000000a0000202")

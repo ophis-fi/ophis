@@ -1,6 +1,6 @@
 // Private HyperEVM read path. No URL, upstream selector or write method is
 // accepted from clients. Keep the two matching votes even under pressure.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { isDeepStrictEqual as same } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -34,7 +34,7 @@ const quantity = x => typeof x === 'string' && QUANTITY.test(x)
 const number = x => quantity(x) && Number.isSafeInteger(Number(x))
 const state = ['publicnode', 'purroof', 'drpc', 'nodeflare']
 // Some public dRPC replicas return only five fee samples.
-const fees = ['publicnode', 'purroof', 'nodeflare', 'sentio']
+const fees = ['publicnode', 'purroof', 'nodeflare', 'sentio', 'blockreq']
 const recent = ['bloxroute', 'hypurr', 'official']
 const fullHeaders = [...recent, 'publicnode']
 const historic = ['hypurr', 'official', 'publicnode']
@@ -52,7 +52,6 @@ const methods = new Set([
   'eth_getTransactionCount', 'eth_call', 'eth_estimateGas', 'eth_getStorageAt',
 ])
 const bad = (message = 'inconsistent or unavailable RPC') => { throw new Error(message) }
-const tag = n => '0x' + n.toString(16)
 const now = () => Math.floor(Date.now() / 1000)
 const short = body => createHash('sha256').update(body).digest('hex')
 
@@ -101,6 +100,7 @@ async function transport(host, method, params) {
 
 export function router(send = transport, archive = () => undefined) {
   const pending = new Map(), cache = new Map(), byHash = new Map(), limits = new Map()
+  let generation = randomUUID()
   const stats = { calls: {}, sent: {}, errors: {}, held: 0, joined: 0, hits: 0, archive: 0, fallback: 0, hedged: 0 }
   let tip, tipAt = 0, lastHeight = 0
   const bump = (m,k) => { m[k] = (m[k] || 0) + 1 }
@@ -256,6 +256,14 @@ export function router(send = transport, archive = () => undefined) {
         return read(host,method,params)
       }
     }
+    // Only fill a missing vote. A conflicting reply ends the search.
+    async function reserveVote() {
+      for (const peer of pool.slice(3)) {
+        const answer = await vote(peer).catch(() => undefined)
+        if (answer !== undefined) return answer
+      }
+      bad()
+    }
     const primary = pool.slice(0,2).map(vote)
     const settled = Promise.allSettled(primary)
     const header = method.startsWith('eth_getBlockBy')
@@ -279,8 +287,9 @@ export function router(send = transport, archive = () => undefined) {
             try { return await result } catch {
               // Only replace an absent vote. Two different replies remain a conflict.
               const votes = fulfilled(await Promise.allSettled([left,right,spare]))
+              if (!votes.length && pool[4]) return await pair(vote(pool[3]),vote(pool[4]))
               if (!pool[3] || votes.length !== 1) bad()
-              return await pair(votes[0],vote(pool[3]))
+              return await pair(votes[0],reserveVote())
             }
           }
           const early = await beforeStandby(result)
@@ -299,16 +308,18 @@ export function router(send = transport, archive = () => undefined) {
     const first = await settled
     let votes = fulfilled(first)
     if (pinned && !votes.length && pool[3]) {
+      const last = pool[4]
       pool = pool.slice(2,4)
       votes = fulfilled(await Promise.allSettled(pool.map(vote)))
+      if (votes.length === 1 && last) pool.push(last)
       if (votes.length === 2 && matches(method,...votes)) stats.fallback++
     }
     if (votes.length === 2 && matches(method,...votes)) return votes[0]
     if (pool.length >= 3 && votes.length) {
       let third = await vote(pool[2]).catch(() => undefined)
-      // Replace a missing vote only. A fourth provider never arbitrates a split.
+      // The reserves never arbitrate a split.
       if (snapshot && votes.length === 1 && third === undefined && pool[3])
-        third = await vote(pool[3]).catch(() => undefined)
+        third = await reserveVote().catch(() => undefined)
       if (third !== undefined && votes.some(v => matches(method,v,third))) {
         stats.fallback++
         return third
@@ -339,6 +350,9 @@ export function router(send = transport, archive = () => undefined) {
     bad()
   }
   function once(key, life, task) {
+    const started = generation
+    // Keep old work in the concurrency limit, but never join it after a reorg.
+    key = started+':'+key
     const old = cache.get(key)
     if (old && performance.now() < old.until) {
       stats.hits++
@@ -350,6 +364,7 @@ export function router(send = transport, archive = () => undefined) {
     }
     if (pending.size >= 100) bad('busy')
     const p = Promise.resolve().then(task).then(value => {
+      if (started !== generation) bad('changed chain')
       if (life && value != null && !value.revert) {
         if (cache.size >= 256) cache.delete(cache.keys().next().value)
         cache.set(key, { value, until: performance.now()+life })
@@ -425,6 +440,7 @@ export function router(send = transport, archive = () => undefined) {
       const next = verify(block,'latest')
       if (tip && (tip.number === next.number && tip.hash !== next.hash ||
           Number(tip.number)+1 === Number(next.number) && tip.hash !== next.parentHash)) {
+        generation = randomUUID()
         cache.clear()
         byHash.clear()
         tip = undefined
@@ -461,7 +477,12 @@ export function router(send = transport, archive = () => undefined) {
     // ancestry arrives. A new tip invalidates that short-lived result.
     const anchor = depth <= 64 ? ':' + (tip?.hash || 'startup') : ''
     const near = number(key) && !!tip && depth >= 0 && depth <= 10
-    const fetchHeader = async () => verify(await agree(headerPool(pool,near,depth),method,p),key)
+    const started = generation
+    const fetchHeader = async () => {
+      const value = await agree(headerPool(pool,near,depth),method,p)
+      if (started !== generation) bad('changed chain')
+      return verify(value,key)
+    }
     return fresh ? fetchHeader() : once('block:'+key+anchor,depth>64?45000:2000,fetchHeader)
   }
   async function dispatch(method, params = [], fresh = false) {
@@ -534,6 +555,11 @@ export function router(send = transport, archive = () => undefined) {
       return result
     })
   }
+  function unavailable(response,method) {
+    stats.held++
+    bump(stats.errors,method)
+    return {jsonrpc:'2.0',id:response.id,error:{code:-32000,message:'Verified read unavailable'}}
+  }
   async function rpc(q) {
     const id = q?.id
     const goodId = typeof id === 'string' && id.length<=128 || Number.isSafeInteger(id)
@@ -544,12 +570,20 @@ export function router(send = transport, archive = () => undefined) {
       if (result?.revert) return { ...response,error:{code:3,message:'execution reverted',data:result.revert} }
       return { ...response,result }
     } catch (e) {
-      stats.held++
-      bump(stats.errors,q.method)
-      return { ...response,error:{code:-32000,message:'Verified read unavailable'} }
+      return unavailable(response,q.method)
     }
   }
-  return { dispatch, rpc, report: () => ({ ...stats, height:Number(tip?.number || 0), age:tip?now()-Number(tip.timestamp):null }) }
+  async function encode(q) {
+    const started = generation
+    const calls = Array.isArray(q) ? q : [q]
+    const answers = await Promise.all(calls.map(rpc))
+    // A cached result may have completed before a slower sibling observed a fork.
+    if (started !== generation) answers.forEach((v,i) => {
+      if ('result' in v || v.error?.code === 3) answers[i] = unavailable(v,calls[i].method)
+    })
+    return JSON.stringify(Array.isArray(q) ? answers : answers[0])
+  }
+  return { dispatch, rpc, encode, report: () => ({ ...stats, generation, height:Number(tip?.number || 0), age:tip?now()-Number(tip.timestamp):null }) }
 }
 
 export function listen(service, port = 18599) {
@@ -571,8 +605,7 @@ export function listen(service, port = 18599) {
       }
       const q = JSON.parse(Buffer.concat(parts).toString())
       if (Array.isArray(q) && (!q.length || q.length>64)) return res.writeHead(400).end()
-      const reply = Array.isArray(q) ? await Promise.all(q.map(service.rpc)) : await service.rpc(q)
-      res.end(JSON.stringify(reply))
+      res.end(await service.encode(q))
     } catch {
       res.writeHead(400).end()
     } finally {active--}

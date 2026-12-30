@@ -144,6 +144,34 @@ mod tests {
         std::{str::FromStr, time::Duration},
     };
 
+    #[tokio::test(start_paused = true)]
+    async fn hyperevm_retry_shares_the_original_deadline() {
+        let height = std::cell::Cell::new(1);
+        let start = Instant::now();
+        let budget = Duration::from_secs(5);
+        let result = refresh_unverified(
+            budget,
+            || height.get(),
+            || async {
+                if height.get() == 1 {
+                    tokio::time::sleep(Duration::from_secs(4)).await;
+                    height.set(2);
+                    return Err(CalculateQuoteError::QuoteNotVerified.into());
+                }
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                Ok(())
+            },
+        )
+        .await;
+        assert!(matches!(
+            result,
+            Err(OrderQuoteError::CalculateQuote(
+                CalculateQuoteError::QuoteNotVerified
+            ))
+        ));
+        assert_eq!(start.elapsed(), budget);
+    }
+
     #[tokio::test]
     async fn hyperevm_refresh_is_bounded_and_never_relaxes_verification() {
         use std::cell::Cell;

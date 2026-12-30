@@ -82,6 +82,7 @@ fn run(role: &str) -> io::Result<()> {
         .env_clear()
         .current_dir("/")
         .env("PATH", "/usr/bin:/bin")
+        .env("LOG", "warn")
         .env("LOG_FILTER", "warn")
         .env("RUST_LOG", "warn")
         .env("TOKIO_WORKER_THREADS", "1")

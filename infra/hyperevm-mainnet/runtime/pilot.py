@@ -26,6 +26,7 @@ MULTICALL = "0xca11bde05977b3631167028862be2a173976ca11"
 # SHA-256 of the canonical Multicall3 runtime, checked again at the same block.
 MULTICALL_SHA256 = "2756d7c52baee85cacb504f6ee1df7aad6809ac8d94a4a111d76991f90d36d6e"
 DRIVER_CAP = 2_500_000_000
+SUBMIT_CAP = DRIVER_CAP * 100 // 113  # Leave the driver's 13% replacement bump available.
 REFUND_CAP = 1_500_000_000
 INDEXES = {"settlements", "onchain_orders", "ethflow_refunds"}
 # EthFlow's settlement order uses uint32 MAX. The deposit has its own real deadline.
@@ -119,8 +120,8 @@ def fees(head, history):
     margin = base + (base + 7) // 8
     return dict(baseWei=base, settlementTipWei=tip, settlementMinCapWei=margin + tip,
                 refundMinCapWei=margin + 1_000_000,
-                settlementCapWei=DRIVER_CAP, refundCapWei=REFUND_CAP,
-                withinCaps=margin + tip <= DRIVER_CAP and margin + 1_000_000 <= REFUND_CAP)
+                settlementCapWei=SUBMIT_CAP, cancellationCapWei=DRIVER_CAP, refundCapWei=REFUND_CAP,
+                withinCaps=margin + tip <= SUBMIT_CAP and margin + 1_000_000 <= REFUND_CAP)
 
 
 DRIVER_TX = 1_000_000 * DRIVER_CAP
@@ -196,16 +197,23 @@ def publish(proof, revision, checked_ns):
         Path(f.name).unlink(missing_ok=True)
 
 
-def metrics(port):
+def metrics(port, path="/metrics"):
     http = HTTPConnection("127.0.0.1", port, timeout=2)
     try:
-        http.request("GET", "/metrics")
+        http.request("GET", path)
         res = http.getresponse()
         raw = res.read(1_048_577)
         require(res.status == 200 and len(raw) <= 1_048_576, f"invalid metrics on {port}")
         return raw.decode("utf-8")
     finally:
         http.close()
+
+
+def relay_generation():
+    value = json.loads(metrics(18599, "/metrics.json")).get("generation")
+    require(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", value),
+            "missing relay generation")
+    return value
 
 
 def monitor(height, signed):
@@ -268,10 +276,14 @@ def inspect_service(revision, mode, cached=None):
                     f"one protected {name} process required")
     runpy.run_path(runtime / "health.py")["check"](revision, signed=signed)
     initial = cached is None
-    cached = cached or snapshot()
-    head, solver, refund, price = cached
-    sql = runpy.run_path(runtime / "database.py")["sql"]
-    book = json.loads(sql(LEDGER, "hype", "hype"))
+    if initial:
+        generation = relay_generation()
+        cached = (*snapshot(), generation)
+    head, solver, refund, price, generation = cached
+    database = runpy.run_path(runtime / "database.py")
+    if initial and mode != "after":
+        database["check_credentials"]()
+    book = json.loads(database["sql"](LEDGER, "hype", "hype"))
     tip = rpc("eth_getBlockByNumber", ["latest", False])
     age = int(time.time()) - int(tip["timestamp"], 16)
     require(-1 <= age <= 5, "stale RPC")
@@ -285,7 +297,7 @@ def inspect_service(revision, mode, cached=None):
     if opening:
         monitor(height, signed)
         require(price["withinCaps"] and 0 < margin <= REFUND_CAP - 1_000_000
-                and margin + price["settlementTipWei"] <= DRIVER_CAP,
+                and margin + price["settlementTipWei"] <= SUBMIT_CAP,
                 "current fees exceed protected limits")
     if mode == "recover":
         limit = limits[1]
@@ -298,6 +310,7 @@ def inspect_service(revision, mode, cached=None):
                 "pending deposits or open orders")
         require(all(a["nonce"] == b["next"] for a, b in zip((solver, refund), limits)),
                 "unconfirmed gas reservation")
+    require(generation == relay_generation(), "relay restarted or detected a changed chain")
     if initial:
         print(json.dumps(dict(mode=mode, block=height, age=age, solver=solver, refund=refund,
                               gas=price, budgets=limits, **book)), flush=True)

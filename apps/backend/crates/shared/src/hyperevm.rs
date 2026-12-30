@@ -112,7 +112,7 @@ impl Venue {
         }
         // Algebra reports the consumed input separately. This route requires a
         // full fill.
-        if self == Nest && U256::from_be_slice(&data[32..64]) != input {
+        if matches!(self, Kitten | Nest) && U256::from_be_slice(&data[32..64]) != input {
             return None;
         }
         let amount = U256::from_be_slice(&data[..32]);
@@ -426,6 +426,17 @@ mod gas_tests {
 mod tests {
     use {super::*, alloy::primitives::Bytes};
     #[test]
+    fn hyperevm_algebra_requires_the_whole_input() {
+        let mut data = [0; 192];
+        data[31] = 100;
+        data[63] = 9;
+        for venue in [Kitten, Nest] {
+            assert_eq!(venue.output(&data, U256::from(9)), Some(U256::from(100)));
+            assert_eq!(venue.output(&data, U256::from(10)), None);
+        }
+    }
+
+    #[test]
     fn hyperevm_groups_choose_the_best_full_fill_and_reject_malformed_results() {
         let input = U256::from(10);
         for group in [Group::First, Group::Second] {
@@ -451,7 +462,7 @@ mod tests {
                         Ultrasolid => 254,
                         _ => 42,
                     };
-                    if v == Nest {
+                    if matches!(v, Kitten | Nest) {
                         data[63] = 10;
                     }
                     ResultItem {

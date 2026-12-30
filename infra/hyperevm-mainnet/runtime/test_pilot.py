@@ -19,6 +19,35 @@ LIMITS = (dict(next=3, left=5 * 10**15, previous=0),
 
 
 class Admission(unittest.TestCase):
+    def test_relay_change_or_unavailable_credentials_prevent_renewal(self):
+        import json
+        import time
+        from unittest.mock import Mock
+        inspect = pilot["inspect_service"]
+        generation = ["a" * 8 + "-1234-1234-1234-" + "0" * 12]
+        check = Mock()
+        services = dict(check=Mock(), check_credentials=check, sql=lambda *args: json.dumps(BOOK))
+        tip = dict(number="0x64", timestamp=hex(int(time.time())), baseFeePerGas="0x1")
+        with patch.dict(inspect.__globals__, runpy=Mock(), shutil=Mock(), monitor=Mock(),
+                        rpc=lambda *args: tip, budgets=lambda: LIMITS,
+                        metrics=lambda *args: json.dumps(dict(generation=generation[0])),
+                        snapshot=lambda: (100, SOLVER, REFUND, dict(withinCaps=True, settlementTipWei=1))) as env:
+            env["runpy"].run_path.return_value = services
+            env["shutil"].disk_usage.return_value.free = 20 * 1024**3
+            cached = inspect("test", "observe")
+            self.assertEqual(inspect("test", "observe", cached), cached)
+            check.assert_called_once()
+            generation[0] = generation[0].replace("a", "b")
+            with self.assertRaisesRegex(RuntimeError, "changed chain"):
+                inspect("test", "observe", cached)
+            check.side_effect = RuntimeError("missing credential")
+            with self.assertRaisesRegex(RuntimeError, "missing credential"):
+                inspect("test", "observe")
+            inspect("test", "after")
+            generation[0] = None
+            with self.assertRaisesRegex(RuntimeError, "missing relay generation"):
+                inspect("test", "observe")
+
     def test_onchain_cancellations_clear_deposits_and_open_orders(self):
         for uid in (b"e.uid", b"o.uid"):
             self.assertIn(b"NOT EXISTS (SELECT 1 FROM onchain_order_invalidations i WHERE i.uid = " + uid + b")",
@@ -74,7 +103,7 @@ class Admission(unittest.TestCase):
         with patch.dict(snapshot.__globals__, {"rpc": fake, "MULTICALL_SHA256": digest("0x01")}):
             self.assertEqual(snapshot()[:3], (100, SOLVER, REFUND))
             for wrong in [*range(len(words)), "code", "pending"]:
-                with self.assertRaises(RuntimeError):
+                with self.subTest(wrong=wrong), self.assertRaises(RuntimeError):
                     snapshot()
 
     def test_only_a_confirmed_local_orderbook_can_hold_a_fresh_proof(self):
@@ -105,9 +134,15 @@ class Admission(unittest.TestCase):
         price = fees(head, history)
         self.assertTrue(price["withinCaps"])
         self.assertEqual(price["settlementMinCapWei"], 133_500_000)
-        self.assertEqual(price["settlementCapWei"], 2_500_000_000)
+        self.assertEqual(price["settlementCapWei"], 2_212_389_380)
+        self.assertEqual(price["cancellationCapWei"], 2_500_000_000)
+        self.assertLessEqual(price["settlementCapWei"] * 113 // 100, price["cancellationCapWei"])
         self.assertEqual(price["refundCapWei"], 1_500_000_000)
         self.assertTrue(fees(head, history | {"reward": [[hex(1_500_000_000)]] * 60})["withinCaps"])
+        # A first submission could fit under 2.5 gwei yet leave no room to cancel it.
+        tight = fees(head, history | {"reward": [[hex(2_100_000_000)]] * 60})
+        self.assertLess(tight["settlementMinCapWei"], tight["cancellationCapWei"])
+        self.assertFalse(tight["withinCaps"])
         expensive = hex(1_400_000_000)
         high = fees(head | {"baseFeePerGas": expensive}, history | {"baseFeePerGas": [expensive] * 61})
         self.assertLess(high["settlementMinCapWei"], high["settlementCapWei"])

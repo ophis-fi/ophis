@@ -1,7 +1,10 @@
 //! Shared auction block and final signing check for HyperEVM. The settlement
 //! selector alone says nothing about the interactions embedded in the call.
 use {
-    crate::domain::competition::solution::custom_allowlist::MAX_CUSTOM_ALLOWANCE,
+    crate::domain::{
+        competition::solution::custom_allowlist::MAX_CUSTOM_ALLOWANCE,
+        mempools::{HYPEREVM_FEE_LIMIT, HYPEREVM_SUBMIT_LIMIT},
+    },
     alloy::{
         consensus::SignableTransaction,
         primitives::{Address, Signature, U256, address},
@@ -106,7 +109,7 @@ fn envelope(own: Address, tx: &dyn SignableTransaction<Signature>) -> Result<()>
             && tx.ty() == 2
             && tx.value().is_zero()
             && (21_000..=1_000_000).contains(&tx.gas_limit())
-            && (1..=2_500_000_000).contains(&tx.max_fee_per_gas())
+            && (1..=HYPEREVM_FEE_LIMIT).contains(&tx.max_fee_per_gas())
             && tx
                 .max_priority_fee_per_gas()
                 .is_some_and(|tip| tip <= tx.max_fee_per_gas())
@@ -118,6 +121,10 @@ fn envelope(own: Address, tx: &dyn SignableTransaction<Signature>) -> Result<()>
         return Ok(());
     }
     ensure!(tx.to() == Some(SETTLEMENT), "wrong HyperEVM settlement");
+    ensure!(
+        tx.max_fee_per_gas() <= HYPEREVM_SUBMIT_LIMIT,
+        "insufficient headroom for HyperEVM cancellation"
+    );
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
     validate(tx.input(), now)
 }
@@ -387,7 +394,7 @@ mod tests {
             chain_id: 999,
             nonce: 3,
             gas_limit: 800_000,
-            max_fee_per_gas: 2_500_000_000,
+            max_fee_per_gas: 2_212_389_380,
             to: SETTLEMENT.into(),
             input: encode(&order(Venue::HyperSwap, true)).into(),
             ..Default::default()
@@ -415,7 +422,11 @@ mod tests {
         tx.gas_limit = 21_001;
         assert!(envelope(own, &tx).is_err());
         tx.gas_limit = 21_000;
+        tx.max_fee_per_gas = 2_500_000_000;
         envelope(own, &tx).unwrap();
+        tx.max_fee_per_gas += 1;
+        assert!(envelope(own, &tx).is_err());
+        tx.max_fee_per_gas -= 1;
         tx.nonce = 2;
         assert!(envelope(own, &tx).is_err());
         tx.nonce = 3;

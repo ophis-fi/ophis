@@ -43,6 +43,32 @@ test('clearing a conflicting tip cannot lower the last accepted height',async t=
   head=block(21)
   assert.equal((await read()).number,'0x15')
 })
+test('a replaced head invalidates unfinished state and header requests',async t=>{
+  let time=1000,head=block(20),old=true
+  t.mock.method(performance,'now',()=>time)
+  let release
+  const gate=new Promise(resolve=>{ release=resolve })
+  const r=router(async (h,m,[key])=>{
+    if(key==='latest')return head
+    if(!old)throw Error('orphan')
+    await gate
+    return m==='eth_call'?'0x1234':block(19)
+  })
+  const tip=()=>r.dispatch('eth_blockNumber')
+  const state=()=>r.dispatch('eth_call',[call[0],{blockHash:block(20).hash,requireCanonical:true}])
+  await tip()
+  const pending=[state(),r.dispatch('eth_getBlockByNumber',['0x13',false])]
+  await new Promise(resolve=>setImmediate(resolve))
+  time+=1500
+  head={...block(20),hash:block(222).hash}
+  await assert.rejects(tip(),/changed chain/)
+  old=false
+  const after=state()
+  release()
+  for(const p of [...pending,after])await assert.rejects(p)
+  await assert.rejects(state())
+  await assert.rejects(r.dispatch('eth_getBlockByHash',[block(19).hash,false]))
+})
 test('compares a common height when providers straddle a new block',async()=>{
   const r=router(async(h,m,p)=>block(h==='hypurr'&&p[0]==='latest'?21:20))
   assert.equal(await r.dispatch('eth_blockNumber'),'0x14')
@@ -842,6 +868,37 @@ test('a late solver balance stays pinned, and a pending nonce never gets retried
   await assert.rejects(r.dispatch('eth_getTransactionCount',[contracts[0],'pending']))
   assert.equal(reads.length,6)
 })
+test('a complete fee vote survives three provider holds without accepting a split',async()=>{
+  const fee={oldestBlock:'0x5',baseFeePerGas:Array(61).fill('0x1'),reward:Array(60).fill(['0x1'])}
+  const seen=[]
+  const r=router(async (h,m,p)=>{
+    if(['nodeflare','sentio'].includes(h))throw Object.assign(Error(),{status:429})
+    if(h==='publicnode')throw Object.assign(Error(),{status:403})
+    assert.equal(m,'eth_feeHistory')
+    seen.push(h)
+    if(h==='blockreq' && p[1]==='0x41')return {...fee,oldestBlock:'0x6',reward:Array(60).fill(['0x2'])}
+    return {...fee,oldestBlock:p[1]==='0x41'?'0x6':'0x5'}
+  })
+  const query=height=>r.dispatch('eth_feeHistory',['0x3c',height,[20]])
+  assert.deepEqual(await query('0x40'),fee)
+  assert.deepEqual(seen,['purroof','blockreq'])
+  await assert.rejects(query('0x41'))
+  assert.equal(r.report().sent['blockreq.eth_feeHistory'],2)
+})
+test('one surviving fee backup needs a match and two split backups cannot be overruled',async()=>{
+  const fee={oldestBlock:'0x5',baseFeePerGas:Array(61).fill('0x1'),reward:Array(60).fill(['0x1'])}
+  for(const split of [true,false]){
+    const r=router(async h=>{
+      if(['publicnode','purroof'].includes(h)||h==='sentio'&&!split)
+        throw Object.assign(Error(),{status:429})
+      return h==='sentio'?{...fee,reward:Array(60).fill(['0x2'])}:fee
+    })
+    const read=r.dispatch('eth_feeHistory',['0x3c','0x40',[20]])
+    if(split)await assert.rejects(read)
+    else assert.deepEqual(await read,fee)
+    assert.equal(r.report().sent['blockreq.eth_feeHistory'],split?undefined:1)
+  }
+})
 test('a short fee vote cannot displace the pinned 60-block history',async()=>{
   const calls = {}
   const fee = {oldestBlock:'0x5',baseFeePerGas:Array(61).fill('0x1'),reward:Array(60).fill(['0x1'])}
@@ -888,6 +945,38 @@ test('only bounded known address and topic queries can use archived pages',()=>{
   for(const diff of [{address:'0x'+'0'.repeat(40)},{toBlock:'0x1f'},{fromBlock:'0x0'},
     {topics:['bad']},{blockHash:block().hash},{unknown:true}])assert.equal(pages({...filter,...diff}),undefined)
   assert.throws(()=>logPages({first:1,last:30,logs:[log,log]}))
+})
+test('a reorg before batch delivery withholds even the completed cache hit',async t=>{
+  let time=1000,head=block(20),release,started
+  const gate=new Promise(done=>{release=done})
+  const waiting=new Promise(done=>{started=done})
+  t.mock.method(performance,'now',()=>time)
+  const r=router(async(h,m)=>{
+    if(m==='eth_getBlockByNumber')return head
+    if(m==='eth_getCode'){started();await gate}
+    return '0x1234'
+  })
+  await r.dispatch('eth_call',call)
+  const server=listen(r,0)
+  await once(server,'listening')
+  try{
+    const batch=[
+      {jsonrpc:'2.0',id:1,method:'eth_call',params:call},
+      {jsonrpc:'2.0',id:'two',method:'eth_getCode',params:[contracts[0],'latest']},
+      {jsonrpc:'2.0',id:3,method:'eth_sendRawTransaction',params:[]},
+    ]
+    const response=fetch('http://127.0.0.1:'+server.address().port,{method:'POST',
+      headers:{'content-type':'application/json'},body:JSON.stringify(batch)})
+    await waiting
+    assert.ok(r.report().hits)
+    time+=1500
+    head={...block(20),hash:block(222).hash}
+    await assert.rejects(r.dispatch('eth_blockNumber'),/changed chain/)
+    release()
+    const data=await (await response).json()
+    assert.deepEqual(data.map(x=>[x.id,x.error?.code]),[[1,-32000],['two',-32000],[3,-32601]])
+    assert.equal(r.report().held,2)
+  }finally{release();server.close()}
 })
 test('private transport refuses wallet writes, foreign origins, and direct upstream instructions',async()=>{
   const r=router(async()=>{throw Error('unexpected network')})

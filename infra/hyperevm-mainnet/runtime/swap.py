@@ -100,6 +100,7 @@ class Swap(SimpleHTTPRequestHandler):
             self.send_error(502)
         finally:
             book.close()
+        return None
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_request
 
@@ -115,7 +116,7 @@ def serve(dist, tunnel, admit):
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            pass
+            return
 
 
 if __name__ == "__main__":

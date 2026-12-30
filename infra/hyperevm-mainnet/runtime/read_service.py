@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-import re
 import resource
 import runpy
 import sys
@@ -22,20 +21,14 @@ COMMANDS = {
 }
 
 
-def secret(name, length):
-    p = CONFIG / name
-    data = p.read_text()
-    if (p.is_symlink() or p.stat().st_uid != os.getuid() or p.stat().st_mode & 0o077
-            or len(data) != length or not re.fullmatch("[a-f0-9]+", data)):
-        raise ValueError("invalid private configuration")
-    return data
+credential = runpy.run_path(Path(__file__).with_name("database.py"))["credential"]
 
 
 def prepare():
     render = runpy.run_path("source/render.py")["render"]
     if any((CONFIG / (x + ".toml")).exists() for x in COMMANDS):
         raise ValueError("existing service configuration")
-    render(CONFIG, secret("db", 36), DEPLOYMENT, SOLVER)
+    render(CONFIG, DEPLOYMENT, SOLVER)
 
 
 def start(role):
@@ -44,8 +37,12 @@ def start(role):
     cfg = tomllib.loads(path.read_text())
     env = {"PATH": "/usr/bin:/bin", "LOG": "warn",
            "TOKIO_WORKER_THREADS": "1", "RAYON_NUM_THREADS": "1"}
+    if role in ("autopilot", "orderbook"):
+        if cfg["database"] != {"write-url": "postgresql://hype@127.0.0.1:15999/hype", "max-connections": 4}:
+            raise ValueError("unexpected database")
+        env["PGPASSWORD"] = credential("db")
     if role in ("autopilot", "orderbook", "driver"):
-        env["OPHIS_INTER_SERVICE_AUTH_TOKEN"] = secret("auth", 64)
+        env["OPHIS_INTER_SERVICE_AUTH_TOKEN"] = credential("auth")
     if role == "orderbook":
         env["OPHIS_HYPEREVM_ADMISSION_FILE"] = str(Path.cwd() / "logs" / "admission")
     if role == "driver":
