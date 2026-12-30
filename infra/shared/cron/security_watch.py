@@ -24,7 +24,7 @@ ORDERBOOK = re.compile(r'request_summary method="(\w+)" uri="([^"]*)" user_agent
 NGINX = re.compile(r'^\S+ - \S+ \[[^]]+\] "(\w+) (\S+) HTTP/[\d.]+" (\d{3}) ')
 DB_QUERY = '''PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=5000" \
 psql -XAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "${POSTGRES_DB:-$POSTGRES_USER}" \
--c "SELECT count(*) FROM partner_fee_recipients"'''
+-c "SELECT COALESCE(json_agg(json_build_array(encode(recipient,'hex'),label,max_volume_bps,status::text) ORDER BY recipient)::text,'[]') FROM partner_fee_recipients"'''
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -86,8 +86,9 @@ def registry(book, db, config):
     hits = {}
     if flags.get('registration-enabled') is not False or flags.get('registry-enabled') is not True:
         hits['FeePolicyChanged'] = 'Self-registration or fee registry enforcement changed.'
-    if run('docker', 'exec', db, 'sh', '-ec', DB_QUERY) != '0':
-        hits['FeeRegistryChanged'] = 'The fee registry no longer matches the approved empty baseline.'
+    approved = [['40d5faafb4540fb1f8f0af5b293425d11cd07fb4', 'mtpelerin', 50, 'active']]
+    if json.loads(run('docker', 'exec', db, 'sh', '-ec', DB_QUERY)) != approved:
+        hits['FeeRegistryChanged'] = 'The fee registry no longer matches the approved recipient, label, cap and status.'
     return hits
 
 
