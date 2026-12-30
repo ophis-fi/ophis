@@ -37,6 +37,28 @@ class Checks(unittest.TestCase):
         run.side_effect = ['[partner-fee-registry]\nregistration-enabled=true\nregistry-enabled=true', '1']
         self.assertEqual(set(watch.registry('book', 'db', 'config')), {'FeeRegistryChanged', 'FeePolicyChanged'})
 
+    @patch.object(watch, 'run')
+    def test_exact_approved_registry(self, run):
+        flags = '[partner-fee-registry]\nregistration-enabled=false\nregistry-enabled=true'
+        approved = ['40d5faafb4540fb1f8f0af5b293425d11cd07fb4', 'mtpelerin', 50, 'active']
+        for rows, should_alert in [
+            ([approved], False),
+            ([], True),
+            ([approved, ['11' * 20, 'another', 50, 'active']], True),
+            ([['11' * 20, 'mtpelerin', 50, 'active']], True),
+            ([[approved[0], 'other', 50, 'active']], True),
+            ([[approved[0], 'mtpelerin', 51, 'active']], True),
+            ([[approved[0], 'mtpelerin', 50, 'suspended']], True),
+        ]:
+            with self.subTest(rows=rows):
+                run.side_effect = [flags, json.dumps(rows)]
+                self.assertEqual('FeeRegistryChanged' in watch.registry('book', 'db', 'config'), should_alert)
+        run.side_effect = [flags.replace('registration-enabled=false', 'registration-enabled=true'), json.dumps([approved])]
+        self.assertEqual(set(watch.registry('book', 'db', 'config')), {'FeePolicyChanged'})
+        run.side_effect = [flags, 'malformed']
+        with self.assertRaises(ValueError):
+            watch.registry('book', 'db', 'config')
+
     def test_asset_and_redirect_controls(self):
         self.assertIsNone(watch.NoRedirect().redirect_request(None))
         with patch.object(watch, 'fetch', return_value='src="https://elsewhere.test/static/app-abc.js"') as fetch:

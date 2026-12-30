@@ -454,8 +454,8 @@ registration, at least three restricted requests or a successful response on
 either surface. Only a successful restricted response marked as authorized by
 the orderbook is exempt. Older builds lack the marker, so their successes
 still alert. Security notifications remain active during Optimism outages.
-The empty third-party registry and both registry settings are
-checked alongside the logs. Review the baseline before approving a recipient.
+The exact approved third-party registry (one active Mt Pelerin recipient capped at 50 bps on Optimism, Arc and Robinhood) and both registry settings are
+checked alongside the logs. Any recipient, label, cap or status drift alerts. Review the baseline before approving a recipient.
 Mini checks sampled Cloudflare Security Events for the API block rule every
 minute. It reports a blocked registration POST or three restricted requests
 in the last five minutes. Cloudflare sampling and ingestion delays can omit
