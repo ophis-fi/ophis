@@ -1,0 +1,16 @@
+# Use only for an active trading deployment. No delivery endpoint is enabled.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: ophis-hyperevm
+    static_configs:
+      - targets: ["host.docker.internal:19099"]
+        labels: {role: driver}
+      - targets: ["host.docker.internal:19292"]
+        labels: {role: refunder}
+      - targets: ["host.docker.internal:19599"]
+        labels: {role: autopilot}
+      - targets: ["host.docker.internal:9586"]
+        labels: {role: orderbook}
