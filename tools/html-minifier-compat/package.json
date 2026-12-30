@@ -1,0 +1,16 @@
+{
+  "name": "@ophis/html-minifier-compat",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.cjs",
+  "exports": {
+    ".": "./index.cjs",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "html-minifier": "5.6.4"
+  }
+}
