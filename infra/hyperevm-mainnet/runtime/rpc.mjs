@@ -378,6 +378,9 @@ export function router(send = transport, archive = () => undefined) {
     if (!b || !HASH.test(b.hash) || !HASH.test(b.parentHash) ||
         !number(b.number) || !number(b.timestamp) || !/^0x[0-9a-f]{512}$/.test(b.logsBloom) ||
         (expected !== 'latest' && expected !== b.hash && expected !== b.number)) bad('invalid header')
+    return b
+  }
+  function remember(b) {
     if (byHash.size >= 384) byHash.delete(byHash.keys().next().value)
     byHash.set(b.hash,b)
     return b
@@ -435,19 +438,24 @@ export function router(send = transport, archive = () => undefined) {
         return candidate
       }
       if (!block) block = await confirm(pool.slice(0,3),votes || await both)
+      verify(block,'latest')
       const age = now()-Number(block.timestamp)
       if (age < -1 || age > 5 || Number(block.number) < lastHeight) bad('stale head')
-      const next = verify(block,'latest')
-      if (tip && (tip.number === next.number && tip.hash !== next.hash ||
-          Number(tip.number)+1 === Number(next.number) && tip.hash !== next.parentHash)) {
+      // When polling skips blocks, the new parent cannot prove continuity.
+      // Bypass both the tip cache and coalesced reads of the old height.
+      const gap = Number(block.number)-lastHeight
+      let previous = gap===0 ? block.hash : block.parentHash
+      if (tip && gap>1) previous = (await header(m,[tip.number,false],true)).hash
+      if (tip && tip.hash !== previous) {
         generation = randomUUID()
         cache.clear()
         byHash.clear()
         tip = undefined
         bad('changed chain')
       }
-      tip = next
-      lastHeight = Number(next.number)
+      if (now()-Number(block.timestamp)>5) bad('stale head')
+      tip = remember(block)
+      lastHeight = Number(tip.number)
       tipAt = performance.now()
       return tip
     })
@@ -481,7 +489,7 @@ export function router(send = transport, archive = () => undefined) {
     const fetchHeader = async () => {
       const value = await agree(headerPool(pool,near,depth),method,p)
       if (started !== generation) bad('changed chain')
-      return verify(value,key)
+      return remember(verify(value,key))
     }
     return fresh ? fetchHeader() : once('block:'+key+anchor,depth>64?45000:2000,fetchHeader)
   }

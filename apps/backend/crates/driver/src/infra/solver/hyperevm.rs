@@ -91,15 +91,25 @@ sol! {
     function wrapAll();
 }
 
-pub(super) fn check(own: Address, tx: &dyn SignableTransaction<Signature>) -> Result<()> {
-    envelope(own, tx)?;
-    shared::hyperevm::GasBudget::Settlement.reserve(
+pub(super) async fn check(own: Address, tx: &dyn SignableTransaction<Signature>) -> Result<()> {
+    let reserve = shared::hyperevm::GasBudget::Settlement.reserve(
         own,
         tx.nonce(),
         tx.gas_limit(),
         tx.max_fee_per_gas(),
         tx.to() == Some(own),
-    )
+    );
+    reserve_checked(|| envelope(own, tx), reserve).await
+}
+
+async fn reserve_checked(
+    check: impl Fn() -> Result<()>,
+    reserve: impl Future<Output = Result<()>>,
+) -> Result<()> {
+    check()?;
+    reserve.await?;
+    // Either deadline can pass during fsync. Keep the reservation, refuse the signature.
+    check()
 }
 
 fn envelope(own: Address, tx: &dyn SignableTransaction<Signature>) -> Result<()> {
@@ -387,8 +397,27 @@ mod tests {
         assert!(validate(&encode(&sale), NOW).is_err());
     }
 
-    #[test]
-    fn signing_is_chain_and_fee_bound_including_cancellations() {
+    #[tokio::test]
+    async fn refuses_expiry_during_journal_write() {
+        for venue in [Venue::HyperSwap, Venue::ProjectX] {
+            let mut trade = order(venue, true);
+            if venue == Venue::HyperSwap {
+                trade.trades[0].validTo = (NOW + 60) as u32;
+            }
+            let data = encode(&trade);
+            let clock = std::cell::Cell::new(NOW);
+            let result = reserve_checked(|| validate(&data, clock.get()), async {
+                clock.set(NOW + 60);
+                Ok(())
+            })
+            .await;
+            assert_eq!(clock.get(), NOW + 60);
+            assert!(result.is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn signing_is_chain_and_fee_bound_including_cancellations() {
         let own = Address::repeat_byte(1);
         let mut tx = TxEip1559 {
             chain_id: 999,
@@ -400,7 +429,7 @@ mod tests {
             ..Default::default()
         };
         envelope(own, &tx).unwrap();
-        assert!(check(own, &tx).is_err()); // Unknown signer.
+        assert!(check(own, &tx).await.is_err()); // Unknown signer.
         tx.nonce = 4;
         envelope(own, &tx).unwrap();
         tx.nonce = 2;

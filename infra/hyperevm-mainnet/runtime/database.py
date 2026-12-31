@@ -74,15 +74,22 @@ def start_credentials():
                  "--user", "70:70", "--ulimit", "core=0:0", "--pids-limit", "12", "--cpus=0.1",
                  "--memory=12m", "--memory-swap=12m", "--log-driver=none", "--no-healthcheck",
                  "--tmpfs", f"{PRIVATE}:{MOUNT}", "--entrypoint", "/bin/sleep", IMAGE, "infinity").decode()
-    if store_id() != cid:
-        raise RuntimeError("credential container changed")
-    for name, length in LENGTH.items():
-        value = secrets.token_hex(length // 2)
-        docker("exec", "-i", cid, "sh", "-ec", 'set -C; umask 077; cat > "$1"', "init",
-               f"{PRIVATE}/{name}", body=value.encode())
-        if credential(name) != value:
-            raise RuntimeError("credential initialization failed")
-    check_credentials()
+    if not re.fullmatch(r"[a-f0-9]{64}", cid):
+        raise RuntimeError("invalid credential container ID")
+    try:
+        if store_id() != cid:
+            raise RuntimeError("credential container changed")
+        for name, length in LENGTH.items():
+            value = secrets.token_hex(length // 2)
+            docker("exec", "-i", cid, "sh", "-ec", 'set -C; umask 077; cat > "$1"', "init",
+                   f"{PRIVATE}/{name}", body=value.encode())
+            if credential(name) != value:
+                raise RuntimeError("credential initialization failed")
+        check_credentials()
+    except BaseException:
+        # The fixed name could already refer to a replacement. Only clean up our ID.
+        docker("rm", "-f", cid)
+        raise
 
 
 def rotate_login():

@@ -58,6 +58,37 @@ class HyperEvmConfig(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     credential(name)
 
+    def test_failed_credential_write_cleans_only_its_own_container(self):
+        start = runpy.run_path(HERE / "runtime/database.py")["start_credentials"]
+        cid = "a" * 64
+        removed = []
+        values = {}
+
+        def docker(*args, body=b""):
+            if args[0] == "context":
+                return b"colima"
+            if args[0] == "run":
+                if collision:
+                    raise RuntimeError("already running")
+                return cid.encode()
+            if args[0] == "rm":
+                removed.append(args[-1])
+                return
+            self.assertEqual(args[:3], ("exec", "-i", cid))
+            if args[-1].endswith("/auth"):
+                raise RuntimeError("write failed")
+            values["db"] = body.decode()
+
+        with patch.dict(start.__globals__, docker=docker, store_id=lambda: cid, credential=values.get):
+            collision = True
+            with self.assertRaisesRegex(RuntimeError, "already running"):
+                start()
+            self.assertEqual(removed, [])
+            collision = False
+            with self.assertRaisesRegex(RuntimeError, "write failed"):
+                start()
+            self.assertEqual(removed, [cid])
+
     def test_operated_chain_policies(self):
         render = runpy.run_path(HERE / "fork/render.py")["render"]
         with tempfile.TemporaryDirectory() as tmp:

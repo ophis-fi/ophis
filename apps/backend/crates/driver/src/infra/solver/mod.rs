@@ -209,7 +209,7 @@ impl TxSigner<Signature> for Account {
                     tracing::error!(%violation, "settlement policy: refusing to sign a non-settlement transaction");
                     return Err(alloy::signers::Error::message(violation));
                 }
-                if *hyper_evm && let Err(violation) = hyperevm::check(inner.address(), tx) {
+                if *hyper_evm && let Err(violation) = hyperevm::check(inner.address(), tx).await {
                     tracing::error!(%violation, "HyperEVM signing refused");
                     return Err(alloy::signers::Error::message(violation));
                 }

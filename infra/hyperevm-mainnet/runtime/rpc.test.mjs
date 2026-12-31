@@ -43,6 +43,32 @@ test('clearing a conflicting tip cannot lower the last accepted height',async t=
   head=block(21)
   assert.equal((await read()).number,'0x15')
 })
+test('skipped heights require fresh agreement at the previous tip',async t=>{
+  let time=1000
+  t.mock.method(performance,'now',()=>time)
+  for(const mode of ['same','fork','unavailable']) {
+    let head=block(20)
+    const peers=new Set()
+    const r=router(async (h,m,[key])=>{
+      if(key==='latest')return head
+      assert.equal(key,'0x14')
+      peers.add(h)
+      if(mode==='unavailable')throw Error('offline')
+      return mode==='fork'?{...block(20),hash:block(222).hash}:block(20)
+    })
+    const read=()=>r.dispatch('eth_blockNumber')
+    assert.equal(await read(),'0x14')
+    const before=r.report().generation
+    time+=1500
+    head=block(22)
+    if(mode==='same')assert.equal(await read(),'0x16')
+    else if(mode==='fork')await assert.rejects(read(),/changed chain/)
+    else await assert.rejects(read())
+    assert.ok(peers.size>=2)
+    assert.equal(r.report().generation!==before,mode==='fork')
+    assert.equal(r.report().height,mode==='same'?22:mode==='fork'?0:20)
+  }
+})
 test('a replaced head invalidates unfinished state and header requests',async t=>{
   let time=1000,head=block(20),old=true
   t.mock.method(performance,'now',()=>time)

@@ -86,13 +86,15 @@ impl ChainWrite for Submitter {
                     gas_price.max_priority_fee_per_gas,
                     ethflow_contract,
                 )?;
-                shared::hyperevm::GasBudget::Refund.reserve(
-                    self.signer_address,
-                    nonce,
-                    gas_limit,
-                    gas_price.max_fee_per_gas,
-                    false,
-                )?;
+                shared::hyperevm::GasBudget::Refund
+                    .reserve(
+                        self.signer_address,
+                        nonce,
+                        gas_limit,
+                        gas_price.max_fee_per_gas,
+                        false,
+                    )
+                    .await?;
             }
             // A rejected reservation never reached the network. Only bump an
             // authorized attempt, including one with an ambiguous send result.
@@ -200,8 +202,8 @@ fn calculate_submission_gas_price(
 mod tests {
     use super::*;
 
-    #[test]
-    fn hyperevm_refund_checks_the_final_envelope() {
+    #[tokio::test]
+    async fn hyperevm_refund_checks_the_final_envelope() {
         let flow = crate::HYPEREVM_FLOW;
         check_refund(2_500_000, 1_500_000_000, 1, flow).unwrap();
         assert!(check_refund(500_000, 1, 0, flow).is_err());
@@ -210,6 +212,12 @@ mod tests {
         assert!(check_refund(750_000, 0, 0, flow).is_err());
         assert!(check_refund(750_000, 1, 2, flow).is_err());
         assert!(check_refund(750_000, 1, 1, Address::ZERO).is_err());
+        assert!(
+            shared::hyperevm::GasBudget::Refund
+                .reserve(Address::ZERO, 0, 750_000, 1, false)
+                .await
+                .is_err()
+        );
     }
 
     #[test]

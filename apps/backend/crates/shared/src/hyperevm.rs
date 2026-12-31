@@ -259,7 +259,7 @@ impl GasBudget {
         }
     }
 
-    pub fn reserve(
+    pub async fn reserve(
         self,
         signer: Address,
         nonce: u64,
@@ -277,8 +277,10 @@ impl GasBudget {
             let _ = (role, cost, nonce, cancel);
             anyhow::bail!("protected HyperEVM signing requires the operator Mini");
         }
+        // Both callers must await durable reservation before signing. Keep
+        // the journal lock and sync_all off the runtime's worker threads.
         #[cfg(target_os = "macos")]
-        {
+        tokio::task::spawn_blocking(move || {
             use std::os::{macos::fs::MetadataExt as _, unix::fs::MetadataExt as _};
             const UF_APPEND: u32 = 4;
             let path = format!("/Library/OphisHyperEVM-999/fees-v1-{role}");
@@ -297,7 +299,8 @@ impl GasBudget {
                 "unprotected gas journal"
             );
             self.record(file, nonce, cost, cancel)
-        }
+        })
+        .await?
     }
 
     #[cfg(any(target_os = "macos", test))]
