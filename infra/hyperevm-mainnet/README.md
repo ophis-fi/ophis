@@ -62,6 +62,17 @@ still needs two matching responses to the same request.
 For a pinned read it can wait up to 1,050 ms for a short request window
 to clear. If both primary reads fail, both backups must agree. A fourth
 state source can fill a missing vote only if no replies conflict.
+
+The [BlockVectra public endpoint](https://blockvectra.com/en/free/)
+can confirm a missing chain ID, balance, code or contract call result when
+the relay has a verified tip at most five seconds old. It only receives
+state requests within eight blocks of that tip. The original block selector
+is preserved. This source cannot break a tie, supply a pending nonce,
+estimate gas or provide historical backfill.
+Local limits are three requests per second, 18 per ten seconds, 90 per
+minute and 6,000 per rolling day. Contract calls stop early to preserve
+capacity for chain, balance and code checks.
+
 The dRPC limits are six calls per second, 30 per ten seconds, 165 per
 minute and 12,000 per six hours. The [NodeFlare public endpoint](https://nodeflare.app/docs/rate-limits)
 has a shared IP quota. The relay limits it to four calls per second,

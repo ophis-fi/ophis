@@ -16,16 +16,18 @@ const hosts = {
   drpc: 'https://hyperliquid.drpc.org',
   nodeflare: 'https://rpc.nodeflare.app/hl/public',
   sentio: 'https://hyperevm.rpc.sentio.xyz',
+  blockvectra: 'https://api.blockvectra.com/v1/hyperevm_mainnet/public',
   blockreq: 'https://hyperevm-rpc.blockreq.com/v1/rpc/public',
   swift: 'https://rpc.swiftnodes.io/rpc/hyperliquid',
 }
 // Public endpoints only. Do not spend the dRPC account used for other chains.
-const ceilings = { bloxroute: 98, hypurr: 145, official: 78, publicnode: 300, purroof: 240, drpc: 165, nodeflare: 180, sentio: 40, blockreq: 24, swift: 45 }
+const ceilings = { bloxroute: 98, hypurr: 145, official: 78, publicnode: 300, purroof: 240, drpc: 165, nodeflare: 180, sentio: 40, blockreq: 24, swift: 45, blockvectra: 90 }
 // Shared across all methods on each public endpoint, per relay process.
 const reserves = {
   drpc: {window:21600000, max:12000, ten:30, second:6},
   nodeflare: {window:86400000, max:16000, ten:36, second:4},
   sentio: {window:3600000, max:600, ten:12, second:3},
+  blockvectra: {window:86400000, max:6000, ten:18, second:3},
 }
 const QUANTITY = /^0x(?:0|[1-9a-f][0-9a-f]*)$/
 const HASH = /^0x[0-9a-f]{64}$/
@@ -69,9 +71,9 @@ async function beforeStandby(pair,ms = 800) {
   } finally { clearTimeout(timer) }
 }
 
-async function transport(host, method, params) {
+async function transport(host, method, params, timeout = 3200) {
   const r = await fetch(hosts[host], {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(3200),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(timeout),
     headers: { 'content-type': 'application/json', 'user-agent': 'Ophis/1.0' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   })
@@ -87,7 +89,10 @@ async function transport(host, method, params) {
   }
   const row = JSON.parse(Buffer.concat(chunks).toString())
   if (row.id !== 1 || row.jsonrpc !== '2.0' || ('error' in row) === ('result' in row)) bad('bad response')
-  if ('result' in row) return row.result
+  if ('result' in row) {
+    if (row.result?.revert !== undefined) bad('invalid byte result')
+    return row.result
+  }
   if ((row.error?.code === -32001 && /^block not found:/.test(row.error.message)) ||
       (row.error?.code === -32602 && /^request beyond head block:/.test(row.error.message)))
     throw Object.assign(new Error('missing block'), {missingBlock:true})
@@ -158,7 +163,7 @@ export function router(send = transport, archive = () => undefined) {
     }
     return pool
   }
-  async function read(host, method, params, propagating = false) {
+  async function read(host, method, params, propagating = false, timeout) {
     const budget = limits.get(host) || { times: [], until: 0 }
     limits.set(host, budget)
     const t = performance.now()
@@ -169,7 +174,10 @@ export function router(send = transport, archive = () => undefined) {
     // Reserve capacity for short outages without consuming shared IP quotas.
     const feeReserve = host === 'sentio' && method !== 'eth_feeHistory' &&
       t - times.at(-cap.max / 2) < cap.window
-    if (feeReserve || !available(host,t) || (cap && t - times.at(-cap.second) < 1000)) {
+    // Keep a slot for chain, balance and code checks during quote bursts.
+    const healthReserve = host === 'blockvectra' && method === 'eth_call' &&
+      (t - times.at(-2) < 1000 || t - times.at(-12) < 10000 || t - times.at(-3000) < cap.window)
+    if (feeReserve || healthReserve || !available(host,t) || (cap && t - times.at(-cap.second) < 1000)) {
       bump(stats.errors,host + '.budget')
       bad('budget held')
     }
@@ -179,7 +187,7 @@ export function router(send = transport, archive = () => undefined) {
     const defer = () => { budget.slowUntil = performance.now() + 30000 }
     const timer = header && setTimeout(defer,1600)
     try {
-      const result = await send(host,method,params)
+      const result = await send(host,method,params,timeout)
       if (header && !result) {
         const depth = Number(tip?.number) - Number(params[0])
         if (method === 'eth_getBlockByNumber' && (params[0] === 'latest' || (depth >= 0 && depth <= 10)))
@@ -188,6 +196,10 @@ export function router(send = transport, archive = () => undefined) {
       }
       if (['eth_getBalance','eth_getTransactionCount','eth_maxPriorityFeePerGas'].includes(method) &&
           !quantity(result)) bad('invalid quantity')
+      if (method === 'eth_call' || method === 'eth_getCode') {
+        const bytes = method === 'eth_call' ? result?.revert ?? result : result
+        if (typeof bytes !== 'string' || bytes.length%2 || !/^0x[0-9a-fA-F]*$/.test(bytes)) bad('invalid byte result')
+      }
       if (method === 'eth_gasPrice' && (!number(result) || !Number(result))) bad('invalid gas estimate')
       if (method === 'eth_estimateGas' && !result?.revert &&
           (!number(result) || Number(result)<21000)) bad('invalid gas limit')
@@ -216,27 +228,39 @@ export function router(send = transport, archive = () => undefined) {
   }
   // Re-rank after both primaries fail. Keep the gas reserve and never re-use a voter.
   const untried = (pool, peers) => peers.filter(h => h !== pool[0] && h !== pool[1])
-  async function agree(pool,method,params,refreshHeaders) {
+  async function agree(pool,method,params,refreshHeaders,healthUntil) {
     const block = params[method === 'eth_getStorageAt' ? 2 : 1]
     const snapshot = pool === state || pool === fees
     const pinned = snapshot && (block?.requireCanonical || number(block))
     const started = performance.now()
-    const deadline = started + 1050
+    const deadline = Math.min(started+1050,healthUntil ?? Infinity)
+    const epoch = generation
+    let usedReserve = false
+    function recentPin() {
+      if (epoch !== generation || !tip || now()-Number(tip.timestamp) > 5) return false
+      if (method === 'eth_chainId') return true
+      if (!['eth_call','eth_getCode','eth_getBalance'].includes(method)) return false
+      const height = number(block) ? block : byHash.get(block?.blockHash)?.number
+      const depth = Number(tip.number)-Number(height)
+      return depth >= 0 && depth <= 8 && (height === block || ancestor(height)?.hash === block.blockHash)
+    }
+    const equal = (a,b) => (!usedReserve || recentPin()) && matches(method,a,b)
     if (snapshot) {
       const peers = pool
       pool = ranked(peers,true).pool
-      // Only a pinned read may queue for a near ten-second slot. Never queue a refusal.
-      if (pinned) for (const host of peers) {
-        const times = limits.get(host)?.times
-        if (reserves[host] && !pool.includes(host) && available(host,deadline) &&
-            times.at(-reserves[host].ten) + 10000 > performance.now() &&
-            performance.now() >= limits.get(host).until) pool.push(host)
+      // Queue only a near ten-second slot, never a provider refusal.
+      const standbys = peers === state && recentPin() ? [...peers,'blockvectra'] : peers
+      if (pinned || healthUntil) for (const host of standbys) {
+        if (!reserves[host] || pool.includes(host)) continue
+        const budget = limits.get(host)
+        if (available(host,started) || (budget && started >= budget.until && available(host,deadline) &&
+            budget.times.at(-reserves[host].ten) + 10000 > started)) pool.push(host)
       }
       if (pool.length < 2) bad('state budget held')
     }
     async function vote(host) {
       // During a primary hold, wait for the next burst slot without exceeding the standby's limits.
-      if (pinned && reserves[host] && (!available(host,performance.now()) || state.slice(0,2).some(h => {
+      if ((pinned || healthUntil) && reserves[host] && (host === 'blockvectra' || !available(host,performance.now()) || state.slice(0,2).some(h => {
         const peer = limits.get(h)
         return performance.now() < peer?.until || performance.now() < peer?.stateLagUntil
       }))) {
@@ -251,14 +275,26 @@ export function router(send = transport, archive = () => undefined) {
       }
       const propagating = pinned && host === 'publicnode' && tip &&
         (block === tip.number || block.blockHash === tip.hash) && now()-Number(tip.timestamp) <= 2
+      if (host === 'blockvectra') {
+        if (!recentPin()) bad('stale pin')
+        usedReserve = true
+      }
+      const submit = lag => {
+        const timeout = healthUntil ? Math.min(reserves[host] ? 1200 : 2400,Math.floor(healthUntil-performance.now())) : 3200
+        if (timeout <= 0) bad('health deadline')
+        return read(host,method,params,lag,timeout)
+      }
       try {
-        return await read(host,method,params,propagating)
+        return await submit(propagating)
       } catch (e) {
         // A replica may briefly lag a pinned block. Spare the solver a second full timeout.
-        if (!pinned || e.status || (e.missingBlock && !reserves[host] && !propagating) || e.message === 'budget held' ||
+        if (host === 'blockvectra' || !pinned || e.status || (e.missingBlock && !reserves[host] && !propagating) || e.message === 'budget held' ||
+            e.message === 'invalid byte result' || e.message === 'health deadline' ||
             e.name === 'TimeoutError' || e.name === 'AbortError') throw e
-        await delay(propagating && e.missingBlock ? 450 : 700)
-        return read(host,method,params)
+        const wait = propagating && e.missingBlock ? 450 : 700
+        if (healthUntil && performance.now()+wait >= healthUntil) throw e
+        await delay(wait)
+        return submit(false)
       }
     }
     // Only fill a missing vote. A conflicting reply ends the search.
@@ -274,8 +310,8 @@ export function router(send = transport, archive = () => undefined) {
     const header = method.startsWith('eth_getBlockBy')
     const fulfilled = rows => rows.filter(r => r.status === 'fulfilled').map(r => r.value)
     // Wait for a real failure before using the emergency state reserve.
-    const emergency = pool[2] === 'sentio' && method !== 'eth_feeHistory'
-    if (pool.length >= 3 && !emergency && (pinned || header)) {
+    const emergency = pool[2] === 'blockvectra' || (pool[2] === 'sentio' && method !== 'eth_feeHistory')
+    if (pool.length >= 3 && !emergency && (pinned || header || healthUntil)) {
       // A full transport timeout can consume most of a solver's five-second snapshot.
       // Keep both original votes eligible if the standby is throttled or disagrees.
       if (!await beforeStandby(settled,header ? 800 : 1200)) {
@@ -283,7 +319,7 @@ export function router(send = transport, archive = () => undefined) {
         const [left,right] = primary, spare = vote(pool[2])
         async function pair(a,b) {
           const [x,y] = await Promise.all([a,b])
-          if (!matches(method,x,y)) bad()
+          if (!equal(x,y)) bad()
           return x
         }
         try {
@@ -314,20 +350,20 @@ export function router(send = transport, archive = () => undefined) {
     let votes = fulfilled(first)
     if (refreshHeaders && !votes.length)
       pool = [...pool.slice(0,2),...untried(pool,refreshHeaders())]
-    if ((pinned || header) && !votes.length && pool[3]) {
+    if ((pinned || header || healthUntil) && !votes.length && pool[3]) {
       const last = pool[4]
       pool = pool.slice(2,4)
       votes = fulfilled(await Promise.allSettled(pool.map(vote)))
       if (votes.length === 1 && last) pool.push(last)
-      if (votes.length === 2 && matches(method,...votes)) stats.fallback++
+      if (votes.length === 2 && equal(...votes)) stats.fallback++
     }
-    if (votes.length === 2 && matches(method,...votes)) return votes[0]
-    if (pool.length >= 3 && votes.length) {
+    if (votes.length === 2 && equal(...votes)) return votes[0]
+    if (pool.length >= 3 && votes.length && !(votes.length === 2 && pool[2] === 'blockvectra')) {
       let third = await vote(pool[2]).catch(() => undefined)
       // The reserves never arbitrate a split.
       if ((snapshot || header) && votes.length === 1 && third === undefined && pool[3])
         third = await reserveVote().catch(() => undefined)
-      if (third !== undefined && votes.some(v => matches(method,v,third))) {
+      if (third !== undefined && votes.some(v => equal(v,third))) {
         stats.fallback++
         return third
       }
@@ -471,6 +507,15 @@ export function router(send = transport, archive = () => undefined) {
       return tip
     })
   }
+  function ancestor(key) {
+    let b = tip
+    while (b && Number(b.number) > Number(key)) {
+      const parent = byHash.get(b.parentHash)
+      if (parent && Number(parent.number)+1 !== Number(b.number)) bad('broken ancestry')
+      b = parent
+    }
+    return b?.number === key ? b : undefined
+  }
   async function header(method,p,fresh) {
     const [key,full] = p
     if (p.length !== 2 || full !== false) bad('headers only')
@@ -481,13 +526,8 @@ export function router(send = transport, archive = () => undefined) {
       if (key === 'latest') return latest()
       if (!number(key)) bad('invalid height')
       // Reuse an ancestor only through its verified child hash.
-      let b = tip
-      while (b && Number(b.number) > Number(key)) {
-        const parent = byHash.get(b.parentHash)
-        if (parent && Number(parent.number)+1 !== Number(b.number)) bad('broken ancestry')
-        b = parent
-      }
-      if (!fresh && b?.number === key && performance.now() - tipAt < 2000) {stats.hits++;return b}
+      const b = ancestor(key)
+      if (!fresh && b && performance.now() - tipAt < 2000) {stats.hits++;return b}
     }
     const depth = number(key) && tip ? Number(tip.number)-Number(key) : 0
     const pool = depth > 10000 ? historic : depth > 10 ? catchup :
@@ -506,15 +546,22 @@ export function router(send = transport, archive = () => undefined) {
     return fresh ? fetchHeader() : once('block:'+key+anchor,depth>64?45000:2000,fetchHeader)
   }
   async function dispatch(method, params = [], fresh = false) {
+    if (!['eth_chainId','net_version','eth_getBalance'].includes(method)) return query(method,params,fresh)
+    // Bound the caller's entire wait without cancelling a tip lookup shared with indexers.
+    const until = performance.now()+4500
+    const result = await beforeStandby(query(method,params,fresh,until),4500)
+    if (result === undefined || performance.now() >= until) bad('health deadline')
+    return result
+  }
+  async function query(method,params,fresh,healthUntil) {
     if (!methods.has(method) || !Array.isArray(params)) bad('unsupported RPC')
     bump(stats.calls,method)
     const p = params.slice()
     if (method === 'eth_chainId' || method === 'net_version') {
       if (p.length) bad('unexpected parameter')
       return once('chain',30000,async () => {
-        for (const pair of [recent,state]) {
-          if (await agree(pair,'eth_chainId',[]) !== '0x3e7') bad('wrong chain')
-        }
+        const ids = await Promise.all([recent,state].map(pair => agree(pair,'eth_chainId',[],undefined,healthUntil)))
+        if (!ids.every(id => id === '0x3e7')) bad('wrong chain')
         return '0x3e7'
       }).then(chain => method === 'net_version' ? '999' : chain)
     }
@@ -558,6 +605,7 @@ export function router(send = transport, archive = () => undefined) {
       const block = p[i]
       if (block === 'latest' || block == null) {
         const b = await latest()
+        if (healthUntil && performance.now() >= healthUntil) bad('health deadline')
         p[i] = ['eth_call','eth_getCode'].includes(method) ? { blockHash:b.hash, requireCanonical:true } : b.number
       } else if (typeof block === 'object') {
         if (!HASH.test(block.blockHash) || block.requireCanonical!==true || Object.keys(block).length!==2) bad('require canonical hash')
@@ -569,7 +617,7 @@ export function router(send = transport, archive = () => undefined) {
     }
     const key = method+':'+short(JSON.stringify(p))
     return once(key,ttl,async () => {
-      const result = await agree(pair,method,p)
+      const result = await agree(pair,method,p,undefined,healthUntil)
       if (method === 'eth_getLogs' && (!Array.isArray(result) || !result.every(log => log.removed === false &&
           (p[0].blockHash ? log.blockHash===p[0].blockHash : Number(log.blockNumber)>=Number(p[0].fromBlock) && Number(log.blockNumber)<=Number(p[0].toBlock))))) bad('invalid logs')
       return result
