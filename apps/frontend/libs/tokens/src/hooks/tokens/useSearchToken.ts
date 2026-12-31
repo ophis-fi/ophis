@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 
-import { getRpcProvider, TokenWithLogo } from '@cowprotocol/common-const'
+import { getRpcProvider, HYPEREVM_CHAIN_ID, TokenWithLogo } from '@cowprotocol/common-const'
 import { useDebounce } from '@cowprotocol/common-hooks'
 import { isAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
@@ -56,7 +56,7 @@ export function useSearchToken(input: string | null): TokenSearchResponse {
       atomWithQuery(() => ({
         // Metadata belongs to the picker network, regardless of the wallet's network.
         queryKey: ['fetchTokenFromBlockchain', chainId, blockchainInput],
-        enabled: !!blockchainInput && !!isAddress(blockchainInput) && !foundByAddress,
+        enabled: chainId !== HYPEREVM_CHAIN_ID && !!blockchainInput && !!isAddress(blockchainInput) && !foundByAddress,
         queryFn: async () => {
           if (!blockchainInput || !isAddress(blockchainInput)) return null
           const provider = getRpcProvider(chainId)
@@ -76,6 +76,8 @@ export function useSearchToken(input: string | null): TokenSearchResponse {
     if (!normalizedInput || listInput !== normalizedInput) {
       return { ...emptyResponse, isLoading: !!normalizedInput }
     }
+    // Chain 999 accepts only the native HYPE and USDT0 entries in its active list.
+    if (chainId === HYPEREVM_CHAIN_ID) return { ...emptyResponse, activeListsResult: lists.activeListsResult }
     const hasListResults = !!(lists.activeListsResult.length || lists.inactiveListsResult.length)
     return {
       ...emptyResponse,
@@ -83,5 +85,5 @@ export function useSearchToken(input: string | null): TokenSearchResponse {
       isLoading: !hasListResults && (isStale || blockchain.isLoading),
       blockchainResult: !foundByAddress && !isStale && blockchain.data ? [blockchain.data] : [],
     }
-  }, [normalizedInput, listInput, lists, isStale, foundByAddress, blockchain.isLoading, blockchain.data])
+  }, [chainId, normalizedInput, listInput, lists, isStale, foundByAddress, blockchain.isLoading, blockchain.data])
 }

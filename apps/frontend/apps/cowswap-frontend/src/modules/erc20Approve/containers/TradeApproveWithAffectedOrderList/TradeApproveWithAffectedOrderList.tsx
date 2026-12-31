@@ -1,6 +1,10 @@
 import { ReactNode } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
+import { TokenSymbol } from '@cowprotocol/ui'
 import { useIsTxBundlingSupported } from '@cowprotocol/wallet'
+
+import { Trans } from '@lingui/react/macro'
 
 import {
   ApproveRequiredReason,
@@ -9,6 +13,7 @@ import {
   useIsApprovalOrPermitRequired,
   useIsPartialApprovalModeSelected,
 } from '../../hooks'
+import { SpendingAmount, SpendingLimit } from '../../pure/Toggle/styled'
 import { useSetUserApproveAmountModalState } from '../../state'
 import { isMaxAmountToApprove } from '../../utils'
 import { ActiveOrdersWithAffectedPermit } from '../ActiveOrdersWithAffectedPermit'
@@ -33,6 +38,23 @@ export function TradeApproveWithAffectedOrderList(): ReactNode {
     isApproveRequired === ApproveRequiredReason.Required ||
     isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
     isApproveRequired === ApproveRequiredReason.BundleApproveRequired
+
+  if (finalAmountToApprove && isHyperEvmCurrency(finalAmountToApprove.currency)) {
+    if (!isApproveOrPartialPermitRequired) return null
+    return (
+      <SpendingLimit>
+        <h3>
+          <Trans>Spending limit</Trans>
+        </h3>
+        <SpendingAmount data-testid="spending-limit-amount">
+          {finalAmountToApprove.toExact()} <TokenSymbol token={finalAmountToApprove.currency} />
+        </SpendingAmount>
+        <p>
+          <Trans>Only this amount will be approved.</Trans>
+        </p>
+      </SpendingLimit>
+    )
+  }
 
   if (!partialAmountToApprove || !isPartialApprovalEnabledInSettings) return null
 

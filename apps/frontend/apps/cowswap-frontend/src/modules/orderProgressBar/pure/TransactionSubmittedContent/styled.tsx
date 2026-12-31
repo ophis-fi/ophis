@@ -79,6 +79,8 @@ export const Header = styled.div`
   z-index: 20;
 
   ${Media.upToSmall()} {
+    /* Keep the sticky controls above the receipt and below the mobile notification. */
+    z-index: 2;
     border-radius: 0;
   }
 `

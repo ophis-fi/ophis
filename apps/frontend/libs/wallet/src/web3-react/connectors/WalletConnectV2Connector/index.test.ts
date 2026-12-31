@@ -1,4 +1,4 @@
-import { WALLET_RPC_URLS } from '@cowprotocol/common-const'
+import { HYPEREVM_TRADING, WALLET_RPC_URLS } from '@cowprotocol/common-const'
 import { isSupportedChainId } from '@cowprotocol/common-utils'
 
 import { EventEmitter } from 'events'
@@ -8,13 +8,9 @@ import { WalletConnectV2Connector } from './index'
 import type EthereumProvider from '@walletconnect/ethereum-provider'
 
 const account = '0x0000000000000000000000000000000000000001'
-const configuredChains = [
-  1,
-  ...Object.keys(WALLET_RPC_URLS)
-    .map(Number)
-    .filter(isSupportedChainId)
-    .filter((chain) => chain !== 1),
-]
+const supportedChains = Object.keys(WALLET_RPC_URLS).map(Number).filter(isSupportedChainId)
+const configuredChains = [1, ...supportedChains.filter((chain) => chain !== 1)]
+
 function createSession(chains = [100, 4663]): { namespaces: { eip155: { accounts: string[] } } } {
   return { namespaces: { eip155: { accounts: chains.map((chain) => `eip155:${chain}:${account}`) } } }
 }
@@ -86,15 +82,16 @@ function expectSingleProvider(connector: WalletConnectV2Connector): void {
   }
 }
 
-test('offers the requested network first without requiring wallet support for it', async () => {
+test.each([4663, 999])('offers chain %i first only when enabled, as an optional network', async (chainId) => {
   provider.session = undefined
-  await createConnector().activate(4663)
-  expect(init).toHaveBeenCalledWith(
-    expect.objectContaining({
-      chains: undefined,
-      optionalChains: [4663, ...configuredChains.filter((chain) => chain !== 4663)],
-    }),
-  )
+  const activation = createConnector().activate(chainId)
+  if (chainId === 999 && !HYPEREVM_TRADING) {
+    await expect(activation).rejects.toThrow('Invalid chainId 999')
+    return
+  }
+  await activation
+  const optionalChains = [chainId, ...configuredChains.filter((id) => id !== chainId)]
+  expect(init).toHaveBeenCalledWith(expect.objectContaining({ chains: undefined, optionalChains }))
   // The wallet approved Gnosis first; reads and displayed state must follow its actual chain.
   expect(provider.signer.setDefaultChain).toHaveBeenLastCalledWith('eip155:100')
   expect(actions.update).toHaveBeenLastCalledWith({ chainId: 100, accounts: [account] })

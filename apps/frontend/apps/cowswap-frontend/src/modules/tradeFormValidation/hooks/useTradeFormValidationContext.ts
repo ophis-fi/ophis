@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import { useCurrencyAmountBalance } from '@cowprotocol/balances-and-allowances'
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { useIsOnline } from '@cowprotocol/common-hooks'
 import { getIsNativeToken } from '@cowprotocol/common-utils'
 import { Nullish, OrderKind } from '@cowprotocol/cow-sdk'
@@ -74,7 +75,13 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   const isBundlingSupported = useIsTxBundlingSupported()
   const isNativeWrapFlow = [isSwapEth, !isBundlingSupported, !isHooksStore].every(Boolean)
   const isWrapUnwrap = useIsWrapOrUnwrap()
-  const { isSupportedWallet } = useWalletDetails()
+  const wallet = useWalletDetails()
+  const unsupportedNativeFlow = [
+    isHyperEvmCurrency(inputCurrency),
+    isSwapEth,
+    wallet.isSmartContractWallet || isBundlingSupported,
+  ].every(Boolean)
+  const isSupportedWallet = wallet.isSupportedWallet && !unsupportedNativeFlow
   const gnosisSafeInfo = useGnosisSafeInfo()
   const { isAccountProxyLoading, isProxySetupValid } = getProxyValidation(tradeQuote, useCurrentAccountProxy())
 

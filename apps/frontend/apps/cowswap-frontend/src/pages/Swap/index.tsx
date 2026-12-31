@@ -1,6 +1,11 @@
 import { ReactNode } from 'react'
 
-import { PAGE_TITLES, WRAPPED_NATIVE_CURRENCIES as WETH } from '@cowprotocol/common-const'
+import {
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_ENABLED,
+  PAGE_TITLES,
+  WRAPPED_NATIVE_CURRENCIES as WETH,
+} from '@cowprotocol/common-const'
 import { isInjectedWidget } from '@cowprotocol/common-utils'
 import { InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
@@ -47,6 +52,7 @@ export function SwapPage(): ReactNode {
   const { search } = useLocation()
   const nativeSolana = isOphisSwap && isNativeSolanaSwapSearch(search)
   const showPrivacyMode =
+    !(HYPEREVM_ENABLED && Number(params.chainId) === HYPEREVM_CHAIN_ID) &&
     (PRIVATE_SWAP_DOCUMENT || !nativeSolana) &&
     (process.env.REACT_APP_PRIVATE_SWAP_ENABLED === 'true' || process.env.NODE_ENV === 'development')
   const { i18n } = useLingui()

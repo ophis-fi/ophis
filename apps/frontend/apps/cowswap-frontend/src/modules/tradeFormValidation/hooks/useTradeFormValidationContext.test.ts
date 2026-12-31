@@ -1,12 +1,15 @@
 import { useCurrencyAmountBalance } from '@cowprotocol/balances-and-allowances'
 import {
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_USDT0,
+  NATIVE_CURRENCY_ADDRESS,
   NATIVE_CURRENCIES,
   STARKNET_CHAIN_ID,
   USDC_MAINNET,
   WRAPPED_NATIVE_CURRENCIES,
 } from '@cowprotocol/common-const'
 import { OrderKind } from '@cowprotocol/cow-sdk'
-import { CurrencyAmount } from '@cowprotocol/currency'
+import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { BridgeQuoteResults } from '@cowprotocol/sdk-bridging'
 import { useIsTxBundlingSupported } from '@cowprotocol/wallet'
 
@@ -20,6 +23,7 @@ import { useTradeFormValidationContext } from './useTradeFormValidationContext'
 import { validateTradeForm } from '../services/validateTradeForm'
 import { TradeFormValidation } from '../types'
 
+let mockContractWallet = false
 let mockQuote: Partial<TradeQuoteState> = {}
 let mockBalances = { hasFirstLoad: true, isLoading: false, error: '' }
 let mockProxy: {
@@ -29,6 +33,7 @@ let mockProxy: {
 } = { isLoading: false }
 
 beforeEach(() => {
+  mockContractWallet = false
   mockQuote = {}
   mockBalances = { hasFirstLoad: true, isLoading: false, error: '' }
   mockProxy = { isLoading: false }
@@ -47,7 +52,7 @@ jest.mock('@cowprotocol/wallet', () => ({
   useWalletInfo: () => ({ account: '0x1111111111111111111111111111111111111111' }),
   useGnosisSafeInfo: () => null,
   useIsTxBundlingSupported: jest.fn(),
-  useWalletDetails: () => ({ isSupportedWallet: true }),
+  useWalletDetails: () => ({ isSupportedWallet: true, isSmartContractWallet: mockContractWallet }),
 }))
 jest.mock('entities/bridgeProvider', () => ({ useHasHookBridgeProvidersEnabled: () => true }))
 jest.mock('modules/accountProxy', () => ({ useCurrentAccountProxy: () => mockProxy }))
@@ -190,4 +195,23 @@ describe('bridge account-proxy validation', () => {
     expect(result.current).toMatchObject({ isAccountProxyLoading: false, isProxySetupValid: null })
     expect(result.current && validateTradeForm(result.current)).toContain(TradeFormValidation.ProxyAccountUnknown)
   })
+})
+
+it.each([
+  [true, false, false, true],
+  [true, true, false, false],
+  [true, true, true, false],
+  [true, false, true, false],
+  [false, true, true, true],
+])('validates HyperEVM native=%s contract=%s bundling=%s', (native, contract, bundled, supported) => {
+  mockContractWallet = contract
+  jest.mocked(useIsSwapEth).mockReturnValue(native)
+  jest.mocked(useIsTxBundlingSupported).mockReturnValue(bundled)
+  jest.mocked(useDerivedTradeState).mockReturnValue({
+    inputCurrency: native ? new Token(HYPEREVM_CHAIN_ID, NATIVE_CURRENCY_ADDRESS, 18, 'HYPE') : HYPEREVM_USDT0,
+    orderKind: OrderKind.SELL,
+    tradeType: TradeType.SWAP,
+  } as ReturnType<typeof useDerivedTradeState>)
+  const { result } = renderHook(useTradeFormValidationContext)
+  expect(result.current?.isSupportedWallet).toBe(supported)
 })

@@ -1,4 +1,4 @@
-import { BRIDGE_SOURCE_CHAIN_IDS } from '@cowprotocol/common-const'
+import { BRIDGE_SOURCE_CHAIN_IDS, HYPEREVM_CHAIN_ID, HYPEREVM_USDT0 } from '@cowprotocol/common-const'
 import { OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
@@ -10,6 +10,7 @@ const input = new Token(1, '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', 6, 'USD
 const output = new Token(8453, '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', 6, 'USDC')
 let mockState = { inputCurrency: input, outputCurrency: output, orderKind: OrderKind.BUY }
 const mockSameChainSwitch = jest.fn()
+const mockSwitchSettings = jest.fn()
 const mockNavigate = jest.fn()
 const mockUpdateState = jest.fn()
 let mockCctpEnabled = false
@@ -19,7 +20,10 @@ jest.mock('entities/cctp', () => ({
   hasWalletBridgeRoute: (source: number, destination: number) => mockHasCctpRoute(source, destination),
 }))
 jest.mock('modules/trade', () => ({
-  useSwitchTokensPlaces: () => mockSameChainSwitch,
+  useSwitchTokensPlaces: (settings: unknown) => {
+    mockSwitchSettings(settings)
+    return mockSameChainSwitch
+  },
   useTradeNavigate: () => mockNavigate,
 }))
 jest.mock('./useSwapDerivedState', () => ({ useSwapDerivedState: () => mockState }))
@@ -32,6 +36,18 @@ beforeEach(() => {
   mockCctpEnabled = false
   mockHasCctpRoute.mockReturnValue(false)
   mockState = { inputCurrency: input, outputCurrency: output, orderKind: OrderKind.BUY }
+})
+
+it('keeps reversed HyperEVM swaps on exact input and waits for a new receive amount', () => {
+  const native = new Token(HYPEREVM_CHAIN_ID, input.address, 18, 'HYPE')
+  mockState = { inputCurrency: native, outputCurrency: HYPEREVM_USDT0, orderKind: OrderKind.SELL }
+  const { result } = renderHook(() => useOnSwitchTokens())
+  act(() => {
+    expect(result.current()).toBe(true)
+  })
+  expect(mockSwitchSettings).toHaveBeenCalledWith({ orderKind: OrderKind.SELL, outputCurrencyAmount: null })
+  expect(mockSameChainSwitch).toHaveBeenCalledTimes(1)
+  expect(mockNavigate).not.toHaveBeenCalled()
 })
 
 it('reverses both networks and token addresses, clearing the old amount and recipient', () => {

@@ -36,7 +36,7 @@ export function useIsAnySwapAffectedUser(): boolean {
     AFFECTED_TOKENS,
     ERC20_INTERFACE,
     'allowance',
-    account ? [account, ANYSWAP_V4_CONTRACT] : undefined,
+    account && chainId === ChainId.MAINNET ? [account, ANYSWAP_V4_CONTRACT] : undefined,
     MULTICALL_OPTIONS,
     SWR_CONFIG,
     `useIsAnySwapAffectedUser`,

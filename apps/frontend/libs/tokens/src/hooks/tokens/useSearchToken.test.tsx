@@ -1,7 +1,7 @@
 import { createStore, PrimitiveAtom, Provider } from 'jotai'
 import { ReactNode } from 'react'
 
-import { getRpcProvider, TokenWithLogo } from '@cowprotocol/common-const'
+import { getRpcProvider, HYPEREVM_CHAIN_ID, TokenWithLogo } from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { QueryClient } from '@tanstack/query-core'
@@ -77,5 +77,30 @@ it('finds listed MPS by symbol or address without requiring an RPC lookup or imp
   } finally {
     view.unmount()
     view.client.clear()
+  }
+})
+
+it('ignores a cached third token and skips address imports on the restricted HyperEVM market', async () => {
+  jest.useFakeTimers()
+  const view = setup('')
+  try {
+    const key = ['fetchTokenFromBlockchain', HYPEREVM_CHAIN_ID, address.toLowerCase()]
+    view.client.setQueryData(key, TokenWithLogo.fromToken({ ...metadata, chainId: HYPEREVM_CHAIN_ID }))
+    jest.mocked(getRpcProvider).mockReturnValue({} as ReturnType<typeof getRpcProvider>)
+    jest.mocked(fetchTokenFromBlockchain).mockClear()
+    act(() => view.store.set(environmentAtom, { chainId: HYPEREVM_CHAIN_ID }))
+    view.rerender({ input: address })
+    await act(() => jest.advanceTimersByTimeAsync(1100))
+    expect(view.result.current.blockchainResult).toEqual([])
+    expect(view.client.getQueryState(key)?.fetchStatus).toBe('idle')
+    view.rerender({ input: '0x1111111111111111111111111111111111111111' })
+    await act(() => jest.advanceTimersByTimeAsync(1100))
+    expect(view.result.current.blockchainResult).toEqual([])
+    expect(view.result.current.isLoading).toBe(false)
+    expect(fetchTokenFromBlockchain).not.toHaveBeenCalled()
+  } finally {
+    view.unmount()
+    view.client.clear()
+    jest.useRealTimers()
   }
 })

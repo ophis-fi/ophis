@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { Command } from '@cowprotocol/types'
 
 import { useIsNativeIn, useWrappedToken } from 'modules/trade'
@@ -34,7 +35,7 @@ export function EthFlowBanner({ hasEnoughWrappedBalance, ...props }: EthFlowBann
   // dont render if it isn't a native token swap. `!native` also covers
   // unsupported-chain wallets where useNativeCurrency() returns undefined
   // — those can't be ETH-flow targets anyway.
-  if (!isNativeIn || !native || !wrapped) return null
+  if (!isNativeIn || !native || !wrapped || isHyperEvmCurrency(native)) return null
 
   return (
     <EthFlowBannerContent

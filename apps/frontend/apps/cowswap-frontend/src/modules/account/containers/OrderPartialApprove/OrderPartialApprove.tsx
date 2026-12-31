@@ -1,5 +1,6 @@
 import { ReactNode, useMemo } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { ButtonSize } from '@cowprotocol/ui'
 
@@ -34,16 +35,21 @@ export function OrderPartialApprove({
   const isPartialApproveSelectedByUser = useIsPartialApproveSelectedByUser()
 
   const currency = amountToApprove.currency
+  const exactOnly = isHyperEvmCurrency(currency)
 
   const partialAmountToApproveFinal = amountSetByUser ?? amountToApprove
 
   const finalAmountToApprove = useMemo(() => {
+    if (exactOnly) return amountToApprove
+
     if (isPartialApproveEnabledBySettings && isPartialApprovalModeSelected && isPartialApproveSelectedByUser) {
       return partialAmountToApproveFinal
     }
 
     return CurrencyAmount.fromRawAmount(currency, MAX_APPROVE_AMOUNT.toString())
   }, [
+    exactOnly,
+    amountToApprove,
     isPartialApprovalModeSelected,
     isPartialApproveSelectedByUser,
     isPartialApproveEnabledBySettings,
@@ -51,7 +57,7 @@ export function OrderPartialApprove({
     currency,
   ])
 
-  if (isModalOpen) {
+  if (!exactOnly && isModalOpen) {
     return (
       <PartialApproveAmountModal initialAmountToApprove={partialAmountToApproveFinal} amountToSwap={amountToApprove} />
     )
@@ -60,7 +66,7 @@ export function OrderPartialApprove({
   return (
     <OrderActionsWrapper>
       {/*TODO: it quite similar to <PartialApproveContainer>, should it be reused?*/}
-      {isPartialApproveEnabledBySettings && (
+      {!exactOnly && isPartialApproveEnabledBySettings && (
         <>
           <TradeApproveToggle
             amountToApprove={partialAmountToApproveFinal}
@@ -74,7 +80,7 @@ export function OrderPartialApprove({
         useModals={false}
         amountToApprove={finalAmountToApprove}
         buttonSize={ButtonSize.SMALL}
-        label={'Approve ' + currency.symbol}
+        label={exactOnly ? `Approve ${amountToApprove.toExact()} ${currency.symbol}` : 'Approve ' + currency.symbol}
       />
     </OrderActionsWrapper>
   )

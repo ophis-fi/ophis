@@ -1,4 +1,5 @@
 import { useTradeSpenderAddress } from '@cowprotocol/balances-and-allowances'
+import { HYPEREVM_RELAYER, HYPEREVM_USDT0 } from '@cowprotocol/common-const'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
@@ -8,7 +9,14 @@ import { useTradeApproveCallback } from 'modules/erc20Approve'
 import { callWidgetHook } from 'modules/injectedWidget'
 import { useShouldZeroApprove, useZeroApprove } from 'modules/zeroApproval'
 
+import * as readiness from 'common/services/assertHyperEvmReady'
+
 import { useApproveCurrency } from './useApproveCurrency'
+
+import { MAX_APPROVE_AMOUNT } from '../constants'
+import { useHandleApprovalError } from '../containers/TradeApproveModal/useHandleApprovalError'
+
+jest.mock('../containers/TradeApproveModal/useHandleApprovalError', () => ({ useHandleApprovalError: jest.fn() }))
 
 jest.mock('@cowprotocol/balances-and-allowances', () => ({
   useTradeSpenderAddress: jest.fn(),
@@ -47,9 +55,11 @@ describe('useApproveCurrency', () => {
   const tradeApproveCallback = jest.fn()
   const shouldZeroApprove = jest.fn()
   const zeroApprove = jest.fn()
+  const approvalError = jest.fn()
 
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.mocked(useHandleApprovalError).mockReturnValue(approvalError)
 
     mockUseTradeSpenderAddress.mockReturnValue(spenderAddress)
     mockUseWalletInfo.mockReturnValue({ account } as ReturnType<typeof useWalletInfo>)
@@ -85,6 +95,40 @@ describe('useApproveCurrency', () => {
       })
     })
   })
+
+  it('blocks an automatic allowance reset while the HyperEVM orderbook is closed', async () => {
+    mockUseTradeSpenderAddress.mockReturnValue(HYPEREVM_RELAYER)
+    const token = new Token(999, '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb', 6, 'USDT0')
+    const amount = CurrencyAmount.fromRawAmount(token, '1000000')
+    const ready = jest.spyOn(readiness, 'assertHyperEvmReady').mockRejectedValueOnce(new Error('Closed'))
+    try {
+      shouldZeroApprove.mockResolvedValueOnce(true)
+      const { result } = renderHook(() => useApproveCurrency(amount))
+      await expect(result.current(1_000_000n)).resolves.toBeNull()
+      expect(approvalError).toHaveBeenCalledWith(new Error('Closed'))
+      expect(ready).toHaveBeenCalledWith(999)
+      expect(zeroApprove).not.toHaveBeenCalled()
+      expect(tradeApproveCallback).not.toHaveBeenCalled()
+    } finally {
+      ready.mockRestore()
+    }
+  })
+
+  it.each([MAX_APPROVE_AMOUNT, 999_999n])(
+    'stops an unlimited or mismatched HyperEVM approval before reset (%s)',
+    async (amount) => {
+      mockUseTradeSpenderAddress.mockReturnValue(HYPEREVM_RELAYER)
+      const requested = amount === MAX_APPROVE_AMOUNT ? amount : 1_000_000n
+      const { result } = renderHook(() =>
+        useApproveCurrency(CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, requested.toString())),
+      )
+      await expect(result.current(amount)).resolves.toBeNull()
+      expect(approvalError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/exact/i) }))
+      expect(shouldZeroApprove).not.toHaveBeenCalled()
+      expect(zeroApprove).not.toHaveBeenCalled()
+      expect(tradeApproveCallback).not.toHaveBeenCalled()
+    },
+  )
 
   it('does not run on-chain approval when widget hook blocks it', async () => {
     mockCallWidgetHook.mockResolvedValue(false)

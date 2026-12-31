@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai'
 
+import { HYPEREVM_USDT0 } from '@cowprotocol/common-const'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { renderHook } from '@testing-library/react'
@@ -59,6 +60,21 @@ describe('useGetAmountToSignApprove', () => {
     mockUseIsPartialApproveSelectedByUser.mockReturnValue(false)
     mockUseAtomValue.mockReturnValue(true)
   })
+
+  it.each(['60000000', '75000000', '30000000'])(
+    'caps HyperEVM approval at the sale and the user limit of %s',
+    (limit) => {
+      const sell = CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, '60000000')
+      jest
+        .mocked(useAmountsToSignFromQuote)
+        .mockReturnValue({ maximumSendSellAmount: sell, minimumReceiveBuyAmount: mockPartialAmount })
+      mockUseGetPartialAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, limit))
+      mockUseAtomValue.mockReturnValue(false)
+
+      const { result } = renderHook(() => useGetAmountToSignApprove())
+      expect(result.current?.quotient.toString()).toBe(String(Math.min(Number(limit), 60000000)))
+    },
+  )
 
   describe('when partialAmountToSign is null', () => {
     it('should return null when partialAmountToSign is null', () => {

@@ -13,6 +13,9 @@ import { useTransactionAdder } from 'legacy/state/enhancedTransactions/hooks'
 
 import { GAS_LIMIT_DEFAULT } from 'common/constants/common'
 import { useTokenContract } from 'common/hooks/useContract'
+import { assertHyperEvmReady } from 'common/services/assertHyperEvmReady'
+
+import { assertHyperEvmApproval } from '../utils/assertHyperEvmApproval'
 
 export async function estimateApprove(
   tokenContract: Erc20,
@@ -70,10 +73,12 @@ export function useApproveCallback(
         throw new Error(t`Approval token does not match the selected token`)
       }
 
+      assertHyperEvmApproval(token, spender, amountToApprove)
       const estimation = await estimateApprove(tokenContract, spender, amountToApprove)
       const transaction = await tokenContract.populateTransaction.approve(spender, estimation.approveAmount, {
         gasLimit: calculateGasMargin(estimation.gasLimit),
       })
+      if (amountToApprove > 0n) await assertHyperEvmReady(token.chainId)
       // getChainId() can return ethers' fixed network after the wallet switches.
       if (Number(await provider.send('eth_chainId', [])) !== token.chainId) {
         throw new Error(t`Wallet network changed. Please retry.`)
