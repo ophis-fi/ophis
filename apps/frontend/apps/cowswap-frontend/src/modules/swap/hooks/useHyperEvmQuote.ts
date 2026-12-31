@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useAtomValue } from 'jotai'
+import { useMemo } from 'react'
 
-import { getTimeoutAbortController } from '@cowprotocol/common-utils'
+import { delay, getTimeoutAbortController } from '@cowprotocol/common-utils'
 
+import { atomWithQuery } from 'jotai-tanstack-query'
 import { z } from 'zod'
 
 type Asset = 'HYPE' | 'USDT0'
@@ -61,12 +63,6 @@ async function getQuote(sell: Asset, amount: string, signal: AbortSignal): Promi
     .parse(data)
 }
 
-interface QuoteResult {
-  key: string
-  quote?: PreviewQuote
-  error?: string
-}
-
 export function useHyperEvmQuote(
   sell: Asset | undefined,
   amount: string,
@@ -76,43 +72,36 @@ export function useHyperEvmQuote(
   loading: boolean
   refresh: () => void
 } {
-  const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState<QuoteResult>()
-  const key = sell && amountSchema[sell].regex(/[1-9]/).safeParse(amount).success ? sell + amount : undefined
-
-  useEffect(() => {
-    setResult(undefined)
-    if (!sell || !key) return
-
-    const controller = getTimeoutAbortController(18000)
-    let active = true
-    let expiry: number | undefined
-    const delay = window.setTimeout(async () => {
-      try {
-        const quote = await getQuote(sell, amount, controller.signal)
-        if (!active) return
-        setResult({ key, quote })
-        expiry = window.setTimeout(() => {
-          setResult({ key, error: 'Estimate expired.' })
-        }, quote.expiresAt - Date.now())
-      } catch {
-        if (active) setResult({ key, error: 'Price unavailable.' })
-      }
-    }, 350)
-
-    return () => {
-      active = false
-      controller.abort()
-      window.clearTimeout(delay)
-      window.clearTimeout(expiry)
+  const enabled = !!sell && amountSchema[sell].regex(/[1-9]/).safeParse(amount).success
+  const query = useMemo(
+    () =>
+      atomWithQuery<PreviewQuote>(() => ({
+        queryKey: ['hyperEvmPreview', sell, amount],
+        enabled,
+        queryFn: async ({ signal }) => {
+          await delay(350)
+          if (signal.aborted || !sell || !enabled) throw new Error('Quote cancelled')
+          const controller = getTimeoutAbortController(18000)
+          signal.addEventListener('abort', () => controller.abort(), { once: true })
+          return getQuote(sell, amount, controller.signal)
+        },
+        staleTime: ({ state }) => (state.data ? Math.max(0, state.data.expiresAt - state.dataUpdatedAt) : 0),
+        gcTime: 0,
+        retry: false,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+      })),
+    [sell, amount, enabled],
+  )
+  const { data, isFetching, isError, isStale, refetch } = useAtomValue(query)
+  return useMemo(() => {
+    const refresh = (): void => {
+      if (enabled) void refetch()
     }
-  }, [sell, amount, key, revision])
-
-  const current = result?.key === key ? result : undefined
-  return {
-    quote: current?.quote,
-    error: current?.error,
-    loading: !!key && !current,
-    refresh: () => setRevision((n) => n + 1),
-  }
+    if (!enabled || isFetching) return { loading: enabled, refresh }
+    if (isError || !data) return { loading: false, error: 'Price unavailable.', refresh }
+    if (isStale) return { loading: false, error: 'Estimate expired.', refresh }
+    return { loading: false, quote: data, refresh }
+  }, [enabled, isFetching, isError, isStale, data, refetch])
 }

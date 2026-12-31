@@ -1,4 +1,5 @@
 import { HYPEREVM_RELAYER, HYPEREVM_USDT0, isHyperEvmCurrency } from '@cowprotocol/common-const'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
 
 import { MAX_APPROVE_AMOUNT } from '../constants'
@@ -8,7 +9,7 @@ export function assertHyperEvmApproval(token: Currency, spender: string, amount:
   if (!isHyperEvmCurrency(token) || amount === 0n) return
   if (
     !HYPEREVM_USDT0.equals(token) ||
-    spender.toLowerCase() !== HYPEREVM_RELAYER.toLowerCase() ||
+    !areAddressesEqual(spender, HYPEREVM_RELAYER) ||
     amount < 0n ||
     amount >= MAX_APPROVE_AMOUNT ||
     (expected !== undefined && amount !== expected)

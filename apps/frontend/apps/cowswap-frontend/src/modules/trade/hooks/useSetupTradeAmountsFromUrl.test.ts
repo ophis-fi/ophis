@@ -77,6 +77,25 @@ it.each(['?buyAmount=1', '?orderKind=buy', '?orderKind=buy&buyAmount=1&sellAmoun
   },
 )
 
+it.each(['', '?sellAmount=10'])('drops persisted BUY amounts when entering HyperEVM with %s', (search) => {
+  const amount = CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, 10_000_000)
+  jest.mocked(useDerivedTradeState).mockReturnValue({
+    ...DEFAULT_TRADE_DERIVED_STATE,
+    inputCurrency: HYPEREVM_USDT0,
+    orderKind: OrderKind.BUY,
+    inputCurrencyAmount: CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, 1_000_000),
+    outputCurrencyAmount: amount,
+    tradeType: TradeType.SWAP,
+  })
+  jest.mocked(useLocation).mockReturnValue({ search } as ReturnType<typeof useLocation>)
+  renderHook(() => useSetupTradeAmountsFromUrl({ hasStoredAmount: () => true }))
+  expect(updateState).toHaveBeenCalledWith({
+    orderKind: OrderKind.SELL,
+    outputCurrencyAmount: null,
+    inputCurrencyAmount: search ? FractionUtils.serializeFractionToJSON(amount) : null,
+  })
+})
+
 it('preserves an explicitly entered Arc amount', () => {
   jest.mocked(useDerivedTradeState).mockReturnValue({
     ...DEFAULT_TRADE_DERIVED_STATE,

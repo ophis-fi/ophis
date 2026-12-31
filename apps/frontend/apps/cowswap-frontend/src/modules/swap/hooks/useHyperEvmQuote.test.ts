@@ -17,7 +17,7 @@ function reply(fields: object = {}): Response {
 
 async function settle(): Promise<void> {
   await act(async () => {
-    jest.advanceTimersByTime(400)
+    await jest.advanceTimersByTimeAsync(400)
   })
 }
 
@@ -44,8 +44,8 @@ it('debounces edits, posts only sell and amount and removes an expired quote', a
     }),
   )
   expect(result.current.quote?.buyAmount).toBe('70.12')
-  act(() => {
-    jest.advanceTimersByTime(5000)
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(5000)
   })
   expect(result.current.quote).toBeUndefined()
   expect(result.current.error).toMatch(/expired/)
@@ -102,14 +102,20 @@ it.each([
 })
 
 it('aborts on edits and ignores a late reply even if the transport ignores cancellation', async () => {
-  const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue(reply())
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve(reply()), 900)))
+    .mockResolvedValueOnce(reply({ amount: '2', buyAmount: '140' }))
   const { result, rerender } = renderHook((amount: string) => useHyperEvmQuote('HYPE', amount), { initialProps: '1' })
-  await act(async () => {
-    jest.advanceTimersByTime(400)
-    rerender('2')
-  })
+  await settle()
+  rerender('2')
   expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true)
   expect(result.current.quote).toBeUndefined()
+  await settle()
+  expect(result.current.quote?.buyAmount).toBe('140')
+  await settle()
+  await settle()
+  expect(result.current.quote?.buyAmount).toBe('140')
 })
 
 it('uses the deployed HyperEVM settlement, spender and native order contract in the trading app', () => {

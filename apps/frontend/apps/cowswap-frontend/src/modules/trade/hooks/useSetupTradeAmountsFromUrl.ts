@@ -40,6 +40,9 @@ export function useSetupTradeAmountsFromUrl(options: SetupTradeAmountsParams): v
   const state = useDerivedTradeState()
   const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount } = state || {}
 
+  const hyperEvmSwap = state?.tradeType === TradeType.SWAP && isHyperEvmCurrency(inputCurrency ?? outputCurrency)
+  const resetBuy = hyperEvmSwap && state.orderKind === OrderKind.BUY
+
   const cleanParams = useCallback(() => {
     // Using browser API to have synchronous value of URL
     // Because cleanParams is called in setTimeout() which is not in sync with React rendering cycle
@@ -71,8 +74,10 @@ export function useSetupTradeAmountsFromUrl(options: SetupTradeAmountsParams): v
     const orderKind = params.get(TRADE_URL_ORDER_KIND_KEY) as OrderKind | null
     const sellAmount = getIntOrFloat(params.get(TRADE_URL_SELL_AMOUNT_KEY))
     const buyAmount = getIntOrFloat(params.get(TRADE_URL_BUY_AMOUNT_KEY))
-    const update: Partial<Writeable<ExtendedTradeRawState>> = {}
-    const hyperEvmSwap = state?.tradeType === TradeType.SWAP && isHyperEvmCurrency(inputCurrency ?? outputCurrency)
+    // Discard both legs of a previous BUY before restoring an explicit sell amount.
+    const update: Partial<Writeable<ExtendedTradeRawState>> = resetBuy
+      ? { inputCurrencyAmount: null, outputCurrencyAmount: null }
+      : {}
     if (hyperEvmSwap && sellAmount && !inputCurrency) return
 
     const isSellAmountValid = inputCurrency && sellAmount && +sellAmount > 0
@@ -87,7 +92,7 @@ export function useSetupTradeAmountsFromUrl(options: SetupTradeAmountsParams): v
     const hasSellAmount = !isFractionFalsy(sellCurrencyAmount)
     const hasBuyAmount = !isFractionFalsy(buyCurrencyAmount)
 
-    if (hasBuyAmount) {
+    if (hasBuyAmount && !onlySell) {
       update.outputCurrencyAmount = FractionUtils.serializeFractionToJSON(buyCurrencyAmount)
     }
 
@@ -95,16 +100,12 @@ export function useSetupTradeAmountsFromUrl(options: SetupTradeAmountsParams): v
       update.inputCurrencyAmount = FractionUtils.serializeFractionToJSON(sellCurrencyAmount)
     }
 
-    if (onlySell || (hyperEvmSwap && (orderKind || buyAmount))) {
-      delete update.outputCurrencyAmount
-
+    if (onlySell || resetBuy || (hyperEvmSwap && (orderKind || buyAmount))) {
       update.orderKind = OrderKind.SELL
-    } else {
-      if (orderKind) {
-        update.orderKind = orderKind
-      } else if (hasSellAmount || hasBuyAmount) {
-        update.orderKind = !hasSellAmount && hasBuyAmount ? OrderKind.BUY : OrderKind.SELL
-      }
+    } else if (orderKind) {
+      update.orderKind = orderKind
+    } else if (hasSellAmount || hasBuyAmount) {
+      update.orderKind = !hasSellAmount && hasBuyAmount ? OrderKind.BUY : OrderKind.SELL
     }
 
     // Reserve shared quote capacity for amounts entered by the user or supplied in the URL.
@@ -137,6 +138,6 @@ export function useSetupTradeAmountsFromUrl(options: SetupTradeAmountsParams): v
         onAmountsUpdate?.({ inputAmount: sellCurrencyAmount, outputAmount: buyCurrencyAmount })
       }
     }
-    // Trigger only when URL or assets are changed
-  }, [params, inputCurrency, outputCurrency, cleanParams, onlySell, state?.tradeType])
+    // Include late hydration of a stored BUY on a sell-only network.
+  }, [params, inputCurrency, outputCurrency, cleanParams, onlySell, state?.tradeType, hyperEvmSwap, resetBuy])
 }
