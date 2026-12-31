@@ -51,6 +51,10 @@ disruption. Its shared local limits are two calls per second and 24 per
 minute. A regular provider must agree on the block,
 including the transaction list. Missing or conflicting votes stop the read
 unless two providers agree.
+Chain ID checks require two header providers and two separate state providers
+to confirm chain 999. SwiftNodes or BlockReq can supply one missing header
+vote for this check. They cannot form a pair or resolve a split.
+
 PublicNode and Purroof normally handle state calls. When PublicNode
 misses the verified tip during its first two seconds, the relay waits
 450 ms and retries that exact block once. A persistent miss lowers the

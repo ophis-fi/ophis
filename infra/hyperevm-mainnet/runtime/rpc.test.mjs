@@ -742,6 +742,80 @@ test('BlockVectra only confirms known ancestors of the verified tip',async()=>{
   await assert.rejects(code(competing))
   assert.equal(r.report().sent['blockvectra.eth_getCode'],1)
 })
+test('chain identity can replace two absent header sources but still needs both independent pairs',{timeout:4400},async()=>{
+  for(const [ms,answer] of [[0,'0x3e7'],[1350,'0x3e7'],[0,'0x1']]){
+    const r=router(async (h,m)=>{
+      assert.equal(m,'eth_chainId')
+      if(h==='bloxroute'||h==='hypurr'){
+        if(ms)await new Promise(done=>setTimeout(done,ms))
+        throw Object.assign(Error(),{name:'TimeoutError'})
+      }
+      return h==='swift'?answer:'0x3e7'
+    })
+    if(answer==='0x3e7')assert.equal(await r.dispatch('net_version'),'999')
+    else await assert.rejects(r.dispatch('eth_chainId'))
+    for(const h of ['official','swift','publicnode','purroof'])assert.equal(r.report().sent[h+'.eth_chainId'],1)
+  }
+})
+test('chain identity never pairs two standbys, retries a refusal or breaks a split with a reserve',async()=>{
+  for(const mode of ['held','absent','split']){
+    const r=router(async h=>{
+      if(h==='bloxroute' || (h==='official' && mode!=='split') ||
+         (h==='hypurr' && mode==='absent') || (h==='swift' && mode==='held'))
+        throw Object.assign(Error(),{status:429})
+      return h==='official' && mode==='split'?'0x1':'0x3e7'
+    })
+    await assert.rejects(r.dispatch('eth_chainId'))
+    assert.equal(r.report().sent['blockreq.eth_chainId'],undefined)
+    if(mode==='split')assert.equal(r.report().sent['swift.eth_chainId'],undefined)
+    if(mode==='held'){
+      assert.equal(await r.dispatch('eth_chainId'),'0x3e7')
+      assert.equal(r.report().sent['swift.eth_chainId'],1)
+      assert.equal(r.report().sent['blockreq.eth_chainId'],1)
+    }
+  }
+})
+test('chain identity picks its reserve after a concurrent numbered read uses the Swift slot',async()=>{
+  const r=router(async (h,m,[key])=>{
+    if(m==='eth_getBlockByNumber')return block(key==='latest'?90:Number(key))
+    if(m==='eth_getBalance'){
+      if(h==='publicnode')throw Object.assign(Error(),{missingBlock:true})
+      return '0x1'
+    }
+    if(h==='bloxroute')await r.dispatch('eth_getBlockByNumber',['0x30',false],true)
+    if(h==='bloxroute'||h==='hypurr')throw Object.assign(Error(),{name:'TimeoutError'})
+    return '0x3e7'
+  })
+  await r.dispatch('eth_blockNumber')
+  await r.dispatch('eth_getBalance',[contracts[0],'0x59'])
+  assert.equal(await r.dispatch('eth_chainId'),'0x3e7')
+  const s=r.report().sent
+  assert.equal(s['swift.eth_getBlockByNumber'],1)
+  assert.equal(s['swift.eth_chainId'],undefined)
+  assert.equal(s['blockreq.eth_chainId'],1)
+})
+test('chain identity prefers BlockReq when a Swift header recently timed out',async t=>{
+  let time=1000
+  t.mock.method(performance,'now',()=>time)
+  const r=router(async (h,m,[key])=>{
+    if(m==='eth_getBlockByNumber' && h!=='swift')return block(key==='latest'?90:Number(key))
+    if(m==='eth_getBalance'){
+      if(h==='publicnode')throw Object.assign(Error(),{missingBlock:true})
+      return '0x1'
+    }
+    if(['bloxroute','hypurr','swift'].includes(h))throw Object.assign(Error(),{name:'TimeoutError'})
+    return '0x3e7'
+  })
+  await r.dispatch('eth_blockNumber')
+  await r.dispatch('eth_getBalance',[contracts[0],'0x59'])
+  await r.dispatch('eth_getBlockByNumber',['0x30',false],true)
+  time+=2000
+  assert.equal(await r.dispatch('eth_chainId'),'0x3e7')
+  const s=r.report().sent
+  assert.equal(s['swift.eth_getBlockByNumber'],1)
+  assert.equal(s['swift.eth_chainId'],undefined)
+  assert.equal(s['blockreq.eth_chainId'],1)
+})
 test('health can confirm chain ID after both state primaries refuse',async()=>{
   const r=router(async h=>{
     if(h==='publicnode'||h==='purroof')throw Object.assign(Error(),{status:429})

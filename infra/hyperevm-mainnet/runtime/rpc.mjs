@@ -259,6 +259,11 @@ export function router(send = transport, archive = () => undefined) {
       if (pool.length < 2) bad('state budget held')
     }
     async function vote(host) {
+      // Other header reads can use a slot or time out during the primary wait.
+      if (method === 'eth_chainId' && host === 'swift') {
+        host = ranked(['swift','blockreq']).pool[0]
+        if (!host) bad('header budget held')
+      }
       // During a primary hold, wait for the next burst slot without exceeding the standby's limits.
       if ((pinned || healthUntil) && reserves[host] && (host === 'blockvectra' || !available(host,performance.now()) || state.slice(0,2).some(h => {
         const peer = limits.get(h)
@@ -361,7 +366,7 @@ export function router(send = transport, archive = () => undefined) {
     if (pool.length >= 3 && votes.length && !(votes.length === 2 && pool[2] === 'blockvectra')) {
       let third = await vote(pool[2]).catch(() => undefined)
       // The reserves never arbitrate a split.
-      if ((snapshot || header) && votes.length === 1 && third === undefined && pool[3])
+      if ((snapshot || header || healthUntil) && votes.length === 1 && third === undefined && pool[3])
         third = await reserveVote().catch(() => undefined)
       if (third !== undefined && votes.some(v => equal(v,third))) {
         stats.fallback++
@@ -560,7 +565,9 @@ export function router(send = transport, archive = () => undefined) {
     if (method === 'eth_chainId' || method === 'net_version') {
       if (p.length) bad('unexpected parameter')
       return once('chain',30000,async () => {
-        const ids = await Promise.all([recent,state].map(pair => agree(pair,'eth_chainId',[],undefined,healthUntil)))
+        // Keep header and state voters disjoint. At least one regular header source must agree.
+        const headers = [...recent,'swift']
+        const ids = await Promise.all([headers,state].map(pair => agree(pair,'eth_chainId',[],undefined,healthUntil)))
         if (!ids.every(id => id === '0x3e7')) bad('wrong chain')
         return '0x3e7'
       }).then(chain => method === 'net_version' ? '999' : chain)
