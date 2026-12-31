@@ -1329,7 +1329,7 @@ test('unverified fee history cannot enlist BlockVectra for old blocks or a split
   for(const height of ['0x47',head.number]){
     const r=router(async (h,m,p)=>{
       if(m==='eth_getBlockByNumber')return head
-      if(h==='publicnode'||h==='purroof' && p[1]===head.number)
+      if(h==='publicnode'||(h==='purroof' && p[1]===head.number))
         return {oldestBlock:p[1],baseFeePerGas:['0x1',h==='publicnode'?'0x1':'0x2']}
       throw Object.assign(Error(),{status:429})
     })
