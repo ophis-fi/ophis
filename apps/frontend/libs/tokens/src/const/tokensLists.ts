@@ -1,4 +1,4 @@
-import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, HYPEREVM_ENABLED, HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import lpTokensList from './lpTokensList.json'
@@ -17,6 +17,7 @@ const _baseTokensLists = mapSupportedNetworks((chainId) => tokensList[chainId])
 export const DEFAULT_TOKENS_LISTS: ListsSourcesByNetwork = {
   ..._baseTokensLists,
   [ARC_CHAIN_ID]: tokensList['5042'],
+  ...(HYPEREVM_ENABLED && { [HYPEREVM_CHAIN_ID]: tokensList['999'] }),
   [10 as unknown as SupportedChainId]: tokensList['10' as unknown as keyof typeof tokensList],
   [4663 as unknown as SupportedChainId]: tokensList['4663' as unknown as keyof typeof tokensList],
 }

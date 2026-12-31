@@ -30,7 +30,9 @@ describe('partnerFeeDefault', () => {
   })
 
   it('OPHIS_DEFAULT_APP_DATA_PARTNER_FEE.recipient matches the canonical recipient', () => {
-    expect(OPHIS_DEFAULT_APP_DATA_PARTNER_FEE.every((fee) => fee.recipient === CANONICAL_OPHIS_PARTNER_FEE_RECIPIENT)).toBe(true)
+    expect(
+      OPHIS_DEFAULT_APP_DATA_PARTNER_FEE.every((fee) => fee.recipient === CANONICAL_OPHIS_PARTNER_FEE_RECIPIENT),
+    ).toBe(true)
   })
 
   it('OPHIS_DEFAULT_APP_DATA_PARTNER_FEE carries the spec-mandated price-improvement bps + maxVolumeBps', () => {
@@ -46,6 +48,15 @@ describe('partnerFeeDefault', () => {
       expect(isVolumeOnlyChain(5042)).toBe(true)
       expect(ophisAppDataPartnerFeeForChain(OPHIS_DEFAULT_APP_DATA_PARTNER_FEE, 5042, isStablePair)).toBeUndefined()
       expect(ophisVolumeOnlyFloorFee(5042, isStablePair)).toEqual({
+        volumeBps: 1,
+        recipient: CANONICAL_OPHIS_PARTNER_FEE_RECIPIENT,
+      })
+    })
+
+    it('uses the Ophis volume floor for HyperEVM', () => {
+      expect(isVolumeOnlyChain(999)).toBe(true)
+      expect(ophisAppDataPartnerFeeForChain(OPHIS_DEFAULT_APP_DATA_PARTNER_FEE, 999, false)).toBeUndefined()
+      expect(ophisVolumeOnlyFloorFee(999, false)).toEqual({
         volumeBps: 1,
         recipient: CANONICAL_OPHIS_PARTNER_FEE_RECIPIENT,
       })

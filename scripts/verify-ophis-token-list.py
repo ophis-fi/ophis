@@ -22,6 +22,7 @@ RPCS = {
     56: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.bnbchain.org"],
     100: ["https://gnosis-rpc.publicnode.com", "https://rpc.gnosischain.com"],
     137: ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"],
+    999: ["https://hyperliquid-rpc.publicnode.com", "https://rpc.purroofgroup.com"],
     4663: ["https://robinhood-rpc.publicnode.com", "https://hood-rpc.pastrylabs.cloud"],
     8453: ["https://base-rpc.publicnode.com", "https://mainnet.base.org"],
     9745: ["https://rpc.plasma.to", "https://plasma.drpc.org"],

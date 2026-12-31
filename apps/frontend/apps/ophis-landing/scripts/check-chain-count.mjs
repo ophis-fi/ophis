@@ -135,6 +135,9 @@ if (!sortedBlock) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
+  if (entries.filter((entry) => entry === '...HYPEREVM_ENABLED_CHAIN_IDS').length !== 1) {
+    failures.push('The selector must declare the conditional HyperEVM market exactly once')
+  }
   for (const entry of entries) {
     const num = entry.match(/^(\d+)(?:\s+as\b[\w\s.]*)?$/)
     const member = entry.match(/^(?:SupportedChainId|AdditionalTargetChainId)\.(\w+)(?:\s+as\b[\w\s.]*)?$/)
@@ -147,6 +150,16 @@ if (!sortedBlock) {
         failures.push('Arc chain definition drifted; review its advertised chain ID')
       } else {
         appIds.push(5042)
+      }
+    } else if (entry === '...HYPEREVM_ENABLED_CHAIN_IDS') {
+      // The app offers one conditional market outside the general network list.
+      const source = readFileSync(resolve(root, '../../libs/common-const/src/hyperevm.const.ts'), 'utf8')
+      const market = /HyperEVM \(chain 999\)[^.\n]*native HYPE and USDT0/
+      if (!/^export const HYPEREVM_CHAIN_ID = 999 as SupportedChainId$/m.test(source) ||
+          !/^export const HYPEREVM_ENABLED = HYPEREVM_LOCAL \|\| HYPEREVM_TRADING$/m.test(source) ||
+          !/^export const HYPEREVM_ENABLED_CHAIN_IDS: SupportedChainId\[\] = HYPEREVM_ENABLED \? \[HYPEREVM_CHAIN_ID\] : \[\]$/m.test(source) ||
+          !market.test(llms) || !market.test(readFileSync(resolve(root, 'src/pages/supported-chains.astro'), 'utf8'))) {
+        failures.push('HyperEVM must remain a conditional HYPE and USDT0 market on chain 999')
       }
     } else if (num) {
       appIds.push(Number(num[1]))

@@ -263,6 +263,13 @@
       "source": "https://swap.ophis.fi/api/pons-token-list"
     }
   ],
+  "999": [
+    {
+      "priority": 1,
+      "enabledByDefault": true,
+      "source": "https://swap.ophis.fi/token-lists/ophis.json"
+    }
+  ],
   "5042": [
     {
       "priority": 1,

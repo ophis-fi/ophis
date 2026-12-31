@@ -1,4 +1,4 @@
-import { ARC_ENABLED_CHAIN_IDS } from '@cowprotocol/common-const'
+import { ARC_ENABLED_CHAIN_IDS, HYPEREVM_ENABLED_CHAIN_IDS } from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 // Ophis fork: Optimism (10) is treated as a primary supported chain at the
@@ -14,8 +14,8 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 // FE list) had no matching entry → `find()` returned undefined → `.id`
 // threw → entire SPA crashed at boot with "Cannot read properties of
 // undefined (reading 'id')".
-// Retired chains must stay absent from both this set and wagmi runtime chains.
-const OPHIS_EXTRA_CHAINS = new Set<number>([10, 4663, ...ARC_ENABLED_CHAIN_IDS])
+// Keep local chain flags identical across this set, the network connector and wagmi.
+const OPHIS_EXTRA_CHAINS = new Set<number>([10, 4663, ...ARC_ENABLED_CHAIN_IDS, ...HYPEREVM_ENABLED_CHAIN_IDS])
 
 export function isSupportedChainId(chainId: number | undefined): chainId is SupportedChainId {
   return typeof chainId === 'number' && (chainId in SupportedChainId || OPHIS_EXTRA_CHAINS.has(chainId))

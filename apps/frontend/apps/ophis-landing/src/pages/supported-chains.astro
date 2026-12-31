@@ -125,7 +125,7 @@ const webPage = {
         <div class="intro">
           <p class="eyebrow">Batch auctions</p>
           <h2 class="serif" id="evmTitle">EVM networks.</h2>
-          <p class="lede">Match the chain ID in your wallet to the network that holds your assets. Ophis runs settlement on {sovereignList}. CoW Protocol hosts the other auctions.</p>
+          <p class="lede">Match the chain ID in your wallet to the network that holds your assets. In the table, Ophis runs settlement on {sovereignList}. CoW Protocol hosts the other listed auctions.</p>
           <a class="more" href="/pricing/">Compare settlement fees <span aria-hidden="true">→</span></a>
           <details id="article-section-1">
             <summary>Smart Save on EVM networks</summary>
@@ -153,6 +153,7 @@ const webPage = {
             ))}
           </tbody>
         </table>
+        <p class="note">When HyperEVM (chain 999) appears in Swap, the Ophis orderbook supports exact-input swaps between native HYPE and USDT0. Hypercore spot balances use the separate Hyperliquid route.</p>
       </section>
     </div>
 
@@ -306,6 +307,7 @@ const webPage = {
   .destinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px 0 0; padding: 0; border-top: 1px solid var(--ophis-fg); }
   .destinations li { padding: 16px 0; border-bottom: 1px solid var(--ophis-border); font-size: 15px; }
   .note { font-size: 14px; }
+  #chains > .note { grid-column: 1 / -1; }
   details { margin-top: 24px; border-top: 1px solid var(--ophis-border); }
   details + details { margin: 0; }
   details[open] { padding-bottom: 22px; }

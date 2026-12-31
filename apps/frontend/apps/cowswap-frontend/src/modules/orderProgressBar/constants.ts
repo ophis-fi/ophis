@@ -1,4 +1,4 @@
-import { ARC_CHAIN_ID, getAvailableChainsText } from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, getAvailableChainsText, HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { MessageDescriptor } from '@lingui/core'
@@ -92,6 +92,7 @@ export const TRADE_ON_NEW_CHAINS_BENEFIT = msg`Ophis is live on ${availableChain
 
 export const CHAIN_SPECIFIC_BENEFITS: Record<SupportedChainId, MessageDescriptor[]> = {
   [ARC_CHAIN_ID]: [msg`Your signed order sets the minimum amount you receive.`],
+  [HYPEREVM_CHAIN_ID]: [msg`Your signed order sets the minimum amount you receive.`],
   [SupportedChainId.MAINNET]: [TRADE_ON_NEW_CHAINS_BENEFIT, ...COW_SWAP_BENEFITS],
   [SupportedChainId.ARBITRUM_ONE]: COW_SWAP_BENEFITS,
   [SupportedChainId.BASE]: COW_SWAP_BENEFITS,
@@ -126,6 +127,13 @@ export type ChainAggregationInfo = {
 }
 
 export const CHAIN_AGGREGATION_INFO: Partial<Record<SupportedChainId, ChainAggregationInfo>> = {
+  [HYPEREVM_CHAIN_ID]: {
+    headline: 'Ophis checks eligible HyperEVM pools for HYPE and USDT0.',
+    sources: [
+      { solver: 'HyperEVM solver 1', covers: 'Project X, HyperSwap, RamsesX, Hybra V3 and UltraSolid' },
+      { solver: 'HyperEVM solver 2', covers: 'KittenSwap, Hybra V4, WOOFi and Nest' },
+    ],
+  },
   // Ophis fork: OP mainnet (chain 10)
   [10 as unknown as SupportedChainId]: {
     headline: 'Ophis aggregates liquidity across Optimism.',

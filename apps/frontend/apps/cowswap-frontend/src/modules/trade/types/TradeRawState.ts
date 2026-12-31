@@ -2,6 +2,10 @@ import {
   ARC_CHAIN_ID,
   ARC_USDC,
   ARC_EURC,
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_ENABLED,
+  HYPEREVM_USDT0,
+  NATIVE_CURRENCIES,
   TokenWithLogo,
   USDC,
   WRAPPED_NATIVE_CURRENCIES as WETH,
@@ -40,6 +44,9 @@ export type TradeCurrencies = {
 }
 
 export function getDefaultCurrencies(chainId: SupportedChainId | null): TradeCurrencies {
+  if (HYPEREVM_ENABLED && chainId === HYPEREVM_CHAIN_ID) {
+    return { inputCurrency: NATIVE_CURRENCIES[chainId], outputCurrency: HYPEREVM_USDT0 }
+  }
   if (chainId === ARC_CHAIN_ID) return { inputCurrency: ARC_USDC, outputCurrency: ARC_EURC }
   return {
     inputCurrency: chainId ? WETH[chainId] || null : null,

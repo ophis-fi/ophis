@@ -11,6 +11,8 @@ import { msg } from '@lingui/core/macro'
 import JSBI from 'jsbi'
 import ms from 'ms.macro'
 
+import { HYPEREVM_CHAIN_ID } from './hyperevm.const'
+
 export const ZERO_FRACTION = new Fraction(0)
 export const ZERO = JSBI.BigInt(0)
 
@@ -84,7 +86,8 @@ export function getEthFlowContractAddresses(env: CowEnv, chainId: SupportedChain
     return ophisOverride
   }
 
-  if (env === 'prod') {
+  // Chain 999 has one opt-in EthFlow deployment and no legacy Barn contract.
+  if (env === 'prod' || chainId === HYPEREVM_CHAIN_ID) {
     return ETH_FLOW_ADDRESSES[chainId]
   }
 

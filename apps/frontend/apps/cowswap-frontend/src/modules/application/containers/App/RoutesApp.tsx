@@ -1,9 +1,11 @@
 import { lazy, ReactNode, Suspense, useEffect } from 'react'
 
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED } from '@cowprotocol/common-const'
+
 import { OphisPageLoader } from 'ophis/components'
 import { ASSET_SWAP_PREVIEW } from 'ophis/components/AssetSwap/assetSwapPreview.const'
 import { IntentEntry } from 'ophis/components/intent'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router'
 
 import { RedirectPathToSwapOnly, RedirectToPath } from 'legacy/pages/Swap/redirects'
 
@@ -19,7 +21,7 @@ import {
   AccountProxiesPage,
 } from 'modules/accountProxy'
 
-import { Routes as RoutesEnum, RoutesValues, YIELD_AVAILABLE } from 'common/constants/routes'
+import { Routes as RoutesEnum, RoutesValues, TRADE_WIDGET_PREFIX, YIELD_AVAILABLE } from 'common/constants/routes'
 import Account from 'pages/Account'
 import { AdvancedOrdersPage } from 'pages/AdvancedOrders/AdvancedOrders.page'
 import AnySwapAffectedUsers from 'pages/error/AnySwapAffectedUsers'
@@ -218,6 +220,16 @@ const lazyRoutes: LazyRouteProps[] = [
 ]
 
 export function RoutesApp(): ReactNode {
+  const { pathname } = useLocation()
+  const [, chain] = pathname.split('/')
+  if (Number(chain) === HYPEREVM_CHAIN_ID) {
+    const swap = `${TRADE_WIDGET_PREFIX}/swap`
+    if (!HYPEREVM_ENABLED) return <Navigate to={swap} replace />
+    if (!matchPath(RoutesEnum.SWAP, pathname) || matchPath(RoutesEnum.HOOKS, pathname)) {
+      return <Navigate to={`/${HYPEREVM_CHAIN_ID}${swap}`} replace />
+    }
+  }
+
   return (
     <Routes>
       {ASSET_SWAP_PREVIEW && (

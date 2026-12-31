@@ -31,6 +31,7 @@ import {
   XLAYER_CHAIN_ID,
   XLAYER_LOGO,
 } from './bridgeDestination.const'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED } from './hyperevm.const'
 import { TokenWithLogo } from './types'
 
 export const NATIVE_CURRENCY_ADDRESS = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'
@@ -45,6 +46,16 @@ const ETHEREUM_WRAPPED_TOKEN_LOGO = WRAPPED_NATIVE_CURRENCIES_SDK[SupportedChain
 
 export const WRAPPED_NATIVE_CURRENCIES: Record<SupportedChainId, TokenWithLogo> = {
   ...mapSupportedNetworks(getTokenWithLogoFromWrappedNativeCurrency),
+  ...(HYPEREVM_ENABLED && {
+    [HYPEREVM_CHAIN_ID]: new TokenWithLogo(
+      HYPERLIQUID_LOGO,
+      HYPEREVM_CHAIN_ID,
+      '0x5555555555555555555555555555555555555555',
+      18,
+      'WHYPE',
+      'Wrapped HYPE',
+    ),
+  }),
   // Ophis fork: WETH on OP mainnet
   [10 as unknown as SupportedChainId]: new TokenWithLogo(
     undefined,
@@ -130,6 +141,16 @@ export const WRAPPED_NATIVE_CURRENCIES: Record<SupportedChainId, TokenWithLogo> 
 export const NATIVE_CURRENCIES: Record<TargetChainId, TokenWithLogo> = {
   [ARC_CHAIN_ID]: new TokenWithLogo(ARC_USDC.logoURI, ARC_CHAIN_ID, NATIVE_CURRENCY_ADDRESS, 18, 'USDC', 'USDC (gas)'),
   ...mapAllNetworks(getTokenWithLogoFromNativeCurrency),
+  ...(HYPEREVM_ENABLED && {
+    [HYPEREVM_CHAIN_ID]: new TokenWithLogo(
+      HYPERLIQUID_LOGO,
+      HYPEREVM_CHAIN_ID,
+      NATIVE_CURRENCY_ADDRESS,
+      18,
+      'HYPE',
+      'Hyperliquid',
+    ),
+  }),
   // Native ETH on Optimism (chain 10). OP IS in the SDK's
   // AdditionalTargetChainId, so `mapAllNetworks` would otherwise give it the
   // SDK's non-standard native address (0xDeAd…0000). The trading SDK's
