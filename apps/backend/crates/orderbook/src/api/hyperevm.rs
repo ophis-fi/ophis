@@ -13,7 +13,7 @@ use {
         sync::Arc,
         time::{Duration, SystemTime},
     },
-    tokio::sync::Mutex,
+    tokio::sync::{Mutex, MutexGuard},
 };
 
 pub(super) const READY: &str = "/api/hyperevm/ready";
@@ -42,25 +42,25 @@ impl Admission {
         route.layer(middleware::from_fn_with_state(self.clone(), admit))
     }
 
-    async fn current(&self, since: SystemTime) -> bool {
-        let Some(path) = self.proof.as_ref() else {
-            return false;
-        };
-        let Ok(meta) = tokio::fs::symlink_metadata(path).await else {
-            return false;
-        };
-        let Ok(issued) = meta.modified() else {
-            return false;
-        };
-        meta.is_file()
-            && meta.len() == REVISION.len() as u64
-            && issued > since
+    async fn current(&self) -> Option<MutexGuard<'_, SystemTime>> {
+        let path = self.proof.as_ref()?;
+        // An order may consume the proof while we read it without the lock.
+        let snapshot = *self.since.try_lock().ok()?;
+        let meta = tokio::fs::symlink_metadata(path).await.ok()?;
+        let issued = meta.modified().ok()?;
+        if !meta.is_file()
+            || meta.len() != REVISION.len() as u64
+            || issued <= snapshot
+            || tokio::fs::read(path).await.ok()? != REVISION.as_bytes()
+        {
+            return None;
+        }
+        let since = self.since.try_lock().ok()?;
+        (*since == snapshot
             && issued
                 .elapsed()
-                .is_ok_and(|age| age < Duration::from_secs(8))
-            && tokio::fs::read(path)
-                .await
-                .is_ok_and(|value| value == REVISION.as_bytes())
+                .is_ok_and(|age| age < Duration::from_secs(8)))
+        .then_some(since)
     }
 }
 
@@ -77,21 +77,20 @@ impl Drop for Submission<'_> {
 
 async fn admit(State(gate): State<Admission>, request: Request, next: Next) -> Response {
     let mut result = StatusCode::SERVICE_UNAVAILABLE.into_response();
-    if let Ok(mut since) = gate.since.try_lock()
-        && gate.current(*since).await
-    {
+    if let Some(mut since) = gate.current().await {
         if request.method() == Method::PUT {
             // The native SDK uploads app data immediately before asking the wallet to send.
             // Recheck after the upload, without holding the order lock during the write.
             drop(since);
             let uploaded = next.run(request).await;
-            if let Ok(since) = gate.since.try_lock()
-                && gate.current(*since).await
-            {
+            if gate.current().await.is_some() {
                 result = uploaded;
             }
+        } else if request.uri().path() == READY {
+            drop(since);
+            result = next.run(request).await;
         } else {
-            let mut submission = Submission((request.uri().path() != READY).then_some(&mut *since));
+            let mut submission = Submission(Some(&mut *since));
             result = next.run(request).await;
             if result.status().is_client_error() {
                 submission.0 = None;
@@ -151,8 +150,9 @@ mod tests {
         };
         assert_eq!(upload("/upload").await.status(), 503);
         fs::write(&proof, REVISION).unwrap();
-        assert_eq!(upload("/upload").await.status(), 201);
-        assert_eq!(upload("/upload").await.status(), 201);
+        let (first, second) = tokio::join!(upload("/upload"), upload("/upload"));
+        assert_eq!(first.status(), 201);
+        assert_eq!(second.status(), 201);
         let reply = upload("/interrupted").await;
         assert_eq!(reply.status(), 503);
         assert_eq!(reply.headers()[CACHE_CONTROL], "no-store");
@@ -205,8 +205,9 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(10)).await;
         fs::write(&file, REVISION).unwrap();
         assert_eq!(call("POST", READY).await.status(), 204);
-        let restart = SystemTime::now() + Duration::from_secs(1);
-        assert!(!gate.current(restart).await);
+        *gate.since.lock().await = SystemTime::now() + Duration::from_secs(1);
+        assert_eq!(call("POST", READY).await.status(), 503);
+        *gate.since.lock().await = UNIX_EPOCH;
         fs::File::open(&file)
             .unwrap()
             .set_modified(UNIX_EPOCH + Duration::from_secs(1))
