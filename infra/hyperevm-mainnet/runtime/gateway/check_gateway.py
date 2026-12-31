@@ -60,13 +60,15 @@ if __name__ == "__main__":
         assert all("Authorization" not in h and "Cookie" not in h for _, _, h, _ in server.calls)
         check("POST", path, 200, body=b"{}")
         start = time.monotonic()
-        with ThreadPoolExecutor(1) as pool:
-            delayed = pool.submit(check, "POST", path, 200, **{"CF-Connecting-IP": "192.0.2.1"})
+        with ThreadPoolExecutor(2) as pool:
+            delayed = [pool.submit(check, "POST", path, 200, **{"CF-Connecting-IP": f"192.0.2.{i}"})
+                       for i in (1, 2)]
             time.sleep(0.3)
-            check("POST", path, 429, **{"CF-Connecting-IP": "192.0.2.2"})
+            check("POST", path, 429, **{"CF-Connecting-IP": "192.0.2.3"})
             check("GET", "/api/v1/version", 200)
-            delayed.result()
+            for request in delayed:
+                request.result()
         assert 4 < time.monotonic() - start < 8
-        assert sum(p == path for _, p, _, _ in server.calls) == 2
+        assert sum(p == path for _, p, _, _ in server.calls) == 3
         server.shutdown()
         print("Gateway routes, headers, admission and shared quote limit passed.")

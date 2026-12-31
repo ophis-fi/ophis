@@ -21,6 +21,11 @@ pub async fn post_quote_handler(
     State(state): State<Arc<AppState>>,
     Json(request): Json<OrderQuoteRequest>,
 ) -> Response {
+    if state.contracts.chain_id == 999
+        && let Some(pause) = hyperevm_fee_pause(state.current_block_stream.borrow().base_fee)
+    {
+        return pause;
+    }
     let calculate = || state.quotes.calculate_quote(&request);
     let result = if state.contracts.chain_id == 999 && request.price_quality != PriceQuality::Fast {
         let budget = request
@@ -40,6 +45,20 @@ pub async fn post_quote_handler(
         .map(Json)
         .inspect_err(|err| tracing::warn!(%err, ?request, "post_quote error"))
         .into_response()
+}
+
+// Admission requires the refund cap to cover a 12.5% increase and the tip
+// in pilot.py. Skip both solver requests when the verified header rules it out.
+fn hyperevm_fee_pause(base_fee: u64) -> Option<Response> {
+    const REFUND_CAP: u64 = 1_500_000_000;
+    const REFUND_TIP: u64 = 1_000_000;
+    let max_base = (REFUND_CAP - REFUND_TIP) * 8 / 9;
+    (!(1..=max_base).contains(&base_fee)).then(|| {
+        super::retryable_upstream_reply(
+            "InternalServiceError",
+            "HyperEVM gas is unavailable or above the refund limit. Retry later.",
+        )
+    })
 }
 
 // A pool can move between quote and simulation. Reprice once on a newer
@@ -143,6 +162,19 @@ mod tests {
         shared::order_quoting::{CalculateQuoteError, EstimatorKind},
         std::{str::FromStr, time::Duration},
     };
+
+    #[tokio::test]
+    async fn hyperevm_refund_fee_boundary_returns_a_retryable_response() {
+        assert!(hyperevm_fee_pause(1_332_444_444).is_none());
+        for fee in [0, 1_332_444_445, u64::MAX] {
+            let response = hyperevm_fee_pause(fee).unwrap();
+            assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+            assert_eq!(response.headers()["retry-after"], "1");
+            let body = response_body(response).await;
+            let error: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(error["errorType"], "InternalServiceError");
+        }
+    }
 
     #[tokio::test(start_paused = true)]
     async fn hyperevm_retry_shares_the_original_deadline() {

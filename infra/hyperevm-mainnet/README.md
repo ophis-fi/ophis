@@ -87,6 +87,11 @@ and requires agreement at the same height. The existing driver client
 caches a successful estimate for five seconds. Settlement and refund
 checks retain their own fee ceilings and fresh admission checks.
 
+On chain 999 the orderbook checks the verified block's base fee before
+requesting solver quotes. It returns HTTP 503 when the fee is zero or the
+1.5 gwei refund limit cannot cover the fee, a 12.5% margin and the
+0.001 gwei refund tip. This early check cannot authorize an order.
+
 The orderbook caches a HYPE reference price for up to 30 seconds. The
 autopilot cache holds a price for up to 90 seconds. A missing driver estimate
 on HyperEVM remains retryable. If both solvers time out, check the next
@@ -122,9 +127,11 @@ on the Mac at `host.docker.internal:18099`. Keep the filesystem read-only,
 mount an 8 MiB tmpfs at `/tmp`, drop all capabilities and disable privilege
 escalation. The gateway expects the Host header `hyperevm.ophis.fi`. Only a
 trusted tunnel may supply the client IP header. Keep the port unpublished
-during rehearsal. The configured ceiling of twelve quotes per minute is
-shared across all clients. One extra request may wait up to five seconds.
-This limit does not establish a provider guarantee.
+during rehearsal. All clients share a sustained limit of twelve quotes
+per minute. Short bursts can use up to six additional slots. The gateway
+spaces forwarded quotes 2.5 seconds apart and queues at most two for up
+to five seconds. Excess requests receive HTTP 429. These settings do
+not guarantee RPC availability.
 
 Run `check_gateway.py` in a separate Python container sharing the test
 gateway's network namespace. Set the test gateway's network to `none` and
