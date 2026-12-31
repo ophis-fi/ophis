@@ -143,8 +143,11 @@ export function router(send = transport, archive = () => undefined) {
     if (pool[3] && !slow(pool[3]) && t < limits.get(pool[2])?.slowUntil + 30000)
       [pool[2],pool[3]] = [pool[3],pool[2]]
     // The public trial only serves recent blocks. Keep at least one regular source.
-    if (near && !pool.includes('swift') && !slow(pool[0]) && pool.some(slow) && available('blockreq',t) && !slow('blockreq')) {
-      const i = pool.findIndex(slow)
+    // Two held sources are already absent from the pool. Preserve the same reserve as for slow peers.
+    const delayed = pool.findIndex(slow)
+    if (near && !pool.includes('swift') && delayed !== 0 && (delayed > 0 || pool.length === 2) &&
+        available('blockreq',t) && !slow('blockreq')) {
+      const i = delayed > 0 ? delayed : pool.length
       pool.splice(i,0,'blockreq')
       // Prefer other header sources after 60 official requests to leave room for gas votes.
       const j = pool.indexOf('official')
@@ -211,7 +214,9 @@ export function router(send = transport, archive = () => undefined) {
       throw e
     } finally { if (timer) clearTimeout(timer) }
   }
-  async function agree(pool,method,params) {
+  // Re-rank after both primaries fail. Keep the gas reserve and never re-use a voter.
+  const untried = (pool, peers) => peers.filter(h => h !== pool[0] && h !== pool[1])
+  async function agree(pool,method,params,refreshHeaders) {
     const block = params[method === 'eth_getStorageAt' ? 2 : 1]
     const snapshot = pool === state || pool === fees
     const pinned = snapshot && (block?.requireCanonical || number(block))
@@ -283,7 +288,9 @@ export function router(send = transport, archive = () => undefined) {
         }
         try {
           const result = Promise.any([pair(left,right),pair(left,spare),pair(right,spare)])
-          if (!header) {
+          // A quick rejection still leaves time to replace missing votes.
+          const settledEarly = () => true
+          if (!header || await beforeStandby(result.then(settledEarly,settledEarly))) {
             try { return await result } catch {
               // Only replace an absent vote. Two different replies remain a conflict.
               const votes = fulfilled(await Promise.allSettled([left,right,spare]))
@@ -292,8 +299,6 @@ export function router(send = transport, archive = () => undefined) {
               return await pair(votes[0],reserveVote())
             }
           }
-          const early = await beforeStandby(result)
-          if (early !== undefined) return early
           // A second stall can also block backfill. Keep all comparisons on the same numbered block.
           const extra = pool[3] || ranked(fullHeaders).pool.find(h => !pool.includes(h))
           if (!extra) return await result
@@ -307,7 +312,9 @@ export function router(send = transport, archive = () => undefined) {
     }
     const first = await settled
     let votes = fulfilled(first)
-    if (pinned && !votes.length && pool[3]) {
+    if (refreshHeaders && !votes.length)
+      pool = [...pool.slice(0,2),...untried(pool,refreshHeaders())]
+    if ((pinned || header) && !votes.length && pool[3]) {
       const last = pool[4]
       pool = pool.slice(2,4)
       votes = fulfilled(await Promise.allSettled(pool.map(vote)))
@@ -318,7 +325,7 @@ export function router(send = transport, archive = () => undefined) {
     if (pool.length >= 3 && votes.length) {
       let third = await vote(pool[2]).catch(() => undefined)
       // The reserves never arbitrate a split.
-      if (snapshot && votes.length === 1 && third === undefined && pool[3])
+      if ((snapshot || header) && votes.length === 1 && third === undefined && pool[3])
         third = await reserveVote().catch(() => undefined)
       if (third !== undefined && votes.some(v => matches(method,v,third))) {
         stats.fallback++
@@ -398,6 +405,10 @@ export function router(send = transport, archive = () => undefined) {
       const both = Promise.all(primary)
       let votes = pool[2] ? await beforeStandby(both) : await both
       let first, spare, block
+      if (votes && votes.every(v => v === null)) {
+        const backup = untried(pool,headerPool(recent)).slice(0,2)
+        if (backup.length === 2) block = await confirm(backup,await Promise.all(backup.map(request)))
+      }
       if (!votes) {
         first = await Promise.race([...primary,null])
         if (fresh(first)) {
@@ -487,7 +498,8 @@ export function router(send = transport, archive = () => undefined) {
     const near = number(key) && !!tip && depth >= 0 && depth <= 10
     const started = generation
     const fetchHeader = async () => {
-      const value = await agree(headerPool(pool,near,depth),method,p)
+      const peers = () => headerPool(pool,near,depth)
+      const value = await agree(peers(),method,p,peers)
       if (started !== generation) bad('changed chain')
       return remember(verify(value,key))
     }

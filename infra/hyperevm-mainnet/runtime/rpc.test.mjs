@@ -137,7 +137,8 @@ test('two held header sources yield to two fresh peers without spending the held
     if(key==='latest')return headers.get(h==='official'?21:20)
     return headers.get(Number(key))
   })
-  await assert.rejects(r.dispatch('eth_blockNumber'))
+  // Both primary requests fail immediately. Do not lose the first poll.
+  assert.equal(await r.dispatch('eth_blockNumber'),'0x14')
   assert.equal(await r.dispatch('eth_blockNumber'),'0x14')
   assert.equal((await r.dispatch('eth_getBlockByNumber',['0xf',false])).number,'0xf')
   assert.deepEqual(seen,['bloxroute','hypurr','official','publicnode','official','official','publicnode'])
@@ -293,6 +294,41 @@ test('a joint primary outage needs a new pair with a common height and never fou
     } finally {clearTimeout(safety);release(null)}
   }))
 })
+test('fast header failures only replace missing votes at the original height',async()=>{
+  const header=block(15),split={...header,transactions:['other']}
+  for(const [answers,ok] of [
+    [[null,null,header,header],true],[[header,null,null,header],true],
+    [[null,null,header,null],false],[[null,null,header,split],false],
+    [[header,null,split],false],[[null,null,block(14),block(14)],false],
+  ]){
+    const seen=[]
+    const r=router(async(h,m,[key])=>{
+      seen.push([h,key])
+      return answers[seen.length-1]
+    })
+    const read=r.dispatch('eth_getBlockByNumber',['0xf',false])
+    if(ok)assert.deepEqual(await read,header)
+    else await assert.rejects(read)
+    assert.deepEqual(seen,['bloxroute','hypurr','official','publicnode'].slice(0,answers.length).map(h=>[h,'0xf']))
+  }
+})
+test('a late missing header can still use the remaining untried source',{timeout:3200},async()=>{
+  const header=block(15),seen=[]
+  let release
+  const slow=new Promise(done=>{release=done})
+  const r=router(async h=>{
+    seen.push(h)
+    if(h==='bloxroute')return slow
+    if(h==='hypurr')return null
+    release(null)
+    return header
+  })
+  const safety=setTimeout(()=>release(null),2100)
+  try {
+    assert.deepEqual(await r.dispatch('eth_getBlockByNumber',['0xf',false]),header)
+    assert.deepEqual(seen,['bloxroute','hypurr','official','publicnode'])
+  } finally {clearTimeout(safety);release(null)}
+})
 test('a numbered block can use two agreeing standbys after two stalls, never one',{timeout:4400},async()=>{
   await Promise.all(['match','split','missing'].map(async mode=>{
     const header=block(15),calls=[]
@@ -353,10 +389,10 @@ test('a timed-out provider yields header priority and remains a last resort',asy
   assert.equal(await r.dispatch('eth_blockNumber'),'0x1e')
   assert.deepEqual(seen.splice(0),['bloxroute','official'])
   time=4000
-  await assert.rejects(r.dispatch('eth_getBlockByNumber',['0x1d',false]))
-  assert.deepEqual(seen.splice(0),['publicnode','bloxroute','official'])
   assert.equal((await r.dispatch('eth_getBlockByNumber',['0x1d',false])).number,'0x1d')
-  assert.deepEqual(seen.splice(0),['bloxroute','blockreq','hypurr'])
+  assert.deepEqual(seen.splice(0),['publicnode','bloxroute','official','blockreq','hypurr'])
+  assert.equal((await r.dispatch('eth_getBlockByNumber',['0x1d',false],true)).number,'0x1d')
+  assert.deepEqual(seen.splice(0),['bloxroute','hypurr'])
   time=66000
   assert.equal(await r.dispatch('eth_blockNumber'),'0x1e')
   assert.deepEqual(seen,['bloxroute','hypurr'])
@@ -380,13 +416,12 @@ test('only recent heights can use the extra header vote, with two calls per seco
   await r.dispatch('eth_blockNumber')
   const recent=()=>r.dispatch('eth_getBlockByNumber',['0x1d',false],true)
   time=2000
-  await assert.rejects(recent())
+  assert.equal((await recent()).number,'0x1d')
   await assert.rejects(r.dispatch('eth_getBlockByNumber',['0x8',false]))
-  assert.deepEqual(seen,[])
+  assert.deepEqual(seen,[2000])
   split=true
   await assert.rejects(recent())
   split=false
-  assert.equal((await recent()).number,'0x1d')
   await assert.rejects(recent())
   assert.deepEqual(seen,[2000,2000])
   for(let n=0;n<11;n++){
@@ -406,22 +441,28 @@ test('a moving gas estimate needs two equal prices in the same round',async()=>{
   assert.equal(reads,14)
   await assert.rejects(router(async()=>null).dispatch('eth_gasPrice'))
 })
-test('a joint slowdown preserves official gas capacity when recent blocks have two other sources',async t=>{
+for(const failure of ['timeout','throttle'])for(const selector of ['latest','0x1b'])
+test('a joint '+failure+' preserves official gas capacity for '+selector,async t=>{
   let time=1000
   t.mock.method(performance,'now',()=>time)
   const seen=[]
   const r=router(async(h,m,[key])=>{
     seen.push(h)
     if(m==='eth_gasPrice')return '0x1'
-    if(time>1000&&['bloxroute','hypurr'].includes(h))throw new DOMException('slow','TimeoutError')
+    if(time>1000&&['bloxroute','hypurr'].includes(h)){
+      if(failure==='throttle')throw Object.assign(Error(),{status:429})
+      throw new DOMException('slow','TimeoutError')
+    }
     return block(key==='latest'?30:Number(key))
   })
   await r.dispatch('eth_blockNumber')
   const read=()=>r.dispatch('eth_getBlockByNumber',['0x1c',false],true)
   for(let n=0;n<60;n++)await read()
   time+=1200
-  await assert.rejects(r.dispatch('eth_blockNumber'))
   seen.length=0
+  const head=await r.dispatch('eth_getBlockByNumber',[selector,false],true)
+  assert.equal(head.number,selector==='latest'?'0x1e':selector)
+  assert.deepEqual(seen.splice(0),['bloxroute','hypurr','publicnode','blockreq'])
   await read()
   assert.deepEqual(seen.splice(0),['publicnode','blockreq'])
   assert.equal(await r.dispatch('eth_gasPrice'),'0x1')
