@@ -1,5 +1,8 @@
 import { useCallback, useMemo } from 'react'
 
+import { HYPEREVM_CHAIN_ID, HYPEREVM_USDT0, NATIVE_CURRENCY_ADDRESS } from '@cowprotocol/common-const'
+import { getCurrencyAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 
 import { useLingui } from '@lingui/react/macro'
@@ -44,7 +47,7 @@ export function useHandleSwap(
   const { maximumSendSellAmount } = useAmountsToSignFromQuote() || {}
   const needsApproval = useNeedsApproval(maximumSendSellAmount) && tradeFlowType !== FlowType.EOA_ETH_FLOW
   const context = useTradeFlowContext(params)
-  const tradeFlowContext = context && fundingAmount && isBridgeQuoteRecipientCurrent(context) ? context : null
+  const tradeFlowContext = context && fundingAmount && supportsOrderFlow(context, tradeFlowType) ? context : null
   const safeBundleFlowContext = useSafeBundleFlowContext()
   const isBridge = getAreBridgeCurrencies(
     tradeFlowContext?.context.inputAmount.currency,
@@ -166,6 +169,21 @@ export function useHandleSwap(
   return useMemo(
     () => ({ callback, contextIsReady, waitTiming: getWaitTiming(tradeFlowContext) }),
     [callback, contextIsReady, tradeFlowContext],
+  )
+}
+
+// Native HYPE orders must use EthFlow. A Safe wrap and presign cannot settle as a deposit.
+function supportsOrderFlow(trade: TradeFlowContext, flow: FlowType): boolean {
+  if (!isBridgeQuoteRecipientCurrent(trade)) return false
+  const { context, orderParams } = trade
+  const sell = context.inputAmount.currency
+  if (context.chainId !== HYPEREVM_CHAIN_ID && sell.chainId !== HYPEREVM_CHAIN_ID) return true
+  if (context.chainId !== sell.chainId || flow === FlowType.SAFE_BUNDLE_ETH) return false
+  if (HYPEREVM_USDT0.equals(sell)) return flow !== FlowType.EOA_ETH_FLOW
+  return (
+    flow === FlowType.EOA_ETH_FLOW &&
+    !orderParams.isSafeWallet &&
+    areAddressesEqual(getCurrencyAddress(sell), NATIVE_CURRENCY_ADDRESS)
   )
 }
 

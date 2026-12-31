@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { BRIDGE_SOURCE_CHAIN_IDS } from '@cowprotocol/common-const'
+import { BRIDGE_SOURCE_CHAIN_IDS, isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { getCurrencyAddress, isSupportedChainId } from '@cowprotocol/common-utils'
 import { OrderKind } from '@cowprotocol/cow-sdk'
 
@@ -14,9 +14,11 @@ import { useUpdateSwapRawState } from './useUpdateSwapRawState'
 export function useOnSwitchTokens(): () => boolean {
   const cctpEnabled = useIsCctpEnabled()
   const { inputCurrency, outputCurrency, orderKind } = useSwapDerivedState()
-  const switchSameChainTokens = useSwitchTokensPlaces({
-    orderKind: orderKind === OrderKind.SELL ? OrderKind.BUY : OrderKind.SELL,
-  })
+  const switchSameChainTokens = useSwitchTokensPlaces(
+    isHyperEvmCurrency(inputCurrency)
+      ? { orderKind: OrderKind.SELL, outputCurrencyAmount: null }
+      : { orderKind: orderKind === OrderKind.SELL ? OrderKind.BUY : OrderKind.SELL },
+  )
   const navigate = useTradeNavigate()
   const updateState = useUpdateSwapRawState()
 
