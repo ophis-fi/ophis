@@ -73,11 +73,12 @@ class HyperEvmConfig(unittest.TestCase):
                 return cid.encode()
             if args[0] == "rm":
                 removed.append(args[-1])
-                return
+                return cid.encode()
             self.assertEqual(args[:3], ("exec", "-i", cid))
             if args[-1].endswith("/auth"):
                 raise RuntimeError("write failed")
             values["db"] = body.decode()
+            return b""
 
         with patch.dict(start.__globals__, docker=docker, store_id=lambda: cid, credential=values.get):
             collision = True
