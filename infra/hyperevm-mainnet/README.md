@@ -130,9 +130,9 @@ mount an 8 MiB tmpfs at `/tmp`, drop all capabilities and disable privilege
 escalation. The gateway expects the Host header `hyperevm.ophis.fi`. Only a
 trusted tunnel may supply the client IP header. Keep the port unpublished
 during rehearsal. All clients share a sustained limit of twelve quotes
-per minute. Short bursts can use up to six additional slots. The gateway
-spaces forwarded quotes 2.5 seconds apart and queues at most two for up
-to five seconds. Excess requests receive HTTP 429. These settings do
+per minute. Short bursts can use up to eight additional slots. The gateway
+spaces forwarded quotes 2.5 seconds apart and queues at most three for up
+to 7.5 seconds. Excess requests receive HTTP 429. These settings do
 not guarantee RPC availability.
 
 Run `check_gateway.py` in a separate Python container sharing the test
