@@ -65,13 +65,16 @@ function useQuoteCurrencies(selectedSell: Nullish<Currency>): ReceiveAmountCurre
   const tradeQuote = useTradeQuote()
   const quoteResponse = tradeQuote?.quote?.quoteResults.quoteResponse
 
-  const sellToken = quoteResponse?.quote.sellToken
+  const sellToken = quoteResponse?.quote?.sellToken
   const inputCurrency = useTokenByAddress(sellToken ? getAddressKey(sellToken) : undefined)
   const outputCurrency = useTokenByAddress(
     quoteResponse?.quote?.buyToken ? getAddressKey(quoteResponse.quote.buyToken) : undefined,
   )
 
-  return { inputCurrency: nativeHypeDeposit(selectedSell, sellToken) ?? inputCurrency, outputCurrency }
+  return useMemo(
+    () => ({ inputCurrency: nativeHypeDeposit(selectedSell, sellToken) ?? inputCurrency, outputCurrency }),
+    [selectedSell, sellToken, inputCurrency, outputCurrency],
+  )
 }
 
 // EthFlow sells WHYPE internally while the user's deposit is HYPE.

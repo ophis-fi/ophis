@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { ReactNode, useCallback } from 'react'
 
 import { HYPEREVM_CHAIN_ID, HYPEREVM_USDT0 } from '@cowprotocol/common-const'
 import { FractionUtils, getIsNativeToken, tryParseCurrencyAmount } from '@cowprotocol/common-utils'
@@ -24,29 +24,19 @@ function asset(currency: Currency | null): 'HYPE' | 'USDT0' | undefined {
   return HYPEREVM_USDT0.equals(currency) ? 'USDT0' : undefined
 }
 
-// Keep the normal form and token navigation, with no approval, signing or order submission controls.
-export function LocalQuote({ headerContent }: { headerContent?: ReactNode }): ReactNode {
-  useSetupTradeAmountsFromUrl({ onlySell: true })
-  const { inputCurrency, outputCurrency, inputCurrencyAmount } = useSwapDerivedState()
-  const actions = useSwapWidgetActions()
-  const sell = asset(inputCurrency)
-  const buy = asset(outputCurrency)
-  const valid = sell && buy && sell !== buy
-  const { quote, loading, error, refresh } = useHyperEvmQuote(
-    valid ? sell : undefined,
-    inputCurrencyAmount?.toExact() ?? '',
-  )
-  const output = tryParseCurrencyAmount(quote?.buyAmount, outputCurrency ?? undefined) ?? null
-  const onSwitchTokens = useSwitchTokensPlaces({
-    orderKind: OrderKind.SELL,
-    inputCurrencyAmount: FractionUtils.serializeFractionToJSON(output),
-    outputCurrencyAmount: null,
-  })
-  const renderFooter = (): ReactNode => (
+interface PreviewFooterProps {
+  valid: boolean
+  hasAmount: boolean
+  preview: ReturnType<typeof useHyperEvmQuote>
+}
+
+function PreviewFooter({ valid, hasAmount, preview }: PreviewFooterProps): ReactNode {
+  const { quote, loading, error, refresh } = preview
+  return (
     <>
       <small role="status">
         {!valid && 'Select HYPE and USDT0.'}
-        {valid && !inputCurrencyAmount && 'Enter a sell amount.'}
+        {valid && !hasAmount && 'Enter a sell amount.'}
         {loading && 'Comparing live pool prices…'}
         {quote && (
           <span title={`HyperEVM block ${quote.block}`}>{quote.venue} · Pool estimate before gas and Ophis fees</span>
@@ -60,11 +50,33 @@ export function LocalQuote({ headerContent }: { headerContent?: ReactNode }): Re
       <ButtonPrimary disabled>Trading disabled</ButtonPrimary>
     </>
   )
+}
+
+// Keep the normal form and token navigation, with no approval, signing or order submission controls.
+export function LocalQuote({ headerContent }: { headerContent?: ReactNode }): ReactNode {
+  useSetupTradeAmountsFromUrl({ onlySell: true })
+  const { inputCurrency, outputCurrency, inputCurrencyAmount } = useSwapDerivedState()
+  const actions = useSwapWidgetActions()
+  const sell = asset(inputCurrency)
+  const buy = asset(outputCurrency)
+  const valid = !!sell && !!buy && sell !== buy
+  const preview = useHyperEvmQuote(valid ? sell : undefined, inputCurrencyAmount?.toExact() ?? '')
+  const output = tryParseCurrencyAmount(preview.quote?.buyAmount, outputCurrency ?? undefined) ?? null
+  const onSwitchTokens = useSwitchTokensPlaces({
+    orderKind: OrderKind.SELL,
+    inputCurrencyAmount: FractionUtils.serializeFractionToJSON(output),
+    outputCurrencyAmount: null,
+  })
+  const hasAmount = !!inputCurrencyAmount
+  const bottomContent = useCallback(
+    (): ReactNode => <PreviewFooter valid={valid} hasAmount={hasAmount} preview={preview} />,
+    [valid, hasAmount, preview],
+  )
   const slots: TradeWidgetSlots = {
     headerContent,
     currencyFields: AssetSwapFields,
     settingsWidget: null,
-    bottomContent: renderFooter,
+    bottomContent,
   }
   const empty = { balance: null, fiatAmount: null, receiveAmountInfo: null }
   return (
@@ -92,7 +104,7 @@ export function LocalQuote({ headerContent }: { headerContent?: ReactNode }): Re
           showRecipient: false,
           isMarketOrderWidget: true,
           isPriceStatic: true,
-          isTradePriceUpdating: loading,
+          isTradePriceUpdating: preview.loading,
           disableQuotePolling: true,
           disablePriceImpact: true,
           disableSuggestedSlippageApi: true,
