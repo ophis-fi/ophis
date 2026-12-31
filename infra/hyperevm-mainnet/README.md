@@ -37,8 +37,8 @@ USDC is a separate fork test.
 bloXroute and HypurrScan handle recent blocks with Hyperliquid as backup.
 When a provider stalls, the relay can request a third vote after 800 ms
 for headers and 1,200 ms for pinned reads.
-If neither primary has supplied a usable head, two other sources can
-confirm a common height. A second stall during backfill can use an
+If neither primary supplies a usable head, including when both return the
+same stale block, two other sources can confirm a fresh common height. A second stall during backfill can use an
 additional source for the same block. Within a relay session the verified
 height cannot go back. A header conflict invalidates cached and in-flight
 reads, including requests for specific block hashes.
@@ -51,6 +51,12 @@ disruption. Its shared local limits are two calls per second and 24 per
 minute. A regular provider must agree on the block,
 including the transaction list. Missing or conflicting votes stop the read
 unless two providers agree.
+When PublicNode lags on state, [Pocket Network](https://docs.pocket.network/developers/supported-chains/)
+can replace it for numbered blocks 64 to 10,000 behind the verified tip.
+Pocket and PublicNode can report the same delayed tip. They cannot
+verify one another. The relay limits Pocket to four calls per second
+and 90 per minute, with no tip, log, state or signing requests.
+
 Chain ID checks require two header providers and two separate state providers
 to confirm chain 999. SwiftNodes or BlockReq can supply one missing header
 vote for this check. They cannot form a pair or resolve a split.
@@ -61,21 +67,34 @@ misses the verified tip during its first two seconds, the relay waits
 peer's priority for 15 seconds. The relay can use
 keyless dRPC and then NodeFlare for state, or NodeFlare, Sentio and
 BlockReq for fee history. If Purroof or NodeFlare refuses requests while PublicNode
-is unavailable or lagging, Sentio can also supply a state vote. The relay
-still needs two matching responses to the same request.
-For a pinned read it can wait up to 1,050 ms for a short request window
-to clear. If both primary reads fail, both backups must agree. A fourth
-state source can fill a missing vote only if no replies conflict.
+is unavailable or lagging, Sentio can also supply a state vote. Sentio
+can fill a missing pending nonce vote using the same pending tag. Each
+pending nonce request to a provider times out after 1,100 ms.
+If both providers time out or refuse a request with HTTP 403 or 429,
+two other providers can confirm the pending nonce for that account.
+The relay never retries a refused request with the same provider.
+Two independent answers must agree.
+When both state providers have missed pinned blocks, timely peers and
+the eligible reserve precede the delayed replicas. The public dRPC
+endpoint can then supply a missing fee vote under its shared limits.
+It cannot resolve a disagreement between two fee responses. Incomplete
+results, including five samples for a 60-block request, are rejected.
+A pinned read can wait up to 1,050 ms for a short request window to
+clear. BlockVectra balance, code and confirmed nonce reads can wait up
+to 2,100 ms so the account checks can share three request windows. If both primary reads fail, two backups must agree. Untried
+sources can fill missing votes only when the responses do not conflict.
 
 The [BlockVectra public endpoint](https://blockvectra.com/en/free/)
-can confirm a missing chain ID, balance, code or contract call result when
-the relay has a verified tip at most five seconds old. It only receives
-state requests within eight blocks of that tip. The original block selector
-is preserved. This source cannot break a tie, supply a pending nonce,
-estimate gas or provide historical backfill.
+can confirm a missing chain ID, balance, code, confirmed nonce, contract
+call or fee history result when the relay has a verified tip at most five seconds
+old. State reads and the end of a fee history must be within eight
+blocks of that tip. The original block selector and full fee history
+request are preserved. This source cannot break a tie, supply a pending
+nonce, estimate gas or provide historical backfill.
 Local limits are three requests per second, 18 per ten seconds, 90 per
-minute and 6,000 per rolling day. Contract calls stop early to preserve
-capacity for chain, balance and code checks.
+minute and 6,000 per rolling day. Contract calls and fee requests stop
+when total usage reaches two per second, 12 per ten seconds or 3,000
+per rolling day to leave capacity for chain, balance and code checks.
 
 The dRPC limits are six calls per second, 30 per ten seconds, 165 per
 minute and 12,000 per six hours. The [NodeFlare public endpoint](https://nodeflare.app/docs/rate-limits)
@@ -87,7 +106,8 @@ requests in the hourly window. These local counters
 reset on process restart. Check earlier usage before restarting and avoid
 overlapping relays. Gas prices normally come from Hyperliquid
 and PublicNode with HypurrScan and bloXroute as alternatives. Two votes
-must agree in the same round. After three different prices, the relay can
+must agree in the same round. If neither primary replies within one
+second, both unused sources must agree. After three different prices, the relay can
 start up to three new rounds within 2.3 seconds. Each discards every prior
 vote. Two conflicting pairs stop the read. During an outage, the relay prefers other
 sources for recent blocks after 60 requests in a minute to Hyperliquid.

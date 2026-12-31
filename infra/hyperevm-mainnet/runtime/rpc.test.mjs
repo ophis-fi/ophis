@@ -635,7 +635,7 @@ test('BlockVectra protects driver health while the other state sources are held'
   const head=block(), times=[]
   const r=router(async (h,m)=>{
     if(m==='eth_getBlockByNumber')return head
-    if(h==='purroof'||h==='drpc'||h==='nodeflare')throw Object.assign(Error(),{status:429})
+    if(h==='purroof'||h==='drpc'||h==='nodeflare'||h==='sentio')throw Object.assign(Error(),{status:429})
     if(h==='blockvectra')times.push(performance.now())
     return m==='eth_chainId'?'0x3e7':'0x1'
   })
@@ -653,6 +653,7 @@ test('BlockVectra protects driver health while the other state sources are held'
     await assert.rejects(r.dispatch('eth_getBalance',params))
   await assert.rejects(r.dispatch('eth_getTransactionCount',[contracts[0],'pending']))
   assert.equal(r.report().sent['blockvectra.eth_getBalance'],3)
+  assert.equal(r.report().sent['sentio.eth_getTransactionCount'],1)
   assert.equal(r.report().sent['blockvectra.eth_getTransactionCount'],undefined)
 })
 test('BlockVectra preserves health capacity and stops when the tip expires',async t=>{
@@ -959,8 +960,8 @@ test('state cannot spend the fee reserve or retry a refusal',async t=>{
     return '0x1'
   })
   const read=()=>r.dispatch('eth_getTransactionCount',[contracts[0],'pending'])
-  await assert.rejects(read())
-  for(let i=0;i<300;i++){
+  assert.equal(await read(),'0x1')
+  for(let i=1;i<300;i++){
     time+=2000
     assert.equal(await read(),'0x1')
   }
@@ -1075,7 +1076,8 @@ test('the last public reserve has a day cap and a short burst cap across methods
   })
   const read=()=>r.dispatch('eth_getBalance',[contracts[0],'0xa'])
   for(let n=0;n<4;n++)assert.equal(await read(),'0x1')
-  await assert.rejects(r.dispatch('eth_getTransactionCount',[contracts[0],'pending']))
+  assert.equal(await r.dispatch('eth_getTransactionCount',[contracts[0],'pending']),'0x1')
+  assert.equal(r.report().sent['sentio.eth_getTransactionCount'],1)
   for(let n=4;n<16000;n++){
     time+=1000
     assert.equal(await read(),'0x1')
@@ -1252,6 +1254,90 @@ test('one surviving fee backup needs a match and two split backups cannot be ove
     assert.equal(r.report().sent['blockreq.eth_feeHistory'],split?undefined:1)
   }
 })
+test('every pair of full fee providers can replace missing votes, never a disagreement',async()=>{
+  const sources=['publicnode','purroof','nodeflare','sentio','blockreq','blockvectra']
+  const fee={oldestBlock:'0x50',baseFeePerGas:['0x1','0x1']}
+  for(const [i,left] of sources.entries())for(const right of sources.slice(i+1))for(const split of [true,false]){
+    const r=router(async (h,m)=>{
+      if(m==='eth_getBlockByNumber')return block(80)
+      if(h===left)return fee
+      if(h===right)return split?{...fee,baseFeePerGas:['0x1','0x2']}:fee
+      throw Object.assign(Error(),{status:429})
+    })
+    const read=r.dispatch('eth_feeHistory',['0x1','latest',[]])
+    if(split)await assert.rejects(read)
+    else assert.deepEqual(await read,fee,left+' '+right)
+    for(const h of sources)assert.ok((r.report().sent[h+'.eth_feeHistory']||0)<=1)
+  }
+})
+test('an empty slow fee round preserves both untried reserves',async()=>{
+  const fee={oldestBlock:'0x50',baseFeePerGas:['0x1','0x1']}
+  const r=router(async (h,m)=>{
+    if(m==='eth_getBlockByNumber')return block(80)
+    if(h==='publicnode')await new Promise(resolve=>setTimeout(resolve,1300))
+    if(h==='blockreq'||h==='blockvectra')return fee
+    throw Object.assign(Error(),{status:429})
+  })
+  assert.deepEqual(await r.dispatch('eth_feeHistory',['0x1','latest',[]]),fee)
+  assert.equal(r.report().hedged,1)
+})
+test('BlockVectra fee and contract reads share a limit below the health ceiling',async t=>{
+  const head=block(80)
+  t.mock.method(performance,'now',()=>1000)
+  const r=router(async (h,m,p)=>{
+    if(m==='eth_getBlockByNumber')return head
+    if(h!=='publicnode'&&h!=='blockvectra')throw Object.assign(Error(),{status:429})
+    if(m==='eth_feeHistory')return {oldestBlock:p[1],baseFeePerGas:['0x1','0x1']}
+    return m==='eth_call'?'0x01':'0x1'
+  })
+  assert.equal(await r.dispatch('eth_call',call),'0x01')
+  const history=height=>r.dispatch('eth_feeHistory',['0x1',height,[]])
+  assert.equal((await history(head.number)).oldestBlock,head.number)
+  await assert.rejects(history('0x4f'))
+  assert.equal(await r.dispatch('eth_getBalance',[contracts[0],head.number]),'0x1')
+  assert.equal(r.report().sent['blockvectra.eth_feeHistory'],1)
+  assert.equal(r.report().errors['blockvectra.budget'],1)
+})
+test('BlockVectra can complete a pinned fee history only with a matching full vote',async t=>{
+  const head=block(80)
+  const fee={oldestBlock:'0x15',baseFeePerGas:Array(61).fill('0x1'),reward:Array(60).fill(['0x1'])}
+  let age=0
+  t.mock.method(Date,'now',()=>(Number(head.timestamp)+age)*1000)
+  for(const mode of ['match','split','short','stale','isolated']){
+    age=0
+    const r=router(async (h,m,p)=>{
+      if(m==='eth_getBlockByNumber')return head
+      assert.equal(m,'eth_feeHistory')
+      assert.deepEqual(p,['0x3c',head.number,[20]])
+      if(h==='purroof' && mode!=='isolated')return fee
+      if(h==='blockvectra'){
+        if(mode==='split')return {...fee,reward:Array(60).fill(['0x2'])}
+        if(mode==='short')return {...fee,reward:fee.reward.slice(0,5)}
+        if(mode==='stale')age=6
+        return fee
+      }
+      throw Object.assign(Error(),{status:429})
+    })
+    const read=r.dispatch('eth_feeHistory',['0x3c','latest',[20]])
+    if(mode==='match')assert.deepEqual(await read,fee)
+    else await assert.rejects(read)
+    if(mode!=='isolated')assert.equal(r.report().sent['blockvectra.eth_feeHistory'],1)
+  }
+})
+test('unverified fee history cannot enlist BlockVectra for old blocks or a split vote',async()=>{
+  const head=block(80)
+  for(const height of ['0x47',head.number]){
+    const r=router(async (h,m,p)=>{
+      if(m==='eth_getBlockByNumber')return head
+      if(h==='publicnode'||(h==='purroof' && p[1]===head.number))
+        return {oldestBlock:p[1],baseFeePerGas:['0x1',h==='publicnode'?'0x1':'0x2']}
+      throw Object.assign(Error(),{status:429})
+    })
+    await r.dispatch('eth_blockNumber')
+    await assert.rejects(r.dispatch('eth_feeHistory',['0x1',height,[]]))
+    assert.equal(r.report().sent['blockvectra.eth_feeHistory'],undefined)
+  }
+})
 test('a short fee vote cannot displace the pinned 60-block history',async()=>{
   const calls = {}
   const fee = {oldestBlock:'0x5',baseFeePerGas:Array(61).fill('0x1'),reward:Array(60).fill(['0x1'])}
@@ -1344,4 +1430,311 @@ test('private transport refuses wallet writes, foreign origins, and direct upstr
     assert.equal((await post('/?useUpstream=official')).status,405)
     assert.deepEqual(r.report().sent,{})
   }finally{server.close()}
+})
+test('a provider hold preserves two uncached pending nonce votes without a confirmed substitute',async()=>{
+  for(const mode of ['healthy','disagree','missing']){
+    const seen=[]
+    const r=router(async(h,m,p)=>{
+      if(h==='purroof'||h==='nodeflare')throw Object.assign(Error(),{status:429})
+      if(m==='eth_getBalance')return '0x1'
+      seen.push([h,m,p[1]])
+      if(h==='drpc')throw Object.assign(Error(),{status:429})
+      if(h==='publicnode')return '0x3'
+      if(h==='sentio'&&mode!=='missing')return mode==='healthy'?'0x3':'0x4'
+      throw Error('unavailable')
+    })
+    await r.dispatch('eth_getBalance',[contracts[0],'0x14'])
+    for(let i=0;i<2;i++){
+      const request=r.dispatch('eth_getTransactionCount',[contracts[0],'pending'])
+      if(mode==='healthy')assert.equal(await request,'0x3')
+      else await assert.rejects(request)
+    }
+    assert.deepEqual(seen.map(([h])=>h),['publicnode','drpc','sentio','publicnode','sentio'])
+    assert.ok(seen.every(([,m,tag])=>m==='eth_getTransactionCount'&&tag==='pending'))
+  }
+})
+test('a missing gas pair can use two independent replacements only if both agree',async()=>{
+  for(const mode of ['healthy','disagree','missing']){
+    const seen=[]
+    const r=router(async(h,m,p,timeout)=>{
+      assert.equal(m,'eth_gasPrice')
+      seen.push([h,timeout])
+      if(h==='official'||h==='publicnode'||mode==='missing'&&h==='hypurr')throw Object.assign(Error(),{name:'TimeoutError'})
+      return h==='hypurr'&&mode==='disagree'?'0x2':'0x1'
+    })
+    const request=r.dispatch('eth_gasPrice')
+    if(mode==='healthy')assert.equal(await request,'0x1')
+    else await assert.rejects(request)
+    assert.deepEqual(seen.map(([h])=>h),['official','publicnode','hypurr','bloxroute'])
+    assert.ok(seen.every(([,timeout])=>timeout<=1000))
+  }
+})
+test('a pending nonce conflict does not call the emergency voter',async()=>{
+  const r=router(async(h,m)=>{
+    if(h==='purroof'||h==='nodeflare')throw Object.assign(Error(),{status:429})
+    if(m==='eth_getBalance')return '0x1'
+    return h==='drpc'?'0x2':'0x1'
+  })
+  await r.dispatch('eth_getBalance',[contracts[0],'0x14'])
+  await assert.rejects(r.dispatch('eth_getTransactionCount',[contracts[0],'pending']))
+  assert.equal(r.report().sent['sentio.eth_getTransactionCount'],undefined)
+})
+test('both funded accounts keep separate numbered and pending nonce votes during a state outage',async()=>{
+  const head=block(), actual=[], times=[]
+  const r=router(async (h,m,p)=>{
+    if(m==='eth_getBlockByNumber')return head
+    if(h==='purroof'||h==='drpc'||h==='nodeflare')throw Object.assign(Error(),{status:429})
+    if(h==='blockvectra')times.push(performance.now())
+    if(m==='eth_getTransactionCount')actual.push([h,...p])
+    return p[0]===contracts[0]?'0x3':'0x0'
+  })
+  await r.dispatch('eth_blockNumber')
+  const accounts=contracts.slice(0,2)
+  await Promise.all(accounts.map(async address=>{
+    await r.dispatch('eth_getBalance',[address,head.number])
+    for(const tag of [head.number,'pending']){
+      const n=await r.dispatch('eth_getTransactionCount',[address,tag])
+      assert.equal(n,address===accounts[0]?'0x3':'0x0')
+      const voters=actual.filter(([,a,t])=>a===address&&t===tag).map(([h])=>h)
+      assert.deepEqual(voters,['publicnode',tag==='pending'?'sentio':'blockvectra'])
+    }
+  }))
+  assert.equal(times.length,4)
+  assert.ok(times[3]-times[0]>=999)
+  await assert.rejects(r.dispatch('eth_getTransactionCount',[accounts[0],'0x1']))
+  assert.equal(r.report().sent['blockvectra.eth_getTransactionCount'],2)
+})
+test('pending nonce reads survive either held primary and two first-round refusals within bounded waits',async()=>{
+  for(const first of ['publicnode','purroof','both']){
+    const seen=[]
+    const r=router(async (h,m,p,timeout)=>{
+      assert.deepEqual(p,[contracts[0],'pending'])
+      seen.push([h,timeout])
+      if(h===first||first==='both'&&['publicnode','purroof'].includes(h))
+        throw Object.assign(Error(),{status:429})
+      if(first!=='both'&&['drpc','nodeflare'].includes(h))throw Object.assign(Error(),{name:'TimeoutError'})
+      return '0x3'
+    })
+    for(let i=0;i<2;i++)assert.equal(await r.dispatch('eth_getTransactionCount',[contracts[0],'pending']),'0x3')
+    assert.ok(seen.every(([,ms])=>ms<=1100))
+    assert.equal(seen.filter(([h])=>h==='sentio').length,first==='both'?0:2)
+    for(const h of first==='both'?['publicnode','purroof']:[first])assert.equal(seen.filter(([k])=>k===h).length,1)
+  }
+})
+test('concurrent account, code and permission checks can share three reserve windows',async()=>{
+  const head=block(80),pin={blockHash:head.hash,requireCanonical:true},times=[]
+  const fee={baseFeePerGas:Array(61).fill('0x1'),oldestBlock:'0x15',reward:Array(60).fill(['0x1'])}
+  const r=router(async(h,m,p)=>{
+    if(m==='eth_getBlockByNumber')return head
+    if(m==='eth_chainId')return '0x3e7'
+    if(['purroof','drpc','nodeflare'].includes(h))throw Object.assign(Error(),{status:429})
+    if(h==='blockvectra')times.push([performance.now(),m,p[1]])
+    await new Promise(resolve=>setTimeout(resolve,15))
+    if(m==='eth_feeHistory')return fee
+    if(['eth_call','eth_getCode'].includes(m))return '0x01'
+    return '0x3'
+  })
+  await Promise.all([r.dispatch('eth_chainId'),r.dispatch('eth_blockNumber')])
+  const code=a=>r.dispatch('eth_getCode',[a,pin])
+  const checks=[
+    r.dispatch('eth_feeHistory',['0x3c',head.number,[20]]),
+    r.dispatch('eth_call',[call[0],pin]),code('0x'+'0'.repeat(40)),
+    ...contracts.map(async a=>{
+      await r.dispatch('eth_getBalance',[a,head.number])
+      for(const tag of [head.number,'pending'])
+        assert.equal(await r.dispatch('eth_getTransactionCount',[a,tag]),'0x3')
+    }),
+  ]
+  await Promise.all([checks[0].then(()=>code(contracts[0])),checks[1].then(()=>code(contracts[1])),...checks])
+  assert.equal(times.length,8)
+  for(let i=3;i<times.length;i++)assert.ok(times[i][0]-times[i-3][0]>=999)
+  assert.ok(times.every(([,m,tag])=>m!=='eth_getTransactionCount'||tag===head.number))
+  assert.equal(r.report().sent['sentio.eth_getTransactionCount'],2)
+})
+test('two stale tips yield to a fresh independent pair, never to one response',async()=>{
+  for(const mode of ['ok','split','one']){
+    const good=block(120), stale={...block(90),timestamp:'0x1'}
+    const r=router(async (h,m,[tag])=>{
+      assert.equal(tag,'latest')
+      if(['bloxroute','hypurr'].includes(h))return stale
+      if(h==='official'||mode==='ok')return good
+      return mode==='one'?null:{...good,transactions:['different']}
+    })
+    if(mode==='ok')assert.equal(await r.dispatch('eth_blockNumber'),good.number)
+    else await assert.rejects(r.dispatch('eth_blockNumber'))
+  }
+})
+test('concurrent state lag uses timely peers before retrying both delayed replicas',async()=>{
+  for(const mode of ['ok','split','short']){
+    const head=block(100), seen=[]
+    const fee={oldestBlock:'0x29',baseFeePerGas:Array(61).fill('0x1'),reward:Array(60).fill(['0x1'])}
+    const r=router(async (h,m,p)=>{
+      if(m==='eth_getBlockByNumber')return head
+      if(['nodeflare','sentio','blockreq'].includes(h))throw Object.assign(Error(),{status:429})
+      if(m==='eth_feeHistory'){
+        seen.push(h)
+        assert.deepEqual(p,['0x3c',head.number,[20]])
+        if(h==='drpc' && mode==='short')return {...fee,reward:fee.reward.slice(0,5)}
+        if(h==='blockvectra' && mode==='split')return {...fee,baseFeePerGas:Array(61).fill('0x2')}
+        if(h==='drpc'||h==='blockvectra')return fee
+      }
+      if(['publicnode','purroof'].includes(h))throw Object.assign(Error(),{missingBlock:true})
+      return '0x1'
+    })
+    await r.dispatch('eth_blockNumber')
+    await r.dispatch('eth_getBalance',[contracts[0],'0x63'])
+    const q=r.dispatch('eth_feeHistory',['0x3c',head.number,[20]])
+    if(mode==='ok')assert.deepEqual(await q,fee)
+    else await assert.rejects(q)
+    if(mode!=='short')assert.deepEqual(seen,['drpc','blockvectra'])
+  }
+})
+test('a late state replica yields bounded numbered backfills only, still with a full independent vote',async t=>{
+  let time=1000
+  t.mock.method(performance,'now',()=>time)
+  const seen=[]
+  const r=router(async (h,m,[key])=>{
+    if(m==='eth_getBalance'){
+      if(h==='publicnode')throw Object.assign(Error(),{missingBlock:true})
+      return '0x1'
+    }
+    if(key==='latest')return block(12000)
+    if(h==='pocket')seen.push(key)
+    const b=block(Number(key))
+    return key==='0x7d1'?{...b,transactions:[h]}:b
+  })
+  await r.dispatch('eth_blockNumber')
+  await r.dispatch('eth_getBalance',[contracts[0],'0x2edf'])
+  const read=n=>r.dispatch('eth_getBlockByNumber',['0x'+n.toString(16),false],true)
+  for(const n of [11999,11937,1999,11936,2000])await read(n)
+  await assert.rejects(read(2001))
+  assert.deepEqual(seen,['0x2ea0','0x7d0','0x7d1'])
+  time+=15000
+  await read(11936)
+  assert.equal(seen.length,3)
+})
+test('a backfill never pairs Pocket with PublicNode and respects both request limits',async t=>{
+  let time=1000
+  t.mock.method(performance,'now',()=>time)
+  const peers=[]
+  const r=router(async (h,m,[key])=>{
+    if(m==='eth_getBalance'){
+      if(h==='publicnode')throw Object.assign(Error(),{missingBlock:true})
+      return '0x1'
+    }
+    if(key==='latest')return block(200)
+    peers.push(h)
+    return block(Number(key))
+  })
+  await r.dispatch('eth_blockNumber')
+  for(let second=0;second<24;second++){
+    if(second%15===0)await r.dispatch('eth_getBalance',[contracts[0],'0xc7'])
+    for(let i=0;i<5;i++){
+      peers.length=0
+      await r.dispatch('eth_getBlockByNumber',['0x3c',false],true)
+      assert.equal(peers.length,2)
+      if(peers.includes('pocket'))assert.ok(!peers.includes('publicnode'))
+    }
+    assert.equal(r.report().sent['pocket.eth_getBlockByNumber'],Math.min(90,4*(second+1)))
+    time+=1000
+  }
+  time=61000
+  await r.dispatch('eth_getBalance',[contracts[0],'0xc7'])
+  await r.dispatch('eth_getBlockByNumber',['0x3c',false],true)
+  assert.equal(r.report().sent['pocket.eth_getBlockByNumber'],91)
+})
+test('a lone five-second reply cannot suppress a fresh backup pair',async t=>{
+  const ts=1712720000
+  t.mock.method(Date,'now',()=>ts*1000)
+  for(const mode of ['missing','older','split','same']){
+    const header={...block(20),timestamp:'0x'+(ts-5).toString(16)}, seen=[]
+    const r=router(async (h,m,[tag])=>{
+      seen.push(h)
+      assert.equal(tag,'latest')
+      if(h==='bloxroute')return header
+      if(h!=='hypurr')return block(25)
+      if(mode==='missing')return null
+      if(mode==='older')return {...header,timestamp:'0x'+(ts-6).toString(16)}
+      return mode==='split'?{...header,transactions:['other']}:header
+    })
+    assert.equal(await r.dispatch('eth_blockNumber'),mode==='same'?'0x14':'0x19')
+    assert.equal(seen.length,mode==='same'?2:4)
+  }
+})
+test('the fee reserve only fills missing votes, never a fast or delayed split',async()=>{
+  for(const delay of [0,1300]){
+    const head=block(100), fee={oldestBlock:'0x29',baseFeePerGas:Array(61).fill('0x1'),reward:Array(60).fill(['0x1'])}
+    let setup=true
+    const r=router(async (h,m)=>{
+      if(m==='eth_getBlockByNumber')return head
+      if(['publicnode','purroof'].includes(h))throw Object.assign(Error(),{missingBlock:true})
+      if(h==='blockreq')throw Object.assign(Error(),{status:429})
+      if(setup)throw Object.assign(Error(),{name:'TimeoutError'})
+      if(h!=='sentio')return fee
+      if(delay)await new Promise(done=>setTimeout(done,delay))
+      return {...fee,reward:Array(60).fill(['0x2'])}
+    })
+    await r.dispatch('eth_blockNumber')
+    await assert.rejects(r.dispatch('eth_feeHistory',['0x3c','0x63',[20]]))
+    setup=false
+    await assert.rejects(r.dispatch('eth_feeHistory',['0x3c',head.number,[20]]))
+    assert.equal(r.report().sent['drpc.eth_feeHistory'],undefined)
+  }
+})
+test('a pending nonce timeout pair can use two untried peers for the same account and tag',async()=>{
+  for(const mode of ['agree','split','invalid','refused','missing','rpc-error']){
+    const seen=[]
+    const r=router(async(h,m,p,timeout)=>{
+      seen.push([h,m,...p,timeout])
+      if(h==='publicnode'){
+        if(mode==='invalid')return '0x03'
+        if(mode==='rpc-error')throw Error('not available')
+        if(mode==='refused')throw Object.assign(Error(),{status:429})
+        throw Object.assign(Error(),{name:'TimeoutError'})
+      }
+      if(h==='purroof')throw Object.assign(Error(),{name:'AbortError'})
+      if(h==='nodeflare'&&mode==='split')return '0x4'
+      if(mode==='missing'&&h!=='drpc')throw Object.assign(Error(),{name:'TimeoutError'})
+      return '0x3'
+    })
+    const account=contracts[0]
+    const request=r.dispatch('eth_getTransactionCount',[account,'pending'])
+    if(mode==='agree'||mode==='refused')assert.equal(await request,'0x3')
+    else await assert.rejects(request)
+    const voters=seen.map(([h])=>h)
+    const base=['publicnode','purroof']
+    if(mode!=='invalid'&&mode!=='rpc-error')base.push('drpc','nodeflare')
+    if(mode==='missing')base.push('sentio')
+    assert.deepEqual(voters,base)
+    assert.ok(seen.every(([,m,a,t,ms])=>m==='eth_getTransactionCount'&&a===account&&t==='pending'&&ms===1100))
+  }
+})
+test('a stale latest peer may confirm only the exact fresh height after missing votes',async t=>{
+  const ts=1712720000
+  let time=ts
+  t.mock.method(Date,'now',()=>time*1000)
+  for(const mode of ['match','conflict','extra conflict','wrong block','expired','same height','missing']){
+    time=ts
+    const head=block(20),seen=[]
+    const stale={...block(mode==='same height'?20:19),timestamp:'0x'+(ts-6).toString(16)}
+    const split={...head,transactions:['different']}
+    const r=router(async (h,m,[tag])=>{
+      seen.push([h,tag])
+      if(tag==='latest')return h==='bloxroute'?head:stale
+      if(h==='official')return mode==='conflict'?split:null
+      if(h!=='hypurr')return mode==='extra conflict'?split:null
+      if(mode==='expired')time+=6
+      if(mode==='missing')return null
+      return mode==='wrong block'?stale:head
+    })
+    const read=r.dispatch('eth_blockNumber')
+    if(mode==='match')assert.equal(await read,'0x14')
+    else await assert.rejects(read)
+    const retry=seen.filter(([host,tag])=>host==='hypurr'&&tag!=='latest')
+    if(['conflict','extra conflict','same height'].includes(mode))assert.deepEqual(retry,[])
+    else {
+      assert.deepEqual(retry,[['hypurr',head.number]])
+      assert.deepEqual(seen.at(-1),retry[0])
+    }
+  }
 })

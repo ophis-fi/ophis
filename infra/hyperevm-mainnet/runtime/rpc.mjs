@@ -12,6 +12,7 @@ const hosts = {
   hypurr: 'https://rpc.hypurrscan.io',
   official: 'https://rpc.hyperliquid.xyz/evm',
   publicnode: 'https://hyperliquid-rpc.publicnode.com',
+  pocket: 'https://hyperliquid.api.pocket.network/',
   purroof: 'https://rpc.purroofgroup.com',
   drpc: 'https://hyperliquid.drpc.org',
   nodeflare: 'https://rpc.nodeflare.app/hl/public',
@@ -21,7 +22,7 @@ const hosts = {
   swift: 'https://rpc.swiftnodes.io/rpc/hyperliquid',
 }
 // Public endpoints only. Do not spend the dRPC account used for other chains.
-const ceilings = { bloxroute: 98, hypurr: 145, official: 78, publicnode: 300, purroof: 240, drpc: 165, nodeflare: 180, sentio: 40, blockreq: 24, swift: 45, blockvectra: 90 }
+const ceilings = { bloxroute: 98, hypurr: 145, official: 78, publicnode: 300, pocket: 90, purroof: 240, drpc: 165, nodeflare: 180, sentio: 40, blockreq: 24, swift: 45, blockvectra: 90 }
 // Shared across all methods on each public endpoint, per relay process.
 const reserves = {
   drpc: {window:21600000, max:12000, ten:30, second:6},
@@ -112,6 +113,7 @@ export function router(send = transport, archive = () => undefined) {
   function available(host,t) {
     const budget = limits.get(host)
     if (!budget) return true
+    if (host === 'pocket' && t - budget.times.at(-4) < 1000) return false
     if (host === 'blockreq' && t - budget.times.at(-2) < 1000) return false
     if (host === 'swift' && t - budget.times.at(-1) < 1000) return false
     const cap = reserves[host]
@@ -133,8 +135,12 @@ export function router(send = transport, archive = () => undefined) {
   function headerPool(preferred,near = true,depth = 0) {
     // A held peer cannot vote. Use the other full-block providers for the same height.
     const t = performance.now()
-    const recovering = (near || (preferred === catchup && depth <= 64)) && t < limits.get('publicnode')?.stateLagUntil
-    const {pool,slow} = ranked([...new Set([...preferred,...fullHeaders])],near,t)
+    const behind = t < limits.get('publicnode')?.stateLagUntil
+    // Pocket can share a delayed tip with PublicNode. Never count them together.
+    const usePocket = preferred === catchup && depth >= 64 && behind && available('pocket',t)
+    const recovering = (near || (preferred === catchup && depth <= 64)) && behind
+    const providers = usePocket ? ['pocket',...recent] : [...new Set([...preferred,...fullHeaders])]
+    const {pool,slow} = ranked(providers,near,t)
     // Let a healthy peer verify missing heights without using the delayed state replica.
     // This reserve only handles recent numbered headers, never logs or archive checks.
     const index = pool.indexOf('publicnode')
@@ -175,7 +181,7 @@ export function router(send = transport, archive = () => undefined) {
     const feeReserve = host === 'sentio' && method !== 'eth_feeHistory' &&
       t - times.at(-cap.max / 2) < cap.window
     // Keep a slot for chain, balance and code checks during quote bursts.
-    const healthReserve = host === 'blockvectra' && method === 'eth_call' &&
+    const healthReserve = host === 'blockvectra' && (method === 'eth_call' || method === 'eth_feeHistory') &&
       (t - times.at(-2) < 1000 || t - times.at(-12) < 10000 || t - times.at(-3000) < cap.window)
     if (feeReserve || healthReserve || !available(host,t) || (cap && t - times.at(-cap.second) < 1000)) {
       bump(stats.errors,host + '.budget')
@@ -233,13 +239,17 @@ export function router(send = transport, archive = () => undefined) {
     const snapshot = pool === state || pool === fees
     const pinned = snapshot && (block?.requireCanonical || number(block))
     const started = performance.now()
-    const deadline = Math.min(started+1050,healthUntil ?? Infinity)
+    // Two accounts, three code reads and authorization can span three reserve windows.
+    const extraWindow = ['eth_getCode','eth_getBalance','eth_getTransactionCount'].includes(method)
+    const deadline = h => Math.min(started+(h === 'blockvectra' && extraWindow ? 2100 : 1050),healthUntil ?? Infinity)
     const epoch = generation
+    const pendingNonce = method === 'eth_getTransactionCount' && block === 'pending'
     let usedReserve = false
     function recentPin() {
       if (epoch !== generation || !tip || now()-Number(tip.timestamp) > 5) return false
       if (method === 'eth_chainId') return true
-      if (!['eth_call','eth_getCode','eth_getBalance'].includes(method)) return false
+      if (!['eth_call','eth_getCode','eth_getBalance','eth_feeHistory'].includes(method) &&
+          !(method === 'eth_getTransactionCount' && number(block))) return false
       const height = number(block) ? block : byHash.get(block?.blockHash)?.number
       const depth = Number(tip.number)-Number(height)
       return depth >= 0 && depth <= 8 && (height === block || ancestor(height)?.hash === block.blockHash)
@@ -247,14 +257,22 @@ export function router(send = transport, archive = () => undefined) {
     const equal = (a,b) => (!usedReserve || recentPin()) && matches(method,a,b)
     if (snapshot) {
       const peers = pool
-      pool = ranked(peers,true).pool
+      const {pool:active,slow} = ranked(peers,true)
+      pool = active
+      // Preserve the pending tag and fee reserve if the normal nonce peers are held.
+      if (pendingNonce && !pool.includes('sentio') && available('sentio',started)) pool.push('sentio')
       // Queue only a near ten-second slot, never a provider refusal.
-      const standbys = peers === state && recentPin() ? [...peers,'blockvectra'] : peers
+      const standbys = recentPin() ? [...peers,'blockvectra'] : peers
       if (pinned || healthUntil) for (const host of standbys) {
         if (!reserves[host] || pool.includes(host)) continue
         const budget = limits.get(host)
-        if (available(host,started) || (budget && started >= budget.until && available(host,deadline) &&
+        if (available(host,started) || (budget && started >= budget.until && available(host,deadline(host)) &&
             budget.times.at(-reserves[host].ten) + 10000 > started)) pool.push(host)
+      }
+      // A late pair can consume the whole freshness window before the reserve is tried.
+      if (pinned && pool.includes('blockvectra') && state.slice(0,2).every(h => started < limits.get(h)?.stateLagUntil)) {
+        if (peers === fees && available('drpc',started)) pool.splice(pool.indexOf('blockvectra'),0,'drpc')
+        pool.sort((a,b) => slow(a)-slow(b))
       }
       if (pool.length < 2) bad('state budget held')
     }
@@ -274,7 +292,7 @@ export function router(send = transport, archive = () => undefined) {
           const times = limits.get(host)?.times, cap = reserves[host]
           const next = Math.max(times?.at(-cap.second) + 1000 || 0, times?.at(-cap.ten) + 10000 || 0)
           const wait = next - performance.now()
-          if (!(wait > 0 && next <= deadline)) break
+          if (!(wait > 0 && next <= deadline(host))) break
           await delay(Math.ceil(wait)+1)
         }
       }
@@ -285,7 +303,8 @@ export function router(send = transport, archive = () => undefined) {
         usedReserve = true
       }
       const submit = lag => {
-        const timeout = healthUntil ? Math.min(reserves[host] ? 1200 : 2400,Math.floor(healthUntil-performance.now())) : 3200
+        const timeout = healthUntil ? Math.min(reserves[host] ? 1200 : 2400,Math.floor(healthUntil-performance.now()))
+          : method === 'eth_gasPrice' ? 1000 : pendingNonce ? 1100 : 3200
         if (timeout <= 0) bad('health deadline')
         return read(host,method,params,lag,timeout)
       }
@@ -302,20 +321,26 @@ export function router(send = transport, archive = () => undefined) {
         return submit(false)
       }
     }
-    // Only fill a missing vote. A conflicting reply ends the search.
-    async function reserveVote() {
-      for (const peer of pool.slice(3)) {
-        const answer = await vote(peer).catch(() => undefined)
-        if (answer !== undefined) return answer
+    // Fill only missing votes, never arbitrate a disagreement with a reserve.
+    async function complete(votes,start) {
+      while (votes.length < 2) {
+        const end = start + (2 - votes.length)
+        if (end > pool.length) bad()
+        const round = pool.slice(start,end).map(vote)
+        votes.push(...fulfilled(await Promise.allSettled(round)))
+        start = end
       }
-      bad()
+      if (!equal(...votes)) bad()
+      return votes[0]
     }
     const primary = pool.slice(0,2).map(vote)
     const settled = Promise.allSettled(primary)
     const header = method.startsWith('eth_getBlockBy')
     const fulfilled = rows => rows.filter(r => r.status === 'fulfilled').map(r => r.value)
     // Wait for a real failure before using the emergency state reserve.
-    const emergency = pool[2] === 'blockvectra' || (pool[2] === 'sentio' && method !== 'eth_feeHistory')
+    const feeReserve = method === 'eth_feeHistory' && pool.slice(0,3).includes('drpc')
+    const emergency = feeReserve || pool.slice(0,3).includes('blockvectra') ||
+      (pool[2] === 'sentio' && method !== 'eth_feeHistory')
     if (pool.length >= 3 && !emergency && (pinned || header || healthUntil)) {
       // A full transport timeout can consume most of a solver's five-second snapshot.
       // Keep both original votes eligible if the standby is throttled or disagrees.
@@ -335,13 +360,12 @@ export function router(send = transport, archive = () => undefined) {
             try { return await result } catch {
               // Only replace an absent vote. Two different replies remain a conflict.
               const votes = fulfilled(await Promise.allSettled([left,right,spare]))
-              if (!votes.length && pool[4]) return await pair(vote(pool[3]),vote(pool[4]))
-              if (!pool[3] || votes.length !== 1) bad()
-              return await pair(votes[0],reserveVote())
+              if (votes.length >= 2) bad()
+              return await complete(votes,3)
             }
           }
           // A second stall can also block backfill. Keep all comparisons on the same numbered block.
-          const extra = pool[3] || ranked(fullHeaders).pool.find(h => !pool.includes(h))
+          const extra = pool[3] || ranked(pool.includes('pocket') ? recent : fullHeaders).pool.find(h => !pool.includes(h))
           if (!extra) return await result
           const last = vote(extra)
           return await Promise.any([result,pair(left,last),pair(right,last),pair(spare,last)])
@@ -352,22 +376,24 @@ export function router(send = transport, archive = () => undefined) {
       }
     }
     const first = await settled
-    let votes = fulfilled(first)
+    const votes = fulfilled(first)
     if (refreshHeaders && !votes.length)
       pool = [...pool.slice(0,2),...untried(pool,refreshHeaders())]
-    if ((pinned || header || healthUntil) && !votes.length && pool[3]) {
-      const last = pool[4]
-      pool = pool.slice(2,4)
-      votes = fulfilled(await Promise.allSettled(pool.map(vote)))
-      if (votes.length === 1 && last) pool.push(last)
-      if (votes.length === 2 && equal(...votes)) stats.fallback++
-    }
     if (votes.length === 2 && equal(...votes)) return votes[0]
-    if (pool.length >= 3 && votes.length && !(votes.length === 2 && pool[2] === 'blockvectra')) {
-      let third = await vote(pool[2]).catch(() => undefined)
-      // The reserves never arbitrate a split.
-      if ((snapshot || header || healthUntil) && votes.length === 1 && third === undefined && pool[3])
-        third = await reserveVote().catch(() => undefined)
+    if (votes.length === 2 && (usedReserve || feeReserve)) bad()
+    // Neither pending read returned data. Ask unused peers only, with the original pending tag.
+    const unavailablePair = pendingNonce && first.every(r => r.status === 'rejected' &&
+      ([429,403].includes(r.reason?.status) || ['TimeoutError','AbortError'].includes(r.reason?.name)))
+    const canReplace = header || healthUntil || method === 'eth_gasPrice'
+    if ((!votes.length && (pinned || unavailablePair || canReplace)) || (votes.length === 1 && (snapshot || canReplace))) {
+      const match = await complete(votes,2).catch(() => undefined)
+      if (match !== undefined) {
+        stats.fallback++
+        return match
+      }
+    } else if (pool.length >= 3 && votes.length &&
+        !(votes.length === 2 && (pool[2] === 'blockvectra' || pendingNonce && pool[2] === 'sentio'))) {
+      const third = await vote(pool[2]).catch(() => undefined)
       if (third !== undefined && votes.some(v => equal(v,third))) {
         stats.fallback++
         return third
@@ -382,7 +408,7 @@ export function router(send = transport, archive = () => undefined) {
           if (performance.now()+wait > started+2300) break
           await delay(wait)
           if (performance.now() > started+2300) break
-          const peers = wait === 350 ? pool : ranked(gas).pool
+          const peers = wait === 350 ? pool.slice(0,3) : ranked(gas).pool
           if (peers.length < 3) break
           const prices = fulfilled(await Promise.allSettled(peers.map(vote)))
           const agreed = new Set(prices.filter((p,i) => prices.indexOf(p) !== i))
@@ -439,14 +465,18 @@ export function router(send = transport, archive = () => undefined) {
       const m = 'eth_getBlockByNumber'
       // The leading replica verifies the older tip when the two calls straddle a block.
       const pool = headerPool(recent)
-      const fresh = v => v && number(v.number) && number(v.timestamp) && now()-Number(v.timestamp) <= 4 &&
-        Number(v.number) >= lastHeight
-      const request = h => read(h,m,['latest',false]).catch(() => null)
+      const fresh = (v,age = 4) => v && number(v.number) && number(v.timestamp) && now()-Number(v.timestamp) <= age &&
+        now()-Number(v.timestamp) >= -1 && Number(v.number) >= lastHeight
+      const request = h => read(h,m,['latest',false]).then(v => {
+        if (!fresh(v)) limits.get(h).lagUntil = performance.now() + 15000
+        return v
+      }).catch(() => null)
       const primary = pool.slice(0,2).map(request)
       const both = Promise.all(primary)
       let votes = pool[2] ? await beforeStandby(both) : await both
       let first, spare, block
-      if (votes && votes.every(v => v === null)) {
+      // Only a matching pair may use the last second of the freshness window.
+      if (votes && !votes.some(v => fresh(v)) && !(fresh(votes[0],5) && matches(m,...votes))) {
         const backup = untried(pool,headerPool(recent)).slice(0,2)
         if (backup.length === 2) block = await confirm(backup,await Promise.all(backup.map(request)))
       }
@@ -468,21 +498,27 @@ export function router(send = transport, archive = () => undefined) {
         }
       }
       async function confirm(peers,[a,b]) {
-        if (a && b && matches(m,a,b)) return a
-        const choices = [a,b].filter(fresh)
+        if (a && b && matches(m,a,b)) {
+          if (!fresh(a,5)) bad('stale head')
+          return a
+        }
+        const choices = [a,b].filter(v => fresh(v))
         const candidate = choices.sort((x,y) => Number(x.number)-Number(y.number))[0]
         if (!candidate) bad('missing head')
         const other = candidate === a ? 1 : 0
         const peer = other ? b : a
-        const check = peer && peer.number !== candidate.number && await read(peers[other],m,[candidate.number,false]).catch(() => null)
+        const different = number(peer?.number) && number(peer.timestamp) && peer.number !== candidate.number
+        const deferred = different && peers[2] && !fresh(peer,5)
+        const check = different && !deferred && await read(peers[other],m,[candidate.number,false]).catch(() => null)
         if (!matches(m,check,candidate)) {
           if (!peers[2]) bad()
           let third = await (spare && first.number === candidate.number ? spare :
             read(peers[2],m,[candidate.number,false]).catch(() => null))
-          // A missing recent block changes provider priority. Only an untried peer can replace a missing vote.
           if (!third && !check && peer?.number !== candidate.number) {
             const extra = headerPool(recent).find(h => !peers.includes(h))
-            if (extra) third = await read(extra,m,[candidate.number,false])
+            if (extra) third = await read(extra,m,[candidate.number,false]).catch(() => null)
+            // A stale latest response may be cached separately from numbered blocks.
+            if (!third && deferred && fresh(candidate,5)) third = await read(peers[other],m,[candidate.number,false])
           }
           if (!matches(m,third,candidate)) bad()
           stats.fallback++
@@ -596,7 +632,7 @@ export function router(send = transport, archive = () => undefined) {
       ttl = 500
     } else if (method === 'eth_gasPrice' || method === 'eth_maxPriorityFeePerGas') {
       if (p.length) bad('unexpected parameter')
-      pair = method === 'eth_gasPrice' ? ranked(gas).pool.slice(0,3) : price
+      pair = method === 'eth_gasPrice' ? ranked(gas).pool : price
       if (pair.length < 2) bad('gas budget held')
       ttl = 1000
     } else if (method === 'eth_feeHistory') {
