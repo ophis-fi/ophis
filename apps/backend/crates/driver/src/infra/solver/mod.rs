@@ -42,6 +42,11 @@ use {
 
 pub mod dto;
 pub mod eip7702;
+mod hyperevm;
+
+tokio::task_local! {
+    pub(crate) static QUOTE_BATCH: u128;
+}
 pub mod settlement_policy;
 
 pub use settlement_policy::{AllowedTarget, SettlementPolicy};
@@ -157,13 +162,14 @@ pub enum Account {
     PrivateKey(PrivateKeySigner),
     Kms(AwsSigner),
     Address(Address),
-    /// A policy-guarded signer (#441): wraps an inner signer and refuses to sign
-    /// any transaction that is not an allow-listed settlement (fail-closed; see
-    /// [`settlement_policy`]). Opt-in — the default config uses a bare signer, so
-    /// this is byte-inert until an operator wraps their account with it.
+    /// A policy-guarded signer (#441): wraps an inner signer and refuses to
+    /// sign any transaction that is not an allow-listed settlement
+    /// (fail-closed; see [`settlement_policy`]). Required for signing on
+    /// HyperEVM.
     PolicyGuarded {
         inner: Box<Account>,
         policy: SettlementPolicy,
+        hyper_evm: bool,
     },
 }
 
@@ -189,13 +195,22 @@ impl TxSigner<Signature> for Account {
             Account::Address(_) => Err(alloy::signers::Error::UnsupportedOperation(
                 alloy::signers::UnsupportedSignerOperation::SignHash,
             )),
-            // Fail-closed settle()-only guard (#441): refuse to sign anything that
-            // isn't an allow-listed settlement before delegating to the inner signer.
-            Account::PolicyGuarded { inner, policy } => {
+            // Fail-closed settle()-only guard (#441): refuse to sign anything
+            // that isn't an allow-listed settlement before delegating to the
+            // inner signer.
+            Account::PolicyGuarded {
+                inner,
+                policy,
+                hyper_evm,
+            } => {
                 if let Err(violation) =
                     policy.check(inner.address(), tx.to(), tx.input().as_ref(), tx.value())
                 {
                     tracing::error!(%violation, "settlement policy: refusing to sign a non-settlement transaction");
+                    return Err(alloy::signers::Error::message(violation));
+                }
+                if *hyper_evm && let Err(violation) = hyperevm::check(inner.address(), tx).await {
+                    tracing::error!(%violation, "HyperEVM signing refused");
                     return Err(alloy::signers::Error::message(violation));
                 }
                 inner.sign_transaction(tx).await
@@ -475,7 +490,19 @@ impl Solver {
             .body(body)
             .headers(tracing_headers())
             .timeout(timeout);
-        if let Some(id) = observe::tracing::distributed::request_id::from_current_span() {
+        let request_id = observe::tracing::distributed::request_id::from_current_span();
+        if self.eth.chain() == chain::Chain::HyperEvmMainnet {
+            let key = match auction.id() {
+                Some(id) => format!("a:{}", id.0),
+                None => QUOTE_BATCH
+                    .try_with(|id| format!("q:{id:032x}"))
+                    .map_err(|_| Error::MissingSnapshot)?,
+            };
+            let head = *self.eth.current_block().borrow();
+            let block = hyperevm::pin(key, head).ok_or(Error::MissingSnapshot)?;
+            req = req.header("X-Ophis-Block", serde_json::to_string(&block)?);
+        }
+        if let Some(id) = request_id {
             req = req.header("X-REQUEST-ID", id);
         }
         super::observe::sending_solve_request(
@@ -613,6 +640,8 @@ pub enum SolutionMerging {
 
 #[derive(Debug, Error)]
 pub enum Error {
+    #[error("missing or stale shared HyperEVM block")]
+    MissingSnapshot,
     #[error("HTTP error: {0:?}")]
     Http(#[from] util::http::Error),
     #[error("JSON deserialization error: {0:?}")]

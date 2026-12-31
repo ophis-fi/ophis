@@ -227,7 +227,7 @@ impl<'a> PriceEstimatorFactory<'a> {
                             Arc::new(self.sanitized_native_price(estimator)),
                             self.network.native_token,
                             native_token_price_estimation_amount,
-                            self.network.chain.native_token_unit_scale(),
+                            self.network.chain,
                         ),
                         driver.name.to_string(),
                     )),
@@ -547,6 +547,7 @@ impl PriceEstimatorCreating for ExternalPriceEstimator {
             factory.components.http_factory.create(),
             factory.rate_limiter(name),
             factory.network.block_stream.clone(),
+            factory.network.chain == chain::Chain::HyperEvmMainnet,
         ))
     }
 

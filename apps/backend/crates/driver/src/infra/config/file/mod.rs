@@ -591,9 +591,10 @@ enum Account {
     /// This enforces *filesystem-level* secrecy only. Processes running
     /// under the same UID (e.g. shared `systemd User=` accounts) can still
     /// read the file. For true key isolation use `Kms`.
-    PrivateKeyFile {
-        path: std::path::PathBuf,
-    },
+    PrivateKeyFile { path: std::path::PathBuf },
+    /// HyperEVM only. Consume the operator's anonymous pipe once for both
+    /// guarded routes. No key material is persisted in the configuration.
+    PrivateKeyPipe { stdin: bool },
     /// AWS KMS is used to sign transactions. Expects the key identifier.
     Kms(#[serde_as(as = "serde_with::DisplayFromStr")] Arn),
     /// Used to start the driver in the dry-run mode. This account type is
@@ -602,18 +603,17 @@ enum Account {
     Address(eth::Address),
     /// (#441) Wrap an inner account with a fail-closed settle()-only signing
     /// policy: the signer refuses to sign any transaction that is not an
-    /// allow-listed settlement (an allowed `(target, selector)` with zero value),
-    /// before delegating to the inner key. Reduces a driver-process compromise
-    /// from "sign a crafted tx to drain the gas float" to "can only replay
-    /// legitimate settlements".
-    ///
-    /// OPT-IN: the default config uses a bare signer, so this is byte-inert until
-    /// an operator wraps their account with it. VALIDATE the allow-set on a
-    /// testnet first — a wrong/missing entry rejects *legitimate* settlements and
-    /// would wedge the solver.
+    /// allow-listed settlement (an allowed `(target, selector)` with zero
+    /// value), before delegating to the inner key. HyperEVM requires this
+    /// policy and also checks the encoded trade and interactions. The policy
+    /// cannot protect a key that is accessible outside this signing path.
     PolicyGuarded {
         /// The inner signer that actually holds the key (any account variant).
         guarded: Box<Account>,
+        /// Pin the public address independently of the key file. Required on
+        /// HyperEVM.
+        #[serde(rename = "expected-address")]
+        expected_address: Option<eth::Address>,
         /// The contracts + 4-byte selectors the submitter may call. On Optimism
         /// this is the GPv2Settlement address with the `settle` selector; add the
         /// `(flashloan-router, flashLoanAndSettle)` pair for deployments that use
@@ -1282,7 +1282,13 @@ mod tests {
             "01".repeat(32),
         ))
         .unwrap();
-        let Account::PolicyGuarded { guarded, settlement_targets, require_zero_value } = account else {
+        let Account::PolicyGuarded {
+            guarded,
+            settlement_targets,
+            require_zero_value,
+            ..
+        } = account
+        else {
             panic!("production account must retain its policy");
         };
         assert!(matches!(*guarded, Account::PrivateKey(_)));
@@ -1305,8 +1311,16 @@ mod tests {
         "#;
         let account: Account = toml::from_str(toml).expect("policy-guarded account should parse");
         match account {
-            Account::PolicyGuarded { guarded, settlement_targets, require_zero_value } => {
-                assert!(matches!(*guarded, Account::PrivateKeyFile { .. }), "inner = key file");
+            Account::PolicyGuarded {
+                guarded,
+                settlement_targets,
+                require_zero_value,
+                ..
+            } => {
+                assert!(
+                    matches!(*guarded, Account::PrivateKeyFile { .. }),
+                    "inner = key file"
+                );
                 assert_eq!(settlement_targets.len(), 1);
                 assert_eq!(settlement_targets[0].selectors, vec!["0x13d79a0b".to_string()]);
                 assert!(require_zero_value, "require-zero-value defaults to true");

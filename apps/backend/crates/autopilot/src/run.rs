@@ -469,8 +469,15 @@ pub async fn run(config: Configuration, shutdown_controller: ShutdownController)
             0
         }
     };
-    // Only OP protects block-by-hash headers with independent RPC agreement.
-    let use_verified_block_bloom = chain_id == 10;
+    // Both deployments require independent agreement for block-by-hash reads.
+    // The event handler also recomputes the hash and falls back to getLogs.
+    let use_verified_block_bloom = matches!(chain_id, 10 | 999);
+    let local_archive = if chain_id == 999 {
+        std::env::var("OPHIS_HYPEREVM_ARCHIVE_THROUGH")
+            .ok().map(|n| n.parse::<u64>().expect("invalid archive height")).unwrap_or_default()
+    } else {
+        0
+    };
     let settlement_event_indexer = EventUpdater::new(
         boundary::events::settlement::GPv2SettlementContract::new(
             web3.provider.clone(),
@@ -483,7 +490,7 @@ pub async fn run(config: Configuration, shutdown_controller: ShutdownController)
         ),
         block_retriever.clone(),
         skip_event_sync_start,
-    );
+    ).with_local_archive(local_archive);
     // Arc's BFT finality permits bounded log ranges instead of per-block reads.
     // https://docs.arc.io/integrate/infrastructure/indexing-events
     let settlement_event_indexer = if chain_id == 5042 {
@@ -658,6 +665,7 @@ pub async fn run(config: Configuration, shutdown_controller: ShutdownController)
             config.ethflow.indexing_start,
             &web3,
             chain_id,
+            config.settlement_deployment_block,
             db_write.clone(),
         )
         .await;
@@ -676,7 +684,8 @@ pub async fn run(config: Configuration, shutdown_controller: ShutdownController)
         )
         .instrument(info_span!("refund_event_handler_init"))
         .await
-        .unwrap();
+        .unwrap()
+        .with_local_archive(local_archive);
 
         let custom_ethflow_order_parser = EthFlowOnchainOrderParser {};
         let onchain_order_event_parser = OnchainOrderParser::new(
@@ -712,7 +721,8 @@ pub async fn run(config: Configuration, shutdown_controller: ShutdownController)
         )
         .instrument(info_span!("onchain_order_indexer_init"))
         .await
-        .expect("Should be able to initialize event updater. Database read issues?");
+        .expect("Should be able to initialize event updater. Database read issues?")
+        .with_local_archive(local_archive);
 
         maintenance.add_ethflow_indexing(onchain_order_indexer, refund_event_handler);
     }

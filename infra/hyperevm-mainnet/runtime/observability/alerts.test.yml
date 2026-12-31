@@ -1,0 +1,79 @@
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: The four active roles can progress without any user trades
+    interval: 15s
+    input_series:
+      - {series: 'up{job="ophis-hyperevm",role="driver"}', values: '1x16'}
+      - {series: 'up{job="ophis-hyperevm",role="refunder"}', values: '1x16'}
+      - {series: 'up{job="ophis-hyperevm",role="autopilot"}', values: '1x16'}
+      - {series: 'up{job="ophis-hyperevm",role="orderbook"}', values: '1x16'}
+      - {series: 'driver_last_block_number{job="ophis-hyperevm"}', values: '100+15x16'}
+      - {series: 'gp_v2_api_last_block_number{job="ophis-hyperevm"}', values: '100+15x16'}
+      - {series: 'gp_v2_autopilot_last_block_number{job="ophis-hyperevm"}', values: '100+15x16'}
+      - {series: 'gp_v2_autopilot_autopilot_maintenance_last_updated_block{job="ophis-hyperevm"}', values: '99+15x16'}
+      - {series: 'refunder_main_refunding_loops{job="ophis-hyperevm",result="success"}', values: '1 1 2 2 3 3 4 4 5 5 5 5 6 6 7 7 8'}
+      - {series: 'driver_mempool_submission{job="driver",result="Revert"}', values: '0+1x16'}
+    alert_rule_test:
+      - {eval_time: 4m, alertname: OphisHyperEvmServiceDown, exp_alerts: []}
+      - {eval_time: 4m, alertname: OphisHyperEvmBlocksStalled, exp_alerts: []}
+      - {eval_time: 4m, alertname: OphisHyperEvmMaintenanceBehind, exp_alerts: []}
+      - {eval_time: 4m, alertname: OphisHyperEvmRefundsStalled, exp_alerts: []}
+      - {eval_time: 4m, alertname: OphisHyperEvmSubmissionFailed, exp_alerts: []}
+
+  - name: Ten blocks are allowed, a gap of 23 or repeated timeouts warn even while blocks advance
+    interval: 15s
+    input_series:
+      - {series: 'gp_v2_autopilot_last_block_number{job="ophis-hyperevm"}', values: '100+15x10'}
+      - {series: 'gp_v2_autopilot_autopilot_maintenance_last_updated_block{job="ophis-hyperevm"}', values: '100 105 107 145+15x7'}
+      - {series: 'gp_v2_autopilot_autopilot_maintenance_maintenance_wait_timeout{job="ophis-hyperevm"}', values: '0 0 0 0 1 1 2 2 2 2 2'}
+      - {series: 'gp_v2_autopilot_autopilot_maintenance_maintenance_wait_timeout{job="other"}', values: '10+4x10'}
+    alert_rule_test:
+      - {eval_time: 15s, alertname: OphisHyperEvmMaintenanceBehind, exp_alerts: []}
+      - eval_time: 30s
+        alertname: OphisHyperEvmMaintenanceBehind
+        exp_alerts: &behind
+          - exp_labels: {chain: hyperevm, chain_id: "999", severity: warning}
+            exp_annotations:
+              summary: Pause new HyperEVM orders and check RPC agreement, settlement indexing and refunds.
+      - {eval_time: 1m, alertname: OphisHyperEvmMaintenanceBehind, exp_alerts: []}
+      - {eval_time: 90s, alertname: OphisHyperEvmMaintenanceBehind, exp_alerts: *behind}
+      - {eval_time: 150s, alertname: OphisHyperEvmMaintenanceBehind, exp_alerts: []}
+
+  - name: One missing service, a stalled cursor, an idle refunder and a rejected submission
+    interval: 15s
+    input_series:
+      - {series: 'up{job="ophis-hyperevm",role="driver"}', values: '1x16'}
+      - {series: 'up{job="ophis-hyperevm",role="refunder"}', values: '1x16'}
+      - {series: 'up{job="ophis-hyperevm",role="autopilot"}', values: '1x16'}
+      - {series: 'driver_last_block_number{job="ophis-hyperevm"}', values: '100+15x16'}
+      - {series: 'gp_v2_api_last_block_number{job="ophis-hyperevm"}', values: '100+15x16'}
+      - {series: 'gp_v2_autopilot_last_block_number{job="ophis-hyperevm"}', values: '100+15x16'}
+      - {series: 'gp_v2_autopilot_autopilot_maintenance_last_updated_block{job="ophis-hyperevm"}', values: '100x16'}
+      - {series: 'refunder_main_refunding_loops{job="ophis-hyperevm",result="success"}', values: '1x16'}
+      - {series: 'driver_mempool_submission{job="ophis-hyperevm",result="Revert"}', values: '0x8 1x7'}
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: OphisHyperEvmServiceDown
+        exp_alerts:
+          - exp_labels: &critical {chain: hyperevm, chain_id: "999", severity: critical}
+            exp_annotations:
+              summary: Check all four HyperEVM targets and close new orders until healthy.
+      - eval_time: 4m
+        alertname: OphisHyperEvmBlocksStalled
+        exp_alerts:
+          - exp_labels: *critical
+            exp_annotations:
+              summary: Pause HyperEVM swaps and compare RPC height with all three index cursors.
+      - eval_time: 4m
+        alertname: OphisHyperEvmRefundsStalled
+        exp_alerts:
+          - exp_labels: *critical
+            exp_annotations:
+              summary: Pause deposits and check expired orders, refund gas and RPC availability.
+      - eval_time: 4m
+        alertname: OphisHyperEvmSubmissionFailed
+        exp_alerts:
+          - exp_labels: {chain: hyperevm, chain_id: "999", severity: warning}
+            exp_annotations:
+              summary: Reconcile the HyperEVM order and transaction nonce before any retry.

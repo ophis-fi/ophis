@@ -106,6 +106,7 @@ pub enum PartialValidationError {
     SanctionsScreeningUnavailable,
     ValidTo(OrderValidToError),
     InvalidNativeSellToken,
+    UnsupportedNativeReceiver,
     SameBuyAndSellToken,
     UnsupportedBuyTokenDestination(BuyTokenDestination),
     UnsupportedSellTokenSource(SellTokenSource),
@@ -286,6 +287,7 @@ pub struct OrderValidator {
     limit_order_counter: Arc<dyn LimitOrderCounting>,
     max_limit_orders_per_user: u64,
     pub code_fetcher: Arc<dyn CodeFetching>,
+    hyperevm_checks: Option<Arc<dyn CodeFetching>>,
     app_data_validator: Validator,
     max_gas_per_order: u64,
     same_tokens_policy: SameTokensPolicy,
@@ -373,10 +375,17 @@ impl OrderValidator {
             limit_order_counter,
             max_limit_orders_per_user,
             code_fetcher,
+            hyperevm_checks: None,
             app_data_validator,
             max_gas_per_order,
             same_tokens_policy,
         }
+    }
+
+    /// Recheck native receivers at order placement even after quoting the same address.
+    pub fn with_hyperevm_checks(mut self, uncached: Arc<dyn CodeFetching>) -> Self {
+        self.hyperevm_checks = Some(uncached);
+        self
     }
 
     async fn check_max_limit_orders(&self, owner: Address) -> Result<(), ValidationError> {
@@ -549,7 +558,9 @@ impl OrderValidating for OrderValidator {
             return Err(PartialValidationError::Forbidden);
         }
 
-        if order.class == OrderClass::Market && order.partially_fillable {
+        if order.partially_fillable
+            && (order.class == OrderClass::Market || self.hyperevm_checks.is_some())
+        {
             return Err(PartialValidationError::UnsupportedOrderType);
         }
 
@@ -576,6 +587,18 @@ impl OrderValidating for OrderValidator {
 
         if order.sell_token == BUY_ETH_ADDRESS {
             return Err(PartialValidationError::InvalidNativeSellToken);
+        }
+
+        // A simulated balance credit cannot prove that a contract accepts the payout stipend.
+        if order.buy_token == BUY_ETH_ADDRESS
+            && let Some(reader) = &self.hyperevm_checks
+        {
+            let receiver = if order.receiver.is_zero() { order.owner } else { order.receiver };
+            if receiver.is_zero()
+                || reader.code_size(receiver).await.map_err(PartialValidationError::Other)? != 0
+            {
+                return Err(PartialValidationError::UnsupportedNativeReceiver);
+            }
         }
 
         for token in &[order.sell_token, order.buy_token] {
@@ -1222,6 +1245,45 @@ mod tests {
             u64::MAX,
             SameTokensPolicy::Disallow,
         );
+        let contract = Address::repeat_byte(0x32);
+        let mut reader = MockCodeFetching::new();
+        reader.expect_code_size().returning(move |address| {
+            if address == Address::repeat_byte(0x34) {
+                anyhow::bail!("RPC unavailable");
+            }
+            Ok(usize::from(address == contract))
+        });
+        let validator = validator.with_hyperevm_checks(Arc::new(reader));
+        let payout = |receiver| PreOrderData {
+            owner: contract,
+            sell_token: Address::repeat_byte(0x31),
+            buy_token: BUY_ETH_ADDRESS,
+            receiver,
+            valid_to: legit_valid_to,
+            ..Default::default()
+        };
+        for receiver in [Address::ZERO, contract] {
+            assert!(matches!(
+                validator.partial_validate(payout(receiver)).await,
+                Err(PartialValidationError::UnsupportedNativeReceiver)
+            ));
+        }
+        assert!(matches!(
+            validator.partial_validate(payout(Address::repeat_byte(0x34))).await,
+            Err(PartialValidationError::Other(_))
+        ));
+        assert!(validator.partial_validate(payout(Address::repeat_byte(0x35))).await.is_ok());
+        assert!(matches!(
+            validator.partial_validate(PreOrderData {
+                class: OrderClass::Limit,
+                partially_fillable: true,
+                ..payout(Address::repeat_byte(0x35))
+            }).await,
+            Err(PartialValidationError::UnsupportedOrderType)
+        ));
+        let mut validator = validator;
+        validator.hyperevm_checks = None;
+        assert!(validator.partial_validate(payout(contract)).await.is_ok());
         let result = validator
             .partial_validate(PreOrderData {
                 partially_fillable: true,

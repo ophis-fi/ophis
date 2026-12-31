@@ -15,6 +15,8 @@ use {
 };
 
 const MAX_NUMBER_OF_UIDS_PER_REFUND_TX: usize = 30;
+// 500k base plus 8 orders at 250k leaves 500k below the 3M fast-block limit.
+const HYPEREVM_MAX_ORDERS: usize = 8;
 const BASIS_POINT_DENOMINATOR: f64 = 10_000.0;
 
 type CoWSwapEthFlowAddress = Address;
@@ -142,6 +144,7 @@ where
     pub submitter: CW,
     pub min_validity_duration: i64,
     pub min_price_deviation_bps: i64,
+    max_orders_per_tx: usize,
 }
 
 impl<D, CR, CW> RefundService<D, CR, CW>
@@ -163,7 +166,15 @@ where
             submitter,
             min_validity_duration,
             min_price_deviation_bps,
+            max_orders_per_tx: MAX_NUMBER_OF_UIDS_PER_REFUND_TX,
         }
+    }
+
+    pub(crate) fn for_chain(mut self, chain_id: u64) -> Self {
+        if chain_id == 999 {
+            self.max_orders_per_tx = HYPEREVM_MAX_ORDERS;
+        }
+        self
     }
 
     /// Fetches refundable orders from DB, validates on-chain, and submits batch
@@ -202,9 +213,7 @@ where
 
         // For each ethflow contract, issue a separate tx to refund
         for (contract, mut uids) in uids_by_contract.into_iter() {
-            // only try to refund MAX_NUMBER_OF_UIDS_PER_REFUND_TX uids, in order to fit
-            // into gas limit
-            uids.truncate(MAX_NUMBER_OF_UIDS_PER_REFUND_TX);
+            uids.truncate(self.max_orders_per_tx);
 
             tracing::debug!("Trying to refund the following uids: {:?}", uids);
 
@@ -236,6 +245,7 @@ impl RefundService<Postgres, AlloyChain, Submitter> {
     pub fn from_components(
         db: sqlx::PgPool,
         web3: ethrpc::Web3,
+        chain_id: u64,
         ethflow_addresses: Vec<Address>,
         min_validity_duration: i64,
         min_price_deviation_bps: i64,
@@ -258,6 +268,7 @@ impl RefundService<Postgres, AlloyChain, Submitter> {
         let gas_estimator = Box::new(NodeGasPriceEstimator::new(web3.provider.clone()));
         let submitter = Submitter {
             web3,
+            chain_id,
             signer_address,
             gas_estimator,
             gas_parameters_of_last_tx: None,
@@ -281,9 +292,7 @@ mod tests {
     use {
         super::*,
         crate::traits::{
-            MockChainRead,
-            MockChainWrite,
-            MockDbRead,
+            MockChainRead, MockChainWrite, MockDbRead,
             test::{MockChainReadExt, MockDbReadExt},
         },
         alloy::primitives::Address,
@@ -510,18 +519,24 @@ mod tests {
         assert!(result.is_ok());
     }
 
-    /// Orders are capped at `MAX_NUMBER_OF_UIDS_PER_REFUND_TX` per contract.
+    /// Keep a full batch within the selected chain's block gas limit.
     #[rstest]
-    #[case::below_max_no_truncation(29, 29)]
+    #[case::hyper_below(999, 7, 7)]
+    #[case::hyper_boundary(999, 8, 8)]
+    #[case::hyper_above(999, 9, 8)]
+    #[case::hyper_large_queue(999, 60, 8)]
+    #[case::below_max_no_truncation(10, 29, 29)]
     #[case::at_max_no_truncation(
+        10,
         MAX_NUMBER_OF_UIDS_PER_REFUND_TX,
         MAX_NUMBER_OF_UIDS_PER_REFUND_TX
     )]
-    #[case::one_above_max_truncates(31, MAX_NUMBER_OF_UIDS_PER_REFUND_TX)]
-    #[case::above_max_truncates(35, MAX_NUMBER_OF_UIDS_PER_REFUND_TX)]
-    #[case::double_max_truncates(60, MAX_NUMBER_OF_UIDS_PER_REFUND_TX)]
+    #[case::one_above_max_truncates(10, 31, MAX_NUMBER_OF_UIDS_PER_REFUND_TX)]
+    #[case::above_max_truncates(10, 35, MAX_NUMBER_OF_UIDS_PER_REFUND_TX)]
+    #[case::double_max_truncates(10, 60, MAX_NUMBER_OF_UIDS_PER_REFUND_TX)]
     #[tokio::test]
     async fn test_send_out_refunding_tx_order_count_boundary(
+        #[case] chain_id: u64,
         #[case] input_count: usize,
         #[case] expected_count: usize,
     ) {
@@ -539,7 +554,8 @@ mod tests {
             })
             .returning(|_, _, _| Ok(()));
 
-        let mut service = RefundService::new(mock_db, mock_chain, mock_submitter, 3600, 100);
+        let mut service =
+            RefundService::new(mock_db, mock_chain, mock_submitter, 3600, 100).for_chain(chain_id);
 
         let mut uids_by_contract = HashMap::new();
         let uids = (0..input_count as u8)

@@ -250,9 +250,14 @@ async fn ethereum(
     current_block_args: &shared::current_block::Arguments,
 ) -> Ethereum {
     let gas = Arc::new(
-        blockchain::GasPriceEstimator::new(ethrpc.web3(), &config.gas_estimator, &config.mempools)
-            .await
-            .expect("initialize gas price estimator"),
+        blockchain::GasPriceEstimator::new(
+            ethrpc.web3(),
+            ethrpc.chain(),
+            &config.gas_estimator,
+            &config.mempools,
+        )
+        .await
+        .expect("initialize gas price estimator"),
     );
     Ethereum::new(ethrpc, config.contracts.clone(), gas, current_block_args).await
 }

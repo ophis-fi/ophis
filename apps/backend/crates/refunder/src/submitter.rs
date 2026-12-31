@@ -37,12 +37,24 @@ const REFUND_GAS_PER_ORDER: u64 = 250_000;
 
 pub struct Submitter {
     pub web3: Web3,
+    pub chain_id: u64,
     pub signer_address: Address,
     pub gas_estimator: Box<dyn GasPriceEstimating>,
     pub gas_parameters_of_last_tx: Option<Eip1559Estimation>,
     pub nonce_of_last_submission: Option<u64>,
     pub max_gas_price: u64,
     pub start_priority_fee_tip: u64,
+}
+
+fn check_refund(gas: u64, price: u128, tip: u128, contract: Address) -> Result<()> {
+    anyhow::ensure!(
+        (750_000..=2_500_000).contains(&gas)
+            && (1..=u128::from(crate::HYPEREVM_MAX_PRICE)).contains(&price)
+            && tip <= price
+            && contract == crate::HYPEREVM_FLOW,
+        "HyperEVM refund envelope refused"
+    );
+    Ok(())
 }
 
 impl ChainWrite for Submitter {
@@ -64,24 +76,47 @@ impl ChainWrite for Submitter {
                 self.start_priority_fee_tip,
             )?;
 
-            self.gas_parameters_of_last_tx = Some(gas_price);
-            self.nonce_of_last_submission = Some(nonce);
-
             let gas_limit = REFUND_BASE_GAS.saturating_add(
                 REFUND_GAS_PER_ORDER.saturating_mul(encoded_ethflow_orders.len() as u64),
             );
+            if self.chain_id == 999 {
+                check_refund(
+                    gas_limit,
+                    gas_price.max_fee_per_gas,
+                    gas_price.max_priority_fee_per_gas,
+                    ethflow_contract,
+                )?;
+                shared::hyperevm::GasBudget::Refund
+                    .reserve(
+                        self.signer_address,
+                        nonce,
+                        gas_limit,
+                        gas_price.max_fee_per_gas,
+                        false,
+                    )
+                    .await?;
+            }
+            // A rejected reservation never reached the network. Only bump an
+            // authorized attempt, including one with an ambiguous send result.
+            self.gas_parameters_of_last_tx = Some(gas_price);
+            self.nonce_of_last_submission = Some(nonce);
             let ethflow_contract =
                 CoWSwapEthFlow::Instance::new(ethflow_contract, self.web3.provider.clone());
             let tx_result = ethflow_contract
                 .invalidateOrdersIgnoringNotAllowed(encoded_ethflow_orders)
-            .gas(gas_limit)
-            // Gas conversions are lossy but technically the should not have decimal points even though they're floats
-            .max_priority_fee_per_gas(gas_price.max_priority_fee_per_gas)
-            .max_fee_per_gas(gas_price.max_fee_per_gas)
-            .from(self.signer_address)
-            .nonce(nonce)
-            .send()
-            .await?.with_timeout(Some(TIMEOUT_5_BLOCKS)).get_receipt().await;
+                .chain_id(self.chain_id)
+                .gas(gas_limit)
+                // Gas conversions are lossy but technically the should not have decimal points even
+                // though they're floats
+                .max_priority_fee_per_gas(gas_price.max_priority_fee_per_gas)
+                .max_fee_per_gas(gas_price.max_fee_per_gas)
+                .from(self.signer_address)
+                .nonce(nonce)
+                .send()
+                .await?
+                .with_timeout(Some(TIMEOUT_5_BLOCKS))
+                .get_receipt()
+                .await;
 
             match tx_result {
                 Ok(receipt) => {
@@ -166,6 +201,24 @@ fn calculate_submission_gas_price(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn hyperevm_refund_checks_the_final_envelope() {
+        let flow = crate::HYPEREVM_FLOW;
+        check_refund(2_500_000, 1_500_000_000, 1, flow).unwrap();
+        assert!(check_refund(500_000, 1, 0, flow).is_err());
+        assert!(check_refund(2_500_001, 1, 0, flow).is_err());
+        assert!(check_refund(750_000, 1_500_000_001, 0, flow).is_err());
+        assert!(check_refund(750_000, 0, 0, flow).is_err());
+        assert!(check_refund(750_000, 1, 2, flow).is_err());
+        assert!(check_refund(750_000, 1, 1, Address::ZERO).is_err());
+        assert!(
+            shared::hyperevm::GasBudget::Refund
+                .reserve(Address::ZERO, 0, 750_000, 1, false)
+                .await
+                .is_err()
+        );
+    }
 
     #[test]
     fn test_calculate_submission_gas_price() {

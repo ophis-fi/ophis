@@ -88,8 +88,23 @@ pub struct Arguments {
     #[clap(long, env, use_value_delimiter = true)]
     pub ethflow_contracts: Vec<Address>,
 
-    #[clap(long, env, hide_env_values = true)]
-    pub refunder_pk: String,
+    #[clap(
+        long,
+        env,
+        hide_env_values = true,
+        required_unless_present = "refunder_stdin_address",
+        conflicts_with = "refunder_stdin_address"
+    )]
+    pub refunder_pk: Option<String>,
+
+    /// HyperEVM only. Read exactly 32 binary bytes from a private pipe, then
+    /// EOF. The signer must match this independently configured public address.
+    #[clap(long, requires = "chain_id")]
+    pub refunder_stdin_address: Option<Address>,
+
+    /// Bind private rehearsals to loopback without changing existing deployments.
+    #[clap(long, default_value_t = std::net::Ipv4Addr::UNSPECIFIED)]
+    pub metrics_bind_ip: std::net::Ipv4Addr,
 
     /// The port at which we serve our metrics
     #[clap(long, env, default_value = "9590")]
@@ -120,11 +135,13 @@ impl std::fmt::Display for Arguments {
             node_url,
             chain_id,
             ethflow_contracts,
+            metrics_bind_ip,
             metrics_port,
             logging,
             database_pool,
             db_url,
-            refunder_pk,
+            refunder_pk: _,
+            refunder_stdin_address: _,
             max_gas_price,
             start_priority_fee_tip,
             lookback_time,
@@ -141,8 +158,8 @@ impl std::fmt::Display for Arguments {
         writeln!(f, "node_url: {node_url}")?;
         display_option(f, "chain_id", chain_id)?;
         writeln!(f, "ethflow_contracts: {ethflow_contracts:?}")?;
-        let _intentionally_ignored = refunder_pk;
         writeln!(f, "refunder_pk: SECRET")?;
+        writeln!(f, "metrics_bind_ip: {metrics_bind_ip}")?;
         writeln!(f, "metrics_port: {metrics_port}")?;
         writeln!(f, "max_gas_price: {max_gas_price}")?;
         writeln!(f, "start_priority_fee_tip: {start_priority_fee_tip}")?;

@@ -29,6 +29,22 @@ const MAX_BLOCKS_QUERIED: u64 = 2 * MAX_REORG_BLOCK_COUNT;
 // blocks x 3 indexers = 60 calls, a third of each 180/minute voter budget.
 // infra/optimism-mainnet/assert-erpc-failclosed.py enforces this in CI.
 const MAX_HISTORY_BLOCKS: u64 = 200;
+// This only changes how often we persist a checkpoint. Every historical
+// page is still fetched and decoded, and the most recent blocks remain on
+// the normal reorg-aware path. No other chain opts into the local archive.
+fn history_end(start: u64, local_through: u64) -> u64 {
+    let ordinary = start.saturating_add(MAX_HISTORY_BLOCKS - 1);
+    ordinary.max(local_through.min(start.saturating_add(999_999)))
+}
+
+#[test]
+fn local_archive_stops_at_boundary_without_stalling_on_overlap() {
+    assert_eq!(history_end(1000, 0), 1199);
+    assert_eq!(history_end(1000, 10000000), 1000999);
+    assert_eq!(history_end(1000, 2222), 2222);
+    assert_eq!(history_end(2222 - MAX_REORG_BLOCK_COUNT, 2222), 2357);
+    assert_eq!(history_end(u64::MAX, 1), u64::MAX);
+}
 // ponytail: small tail checkpoints fit constrained RPC budgets; tune from live demand.
 const MAX_LATEST_BLOCKS: u64 = 16;
 // Keep catch-up from bursting 128 reads into every consensus voter at once.
@@ -68,6 +84,7 @@ where
     contract: C,
     store: S,
     last_handled_blocks: Vec<BlockNumberHash>,
+    local_archive_through: u64,
     retry_after: Option<Instant>,
     _phantom: std::marker::PhantomData<E>,
 }
@@ -296,6 +313,7 @@ where
             contract,
             store,
             retry_after: None,
+            local_archive_through: 0,
             last_handled_blocks: {
                 match start_sync_at_block {
                     Some(block) => vec![block],
@@ -329,6 +347,10 @@ where
                 Some(skip_blocks_before)
             },
         ))
+    }
+
+    pub fn use_local_archive_through(&mut self, height: u64) {
+        self.local_archive_through = height;
     }
 
     pub fn store(&self) -> &S {
@@ -443,7 +465,7 @@ where
         if let Some(range) = &history_range {
             // Only yield when history exceeds this attempt's budget. The final
             // chunk must process the hash-verified tail or it stays 128 blocks behind.
-            let end = range.start().saturating_add(MAX_HISTORY_BLOCKS - 1);
+            let end = history_end(*range.start(), self.local_archive_through);
             if end < *range.end() {
                 return Ok(EventRange {
                     target_block: current_block_number,

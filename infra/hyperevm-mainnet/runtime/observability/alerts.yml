@@ -1,0 +1,40 @@
+groups:
+  - name: ophis-hyperevm
+    rules:
+      - alert: OphisHyperEvmServiceDown
+        expr: (sum(up{job="ophis-hyperevm"}) or vector(0)) != 4
+        for: 1m
+        labels: &critical {chain: hyperevm, chain_id: "999", severity: critical}
+        annotations:
+          summary: Check all four HyperEVM targets and close new orders until healthy.
+      # A responsive metrics endpoint can keep serving an old block.
+      - alert: OphisHyperEvmBlocksStalled
+        expr: |
+          (max(changes(driver_last_block_number{job="ophis-hyperevm"}[90s])) or vector(0)) == 0
+          or (max(changes(gp_v2_autopilot_last_block_number{job="ophis-hyperevm"}[90s])) or vector(0)) == 0
+          or (max(changes(gp_v2_autopilot_autopilot_maintenance_last_updated_block{job="ophis-hyperevm"}[90s])) or vector(0)) == 0
+          or (max(changes(gp_v2_api_last_block_number{job="ophis-hyperevm"}[90s])) or vector(0)) == 0
+        for: 45s
+        labels: *critical
+        annotations:
+          summary: Pause HyperEVM swaps and compare RPC height with all three index cursors.
+      # Maintenance can advance more slowly than the head without stopping entirely.
+      - alert: OphisHyperEvmMaintenanceBehind
+        expr: |
+          max(gp_v2_autopilot_last_block_number{job="ophis-hyperevm"})
+          - max(gp_v2_autopilot_autopilot_maintenance_last_updated_block{job="ophis-hyperevm"}) > 10
+          or sum(increase(gp_v2_autopilot_autopilot_maintenance_maintenance_wait_timeout{job="ophis-hyperevm"}[1m])) >= 2
+        labels: {chain: hyperevm, chain_id: "999", severity: warning}
+        annotations:
+          summary: Pause new HyperEVM orders and check RPC agreement, settlement indexing and refunds.
+      - alert: OphisHyperEvmRefundsStalled
+        expr: (sum(increase(refunder_main_refunding_loops{job="ophis-hyperevm",result="success"}[2m])) or vector(0)) < 1
+        for: 45s
+        labels: *critical
+        annotations:
+          summary: Pause deposits and check expired orders, refund gas and RPC availability.
+      - alert: OphisHyperEvmSubmissionFailed
+        expr: sum(increase(driver_mempool_submission{job="ophis-hyperevm",result=~"Revert|Expired|GasPriceCapExceeded|Other|Disabled"}[5m])) != 0
+        labels: {chain: hyperevm, chain_id: "999", severity: warning}
+        annotations:
+          summary: Reconcile the HyperEVM order and transaction nonce before any retry.

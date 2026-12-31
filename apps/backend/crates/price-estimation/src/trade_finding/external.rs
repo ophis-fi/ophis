@@ -42,7 +42,8 @@ pub struct ExternalTradeFinder {
     /// Utility to make sure no 2 identical requests are in-flight at the same
     /// time. Instead of issuing a duplicated request this awaits the
     /// response of the in-flight request.
-    sharing: BoxRequestSharing<Query, SharedTradeResponse>,
+    sharing: BoxRequestSharing<(Query, Option<u128>), SharedTradeResponse>,
+    synchronize_quotes: bool,
 
     /// Client to issue http requests with.
     client: Client,
@@ -58,7 +59,12 @@ pub struct ExternalTradeFinder {
 }
 
 impl ExternalTradeFinder {
-    pub fn new(driver: Url, client: Client, block_stream: CurrentBlockWatcher) -> Self {
+    pub fn new(
+        driver: Url,
+        client: Client,
+        block_stream: CurrentBlockWatcher,
+        synchronize_quotes: bool,
+    ) -> Self {
         // F7: read the inter-service auth token at construction and send it as a
         // Bearer on driver /quote calls. Mirrors autopilot/driver (each service
         // reads its own env). No-op when unset/empty, so this is safe to deploy
@@ -82,6 +88,7 @@ impl ExternalTradeFinder {
         Self {
             quote_endpoint: crate::utils::join_url(&driver, "quote"),
             sharing: RequestSharing::labelled(format!("tradefinder_{driver}")),
+            synchronize_quotes,
             client,
             block_stream,
             inter_service_auth_token,
@@ -91,7 +98,13 @@ impl ExternalTradeFinder {
     /// Queries the `/quote` endpoint of the configured driver and deserializes
     /// the result into a Quote or Trade.
     async fn shared_query(&self, query: &Query) -> Result<TradeKind, TradeError> {
-        let fut = move |query: &Query| {
+        let batch = self.synchronize_quotes.then(|| {
+            crate::competition::QUOTE_BATCH
+                .try_with(|id| *id)
+                .unwrap_or_else(|_| rand::random())
+        });
+        let fut = move |(query, batch): &(Query, Option<u128>)| {
+            let batch = *batch;
             let order = dto::Order {
                 sell_token: query.sell_token,
                 buy_token: query.buy_token,
@@ -128,6 +141,9 @@ impl ExternalTradeFinder {
                 if let Some(ref id) = id {
                     request = request.header("X-REQUEST-ID", id.clone());
                 }
+                if let Some(batch) = batch {
+                    request = request.header("X-Ophis-Quote", format!("{batch:032x}"));
+                }
 
                 let result = async {
                     let response = request
@@ -162,7 +178,8 @@ impl ExternalTradeFinder {
             .boxed()
         };
 
-        let shared = self.sharing.shared_or_else(query.clone(), fut);
+        // Never mix one older in-flight leg with a leg from a new comparison.
+        let shared = self.sharing.shared_or_else((query.clone(), batch), fut);
         let is_shared = shared.is_shared;
         let response = shared.await;
 

@@ -6,7 +6,10 @@
 
 use {
     crate::ethflow::ExtendedEthFlowOrder,
-    ::alloy::{primitives::Address, providers::ext::AnvilApi},
+    ::alloy::{
+        primitives::Address,
+        providers::{Provider, ext::AnvilApi},
+    },
     chrono::Utc,
     e2e::setup::*,
     ethrpc::{Web3, alloy::EvmProviderExt, block_stream::timestamp_of_current_block_in_seconds},
@@ -295,6 +298,7 @@ async fn run_refunder_threshold_test(
     let mut refund_service = RefundService::from_components(
         services.db().clone(),
         web3.clone(),
+        web3.provider.get_chain_id().await.unwrap(),
         vec![*ethflow_contract.address()],
         validity.enforced,
         slippage.enforced,
@@ -422,6 +426,7 @@ async fn refunder_skips_invalidated_orders(web3: Web3) {
     let mut refund_service = RefundService::from_components(
         services.db().clone(),
         web3.clone(),
+        web3.provider.get_chain_id().await.unwrap(),
         vec![*ethflow_contract.address()],
         0, // min_validity_duration = 0 (permissive)
         0, // min_price_deviation_bps = 0 (permissive)
@@ -530,6 +535,7 @@ async fn refunder_skips_settled_orders(web3: Web3) {
     let mut refund_service = RefundService::from_components(
         services.db().clone(),
         web3.clone(),
+        web3.provider.get_chain_id().await.unwrap(),
         vec![*ethflow_contract.address()],
         0, // min_validity_duration = 0 (permissive)
         0, // min_price_deviation_bps = 0 (permissive)
@@ -624,9 +630,11 @@ async fn refunder_multiple_ethflow_contracts(web3: Web3) {
 
     advance_time_past_expiration(&web3, valid_to).await;
 
+    let chain_id = web3.provider.get_chain_id().await.unwrap();
     let mut refund_service = RefundService::from_components(
         services.db().clone(),
         web3,
+        chain_id,
         vec![*ethflow_contract.address(), *ethflow_contract_2.address()],
         validity_duration as i64 / 2,
         10,

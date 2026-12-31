@@ -2,7 +2,7 @@ use {
     crate::{boundary, domain::blockchain::TxStatus},
     account_balances::{BalanceSimulator, SimulationError},
     alloy::{
-        eips::eip1559::Eip1559Estimation,
+        eips::{BlockId, eip1559::Eip1559Estimation},
         network::TransactionBuilder,
         providers::Provider,
         rpc::types::{TransactionReceipt, TransactionRequest},
@@ -223,6 +223,14 @@ impl Ethereum {
 
     /// Estimate gas used by a transaction.
     pub async fn estimate_gas(&self, tx: eth::Tx) -> Result<eth::Gas, Error> {
+        self.estimate_gas_at(tx, BlockId::pending()).await
+    }
+
+    pub(crate) async fn estimate_gas_at(
+        &self,
+        tx: eth::Tx,
+        block: BlockId,
+    ) -> Result<eth::Gas, Error> {
         let tx = TransactionRequest::default()
             .from(tx.from)
             .to(tx.to)
@@ -239,7 +247,7 @@ impl Ethereum {
             .web3
             .provider
             .estimate_gas(tx)
-            .pending()
+            .block(block)
             .await
             .map_err(Error::Rpc)?
             .into();
@@ -406,6 +414,7 @@ mod token_demand_tests {
         let gas = Arc::new(
             GasPriceEstimator::new(
                 &web3,
+                Chain::Mainnet,
                 &Default::default(),
                 &[crate::infra::mempool::Config::test_config(
                     "http://localhost".parse().unwrap(),

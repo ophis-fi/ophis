@@ -318,6 +318,7 @@ pub fn quoted(solver: &solver::Name, order: &quote::Order, result: &Result<Quote
                         }
                         quote::Error::Solver(solver::Error::Dto(_)) => "SolverDtoError",
                         quote::Error::Solver(solver::Error::CustomError(_)) => "SolverCustomError",
+                        quote::Error::Solver(solver::Error::MissingSnapshot) => "MissingSnapshot",
                         quote::Error::Solver(solver::Error::DeadlineExceededBeforeRequest) => {
                             "SolverDeadlineExceededBeforeRequest"
                         }
@@ -533,6 +534,7 @@ fn competition_error(err: &competition::Error) -> &'static str {
         competition::Error::Solver(solver::Error::Deserialize(_)) => "SolverDeserializeError",
         competition::Error::Solver(solver::Error::Dto(_)) => "SolverDtoError",
         competition::Error::Solver(solver::Error::CustomError(_)) => "SolverCustomError",
+        competition::Error::Solver(solver::Error::MissingSnapshot) => "MissingSnapshot",
         competition::Error::Solver(solver::Error::DeadlineExceededBeforeRequest) => {
             "SolverDeadlineExceededBeforeRequest"
         }

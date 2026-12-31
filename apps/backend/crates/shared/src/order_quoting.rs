@@ -536,14 +536,13 @@ impl OrderQuoter {
         parameters: &QuoteParameters,
         sell_amount: U256,
     ) -> Result<(), CalculateQuoteError> {
-        if estimate.verified
-            || !matches!(
-                self.quote_verification,
-                QuoteVerificationMode::EnforceWhenPossible
-            )
-        {
-            // verification was successful or not strictly required
+        if estimate.verified {
             return Ok(());
+        }
+        match self.quote_verification {
+            QuoteVerificationMode::Enforce => return Err(CalculateQuoteError::QuoteNotVerified),
+            QuoteVerificationMode::EnforceWhenPossible => {}
+            QuoteVerificationMode::Prefer | QuoteVerificationMode::Unverified => return Ok(()),
         }
 
         let balance = match self
@@ -671,6 +670,9 @@ impl OrderQuoting for OrderQuoter {
                     .await?
                     .ok_or(FindQuoteError::NotFound(None))?,
             };
+            if !data.verified && matches!(self.quote_verification, QuoteVerificationMode::Enforce) {
+                return Err(FindQuoteError::NotFound(Some(id)));
+            }
             Ok(Quote::new(Some(id), data))
         }
         .await?
@@ -930,7 +932,7 @@ mod tests {
             }))
             .returning(|_| Ok(1337));
 
-        let quoter = OrderQuoter {
+        let mut quoter = OrderQuoter {
             price_estimator: Arc::new(price_estimator),
             native_price_estimator: Arc::new(native_price_estimator),
             gas_estimator: Arc::new(gas_estimator),
@@ -938,10 +940,17 @@ mod tests {
             now: Arc::new(now),
             validity: super::Validity::default(),
             quote_verification: QuoteVerificationMode::Unverified,
-            balance_fetcher: mock_balance_fetcher(),
+            balance_fetcher: Arc::new(MockBalanceFetching::new()),
             default_quote_timeout: HEALTHY_PRICE_ESTIMATION_TIME,
         };
 
+        // Strict mode has no balance exemption, including for unfunded EthFlow orders.
+        quoter.quote_verification = QuoteVerificationMode::Enforce;
+        assert!(matches!(
+            quoter.calculate_quote(parameters.clone()).await,
+            Err(CalculateQuoteError::QuoteNotVerified)
+        ));
+        quoter.quote_verification = QuoteVerificationMode::Unverified;
         let quote = quoter.calculate_quote(parameters).await.unwrap();
         let quote = quoter.store_quote(quote).await.unwrap();
 
@@ -1437,7 +1446,7 @@ mod tests {
             }))
         });
 
-        let quoter = OrderQuoter {
+        let mut quoter = OrderQuoter {
             price_estimator: Arc::new(MockPriceEstimating::new()),
             native_price_estimator: Arc::new(MockNativePriceEstimating::new()),
             gas_estimator: Arc::new(FakeGasPriceEstimator::default()),
@@ -1445,10 +1454,16 @@ mod tests {
             now: Arc::new(now),
             validity: Validity::default(),
             quote_verification: QuoteVerificationMode::Unverified,
-            balance_fetcher: mock_balance_fetcher(),
+            balance_fetcher: Arc::new(MockBalanceFetching::new()),
             default_quote_timeout: HEALTHY_PRICE_ESTIMATION_TIME,
         };
 
+        quoter.quote_verification = QuoteVerificationMode::Enforce;
+        assert!(matches!(
+            quoter.find_quote(Some(quote_id), parameters.clone()).await,
+            Err(FindQuoteError::NotFound(Some(42)))
+        ));
+        quoter.quote_verification = QuoteVerificationMode::Unverified;
         assert_eq!(
             quoter.find_quote(Some(quote_id), parameters).await.unwrap(),
             Quote {

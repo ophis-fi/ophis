@@ -69,7 +69,7 @@ pub struct NativePriceEstimator {
     inner: Arc<dyn PriceEstimating>,
     native_token: Address,
     price_estimation_amount: NonZeroU256,
-    native_token_unit_scale: u64,
+    chain: chain::Chain,
 }
 
 impl NativePriceEstimator {
@@ -77,13 +77,13 @@ impl NativePriceEstimator {
         inner: Arc<dyn PriceEstimating>,
         native_token: Address,
         price_estimation_amount: NonZeroU256,
-        native_token_unit_scale: u64,
+        chain: chain::Chain,
     ) -> Self {
         Self {
             inner,
             native_token,
             price_estimation_amount,
-            native_token_unit_scale,
+            chain,
         }
     }
 
@@ -99,7 +99,7 @@ impl NativePriceEstimator {
     fn query(&self, token: &Address, timeout: Duration) -> Query {
         // Arc's configured amount is in six-decimal USDC. Spend that native
         // token amount so an 18-decimal asset is not priced with a dust sale.
-        let (sell_token, buy_token) = if self.native_token_unit_scale != 1 {
+        let (sell_token, buy_token) = if self.chain.native_token_unit_scale() != 1 {
             (self.native_token, *token)
         } else {
             (*token, self.native_token)
@@ -125,7 +125,7 @@ impl NativePriceEstimating for NativePriceEstimator {
     ) -> futures::future::BoxFuture<'_, NativePriceEstimateResult> {
         async move {
             let started = Instant::now();
-            let scaled_native = self.native_token_unit_scale != 1;
+            let scaled_native = self.chain.native_token_unit_scale() != 1;
             // Arc first sizes a token sale with a native-USDC probe. Reserve
             // half the deadline for that sale, independently for each driver.
             let mut query =
@@ -172,9 +172,19 @@ impl NativePriceEstimating for NativePriceEstimator {
                         ))
                     })?;
             }
+            // On HyperEVM an empty driver response also means a solver timeout.
+            // Treat a missing reference price as retryable in both price
+            // caches.
+            if self.chain == chain::Chain::HyperEvmMainnet
+                && matches!(estimate, Err(PriceEstimationError::NoLiquidity))
+            {
+                return Err(PriceEstimationError::EstimatorInternal(anyhow::anyhow!(
+                    "HyperEVM driver returned no reference price"
+                )));
+            }
             let estimate = estimate?;
             let ratio = estimate.price_in_buy_token_f64(&query);
-            let price = ratio * self.native_token_unit_scale as f64;
+            let price = ratio * self.chain.native_token_unit_scale() as f64;
             if is_price_malformed(price) {
                 let err = anyhow::anyhow!("estimator returned malformed price: {price}");
                 Err(PriceEstimationError::EstimatorInternal(err))
@@ -233,7 +243,7 @@ mod tests {
             Arc::new(inner),
             Address::with_last_byte(7),
             NonZeroU256::try_from(U256::from(1_000_000)).unwrap(),
-            chain::Chain::Arc.native_token_unit_scale(),
+            chain::Chain::Arc,
         );
         let price = estimator
             .estimate_native_price(Address::with_last_byte(3), HEALTHY_PRICE_ESTIMATION_TIME)
@@ -286,7 +296,7 @@ mod tests {
                 Arc::new(inner),
                 Address::with_last_byte(7),
                 NonZeroU256::try_from(U256::from(1_000_000)).unwrap(),
-                chain::Chain::Arc.native_token_unit_scale(),
+                chain::Chain::Arc,
             );
             let result = estimator
                 .estimate_native_price(Address::with_last_byte(3), HEALTHY_PRICE_ESTIMATION_TIME)
@@ -339,7 +349,7 @@ mod tests {
                 Arc::new(inner),
                 Address::with_last_byte(7),
                 NonZeroU256::try_from(U256::from(1_000_000)).unwrap(),
-                chain::Chain::Arc.native_token_unit_scale(),
+                chain::Chain::Arc,
             );
             let price = estimator
                 .estimate_native_price(Address::with_last_byte(3), HEALTHY_PRICE_ESTIMATION_TIME)
@@ -367,7 +377,7 @@ mod tests {
                 Arc::new(inner),
                 Address::with_last_byte(7),
                 NonZeroU256::ONE,
-                chain::Chain::Arc.native_token_unit_scale(),
+                chain::Chain::Arc,
             );
             let result = estimator
                 .estimate_native_price(Address::with_last_byte(3), timeout)
@@ -389,7 +399,7 @@ mod tests {
             )),
             Address::with_last_byte(7),
             NonZeroU256::try_from(U256::from(1_000_000)).unwrap(),
-            chain::Chain::Arc.native_token_unit_scale(),
+            chain::Chain::Arc,
         ))
     }
 
@@ -488,7 +498,8 @@ mod tests {
                                 "failed"
                             ))),
                             _ => {
-                                // Even an estimator ignoring its timeout is bounded.
+                                // Even an estimator ignoring its timeout is
+                                // bounded.
                                 tokio::time::sleep(query.timeout * 4).await;
                                 Err(PriceEstimationError::NoLiquidity)
                             }
@@ -571,7 +582,7 @@ mod tests {
             Arc::new(inner),
             Address::with_last_byte(7),
             NonZeroU256::try_from(U256::from(1_000_000)).unwrap(),
-            chain::Chain::Arc.native_token_unit_scale(),
+            chain::Chain::Arc,
         );
         assert!(matches!(
             estimator
@@ -602,7 +613,7 @@ mod tests {
         let native_price_estimator = NativePriceEstimator {
             inner: Arc::new(inner),
             native_token: Address::with_last_byte(7),
-            native_token_unit_scale: 1,
+            chain: chain::Chain::Mainnet,
             price_estimation_amount: NonZeroU256::try_from(U256::from(10).pow(U256::from(18)))
                 .unwrap(),
         };
@@ -619,6 +630,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn hyperevm_empty_probe_retries_without_caching_a_liquidity_failure() {
+        let mut inner = MockPriceEstimating::new();
+        inner
+            .expect_estimate()
+            .once()
+            .returning(|_| async { Err(PriceEstimationError::NoLiquidity) }.boxed());
+        inner.expect_estimate().once().returning(|_| {
+            async {
+                Ok(Estimate {
+                    out_amount: U256::from(2),
+                    gas: 0,
+                    solver: Address::repeat_byte(1),
+                    verified: false,
+                    execution: Default::default(),
+                })
+            }
+            .boxed()
+        });
+        let source = NativePriceEstimator::new(
+            Arc::new(inner),
+            Address::with_last_byte(7),
+            NonZeroU256::ONE,
+            chain::Chain::HyperEvmMainnet,
+        );
+        let estimator = crate::native_price_cache::CachingNativePriceEstimator::new(
+            Box::new(source),
+            crate::native_price_cache::Cache::new(Duration::from_secs(600), Default::default()),
+            1,
+            Default::default(),
+            HEALTHY_PRICE_ESTIMATION_TIME,
+        );
+        let probe = || {
+            estimator
+                .estimate_native_price(Address::with_last_byte(2), HEALTHY_PRICE_ESTIMATION_TIME)
+        };
+        assert!(matches!(
+            probe().await,
+            Err(PriceEstimationError::EstimatorInternal(_))
+        ));
+        assert_eq!(probe().await.unwrap(), 2.);
+        assert_eq!(probe().await.unwrap(), 2.);
+    }
+
+    #[tokio::test]
     async fn errors_get_propagated() {
         let mut inner = MockPriceEstimating::new();
         inner.expect_estimate().times(1).returning(|query| {
@@ -630,7 +685,7 @@ mod tests {
         let native_price_estimator = NativePriceEstimator {
             inner: Arc::new(inner),
             native_token: Address::with_last_byte(7),
-            native_token_unit_scale: 1,
+            chain: chain::Chain::Mainnet,
             price_estimation_amount: NonZeroU256::try_from(U256::from(10).pow(U256::from(18)))
                 .unwrap(),
         };
