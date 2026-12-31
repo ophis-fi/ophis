@@ -4,6 +4,7 @@ import { resolve } from 'path'
 import {
   getOphisSolversForChain,
   OPHIS_ARC_SOLVER_REGISTRY_CHAIN_ID,
+  OPHIS_HYPEREVM_SOLVER_REGISTRY_CHAIN_ID,
   OPHIS_ROBINHOOD_SOLVER_REGISTRY_CHAIN_ID,
   OPHIS_SOLVER_REGISTRY_CHAIN_ID,
   OPHIS_SOLVERS,
@@ -23,6 +24,7 @@ const ROBINHOOD_AUTOPILOT_CONFIG_PATH = resolve(
 )
 // Arc's autopilot template is embedded in the release renderer; do not run it.
 const ARC_AUTOPILOT_CONFIG_PATH = resolve(__dirname, '../../../../../../infra/arc-mainnet/release/render.py')
+const HYPEREVM_AUTOPILOT_CONFIG_PATH = resolve(__dirname, '../../../../../../infra/hyperevm-mainnet/fork/render.py')
 
 function readAutopilotDriverNames(path = AUTOPILOT_CONFIG_PATH): string[] {
   const toml = readFileSync(path, 'utf8')
@@ -90,6 +92,15 @@ describe('OPHIS_SOLVERS registry', () => {
 
     expect(driverNames.length).toBeGreaterThan(0)
     expect(registryIds).toEqual(driverNames)
+  })
+
+  it('mirrors both HyperEVM drivers without running the config renderer', () => {
+    const config = readFileSync(HYPEREVM_AUTOPILOT_CONFIG_PATH, 'utf8')
+    const names = config.match(/^\s*names\s*=\s*\[([^\]]*)\]/m)?.[1] || ''
+    const drivers = Array.from(names.matchAll(/\("([^"]+)",/g), (match) => match[1])
+    expect(drivers).toHaveLength(2)
+    expect(OPHIS_HYPEREVM_SOLVER_REGISTRY_CHAIN_ID).toBe(999)
+    expect(getOphisSolversForChain(999).map(({ solverId }) => solverId)).toEqual(drivers)
   })
 
   it('mirrors the Robinhood autopilot driver names exactly', () => {

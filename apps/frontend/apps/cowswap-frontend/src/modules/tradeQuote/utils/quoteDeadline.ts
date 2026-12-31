@@ -10,7 +10,7 @@ import { getIsFastQuote } from './getIsFastQuote'
 
 import { TradeQuoteState } from '../state/tradeQuoteAtom'
 
-const MAX_EXPIRATION_TIME = ms`1min`
+export const MAX_EXPIRATION_TIME = ms`1min`
 
 function bridgeDeadline(state: TradeQuoteState): number {
   return Math.min(

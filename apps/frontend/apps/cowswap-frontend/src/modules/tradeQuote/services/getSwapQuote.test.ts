@@ -1,8 +1,10 @@
-import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { getQuoteAmountsAndCosts, OrderKind, PriceQuality, QuoteAndPost, SigningScheme } from '@cowprotocol/cow-sdk'
 import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+
+import * as readiness from 'common/services/assertHyperEvmReady'
 
 import { getSwapQuote } from './getSwapQuote'
 
@@ -51,6 +53,41 @@ function quote(sellAmount: string, buyAmount: string, feeAmount: string): QuoteA
 }
 
 beforeEach(() => mockQuote.mockReset())
+
+it('blocks unverified HyperEVM quotes and rechecks admission before signing a verified one', async () => {
+  const params = { ...request, sellTokenChainId: HYPEREVM_CHAIN_ID, buyTokenChainId: HYPEREVM_CHAIN_ID }
+  const result = quote('3000', '8', '300')
+  mockQuote.mockResolvedValueOnce(result).mockResolvedValueOnce(result)
+  await expect(getSwapQuote(params, settings)).rejects.toThrow('could not be verified')
+  result.quoteResults.quoteResponse.verified = true
+  const checked = await getSwapQuote(params, settings)
+  await expect(checked.postSwapOrderFromQuote({})).rejects.toThrow('temporarily unavailable')
+  expect(result.postSwapOrderFromQuote).not.toHaveBeenCalled()
+})
+
+it.each([0, 540_000])('rechecks HyperEVM expiry after admission (server extension %i ms)', async (extension) => {
+  const params = { ...request, sellTokenChainId: HYPEREVM_CHAIN_ID, buyTokenChainId: HYPEREVM_CHAIN_ID }
+  const result = quote('3000', '8', '300')
+  const deadline = 1_900_000_000_000
+  result.quoteResults.quoteResponse.verified = true
+  result.quoteResults.quoteResponse.expiration = new Date(deadline + extension).toISOString()
+  mockQuote.mockResolvedValueOnce(result)
+  jest.useFakeTimers().setSystemTime(deadline - (extension ? 60_000 : 1_000))
+  const ready = jest.spyOn(readiness, 'assertHyperEvmReady').mockResolvedValue(undefined)
+  try {
+    const checked = await getSwapQuote(params, settings)
+    jest.setSystemTime(deadline - 1_000)
+    await checked.postSwapOrderFromQuote({})
+    ready.mockImplementationOnce(async () => {
+      jest.setSystemTime(deadline)
+    })
+    await expect(checked.postSwapOrderFromQuote({})).rejects.toThrow('Quote expired')
+    expect(result.postSwapOrderFromQuote).toHaveBeenCalledTimes(1)
+  } finally {
+    ready.mockRestore()
+    jest.useRealTimers()
+  }
+})
 
 it('recovers 1 whole token within the budget and preserves the SDK signing payload and callback', async () => {
   const original = quote('2600', '0', '700')

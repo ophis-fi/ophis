@@ -4,6 +4,9 @@ import {
   ARC_ENABLED_CHAIN_IDS,
   ARC_LOCAL,
   ARC_ORDERBOOK_URL,
+  HYPEREVM_ENABLED_CHAIN_IDS,
+  HYPEREVM_ORDERBOOK_URL,
+  HYPEREVM_SUPERVISED,
 } from '@cowprotocol/common-const'
 import { SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
 
@@ -46,6 +49,12 @@ function _getExplorerUrlByEnvironment(): Record<ChainId, string> {
     // Ophis fork: Robinhood Chain mainnet (chain 4663).
     [4663 as unknown as ChainId]: `${baseUrl}/robinhood`,
     ...Object.fromEntries(ARC_ENABLED_CHAIN_IDS.map((chainId) => [chainId, `${baseUrl}/arc`])),
+    ...Object.fromEntries(
+      HYPEREVM_ENABLED_CHAIN_IDS.map((chainId) => [
+        chainId,
+        `${HYPEREVM_SUPERVISED ? HYPEREVM_ORDERBOOK_URL : baseUrl}/hyperevm`,
+      ]),
+    ),
   }
 }
 

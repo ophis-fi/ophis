@@ -1,10 +1,30 @@
+import { HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { OrderKind, PriceQuality, QuoteAndPost, SwapAdvancedSettings } from '@cowprotocol/cow-sdk'
 import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
+import { assertHyperEvmReady } from 'common/services/assertHyperEvmReady'
+
+import { MAX_EXPIRATION_TIME } from '../utils/quoteDeadline'
+
 export async function getSwapQuote(params: QuoteBridgeRequest, settings: SwapAdvancedSettings): Promise<QuoteAndPost> {
   const original = (await bridgingSdk.getQuote(params, settings)) as QuoteAndPost
+  if (params.sellTokenChainId === HYPEREVM_CHAIN_ID) {
+    if (original.quoteResults.quoteResponse.verified !== true) throw new Error('HyperEVM quote could not be verified.')
+    const expires = Math.min(
+      Date.parse(original.quoteResults.quoteResponse.expiration),
+      Date.now() + MAX_EXPIRATION_TIME,
+    )
+    return {
+      ...original,
+      async postSwapOrderFromQuote(...args) {
+        await assertHyperEvmReady(params.sellTokenChainId)
+        if (!Number.isFinite(expires) || Date.now() >= expires) throw new Error('Quote expired. Please refresh.')
+        return original.postSwapOrderFromQuote(...args)
+      },
+    }
+  }
   if (!isWholeTokenSell(params) || settings.quoteRequest?.priceQuality === PriceQuality.FAST) {
     return original
   }

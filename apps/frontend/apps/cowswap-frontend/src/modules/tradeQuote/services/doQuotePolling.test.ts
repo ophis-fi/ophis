@@ -1,4 +1,4 @@
-import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, ARC_EURC, ARC_USDC, HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { OrderKind, PriceQuality, type QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { doQuotePolling, QuoteUpdateContext } from './doQuotePolling'
@@ -11,8 +11,8 @@ function context(chainId: SupportedChainId): QuoteUpdateContext {
     quoteParams: {
       sellTokenChainId: chainId,
       buyTokenChainId: chainId,
-      sellTokenAddress: '0x3600000000000000000000000000000000000000',
-      buyTokenAddress: '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1',
+      sellTokenAddress: ARC_USDC.address,
+      buyTokenAddress: ARC_EURC.address,
       sellTokenDecimals: 6,
       buyTokenDecimals: 6,
       amount: 1000000n,
@@ -30,11 +30,14 @@ function context(chainId: SupportedChainId): QuoteUpdateContext {
   }
 }
 
-it('requests only an optimal Arc quote while preserving fast quotes on other chains', () => {
-  const arc = context(ARC_CHAIN_ID)
-  expect(doQuotePolling(arc)).toBe(true)
-  expect(arc.fetchQuote).toHaveBeenCalledTimes(1)
-  expect(arc.fetchQuote).toHaveBeenCalledWith(expect.objectContaining({ priceQuality: PriceQuality.OPTIMAL }))
+it.each([ARC_CHAIN_ID, HYPEREVM_CHAIN_ID])('requests one optimal quote on chain %i', (chainId) => {
+  const request = context(chainId)
+  expect(doQuotePolling(request)).toBe(true)
+  expect(request.fetchQuote).toHaveBeenCalledTimes(1)
+  expect(request.fetchQuote).toHaveBeenCalledWith(expect.objectContaining({ priceQuality: PriceQuality.OPTIMAL }))
+})
+
+it('preserves fast quotes on Ethereum', () => {
   const ethereum = context(SupportedChainId.MAINNET)
   doQuotePolling(ethereum)
   expect(ethereum.fetchQuote).toHaveBeenCalledTimes(2)
