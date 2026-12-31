@@ -33,7 +33,6 @@ CHAIN_PINS=(
   "OPHIS_ROBINHOOD_SOLVER_REGISTRY_CHAIN_ID|infra/robinhood-mainnet/configs/autopilot.toml.tmpl"
   # Arc's autopilot template is embedded here; inspect it without rendering secrets.
   "OPHIS_ARC_SOLVER_REGISTRY_CHAIN_ID|infra/arc-mainnet/release/render.py"
-  "OPHIS_HYPEREVM_SOLVER_REGISTRY_CHAIN_ID|infra/hyperevm-mainnet/fork/render.py"
 )
 REGISTRY=apps/frontend/apps/cowswap-frontend/src/ophis/solvers.ts
 
@@ -50,11 +49,7 @@ extract_autopilot() {
 import ast, re, sys, json, tomllib
 with open(sys.argv[1]) as f:
     src = f.read()
-if sys.argv[1] == 'infra/hyperevm-mainnet/fork/render.py':
-    # HyperEVM's shared renderer pairs each driver name with its local port.
-    pairs = re.search(r'^\s*names\s*=\s*(\[[^\n]+\])', src, re.M)
-    names = [name for name, port in ast.literal_eval(pairs.group(1))] if pairs else []
-elif sys.argv[1].endswith('.py'):
+if sys.argv[1].endswith('.py'):
     # Arc generates all autopilot drivers from this literal list. Never run the renderer.
     lanes = re.search(r'^\s*lanes\s*=\s*(\[[^\n]+\])', src, re.M)
     names = ast.literal_eval(lanes.group(1)) if lanes else []
@@ -113,13 +108,13 @@ self_test() {
   fi
 }
 
-AUTOPILOT="${CHAIN_PINS[0]#*\|}"
+AUTOPILOT="${CHAIN_PINS[0]#*|}"
 self_test
 
 drifted=0
 for pin in "${CHAIN_PINS[@]}"; do
-  chain_const="${pin%%\|*}"
-  autopilot_file="${pin#*\|}"
+  chain_const="${pin%%|*}"
+  autopilot_file="${pin#*|}"
 
   if [[ ! -f "$autopilot_file" ]]; then
     echo "ERROR: $autopilot_file missing (pinned for $chain_const)" >&2

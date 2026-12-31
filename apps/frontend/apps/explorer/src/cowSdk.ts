@@ -1,11 +1,4 @@
-import {
-  ARC_CHAIN_ID,
-  ARC_ENABLED,
-  ARC_ORDERBOOK_URL,
-  HYPEREVM_CHAIN_ID,
-  HYPEREVM_ORDERBOOK_URL,
-  HYPEREVM_TRADING,
-} from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, ARC_ENABLED, ARC_ORDERBOOK_URL } from '@cowprotocol/common-const'
 import { ApiBaseUrls, MetadataApi, OrderBookApi, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { SubgraphApi } from '@cowprotocol/sdk-subgraph'
 
@@ -42,8 +35,6 @@ const envBaseUrls = process.env.REACT_APP_ORDER_BOOK_URLS
 const baseUrls = (envBaseUrls
   ? { ...OPHIS_ORDERBOOK_BASE_URLS, ...envBaseUrls }
   : OPHIS_ORDERBOOK_BASE_URLS) as unknown as ApiBaseUrls
-if (HYPEREVM_TRADING) baseUrls[HYPEREVM_CHAIN_ID] = HYPEREVM_ORDERBOOK_URL
-else delete baseUrls[HYPEREVM_CHAIN_ID]
 
 const apiKey = process.env.THEGRAPH_API_KEY || ''
 

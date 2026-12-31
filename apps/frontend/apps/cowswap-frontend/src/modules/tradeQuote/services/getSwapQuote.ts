@@ -1,27 +1,52 @@
-import { HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_FLOW } from '@cowprotocol/common-const'
 import { OrderKind, PriceQuality, QuoteAndPost, SwapAdvancedSettings } from '@cowprotocol/cow-sdk'
 import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
-import { assertHyperEvmReady } from 'common/services/assertHyperEvmReady'
+import { assertHyperEvmDeadline, assertHyperEvmReady, assertHyperEvmWallet } from 'common/services/assertHyperEvmReady'
 
-import { MAX_EXPIRATION_TIME } from '../utils/quoteDeadline'
+import { getQuoteExpiry } from '../utils/quoteDeadline'
 
-export async function getSwapQuote(params: QuoteBridgeRequest, settings: SwapAdvancedSettings): Promise<QuoteAndPost> {
+import type { TradeQuoteState } from '../state/tradeQuoteAtom'
+
+export async function getSwapQuote(
+  params: QuoteBridgeRequest,
+  settings: SwapAdvancedSettings,
+): Promise<NonNullable<TradeQuoteState['quote']>> {
+  const started = Date.now() / 1000
   const original = (await bridgingSdk.getQuote(params, settings)) as QuoteAndPost
   if (params.sellTokenChainId === HYPEREVM_CHAIN_ID) {
     if (original.quoteResults.quoteResponse.verified !== true) throw new Error('HyperEVM quote could not be verified.')
-    const expires = Math.min(
-      Date.parse(original.quoteResults.quoteResponse.expiration),
-      Date.now() + MAX_EXPIRATION_TIME,
-    )
+    // Count quote and slippage lookup time against the server's lifetime.
+    const reviewDeadline = getQuoteExpiry({
+      quote: original,
+      bridgeQuote: null,
+      fetchParams: null,
+      localQuoteTimestamp: started,
+    })
     return {
       ...original,
-      async postSwapOrderFromQuote(...args) {
-        await assertHyperEvmReady(params.sellTokenChainId)
-        if (!Number.isFinite(expires) || Date.now() >= expires) throw new Error('Quote expired. Please refresh.')
-        return original.postSwapOrderFromQuote(...args)
+      reviewDeadline,
+      async postSwapOrderFromQuote(postSettings, steps) {
+        await assertHyperEvmReady(HYPEREVM_CHAIN_ID)
+        assertHyperEvmDeadline(reviewDeadline)
+        const additionalParams: SwapAdvancedSettings['additionalParams'] = {
+          ...postSettings?.additionalParams,
+          expectedChainId: HYPEREVM_CHAIN_ID,
+          async beforeWalletRequest(signer, tx) {
+            if (
+              tx &&
+              (tx.chainId !== HYPEREVM_CHAIN_ID ||
+                tx.to.toLowerCase() !== HYPEREVM_FLOW ||
+                BigInt(tx.value) !== params.amount)
+            ) {
+              throw new Error('HyperEVM deposit changed. Please refresh.')
+            }
+            await assertHyperEvmWallet(HYPEREVM_CHAIN_ID, params.signer, params.account, reviewDeadline, signer)
+          },
+        }
+        return original.postSwapOrderFromQuote({ ...postSettings, additionalParams }, steps)
       },
     }
   }

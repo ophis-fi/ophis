@@ -10,9 +10,11 @@ import { getIsFastQuote } from './getIsFastQuote'
 
 import { TradeQuoteState } from '../state/tradeQuoteAtom'
 
-export const MAX_EXPIRATION_TIME = ms`1min`
+type QuoteClock = Pick<TradeQuoteState, 'quote' | 'bridgeQuote' | 'fetchParams' | 'localQuoteTimestamp'>
 
-function bridgeDeadline(state: TradeQuoteState): number {
+const MAX_EXPIRATION_TIME = ms`1min`
+
+function bridgeDeadline(state: QuoteClock): number {
   return Math.min(
     acrossValidToLimit(state.bridgeQuote),
     nearValidToLimit(state.bridgeQuote),
@@ -21,7 +23,7 @@ function bridgeDeadline(state: TradeQuoteState): number {
 }
 
 // Use the same local deadline for review, expiry checks and background updates.
-export function getQuoteExpiry(state: TradeQuoteState): number | undefined {
+export function getQuoteExpiry(state: QuoteClock): number | undefined {
   if (!state.quote || !state.localQuoteTimestamp || getIsFastQuote(state.fetchParams)) return undefined
 
   const { expiration } = state.quote.quoteResults.quoteResponse
@@ -34,7 +36,12 @@ export function getQuoteExpiry(state: TradeQuoteState): number | undefined {
 
   const serverExpiry = Math.min(Date.parse(expiration), bridgeDeadline(state) * 1000)
   if (!Number.isFinite(serverExpiry)) return undefined
-  return Math.min(serverExpiry + timeOffset * 1000, state.localQuoteTimestamp * 1000 + MAX_EXPIRATION_TIME)
+  const deadline = Math.min(
+    serverExpiry + timeOffset * 1000,
+    state.localQuoteTimestamp * 1000 + MAX_EXPIRATION_TIME,
+    state.quote.reviewDeadline ?? Infinity,
+  )
+  return Number.isFinite(deadline) ? deadline : undefined
 }
 
 export function isQuoteExpired(state: TradeQuoteState): boolean | undefined {
@@ -52,7 +59,7 @@ export function isBlockingQuoteLoad(state: TradeQuoteState): boolean {
  * quoteValidTo the timestamp when the quote is no longer valid (from API response)
  * localQuoteTimestamp the timestamp when the quote was created
  */
-export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
+export function getQuoteTimeOffset(state: QuoteClock): number | undefined {
   const validFor = state.quote?.quoteResults.tradeParameters.validFor
   const quoteValidTo = state.quote?.quoteResults.quoteResponse.quote.validTo
   const localQuoteTimestamp = state.localQuoteTimestamp

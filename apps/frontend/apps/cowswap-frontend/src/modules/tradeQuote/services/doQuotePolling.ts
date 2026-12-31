@@ -1,4 +1,4 @@
-import { ARC_CHAIN_ID, HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
 import { PriceQuality } from '@cowprotocol/cow-sdk'
 import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 
@@ -34,7 +34,6 @@ function canUseFastQuote(
     !isConfirmOpen &&
     !!params &&
     params.sellTokenChainId !== ARC_CHAIN_ID &&
-    params.sellTokenChainId !== HYPEREVM_CHAIN_ID &&
     params.sellTokenChainId === params.buyTokenChainId
   )
 }
@@ -65,7 +64,7 @@ export function doQuotePolling(context: QuoteUpdateContext): boolean {
 
   const fetchStartTimestamp = Date.now()
 
-  // Arc and HyperEVM run the same solver work for both requests. Only the final quote can be used.
+  // Arc's direct solver already returns promptly; a second quote wastes its limited RPC budget.
   if (canUseFastQuote(context, refreshing)) {
     fetchQuote({ hasParamsChanged, priceQuality: PriceQuality.FAST, fetchStartTimestamp })
   }

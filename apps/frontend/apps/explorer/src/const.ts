@@ -1,12 +1,4 @@
-import {
-  ARC_CHAIN_ID,
-  ARC_ENABLED,
-  HYPEREVM_CHAIN_ID,
-  HYPEREVM_TRADING,
-  MONAD_CHAIN_ID,
-  NATIVE_CURRENCIES,
-  XLAYER_CHAIN_ID,
-} from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, ARC_ENABLED, MONAD_CHAIN_ID, XLAYER_CHAIN_ID } from '@cowprotocol/common-const'
 import {
   ALL_SUPPORTED_CHAINS_MAP,
   getAddressKey,
@@ -105,7 +97,6 @@ export const NATIVE_TOKEN_ADDRESS_NORMALIZED = getAddressKey(NATIVE_TOKEN_ADDRES
 
 export const WRAPPED_NATIVE_ADDRESS: Record<SupportedChainId, string> = {
   ...mapSupportedNetworks((chainId) => WRAPPED_NATIVE_CURRENCIES[chainId].address),
-  ...(HYPEREVM_TRADING && { [HYPEREVM_CHAIN_ID]: WRAPPED_NATIVE_CURRENCIES[HYPEREVM_CHAIN_ID].address }),
   // Ophis fork: WETH on OP mainnet (chain 10)
   [10 as unknown as SupportedChainId]: '0x4200000000000000000000000000000000000006',
   // Ophis fork: WETH on Robinhood Chain mainnet (chain 4663)
@@ -124,7 +115,6 @@ export const NATIVE_TOKEN_PER_NETWORK: Record<SupportedChainId, TokenErc20> = {
       }
     : {}),
   ...mapSupportedNetworks((chainId) => ALL_SUPPORTED_CHAINS_MAP[chainId].nativeCurrency),
-  ...(HYPEREVM_TRADING && { [HYPEREVM_CHAIN_ID]: NATIVE_CURRENCIES[HYPEREVM_CHAIN_ID] }),
   // Ophis fork: ETH on OP mainnet (chain 10)
   [10 as unknown as SupportedChainId]: {
     address: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',

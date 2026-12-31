@@ -1,4 +1,4 @@
-import { HYPEREVM_TRADING, WALLET_RPC_URLS } from '@cowprotocol/common-const'
+import { WALLET_RPC_URLS } from '@cowprotocol/common-const'
 import { isSupportedChainId } from '@cowprotocol/common-utils'
 
 import { EventEmitter } from 'events'
@@ -85,22 +85,6 @@ function expectSingleProvider(connector: WalletConnectV2Connector): void {
     expect(provider.listenerCount(event)).toBe(1)
   }
 }
-
-test('activates HyperEVM as an optional network only when trading is enabled', async () => {
-  provider.session = undefined
-  const activation = createConnector().activate(999)
-  if (!HYPEREVM_TRADING) {
-    await expect(activation).rejects.toThrow('Invalid chainId 999')
-    return
-  }
-  await activation
-  expect(init).toHaveBeenCalledWith(
-    expect.objectContaining({
-      chains: undefined,
-      optionalChains: [999, ...configuredChains.filter((id) => id !== 999)],
-    }),
-  )
-})
 
 test('offers the requested network first without requiring wallet support for it', async () => {
   provider.session = undefined

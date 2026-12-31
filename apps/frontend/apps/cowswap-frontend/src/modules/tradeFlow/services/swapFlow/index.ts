@@ -27,6 +27,7 @@ import { addPendingOrderStep, logTradeFlow, TradeFlowAnalytics } from 'modules/t
 import { assertSwapQuoteCurrent } from 'modules/tradeQuote'
 import { assertWaitSchedule } from 'modules/waitAndSave'
 
+import { assertHyperEvmWallet } from 'common/services/assertHyperEvmReady'
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 import { assertOrderUidMatches } from 'utils/orderUtils/assertOrderUidMatches'
 import { getPreSignTransactionForOrder } from 'utils/orderUtils/getPreSignTransactionForOrder'
@@ -199,6 +200,7 @@ export async function swapFlow(
       await assertOrderUidMatches(orderId, unsignedOrder, chainId, account)
       const presignTx = await getPreSignTransactionForOrder(orderId, chainId, signer)
 
+      await assertHyperEvmWallet(chainId, signer, account, tradeQuoteState.quote?.reviewDeadline)
       presignTxHash = (
         await signer.sendTransaction(presignTx).catch((error) => {
           /**

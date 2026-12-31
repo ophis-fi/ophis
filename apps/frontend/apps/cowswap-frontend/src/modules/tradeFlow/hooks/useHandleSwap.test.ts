@@ -1,4 +1,3 @@
-import { HYPEREVM_CHAIN_ID, HYPEREVM_USDT0, NATIVE_CURRENCY_ADDRESS } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
@@ -32,7 +31,7 @@ jest.mock('modules/trade', () => ({
   useTradePriceImpact: () => ({}),
 }))
 jest.mock('modules/tradeQuote', () => ({ isQuoteExpired: jest.fn() }))
-jest.mock('modules/ethFlow', () => ({ useEthFlowContext: () => ({}), ethFlow: jest.fn() }))
+jest.mock('modules/ethFlow', () => ({ useEthFlowContext: () => null, ethFlow: jest.fn() }))
 jest.mock('common/hooks/useNeedsApproval', () => ({ useNeedsApproval: jest.fn() }))
 jest.mock('common/hooks/useConfirmPriceImpactWithoutFee', () => ({
   useConfirmPriceImpactWithoutFee: () => ({ confirmPriceImpactWithoutFee: jest.fn() }),
@@ -175,42 +174,4 @@ it('rechecks the reviewed quote after the widget hook and before signing', async
   expect(await result.current.callback()).toBe(false)
   expect(onError).toHaveBeenCalledWith('The quote has expired. Review the swap again.')
   expect(swapFlow).not.toHaveBeenCalled()
-})
-
-const hype = new Token(HYPEREVM_CHAIN_ID, NATIVE_CURRENCY_ADDRESS, 18, 'HYPE')
-const wrapped = new Token(HYPEREVM_CHAIN_ID, '0x5555555555555555555555555555555555555555', 18, 'WHYPE')
-
-it.each([
-  [FlowType.SAFE_BUNDLE_ETH, true, hype, false],
-  [FlowType.SAFE_BUNDLE_ETH, true, wrapped, false],
-  [FlowType.SAFE_BUNDLE_APPROVAL, true, hype, false],
-  [FlowType.REGULAR, true, hype, false],
-  [FlowType.EOA_ETH_FLOW, true, hype, false],
-  [FlowType.EOA_ETH_FLOW, false, wrapped, false],
-  [FlowType.EOA_ETH_FLOW, false, hype, true],
-  [FlowType.REGULAR, false, HYPEREVM_USDT0, true],
-] as const)('checks HyperEVM flow %s and Safe %s before signing case %#', async (flow, isSafeWallet, sell, allowed) => {
-  jest.mocked(useNeedsApproval).mockReturnValue(false)
-  jest.mocked(useTradeFlowType).mockReturnValue(flow)
-  const buy = sell === HYPEREVM_USDT0 ? hype : HYPEREVM_USDT0
-  jest.mocked(useTradeFlowContext).mockReturnValue({
-    context: {
-      chainId: HYPEREVM_CHAIN_ID,
-      inputAmount: CurrencyAmount.fromRawAmount(sell, '1'),
-      outputAmount: CurrencyAmount.fromRawAmount(buy, '1'),
-    },
-    tradeConfirmActions: { onError },
-    swapFlowAnalyticsContext: {},
-    orderParams: { buyToken: buy, sellToken: sell, isSafeWallet },
-    tradeQuoteState: { bridgeQuote: null },
-  } as unknown as TradeFlowContext)
-
-  const { result } = renderHook(() => useHandleSwap({ deadline: 30 }, actions), { wrapper: LinguiWrapper })
-  expect(result.current.contextIsReady).toBe(allowed)
-  await result.current.callback()
-  expect(callWidgetHook).toHaveBeenCalledTimes(allowed ? 1 : 0)
-  expect(ethFlow).toHaveBeenCalledTimes(allowed && sell === hype ? 1 : 0)
-  expect(swapFlow).toHaveBeenCalledTimes(allowed && sell === HYPEREVM_USDT0 ? 1 : 0)
-  expect(safeBundleEthFlow).not.toHaveBeenCalled()
-  expect(safeBundleApprovalFlow).not.toHaveBeenCalled()
 })

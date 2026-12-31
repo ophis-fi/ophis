@@ -19,7 +19,7 @@ import { TradeQuoteFetchParams } from '../types'
 import { getIsFastQuote } from '../utils/getIsFastQuote'
 
 export interface TradeQuoteState {
-  quote: QuoteAndPost | null
+  quote: (QuoteAndPost & { readonly reviewDeadline?: number }) | null
   isBridgeQuote: boolean | null
   bridgeQuote: BridgeQuoteResults | null
   fetchParams: TradeQuoteFetchParams | null

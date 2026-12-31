@@ -1,6 +1,6 @@
 import { orderBookSDK } from 'cowSdk'
 
-import { orderbookContexts } from './operator.constants'
+import { backoffOpts } from './operator.constants'
 import {
   GetOrderParams,
   GetTxOrdersParams,
@@ -22,16 +22,14 @@ export { getAccountOrders } from './accountOrderUtils'
  */
 export async function getOrder(params: GetOrderParams): Promise<RawOrder> {
   const { networkId, orderId } = params
-  const { prod: context, barn } = orderbookContexts(networkId)
+  const context = { chainId: networkId, backoffOpts }
 
   const orderPromise = orderBookSDK.getOrder(orderId, context).catch((error) => {
     console.error('[getOrder] Error getting PROD order', orderId, networkId, error)
     throw error
   })
 
-  if (!barn) return orderPromise
-
-  const orderPromiseBarn = orderBookSDK.getOrder(orderId, barn).catch((error) => {
+  const orderPromiseBarn = orderBookSDK.getOrder(orderId, { ...context, env: 'staging' }).catch((error) => {
     console.error('[getOrder] Error getting BARN order', orderId, networkId, error)
     throw error
   })
@@ -49,7 +47,7 @@ export async function getOrderCompetitionStatus(
   params: GetOrderCompetitionStatusParams,
 ): Promise<OrderCompetitionStatus | undefined> {
   const { networkId, orderId } = params
-  const { prod: context, barn } = orderbookContexts(networkId)
+  const context = { chainId: networkId, backoffOpts }
 
   const statusPromise = orderBookSDK
     .getOrderCompetitionStatus(orderId, context)
@@ -61,10 +59,8 @@ export async function getOrderCompetitionStatus(
       throw error
     })
 
-  if (!barn) return statusPromise.catch(() => undefined)
-
   const statusPromiseBarn = orderBookSDK
-    .getOrderCompetitionStatus(orderId, barn)
+    .getOrderCompetitionStatus(orderId, { ...context, env: 'staging' })
     .then((result) => ensureOrderCompetitionStatus(result, 'BARN'))
     .catch((error) => {
       if (!(error instanceof EmptyCompetitionResultError)) {
@@ -86,7 +82,7 @@ export async function getSolverCompetitionByTxHash(
   params: GetSolverCompetitionByTxHashParams,
 ): Promise<SolverCompetitionResponse | undefined> {
   const { networkId, txHash } = params
-  const { prod: context, barn } = orderbookContexts(networkId)
+  const context = { chainId: networkId, backoffOpts }
 
   const prodPromise = orderBookSDK
     .getSolverCompetition(txHash, context)
@@ -98,10 +94,8 @@ export async function getSolverCompetitionByTxHash(
       throw error
     })
 
-  if (!barn) return prodPromise.catch(() => undefined)
-
   const barnPromise = orderBookSDK
-    .getSolverCompetition(txHash, barn)
+    .getSolverCompetition(txHash, { ...context, env: 'staging' })
     .then((result) => ensureSolverCompetition(result, 'BARN'))
     .catch((error) => {
       if (!(error instanceof EmptyCompetitionResultError)) {
@@ -124,7 +118,7 @@ export async function getSolverCompetitionByTxHash(
  */
 export async function getTrades(params: GetTradesParams): Promise<RawTrade[]> {
   const { networkId, owner, orderId: orderUid, offset, limit } = params
-  const { prod: context, barn } = orderbookContexts(networkId)
+  const context = { chainId: networkId, backoffOpts }
 
   console.log(`[getTrades] Fetching trades on network ${networkId} with filters`, { owner, orderUid, offset, limit })
 
@@ -133,12 +127,12 @@ export async function getTrades(params: GetTradesParams): Promise<RawTrade[]> {
     return []
   })
 
-  if (!barn) return tradesPromise
-
-  const tradesPromiseBarn = orderBookSDK.getTrades({ owner, orderUid, offset, limit }, barn).catch((error) => {
-    console.error('[getTrades] Error getting BARN trades', params, error)
-    return []
-  })
+  const tradesPromiseBarn = orderBookSDK
+    .getTrades({ owner, orderUid, offset, limit }, { ...context, env: 'staging' })
+    .catch((error) => {
+      console.error('[getTrades] Error getting BARN trades', params, error)
+      return []
+    })
 
   // There might be orders in both PROD and BARN, so we need to merge the results of both request, as the SDK doesn't do
   // it yet:
@@ -158,11 +152,9 @@ export async function getTrades(params: GetTradesParams): Promise<RawTrade[]> {
  */
 export async function getTxOrders(params: GetTxOrdersParams): Promise<RawOrder[]> {
   const { networkId, txHash } = params
-  const { prod: context, barn } = orderbookContexts(networkId)
+  const context = { chainId: networkId, backoffOpts }
 
   console.log(`[getTxOrders] Fetching tx orders on network ${networkId}`)
-
-  if (!barn) return orderBookSDK.getTxOrders(txHash, context)
 
   const rejectIfEmpty = (orders: RawOrder[]): RawOrder[] => {
     if (!orders?.length) throw new EmptyTxOrdersResultError()
@@ -181,7 +173,7 @@ export async function getTxOrders(params: GetTxOrdersParams): Promise<RawOrder[]
     })
 
   const orderPromisesBarn = orderBookSDK
-    .getTxOrders(txHash, barn)
+    .getTxOrders(txHash, { ...context, env: 'staging' })
     .then(rejectIfEmpty)
     .catch((error) => {
       if (!(error instanceof EmptyTxOrdersResultError)) {

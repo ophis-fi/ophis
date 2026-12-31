@@ -41,6 +41,7 @@ function quote(sellAmount: string, buyAmount: string, feeAmount: string): QuoteA
   })
   return {
     quoteResults: {
+      tradeParameters: { validFor: 300 },
       quoteResponse: { quote: { ...orderParams, signingScheme: SigningScheme.EIP1271 }, id: 42 },
       amountsAndCosts,
       orderToSign: {
@@ -71,8 +72,10 @@ it.each([0, 540_000])('rechecks HyperEVM expiry after admission (server extensio
   const deadline = 1_900_000_000_000
   result.quoteResults.quoteResponse.verified = true
   result.quoteResults.quoteResponse.expiration = new Date(deadline + extension).toISOString()
+  const receipt = deadline - (extension ? 60_000 : 1_000)
+  result.quoteResults.quoteResponse.quote.validTo = receipt / 1000 + 300
   mockQuote.mockResolvedValueOnce(result)
-  jest.useFakeTimers().setSystemTime(deadline - (extension ? 60_000 : 1_000))
+  jest.useFakeTimers().setSystemTime(receipt)
   const ready = jest.spyOn(readiness, 'assertHyperEvmReady').mockResolvedValue(undefined)
   try {
     const checked = await getSwapQuote(params, settings)
