@@ -32,6 +32,9 @@ reject() {
   local pattern="$2"
   local matches
   matches="$(grep -RInE --include='*.md' --include='*.mdx' --include='*.astro' --include='*.html' --include='*.txt' --include='*.json' --include='*.ts' --include='*.py' "$pattern" "${PUBLIC_PATHS[@]}" || true)"
+  if [[ -n "${3:-}" ]]; then
+    matches="$(grep -Ev "$3" <<< "$matches" || [[ $? == 1 ]])"
+  fi
   if [[ -n "$matches" ]]; then
     echo "FAIL: $label" >&2
     echo "$matches" >&2
@@ -39,7 +42,11 @@ reject() {
   fi
 }
 
-reject "removed sovereign-chain names remain on a public surface" 'MegaETH|HyperEVM'
+reject "removed sovereign-chain names remain on a public surface" 'MegaETH'
+# Chain 999 has one conditional market in Swap. Keep the general network and SDK claims unchanged.
+market='When HyperEVM \(chain 999\) appears in Swap, the Ophis orderbook supports exact-input swaps between native HYPE and USDT0\. Hypercore spot balances use the separate Hyperliquid route\.'
+reject "HyperEVM claim outside the approved Swap market" 'HyperEVM' \
+  "^apps/frontend/apps/ophis-landing/(public/llms\.txt:[0-9]+:$market|src/pages/supported-chains\.astro:[0-9]+: +<p class=\"note\">$market</p>)$"
 reject "retired 100%-surplus promise remains on a public surface" '100% (of (any |the |that )?(price improvement|improvement|surplus)|of it goes to the (wallet|trader)|to you)'
 reject "retired flat sovereign pricing remains on a public surface" '(flat 0\.10%|0\.10% flat|Surplus returned in full|takes zero cut of surplus|takes no share of (any )?surplus)'
 reject "retired sovereign floor remains on a public surface" '(4 bps non-stable|below \*\*4 bps|always embeds (the )?flat 5 bps)'
