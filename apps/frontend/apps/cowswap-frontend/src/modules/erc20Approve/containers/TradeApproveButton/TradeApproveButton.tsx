@@ -1,17 +1,19 @@
-import React, { ReactNode } from 'react'
+import React, { ReactNode, useMemo } from 'react'
 
 import { useTradeSpenderAddress } from '@cowprotocol/balances-and-allowances'
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { usePreventDoubleExecution } from '@cowprotocol/common-hooks'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { ButtonSize, HoverTooltip } from '@cowprotocol/ui'
 
 import { useHasCachedPermit } from 'modules/permit'
 import { useGetConfirmButtonLabel, useIsCurrentTradeBridging } from 'modules/trade'
+import { useTradeQuote } from 'modules/tradeQuote'
 
 import * as styledEl from './styled'
 import { ButtonWrapper } from './styled'
 
-import { useApprovalStateForSpender, useApproveCurrency } from '../../hooks'
+import { type ApprovalReview, useApprovalStateForSpender, useApproveCurrency } from '../../hooks'
 import { useApproveAndSwap } from '../../hooks/useApproveAndSwap'
 import { ApprovalTooltip } from '../../pure/ApprovalTooltip'
 import { LegacyApproveButton } from '../../pure/LegacyApproveButton'
@@ -42,12 +44,18 @@ export function TradeApproveButton(props: TradeApproveButtonProps): ReactNode {
     approveClickEvent,
     swapClickEvent,
   } = props
-  const handleApprove = useApproveCurrency(amountToApprove, useModals)
+  const exactOnly = isHyperEvmCurrency(amountToApprove.currency)
+  const deadline = useTradeQuote().quote?.reviewDeadline
+  const review = useMemo<ApprovalReview | undefined>(
+    () => (exactOnly ? { deadline } : undefined),
+    [exactOnly, deadline],
+  )
+  const handleApprove = useApproveCurrency(amountToApprove, useModals, review)
 
   const spender = useTradeSpenderAddress()
   const isCurrentTradeBridging = useIsCurrentTradeBridging()
   const { approvalState } = useApprovalStateForSpender(amountToApprove, spender)
-  const approveAndSwap = useApproveAndSwap(props)
+  const approveAndSwap = useApproveAndSwap({ ...props, review })
   const { callback: approveWithPreventedDoubleExecution, isExecuting } = usePreventDoubleExecution(approveAndSwap)
   const { data: cachedPermit } = useHasCachedPermit(amountToApprove)
   const approveLabel = useGetConfirmButtonLabel('approve', isCurrentTradeBridging)

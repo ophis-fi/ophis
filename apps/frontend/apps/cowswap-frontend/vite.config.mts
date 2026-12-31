@@ -170,6 +170,9 @@ export default defineConfig(({ mode }) => {
         ],
       },
       proxy: {
+        ...(mode === 'development' && process.env.REACT_APP_HYPEREVM_PREVIEW === 'true'
+          ? { '^/api/hyperevm/(market|quote|rpc)$': { target: 'http://127.0.0.1:4328', changeOrigin: true } }
+          : {}),
         '/api/across': acrossV5Proxy,
         '^/private(?:/|$)': {
           target: 'http://127.0.0.1:4341',

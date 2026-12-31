@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
 
-import { getAddressKey } from '@cowprotocol/cow-sdk'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED } from '@cowprotocol/common-const'
+import { getIsNativeToken, getWrappedToken } from '@cowprotocol/common-utils'
+import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { useTokenByAddress } from '@cowprotocol/tokens'
 import { Nullish } from '@cowprotocol/types'
 
-import { useTradeQuote, useTradeQuoteProtocolFee } from 'modules/tradeQuote'
 import { useAppDataVolumeFeeBps } from 'modules/appData'
+import { useTradeQuote, useTradeQuoteProtocolFee } from 'modules/tradeQuote'
 import { useVolumeFee } from 'modules/volumeFee'
 
 import { useDerivedTradeState } from './useDerivedTradeState'
@@ -41,7 +43,7 @@ export function useSwapReceiveAmountInfoParams(): ReceiveAmountInfoParams | null
   const orderParams = quoteResponse?.quote
   const protocolFeeBps = useTradeQuoteProtocolFee()
 
-  const { inputCurrency, outputCurrency } = useQuoteCurrencies()
+  const { inputCurrency, outputCurrency } = useQuoteCurrencies(derivedTradeState?.inputCurrency)
 
   return useMemo(() => {
     // Avoid states mismatch
@@ -59,16 +61,29 @@ export function useSwapReceiveAmountInfoParams(): ReceiveAmountInfoParams | null
   }, [orderKind, orderParams, volumeFeeBps, inputCurrency, outputCurrency, protocolFeeBps, derivedSlippage])
 }
 
-function useQuoteCurrencies(): ReceiveAmountCurrencies {
+function useQuoteCurrencies(selectedSell: Nullish<Currency>): ReceiveAmountCurrencies {
   const tradeQuote = useTradeQuote()
   const quoteResponse = tradeQuote?.quote?.quoteResults.quoteResponse
 
-  const inputCurrency = useTokenByAddress(
-    quoteResponse?.quote?.sellToken ? getAddressKey(quoteResponse.quote.sellToken) : undefined,
-  )
+  const sellToken = quoteResponse?.quote?.sellToken
+  const inputCurrency = useTokenByAddress(sellToken ? getAddressKey(sellToken) : undefined)
   const outputCurrency = useTokenByAddress(
     quoteResponse?.quote?.buyToken ? getAddressKey(quoteResponse.quote.buyToken) : undefined,
   )
 
-  return { inputCurrency, outputCurrency }
+  return useMemo(
+    () => ({ inputCurrency: nativeHypeDeposit(selectedSell, sellToken) ?? inputCurrency, outputCurrency }),
+    [selectedSell, sellToken, inputCurrency, outputCurrency],
+  )
+}
+
+// EthFlow sells WHYPE internally while the user's deposit is HYPE.
+function nativeHypeDeposit(selectedSell: Nullish<Currency>, sellToken: string | undefined): Nullish<Currency> {
+  return HYPEREVM_ENABLED &&
+    selectedSell?.chainId === HYPEREVM_CHAIN_ID &&
+    getIsNativeToken(selectedSell) &&
+    sellToken &&
+    areAddressesEqual(sellToken, getWrappedToken(selectedSell).address)
+    ? selectedSell
+    : undefined
 }

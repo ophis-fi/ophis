@@ -1,6 +1,14 @@
 import { ReactNode } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
+import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useIsTxBundlingSupported } from '@cowprotocol/wallet'
+
+import { Trans } from '@lingui/react/macro'
+
+import { useUsdAmount } from 'modules/usdAmount'
+
+import { TokenAmountDisplay } from 'common/pure/TokenAmountDisplay'
 
 import {
   ApproveRequiredReason,
@@ -9,10 +17,16 @@ import {
   useIsApprovalOrPermitRequired,
   useIsPartialApprovalModeSelected,
 } from '../../hooks'
+import { SpendingAmount, SpendingLimit } from '../../pure/Toggle/styled'
 import { useSetUserApproveAmountModalState } from '../../state'
 import { isMaxAmountToApprove } from '../../utils'
 import { ActiveOrdersWithAffectedPermit } from '../ActiveOrdersWithAffectedPermit'
 import { TradeApproveToggle } from '../TradeApproveToggle'
+
+function ExactSpendingAmount({ amount }: { amount: CurrencyAmount<Currency> }): ReactNode {
+  const { value } = useUsdAmount(amount)
+  return <TokenAmountDisplay currencyAmount={amount} usdValue={value} fullPrecision displaySymbol hideTokenIcon />
+}
 
 export function TradeApproveWithAffectedOrderList(): ReactNode {
   const isBundlingSupported = useIsTxBundlingSupported()
@@ -33,6 +47,23 @@ export function TradeApproveWithAffectedOrderList(): ReactNode {
     isApproveRequired === ApproveRequiredReason.Required ||
     isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
     isApproveRequired === ApproveRequiredReason.BundleApproveRequired
+
+  if (finalAmountToApprove && isHyperEvmCurrency(finalAmountToApprove.currency)) {
+    if (!isApproveOrPartialPermitRequired) return null
+    return (
+      <SpendingLimit>
+        <h3>
+          <Trans>Spending limit</Trans>
+        </h3>
+        <SpendingAmount data-testid="spending-limit-amount">
+          <ExactSpendingAmount amount={finalAmountToApprove} />
+        </SpendingAmount>
+        <p>
+          <Trans>Only this amount will be approved.</Trans>
+        </p>
+      </SpendingLimit>
+    )
+  }
 
   if (!partialAmountToApprove || !isPartialApprovalEnabledInSettings) return null
 

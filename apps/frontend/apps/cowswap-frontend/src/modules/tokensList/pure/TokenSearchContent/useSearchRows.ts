@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { TokenWithLogo } from '@cowprotocol/common-const'
+import { isHyperEvmCurrency, TokenWithLogo } from '@cowprotocol/common-const'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { t } from '@lingui/core/macro'
@@ -31,7 +31,8 @@ export function useSearchRows({
     const noRouteTooltip = getNoRouteTooltip()
     const checkingRouteTooltip = getCheckingRouteTooltip()
 
-    if (!disableTokenImport) entries.push({ type: 'banner' })
+    const canImport = !disableTokenImport && !isHyperEvmCurrency(matchedTokens[0] ?? activeList[0])
+    if (canImport) entries.push({ type: 'banner' })
 
     appendTokenRows({
       entries,
@@ -51,7 +52,7 @@ export function useSearchRows({
       checkingRouteTooltip,
     })
 
-    if (!disableTokenImport) {
+    if (canImport) {
       appendImportSection(entries, {
         tokens: blockchainResult,
         section: 'blockchain',

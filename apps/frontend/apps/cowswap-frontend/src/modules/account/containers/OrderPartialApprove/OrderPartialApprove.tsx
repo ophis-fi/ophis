@@ -1,5 +1,6 @@
 import { ReactNode, useMemo } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { ButtonSize } from '@cowprotocol/ui'
 
@@ -50,6 +51,9 @@ export function OrderPartialApprove({
     partialAmountToApproveFinal,
     currency,
   ])
+
+  // The HyperEVM admission check closes while an order is open.
+  if (isHyperEvmCurrency(currency)) return null
 
   if (isModalOpen) {
     return (

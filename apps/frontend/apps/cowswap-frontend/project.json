@@ -10,7 +10,11 @@
         "production",
         "^production",
         "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
-        { "runtime": "node -p \"require('../solana/deployment.mainnet.json').solverSigner\"" }
+        { "runtime": "node -p \"require('../solana/deployment.mainnet.json').solverSigner\"" },
+        { "env": "REACT_APP_HYPEREVM_ENABLED" },
+        { "env": "REACT_APP_HYPEREVM_ORDERBOOK_URL" },
+        { "env": "REACT_APP_HYPEREVM_PREVIEW" },
+        { "env": "REACT_APP_HYPEREVM_SUPERVISED" }
       ],
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",

@@ -1,5 +1,6 @@
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
+import { HYPEREVM_CHAIN_ID, HYPEREVM_LOCAL, isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { getCurrencyAddress, getIsNativeToken, getWrappedToken, isSellOrder } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
@@ -10,6 +11,7 @@ import { TradeType as WidgetTradeType } from '@cowprotocol/widget-lib'
 
 import { t } from '@lingui/core/macro'
 import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
+import { useParams } from 'react-router'
 import { BitcoinPreview } from 'tradingSdk/bitcoinQuoteIssue'
 
 import { Field } from 'legacy/state/types'
@@ -100,7 +102,20 @@ const NativeSolanaWidget = lazy(() =>
   import('modules/nativeSolana').then((module) => ({ default: module.NativeSolanaWidget })),
 )
 
+const LocalQuote = HYPEREVM_LOCAL
+  ? lazy(() => import('./LocalQuote.container').then((module) => ({ default: module.LocalQuote })))
+  : null
+
 export function SwapWidget({ nativeSolana, ...props }: SwapWidgetProps): ReactNode {
+  const { chainId } = useParams()
+  if (LocalQuote && Number(chainId) === HYPEREVM_CHAIN_ID) {
+    return (
+      <Suspense fallback={null}>
+        <LocalQuote headerContent={props.headerContent} />
+      </Suspense>
+    )
+  }
+
   return nativeSolana ? (
     <Suspense fallback={<p role="status">Loading swap…</p>}>
       <NativeSolanaWidget />
@@ -650,6 +665,7 @@ function StandardSwapWidget({
         />
       ) : (
         <TradeWidget
+          disableOutput={isHyperEvmCurrency(inputCurrency)}
           slots={slots}
           actions={widgetActions}
           params={params}

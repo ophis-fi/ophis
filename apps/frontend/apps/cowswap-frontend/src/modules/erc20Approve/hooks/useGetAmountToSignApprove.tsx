@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
 import { useAmountsToSignFromQuote } from 'modules/trade'
@@ -32,10 +33,21 @@ export function useGetAmountToSignApprove(): CurrencyAmount<Currency> | null {
 
     if (!isApprovalNeeded) return CurrencyAmount.fromRawAmount(partialAmountToSign.currency, '0')
 
+    if (isHyperEvmCurrency(partialAmountToSign.currency)) {
+      if (!maximumSendSellAmount || !partialAmountToSign.currency.equals(maximumSendSellAmount.currency)) return null
+      return partialAmountToSign.lessThan(maximumSendSellAmount) ? partialAmountToSign : maximumSendSellAmount
+    }
+
     if (isPartialApprovalSelectedByUser && isPartialApprovalEnabledInSettings) {
       return partialAmountToSign
     }
 
     return CurrencyAmount.fromRawAmount(partialAmountToSign.currency, MAX_APPROVE_AMOUNT.toString())
-  }, [partialAmountToSign, isApprovalNeeded, isPartialApprovalSelectedByUser, isPartialApprovalEnabledInSettings])
+  }, [
+    partialAmountToSign,
+    maximumSendSellAmount,
+    isApprovalNeeded,
+    isPartialApprovalSelectedByUser,
+    isPartialApprovalEnabledInSettings,
+  ])
 }

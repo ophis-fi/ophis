@@ -1,4 +1,4 @@
-import { TokenWithLogo } from '@cowprotocol/common-const'
+import { HYPEREVM_USDT0, TokenWithLogo } from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { renderHook } from '@testing-library/react'
@@ -71,7 +71,20 @@ describe('useSearchRows', () => {
   })
 
   describe('Banner Row', () => {
-    it('should always include banner row as first entry when not loading', () => {
+    it.each([true, false])('omits custom import guidance for the HyperEVM market (exact match %s)', (exact) => {
+      const { result } = renderHook(() =>
+        useSearchRows({
+          isLoading: false,
+          matchedTokens: exact ? [HYPEREVM_USDT0] : [],
+          activeList: exact ? [] : [HYPEREVM_USDT0],
+          blockchainResult: [createToken('OTHER', 1, 'Other token')],
+        }),
+      )
+
+      expect(result.current.map((row) => row.type)).toEqual(['token'])
+    })
+
+    it('should include the banner first when imports are available', () => {
       const { result } = renderHook(() =>
         useSearchRows({
           isLoading: false,

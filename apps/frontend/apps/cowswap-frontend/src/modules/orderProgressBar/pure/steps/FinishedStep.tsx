@@ -5,7 +5,14 @@ import ICON_SOCIAL_X from '@cowprotocol/assets/images/icon-social-x.svg'
 import LOTTIE_GREEN_CHECKMARK_DARK from '@cowprotocol/assets/lottie/green-checkmark-dark.json'
 import LOTTIE_GREEN_CHECKMARK from '@cowprotocol/assets/lottie/green-checkmark.json'
 import { RECEIVED_LABEL } from '@cowprotocol/common-const'
-import { ExplorerDataType, getExplorerLink, getRandomInt, isSellOrder, shortenAddress } from '@cowprotocol/common-utils'
+import {
+  ExplorerDataType,
+  getExplorerLink,
+  getExplorerOrderLink,
+  getRandomInt,
+  isSellOrder,
+  shortenAddress,
+} from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
@@ -381,7 +388,7 @@ function AggregationAndRouteInfo({ chainId, order }: { chainId: SupportedChainId
   const settlementTxHash = additionalInfo?.executedTxHash
   const explorerHref = settlementTxHash
     ? getExplorerLink(chainId, settlementTxHash, ExplorerDataType.TRANSACTION)
-    : getExplorerLink(chainId, order.id, ExplorerDataType.TRANSACTION)
+    : getExplorerOrderLink(chainId, order.id)
   const explorerLabel = settlementTxHash ? (
     <Trans>View settlement transaction →</Trans>
   ) : (

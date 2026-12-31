@@ -131,6 +131,9 @@ jobs:
           # (instead of cowswap's upstream default "CoW Swap"). Tracked
           # in apps/frontend/.ophis-divergences.md.
           REACT_APP_APP_CODE: ophis
+          # Enable both public builds only with the verified HyperEVM orderbook.
+          REACT_APP_HYPEREVM_ENABLED: ${{ vars.REACT_APP_HYPEREVM_ENABLED }}
+          REACT_APP_HYPEREVM_ORDERBOOK_URL: ${{ vars.REACT_APP_HYPEREVM_ORDERBOOK_URL }}
           REACT_APP_PRIVATE_SWAP_ENABLED: ${{ vars.REACT_APP_PRIVATE_SWAP_ENABLED }}
           REACT_APP_WC_PROJECT_ID: ${{ vars.REACT_APP_WC_PROJECT_ID }}
           # Both public values are required. An unset value hides native Solana until launch.
@@ -345,14 +348,14 @@ jobs:
         run: node scripts/indexnow-ping.mjs swap.ophis.fi --sitemap apps/frontend/build/cowswap/sitemap.xml
 
       # ── Explorer (separate Pages project, separate hostname) ──────────
-      # Build with our self-hosted orderbook base URLs so the explorer
-      # reads from {optimism,megaeth,hyperevm}-mainnet.ophis.fi instead
-      # of the canonical CoW endpoints (which don't index our forks'
-      # orders). Deployed at https://explorer.ophis.fi via CF Pages
+      # Use Ophis orderbooks for chains with local settlement deployments.
+      # Deployed at https://explorer.ophis.fi via CF Pages
       # project `ophis-explorer` (custom domain wired manually 2026-05-16).
       - name: build explorer
         working-directory: apps/frontend
         env:
+          REACT_APP_HYPEREVM_ENABLED: ${{ vars.REACT_APP_HYPEREVM_ENABLED }}
+          REACT_APP_HYPEREVM_ORDERBOOK_URL: ${{ vars.REACT_APP_HYPEREVM_ORDERBOOK_URL }}
           # Same Across key as the swap build: the explorer reads Across order
           # status through the SDK too (Codex P2 on #1382).
           REACT_APP_ACROSS_API_KEY: ${{ secrets.REACT_APP_ACROSS_API_KEY }}
@@ -377,9 +380,8 @@ jobs:
           # The Ophis-fork chains (10, 4663, 5042) point at our self-hosted CoW
           # services; the canonical CoW chains stay on api.cow.fi (we don't run
           # our own orderbook there). All api.cow.fi slugs verified live.
-          # MegaETH (4326) + HyperEVM (999) dropped: both are paused and removed
-          # from the swap frontend (chainInfo.ts), so the explorer never gets a
-          # deep-link for them; keeping dead hosts here only risked stale lookups.
+          # Keep paused MegaETH out. Explorer pins HyperEVM separately after
+          # evaluating the same release settings as the swap app.
           REACT_APP_ORDER_BOOK_URLS: '{"1":"https://api.cow.fi/mainnet","100":"https://api.cow.fi/xdai","42161":"https://api.cow.fi/arbitrum_one","8453":"https://api.cow.fi/base","137":"https://api.cow.fi/polygon","43114":"https://api.cow.fi/avalanche","56":"https://api.cow.fi/bnb","59144":"https://api.cow.fi/linea","57073":"https://api.cow.fi/ink","9745":"https://api.cow.fi/plasma","11155111":"https://api.cow.fi/sepolia","10":"https://optimism-mainnet.ophis.fi"}'
         run: pnpx nx run explorer:build --skip-nx-cache
 

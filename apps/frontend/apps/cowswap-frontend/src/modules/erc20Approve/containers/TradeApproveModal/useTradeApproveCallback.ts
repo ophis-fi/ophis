@@ -11,7 +11,7 @@ import { processApprovalTransaction } from './approveUtils'
 import { useApprovalAnalytics } from './useApprovalAnalytics'
 import { useHandleApprovalError } from './useHandleApprovalError'
 
-import { useApproveCallback } from '../../hooks'
+import { type ApprovalReview, useApproveCallback } from '../../hooks'
 import { useResetApproveProgressModalState, useUpdateApproveProgressModalState } from '../../state'
 
 interface TradeApproveCallbackParams {
@@ -62,7 +62,7 @@ interface ProcessTransactionConfirmationParams {
   }) => void
 }
 
-export function useTradeApproveCallback(currency: Currency | undefined): TradeApproveCallback {
+export function useTradeApproveCallback(currency: Currency | undefined, review?: ApprovalReview): TradeApproveCallback {
   const symbol = currency?.symbol
 
   const updateApproveProgressModalState = useUpdateApproveProgressModalState()
@@ -71,7 +71,7 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
   const { chainId, account } = useWalletInfo()
   const setOptimisticAllowance = useSetOptimisticAllowance()
 
-  const approveCallback = useApproveCallback(currency, spender)
+  const approveCallback = useApproveCallback(currency, spender, review)
   const approvalAnalytics = useApprovalAnalytics()
   const handleApprovalError = useHandleApprovalError(symbol)
 

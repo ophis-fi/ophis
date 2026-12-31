@@ -1,8 +1,8 @@
-import { EnrichedOrder, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { EnrichedOrder, PartialApiContext, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { orderBookSDK } from 'cowSdk'
 
-import { backoffOpts } from './operator.constants'
+import { orderbookContexts } from './operator.constants'
 import { GetAccountOrdersParams, RawOrder } from './types'
 
 /**
@@ -15,6 +15,7 @@ import { GetAccountOrdersParams, RawOrder } from './types'
  */
 export async function getAccountOrders(params: GetAccountOrdersParams): Promise<GetAccountOrdersResponse> {
   const { networkId, owner, offset = 0, limit = 20 } = params
+  const { prod, barn } = orderbookContexts(networkId)
   const state = getState({ networkId, owner, limit })
   const limitPlusOne = limit + 1
 
@@ -28,25 +29,25 @@ export async function getAccountOrders(params: GetAccountOrdersParams): Promise<
     }
   }
 
-  const ordersPromise = state.prodHasNext
-    ? orderBookSDK
-        .getOrders({ owner, offset, limit: limitPlusOne }, { chainId: networkId, backoffOpts })
-        .catch((error) => {
-          console.error('[getAccountOrders] Error getting PROD orders for account', owner, networkId, error)
-          return []
-        })
-    : []
-
-  const ordersPromiseBarn = state.barnHasNext
-    ? orderBookSDK
-        .getOrders({ owner, offset, limit: limitPlusOne }, { chainId: networkId, env: 'staging', backoffOpts })
-        .catch((error) => {
-          console.error('[getAccountOrders] Error getting BARN orders for account', owner, networkId, error)
-          return []
-        })
-    : []
-
-  const [prodOrders, barnOrders] = await Promise.all([ordersPromise, ordersPromiseBarn])
+  const getPage = async (context?: PartialApiContext): Promise<EnrichedOrder[]> => {
+    if (!context) return []
+    try {
+      return await orderBookSDK.getOrders({ owner, offset, limit: limitPlusOne }, context)
+    } catch (error) {
+      console.error(
+        '[getAccountOrders] Error getting orders for account',
+        context.env || 'prod',
+        owner,
+        networkId,
+        error,
+      )
+      return []
+    }
+  }
+  const [prodOrders, barnOrders] = await Promise.all([
+    getPage(state.prodHasNext ? prod : undefined),
+    getPage(state.barnHasNext ? barn : undefined),
+  ])
 
   state.prodHasNext = prodOrders.length === limitPlusOne
 

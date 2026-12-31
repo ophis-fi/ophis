@@ -9,7 +9,7 @@ import { TransactionReceipt } from '@ethersproject/abstract-provider'
 import type SafeApiKit from '@safe-global/api-kit'
 import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
-import { useApproveCallback } from 'modules/erc20Approve'
+import { type ApprovalReview, useApproveCallback } from 'modules/erc20Approve'
 
 import { useSafeApiKit } from 'common/hooks/useSafeApiKit'
 import { pollUntil } from 'common/utils/pollUntil'
@@ -18,11 +18,12 @@ import { zeroApprovalState } from '../state/zeroApprovalState'
 
 export function useZeroApprove(
   currency: Currency | undefined,
+  review?: ApprovalReview,
 ): () => Promise<Nullish<TransactionReceipt | SafeMultisigTransactionResponse>> {
   const setZeroApprovalState = useSetAtom(zeroApprovalState)
   const spender = useTradeSpenderAddress()
   const amountToApprove = currency ? CurrencyAmount.fromRawAmount(currency, 0) : undefined
-  const approveCallback = useApproveCallback(amountToApprove?.currency, spender)
+  const approveCallback = useApproveCallback(amountToApprove?.currency, spender, review)
   const safeApiKit = useSafeApiKit()
   const isWalletConnect = useIsWalletConnect()
   const isSafeWallet = useIsSafeWallet()

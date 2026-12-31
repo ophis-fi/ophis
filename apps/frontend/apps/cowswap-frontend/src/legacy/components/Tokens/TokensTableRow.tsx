@@ -1,7 +1,7 @@
 import { ReactNode, useCallback, useMemo } from 'react'
 
 import EtherscanImage from '@cowprotocol/assets/cow-swap/etherscan-icon.svg'
-import { TokenWithLogo } from '@cowprotocol/common-const'
+import { isHyperEvmCurrency, TokenWithLogo } from '@cowprotocol/common-const'
 import { useTheme } from '@cowprotocol/common-hooks'
 import { getBlockExplorerUrl, getIsNativeToken, isFractionFalsy } from '@cowprotocol/common-utils'
 import { COW_PROTOCOL_VAULT_RELAYER_ADDRESS, MAX_UINT256, getAddressKey } from '@cowprotocol/cow-sdk'
@@ -159,6 +159,14 @@ export const TokensTableRow = ({
       return null
     }
 
+    if (isHyperEvmCurrency(tokenData)) {
+      return (
+        <Link to={tradeLink(tokenData)}>
+          <Trans>Swap</Trans>
+        </Link>
+      )
+    }
+
     if (approvalState === ApprovalState.APPROVED || balanceLessThanAllowance) {
       return (
         <ApproveLabel>
@@ -192,7 +200,7 @@ export const TokensTableRow = ({
     }
 
     return <CardsSpinner />
-  }, [account, isNativeToken, allowance, handleApprove, approvalState, balanceLessThanAllowance])
+  }, [account, isNativeToken, allowance, handleApprove, approvalState, balanceLessThanAllowance, tokenData, tradeLink])
 
   return (
     <>

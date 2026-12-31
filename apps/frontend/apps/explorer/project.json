@@ -6,6 +6,15 @@
   "targets": {
     "build": {
       "executor": "@nx/vite:build",
+      "inputs": [
+        "production",
+        "^production",
+        "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+        { "env": "REACT_APP_HYPEREVM_ENABLED" },
+        { "env": "REACT_APP_HYPEREVM_ORDERBOOK_URL" },
+        { "env": "REACT_APP_HYPEREVM_PREVIEW" },
+        { "env": "REACT_APP_HYPEREVM_SUPERVISED" }
+      ],
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {

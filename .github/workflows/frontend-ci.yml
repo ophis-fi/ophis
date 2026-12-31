@@ -300,6 +300,9 @@ jobs:
       - name: production-build cowswap-frontend
         working-directory: apps/frontend
         env:
+          REACT_APP_APP_CODE: ophis
+          REACT_APP_HYPEREVM_ENABLED: 'true'
+          REACT_APP_HYPEREVM_ORDERBOOK_URL: 'https://hyperevm.ophis.fi'
           NODE_OPTIONS: --max-old-space-size=6144
           REACT_APP_ARC_ENABLED: 'true'
           REACT_APP_CCTP_ENABLED: 'true'
@@ -311,9 +314,11 @@ jobs:
           REACT_APP_ARC_ORDERBOOK_URL: 'https://arc-mainnet.ophis.fi'
         run: pnpm build:cowswap
 
-      - name: production-build explorer with Arc
+      - name: production-build explorer with Arc and HyperEVM
         working-directory: apps/frontend
         env:
+          REACT_APP_HYPEREVM_ENABLED: 'true'
+          REACT_APP_HYPEREVM_ORDERBOOK_URL: 'https://hyperevm.ophis.fi'
           NODE_OPTIONS: --max-old-space-size=6144
           REACT_APP_ARC_ENABLED: 'true'
           REACT_APP_CCTP_ENABLED: 'true'

@@ -16,6 +16,7 @@ For the latest recorded dependency inventory, see the [19 November 2026 status](
 
 | Date       | Report                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-30 | [HyperEVM orderbook and native HYPE review](2026-12-30-hyperevm.md) |
 | 2026-12-08 | [Paxos PATH bridge integration review](2026-12-08-paxos-path-integration.md) |
 | 2026-11-17 | [Picomatch advisory review](picomatch-GHSA-fc5q-2026-11-17.md) |
 | 2026-11-09 | [Public native prepayment — implementation and release review](2026-11-09-public-native-prepayment.md)                   |

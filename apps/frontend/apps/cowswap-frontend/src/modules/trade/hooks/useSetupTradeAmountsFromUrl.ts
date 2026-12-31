@@ -1,17 +1,11 @@
 import { useCallback, useMemo } from 'react'
 
-import { ARC_CHAIN_ID } from '@cowprotocol/common-const'
+import { ARC_CHAIN_ID, isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { FractionUtils, getIntOrFloat, isFractionFalsy, tryParseCurrencyAmount } from '@cowprotocol/common-utils'
 import { OrderKind } from '@cowprotocol/cow-sdk'
 
 import { useLocation } from 'react-router'
 import { Writeable } from 'types'
-
-import {
-  TRADE_URL_BUY_AMOUNT_KEY,
-  TRADE_URL_ORDER_KIND_KEY,
-  TRADE_URL_SELL_AMOUNT_KEY,
-} from 'modules/trade/const/tradeUrl'
 
 import { useNavigate } from 'common/hooks/useNavigate'
 import { useSafeEffect } from 'common/hooks/useSafeMemo'
@@ -20,6 +14,7 @@ import { TradeAmounts } from 'common/types'
 import { useDerivedTradeState } from './useDerivedTradeState'
 import { useTradeState } from './useTradeState'
 
+import { TRADE_URL_BUY_AMOUNT_KEY, TRADE_URL_ORDER_KIND_KEY, TRADE_URL_SELL_AMOUNT_KEY } from '../const/tradeUrl'
 import { ExtendedTradeRawState } from '../types'
 import { TradeType } from '../types/TradeType'
 
@@ -36,17 +31,17 @@ interface SetupTradeAmountsParams {
  *
  * In case when both sellAmount and buyAmount specified, the price will be automatically calculated
  */
-export function useSetupTradeAmountsFromUrl({
-  onAmountsUpdate,
-  onlySell,
-  hasStoredAmount,
-}: SetupTradeAmountsParams): void {
+export function useSetupTradeAmountsFromUrl(options: SetupTradeAmountsParams): void {
+  const { onAmountsUpdate, onlySell, hasStoredAmount } = options
   const navigate = useNavigate()
   const { search } = useLocation()
   const params = useMemo(() => new URLSearchParams(search), [search])
   const { updateState } = useTradeState()
   const state = useDerivedTradeState()
   const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount } = state || {}
+
+  const hyperEvmSwap = state?.tradeType === TradeType.SWAP && isHyperEvmCurrency(inputCurrency ?? outputCurrency)
+  const resetBuy = hyperEvmSwap && state.orderKind === OrderKind.BUY
 
   const cleanParams = useCallback(() => {
     // Using browser API to have synchronous value of URL
@@ -79,13 +74,17 @@ export function useSetupTradeAmountsFromUrl({
     const orderKind = params.get(TRADE_URL_ORDER_KIND_KEY) as OrderKind | null
     const sellAmount = getIntOrFloat(params.get(TRADE_URL_SELL_AMOUNT_KEY))
     const buyAmount = getIntOrFloat(params.get(TRADE_URL_BUY_AMOUNT_KEY))
-    const update: Partial<Writeable<ExtendedTradeRawState>> = {}
+    // Discard both legs of a previous BUY before restoring an explicit sell amount.
+    const update: Partial<Writeable<ExtendedTradeRawState>> = resetBuy
+      ? { inputCurrencyAmount: null, outputCurrencyAmount: null }
+      : {}
+    if (hyperEvmSwap && sellAmount && !inputCurrency) return
 
     const isSellAmountValid = inputCurrency && sellAmount && +sellAmount > 0
-    const isBuyAmountValid = outputCurrency && buyAmount && +buyAmount > 0
+    const isBuyAmountValid = !hyperEvmSwap && outputCurrency && buyAmount && +buyAmount > 0
 
     // A default sell quote would clear the requested buy amount before token import finishes.
-    if (!onlySell && !outputCurrency && buyAmount && +buyAmount > 0) return
+    if (!onlySell && !hyperEvmSwap && !outputCurrency && buyAmount && +buyAmount > 0) return
 
     const sellCurrencyAmount = isSellAmountValid ? tryParseCurrencyAmount(sellAmount, inputCurrency) : null
     const buyCurrencyAmount = isBuyAmountValid ? tryParseCurrencyAmount(buyAmount, outputCurrency) : null
@@ -93,7 +92,7 @@ export function useSetupTradeAmountsFromUrl({
     const hasSellAmount = !isFractionFalsy(sellCurrencyAmount)
     const hasBuyAmount = !isFractionFalsy(buyCurrencyAmount)
 
-    if (hasBuyAmount) {
+    if (hasBuyAmount && !onlySell) {
       update.outputCurrencyAmount = FractionUtils.serializeFractionToJSON(buyCurrencyAmount)
     }
 
@@ -101,20 +100,17 @@ export function useSetupTradeAmountsFromUrl({
       update.inputCurrencyAmount = FractionUtils.serializeFractionToJSON(sellCurrencyAmount)
     }
 
-    if (onlySell) {
-      delete update.outputCurrencyAmount
-
+    if (onlySell || resetBuy || (hyperEvmSwap && (orderKind || buyAmount))) {
       update.orderKind = OrderKind.SELL
-    } else {
-      if (orderKind) {
-        update.orderKind = orderKind
-      } else if (hasSellAmount || hasBuyAmount) {
-        update.orderKind = !hasSellAmount && hasBuyAmount ? OrderKind.BUY : OrderKind.SELL
-      }
+    } else if (orderKind) {
+      update.orderKind = orderKind
+    } else if (hasSellAmount || hasBuyAmount) {
+      update.orderKind = !hasSellAmount && hasBuyAmount ? OrderKind.BUY : OrderKind.SELL
     }
 
-    // Arc's shared quote budget must serve entered amounts, not unsolicited one-token previews.
-    const needsEnteredAmount = inputCurrency?.chainId === ARC_CHAIN_ID && state?.tradeType === TradeType.SWAP
+    // Reserve shared quote capacity for amounts entered by the user or supplied in the URL.
+    const needsEnteredAmount =
+      hyperEvmSwap || (state?.tradeType === TradeType.SWAP && inputCurrency?.chainId === ARC_CHAIN_ID)
     if (
       !needsEnteredAmount &&
       !inputCurrencyAmount &&
@@ -142,6 +138,6 @@ export function useSetupTradeAmountsFromUrl({
         onAmountsUpdate?.({ inputAmount: sellCurrencyAmount, outputAmount: buyCurrencyAmount })
       }
     }
-    // Trigger only when URL or assets are changed
-  }, [params, inputCurrency, outputCurrency, cleanParams, onlySell, state?.tradeType])
+    // Include late hydration of a stored BUY on a sell-only network.
+  }, [params, inputCurrency, outputCurrency, cleanParams, onlySell, state?.tradeType, hyperEvmSwap, resetBuy])
 }

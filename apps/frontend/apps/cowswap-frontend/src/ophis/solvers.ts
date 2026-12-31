@@ -34,6 +34,7 @@
 export const OPHIS_SOLVER_REGISTRY_CHAIN_ID = 10
 export const OPHIS_ROBINHOOD_SOLVER_REGISTRY_CHAIN_ID = 4663
 export const OPHIS_ARC_SOLVER_REGISTRY_CHAIN_ID = 5042
+export const OPHIS_HYPEREVM_SOLVER_REGISTRY_CHAIN_ID = 999
 
 export interface OphisStaticSolverInfo {
   /**
@@ -52,6 +53,8 @@ export const OPHIS_SOLVERS: readonly OphisStaticSolverInfo[] = [
   // Mirrors each stack's AUTOPILOT [[drivers]], the only list that decides which
   // lanes are dispatched an auction. Pinned per chain by
   // scripts/check-solver-registry-invariant.sh.
+  { solverId: 'first', chainIds: [OPHIS_HYPEREVM_SOLVER_REGISTRY_CHAIN_ID] },
+  { solverId: 'second', chainIds: [OPHIS_HYPEREVM_SOLVER_REGISTRY_CHAIN_ID] },
   {
     solverId: 'baseline',
     chainIds: [OPHIS_SOLVER_REGISTRY_CHAIN_ID, OPHIS_ROBINHOOD_SOLVER_REGISTRY_CHAIN_ID],
@@ -120,6 +123,8 @@ export const OPHIS_SOLVERS: readonly OphisStaticSolverInfo[] = [
 ]
 
 const OPHIS_SOLVER_NAMES: Record<string, string> = {
+  first: 'HyperEVM solver 1',
+  second: 'HyperEVM solver 2',
   baseline: 'Baseline',
   okx: 'OKX',
   kyberswap: 'KyberSwap',
