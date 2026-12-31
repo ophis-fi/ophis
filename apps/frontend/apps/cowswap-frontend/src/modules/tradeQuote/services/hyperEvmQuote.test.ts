@@ -91,12 +91,12 @@ it('checks the live account, network and native deposit after upload', async () 
   await expect(guard(adapter, tx)).rejects.toThrow()
 })
 
-it('stops presign when readiness closes or the quote expires while preparing the transaction', async () => {
+it('finishes an admitted presign without a new proof but refuses a new order', async () => {
   const quote = await request()
   const check = (): Promise<void> => assertHyperEvmWallet(999, signer, account, quote.reviewDeadline)
+  jest.mocked(global.fetch).mockResolvedValue(new Response(null, { status: 503 }))
   await check()
-  jest.mocked(global.fetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
-  await expect(check()).rejects.toThrow('temporarily unavailable')
+  await expect(quote.postSwapOrderFromQuote({})).rejects.toThrow('temporarily unavailable')
   jest.setSystemTime((server + 31) * 1000)
   await expect(check()).rejects.toThrow('Quote expired')
   await assertHyperEvmWallet(1, undefined, account, undefined)

@@ -3,7 +3,6 @@ import { fetchWithTimeout } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { Signer } from '@ethersproject/abstract-signer'
 
-// A quote can outlive a supervised session. Check again before opening the wallet.
 export async function assertHyperEvmReady(chainId: number): Promise<void> {
   if (chainId !== HYPEREVM_CHAIN_ID) return
   if (HYPEREVM_TRADING) {
@@ -25,6 +24,7 @@ export function assertHyperEvmDeadline(expires: number | undefined): void {
   }
 }
 
+// Presign completes a UID-checked order whose submission consumed the admission proof.
 export async function assertHyperEvmWallet(
   chainId: number,
   signer: unknown,
@@ -33,7 +33,6 @@ export async function assertHyperEvmWallet(
   postingSigner?: Pick<Signer, 'getAddress'>,
 ): Promise<void> {
   if (chainId !== HYPEREVM_CHAIN_ID) return
-  await assertHyperEvmReady(chainId)
   const provider = Signer.isSigner(signer) && signer.provider
   if (!provider || !('send' in provider) || typeof provider.send !== 'function') {
     throw new Error('Reconnect the wallet on HyperEVM.')

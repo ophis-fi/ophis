@@ -1,5 +1,5 @@
 import { HYPEREVM_CHAIN_ID, HYPEREVM_FLOW } from '@cowprotocol/common-const'
-import { OrderKind, PriceQuality, QuoteAndPost, SwapAdvancedSettings } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, OrderKind, PriceQuality, QuoteAndPost, SwapAdvancedSettings } from '@cowprotocol/cow-sdk'
 import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
@@ -38,11 +38,12 @@ export async function getSwapQuote(
             if (
               tx &&
               (tx.chainId !== HYPEREVM_CHAIN_ID ||
-                tx.to.toLowerCase() !== HYPEREVM_FLOW ||
+                !areAddressesEqual(tx.to, HYPEREVM_FLOW) ||
                 BigInt(tx.value) !== params.amount)
             ) {
               throw new Error('HyperEVM deposit changed. Please refresh.')
             }
+            await assertHyperEvmReady(HYPEREVM_CHAIN_ID)
             await assertHyperEvmWallet(HYPEREVM_CHAIN_ID, params.signer, params.account, reviewDeadline, signer)
           },
         }
