@@ -14,6 +14,14 @@ it('does not amplify Arc rate limits with automatic retries', () => {
   expect(retryOrderBookRequest(failure(429), 1, ARC_URL)).toBe(false)
 })
 
+it.each(['https://hyperevm.ophis.fi', 'http://127.0.0.1:4319'])('also limits retries at %s', (url) => {
+  const quote = `${url}/api/v1/quote`
+  expect(retryOrderBookRequest(failure(429, quote), 1, ARC_URL, url)).toBe(false)
+  expect(retryOrderBookRequest(failure(503, quote), 1, undefined, url)).toBe(false)
+  expect(retryOrderBookRequest(failure(429), 1, ARC_URL, url)).toBe(false)
+  expect(retryOrderBookRequest(failure(503, `${url}.invalid/api/v1/quote`), 1, ARC_URL, url)).toBe(true)
+})
+
 it.each([500, 502, 503, 504])('does not immediately retry Arc quote failures with HTTP %i', (status) => {
   expect(retryOrderBookRequest(failure(status), 1, ARC_URL)).toBe(false)
 })

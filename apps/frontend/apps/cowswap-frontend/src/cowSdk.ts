@@ -4,6 +4,9 @@ import {
   ARC_ENABLED,
   ARC_CHAIN_ID,
   ARC_ORDERBOOK_URL,
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_ORDERBOOK_URL,
+  HYPEREVM_TRADING,
   getRpcProvider,
   LAUNCH_DARKLY_VIEM_MIGRATION,
 } from '@cowprotocol/common-const'
@@ -36,12 +39,10 @@ const chainId = getCurrentChainIdFromUrl()
 const PROD_BASE_URL = 'https://api.cow.fi'
 const OPHIS_OP_ORDERBOOK_URL = 'https://optimism-mainnet.ophis.fi'
 const OPHIS_ROBINHOOD_ORDERBOOK_URL = 'https://robinhood-mainnet.ophis.fi'
-// MegaETH (4326) + HyperEVM (999) removed from the frontend on
-// 2026-05-20. Backend scaffolding kept in infra/megaeth-mainnet/ +
-// infra/hyperevm-mainnet/ for future re-enablement.
 
 const OPHIS_ORDERBOOK_BASE_URLS = {
   ...(ARC_ENABLED ? { [ARC_CHAIN_ID]: ARC_ORDERBOOK_URL } : {}),
+  ...(HYPEREVM_TRADING ? { [HYPEREVM_CHAIN_ID]: HYPEREVM_ORDERBOOK_URL } : {}),
   [SupportedChainId.MAINNET]: `${PROD_BASE_URL}/mainnet`,
   [SupportedChainId.GNOSIS_CHAIN]: `${PROD_BASE_URL}/xdai`,
   [SupportedChainId.ARBITRUM_ONE]: `${PROD_BASE_URL}/arbitrum_one`,
@@ -63,9 +64,12 @@ const envBaseUrls = process.env.REACT_APP_ORDER_BOOK_URLS
   ? JSON.parse(process.env.REACT_APP_ORDER_BOOK_URLS)
   : undefined
 
-const baseUrls: ApiBaseUrls & { [ARC_CHAIN_ID]?: string } = (envBaseUrls
-  ? { ...OPHIS_ORDERBOOK_BASE_URLS, ...envBaseUrls }
-  : OPHIS_ORDERBOOK_BASE_URLS) as unknown as ApiBaseUrls
+const baseUrls: ApiBaseUrls & { [ARC_CHAIN_ID]?: string } = {
+  ...OPHIS_ORDERBOOK_BASE_URLS,
+  ...envBaseUrls,
+}
+if (HYPEREVM_TRADING) baseUrls[HYPEREVM_CHAIN_ID] = HYPEREVM_ORDERBOOK_URL
+else delete baseUrls[HYPEREVM_CHAIN_ID]
 
 // Use the orderbook that served the data. A local UI can target the production API.
 export function solverRegistryEnvironment(chainId: SupportedChainId): 'prod' | 'staging' | undefined {
@@ -86,7 +90,13 @@ export const orderBookApi = new OrderBookApi({
   baseUrls,
   backoffOpts: {
     ...DEFAULT_BACKOFF_OPTIONS,
-    retry: (error, attempt) => retryOrderBookRequest(error, attempt, ARC_ENABLED ? baseUrls[ARC_CHAIN_ID] : undefined),
+    retry: (error, attempt) =>
+      retryOrderBookRequest(
+        error,
+        attempt,
+        ARC_ENABLED ? baseUrls[ARC_CHAIN_ID] : undefined,
+        baseUrls[HYPEREVM_CHAIN_ID],
+      ),
   },
 })
 

@@ -15,22 +15,11 @@ export function isHyperEvmCurrency(currency: { chainId: number } | null | undefi
   return currency?.chainId === HYPEREVM_CHAIN_ID
 }
 
-const localOrigin = 'http://127.0.0.1:4319'
-const preview = process.env.REACT_APP_HYPEREVM_PREVIEW === 'true'
-export const HYPEREVM_LOCAL =
-  process.env.NODE_ENV === 'development' &&
-  preview &&
-  typeof window !== 'undefined' &&
-  window.location.origin === localOrigin
-
-const publicOrderbook = 'https://hyperevm.ophis.fi'
-export const HYPEREVM_SUPERVISED = process.env.REACT_APP_HYPEREVM_SUPERVISED === 'true'
-export const HYPEREVM_ORDERBOOK_URL = HYPEREVM_SUPERVISED ? localOrigin : publicOrderbook
-export const HYPEREVM_TRADING =
-  !preview &&
-  process.env.REACT_APP_HYPEREVM_ENABLED === 'true' &&
-  process.env.REACT_APP_HYPEREVM_ORDERBOOK_URL === publicOrderbook &&
-  (!HYPEREVM_SUPERVISED || (typeof window !== 'undefined' && window.location.origin === localOrigin))
+// Keep wallet registration closed until the complete signing flow ships.
+export const HYPEREVM_LOCAL = false as boolean
+export const HYPEREVM_SUPERVISED = false as boolean
+export const HYPEREVM_ORDERBOOK_URL = 'https://hyperevm.ophis.fi'
+export const HYPEREVM_TRADING = false as boolean
 export const HYPEREVM_ENABLED = HYPEREVM_LOCAL || HYPEREVM_TRADING
 export const HYPEREVM_ENABLED_CHAIN_IDS: SupportedChainId[] = HYPEREVM_ENABLED ? [HYPEREVM_CHAIN_ID] : []
 export const HYPEREVM_SETTLEMENT = '0x0864b65F1EFe752a699d119Ae0419E7331a8Bfce'

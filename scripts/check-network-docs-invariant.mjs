@@ -36,6 +36,7 @@ const selectorEntries = [
   'SupportedChainId.GNOSIS_CHAIN',
   'AdditionalTargetChainId.OPTIMISM as unknown as SupportedChainId',
   '4663 as unknown as SupportedChainId',
+  '...HYPEREVM_ENABLED_CHAIN_IDS',
 ];
 
 const sovereign = [
@@ -92,7 +93,7 @@ const selectorIds = selectorMatch[1]
 assert.deepEqual(
   selectorIds,
   selectorEntries,
-  `network selector must expose exactly ${selectorEntries.length} canonical EVM chains`,
+  'network selector must retain the shared networks and the conditional HyperEVM market',
 );
 
 for (const [name, chainId, configKey] of chains) {
@@ -368,4 +369,4 @@ assert.deepEqual(
   'business FAQ structured data must match the answers shown on the page',
 );
 
-console.log(`Network/docs invariants are in sync (${chains.length} app and SDK/MCP mainnet chains; Sepolia is separate).`);
+console.log(`Verified ${chains.length} shared EVM mainnets plus the conditional HyperEVM market in Swap.`);

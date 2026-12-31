@@ -3,15 +3,18 @@ import { DEFAULT_BACKOFF_OPTIONS, OrderBookApiError } from '@cowprotocol/cow-sdk
 export function retryOrderBookRequest(
   error: unknown,
   attempt: number,
-  arcOrderbookUrl: string | undefined,
+  ...limitedUrls: (string | undefined)[]
 ): boolean | Promise<boolean> {
   if (
-    arcOrderbookUrl &&
     error instanceof OrderBookApiError &&
-    error.response.url.startsWith(`${arcOrderbookUrl}/`) &&
-    (error.response.status === 429 ||
-      attempt >= 3 ||
-      (error.response.url === `${arcOrderbookUrl}/api/v1/quote` && error.response.status >= 500))
+    limitedUrls.some(
+      (url) =>
+        url &&
+        error.response.url.startsWith(`${url}/`) &&
+        (error.response.status === 429 ||
+          attempt >= 3 ||
+          (error.response.url === `${url}/api/v1/quote` && error.response.status >= 500)),
+    )
   ) {
     // RPC exhaustion also surfaces as 5xx. Let normal quote polling recover without a retry burst.
     return false
