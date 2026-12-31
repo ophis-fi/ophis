@@ -40,6 +40,10 @@ class Admission(unittest.TestCase):
             generation[0] = generation[0].replace("a", "b")
             with self.assertRaisesRegex(RuntimeError, "changed chain"):
                 inspect("test", "observe", cached)
+            # A reorg during the initial read must also invalidate the result.
+            with patch.dict(env, relay_generation=Mock(side_effect=["before", "after"])):
+                with self.assertRaisesRegex(RuntimeError, "changed chain"):
+                    inspect("test", "observe")
             check.side_effect = RuntimeError("missing credential")
             with self.assertRaisesRegex(RuntimeError, "missing credential"):
                 inspect("test", "observe")

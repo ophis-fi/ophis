@@ -277,9 +277,9 @@ def inspect_service(revision, mode, cached=None):
     runpy.run_path(runtime / "health.py")["check"](revision, signed=signed)
     initial = cached is None
     if initial:
-        generation = relay_generation()
-        cached = (*snapshot(), generation)
-    head, solver, refund, price, generation = cached
+        cached = relay_generation(), snapshot()
+    generation, readings = cached
+    head, solver, refund, price = readings
     database = runpy.run_path(runtime / "database.py")
     if initial and mode != "after":
         database["check_credentials"]()
