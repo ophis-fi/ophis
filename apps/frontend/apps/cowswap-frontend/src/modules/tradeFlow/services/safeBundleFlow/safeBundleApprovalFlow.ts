@@ -20,6 +20,7 @@ import { logTradeFlow } from 'modules/trade/utils/logger'
 import { TradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 import { shouldZeroApprove as shouldZeroApproveFn } from 'modules/zeroApproval'
 
+import { assertHyperEvmWallet } from 'common/services/assertHyperEvmReady'
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 import { assertOrderUidMatches } from 'utils/orderUtils/assertOrderUidMatches'
 import { getPreSignTransactionForOrder } from 'utils/orderUtils/getPreSignTransactionForOrder'
@@ -167,6 +168,7 @@ export async function safeBundleApprovalFlow(
       })
     }
 
+    await assertHyperEvmWallet(chainId, signer, account, tradeContext.tradeQuoteState.quote?.reviewDeadline)
     const safeTxHash = await sendBatchTransactions(safeTransactionData)
 
     emitPostedOrderEvent({

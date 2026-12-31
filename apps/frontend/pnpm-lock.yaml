@@ -144,7 +144,7 @@ patchedDependencies:
     hash: 1531df8e186da5c217d9a551fa35da678683e9ed72db6005b810abb503e3fcc8
     path: patches/@cowprotocol__sdk-config@2.0.0.patch
   '@cowprotocol/sdk-trading@2.0.2':
-    hash: 26433f637f5132ff4fc53df0a27b52eb3c05922c0290fb206ecc93ffb93260d5
+    hash: 768f3bdc3c8dfb716c1c7230737ff377d99bcf60349d824f829e765b8acb3c4d
     path: patches/@cowprotocol__sdk-trading@2.0.2.patch
   braces@3.0.3:
     hash: bfdb0c171556074c2785f98d0a7355209223df8e29dbc2ff489240c16a47da97
@@ -614,7 +614,7 @@ importers:
         version: 3.0.0(encoding@0.1.13)
       '@cowprotocol/sdk-trading':
         specifier: 2.0.2
-        version: 2.0.2(patch_hash=26433f637f5132ff4fc53df0a27b52eb3c05922c0290fb206ecc93ffb93260d5)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
+        version: 2.0.2(patch_hash=768f3bdc3c8dfb716c1c7230737ff377d99bcf60349d824f829e765b8acb3c4d)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
       '@cowprotocol/sdk-viem-adapter':
         specifier: 0.3.18
         version: 0.3.18(viem@2.45.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7))
@@ -20852,7 +20852,7 @@ snapshots:
       '@cowprotocol/sdk-contracts-ts': 3.0.1
       '@cowprotocol/sdk-order-book': 3.0.0(encoding@0.1.13)
       '@cowprotocol/sdk-order-signing': 1.0.1(encoding@0.1.13)
-      '@cowprotocol/sdk-trading': 2.0.2(patch_hash=26433f637f5132ff4fc53df0a27b52eb3c05922c0290fb206ecc93ffb93260d5)(ajv@6.15.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
+      '@cowprotocol/sdk-trading': 2.0.2(patch_hash=768f3bdc3c8dfb716c1c7230737ff377d99bcf60349d824f829e765b8acb3c4d)(ajv@6.15.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
       cross-fetch: 4.0.0(encoding@0.1.13)
     optionalDependencies:
       '@openzeppelin/merkle-tree': 1.0.8
@@ -20870,7 +20870,7 @@ snapshots:
       '@cowprotocol/sdk-contracts-ts': 3.0.1
       '@cowprotocol/sdk-order-book': 3.0.0(encoding@0.1.13)
       '@cowprotocol/sdk-order-signing': 1.0.1(encoding@0.1.13)
-      '@cowprotocol/sdk-trading': 2.0.2(patch_hash=26433f637f5132ff4fc53df0a27b52eb3c05922c0290fb206ecc93ffb93260d5)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
+      '@cowprotocol/sdk-trading': 2.0.2(patch_hash=768f3bdc3c8dfb716c1c7230737ff377d99bcf60349d824f829e765b8acb3c4d)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
       cross-fetch: 4.0.0(encoding@0.1.13)
     optionalDependencies:
       '@openzeppelin/merkle-tree': 1.0.8
@@ -20906,7 +20906,7 @@ snapshots:
       '@cowprotocol/sdk-contracts-ts': 3.0.1
       '@cowprotocol/sdk-cow-shed': 0.3.8
       '@cowprotocol/sdk-order-book': 3.0.0(encoding@0.1.13)
-      '@cowprotocol/sdk-trading': 2.0.2(patch_hash=26433f637f5132ff4fc53df0a27b52eb3c05922c0290fb206ecc93ffb93260d5)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
+      '@cowprotocol/sdk-trading': 2.0.2(patch_hash=768f3bdc3c8dfb716c1c7230737ff377d99bcf60349d824f829e765b8acb3c4d)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
       '@cowprotocol/sdk-weiroll': 0.1.30
       '@defuse-protocol/one-click-sdk-typescript': 0.1.1-0.2
       json-stable-stringify: 1.3.0
@@ -20981,7 +20981,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@cowprotocol/sdk-trading@2.0.2(patch_hash=26433f637f5132ff4fc53df0a27b52eb3c05922c0290fb206ecc93ffb93260d5)(ajv@6.15.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)':
+  '@cowprotocol/sdk-trading@2.0.2(patch_hash=768f3bdc3c8dfb716c1c7230737ff377d99bcf60349d824f829e765b8acb3c4d)(ajv@6.15.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)':
     dependencies:
       '@cowprotocol/sdk-app-data': 5.0.0(ajv@6.15.0)(cross-fetch@4.0.0(encoding@0.1.13))(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
       '@cowprotocol/sdk-common': 0.10.2
@@ -20997,7 +20997,7 @@ snapshots:
       - ipfs-only-hash
       - multiformats
 
-  '@cowprotocol/sdk-trading@2.0.2(patch_hash=26433f637f5132ff4fc53df0a27b52eb3c05922c0290fb206ecc93ffb93260d5)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)':
+  '@cowprotocol/sdk-trading@2.0.2(patch_hash=768f3bdc3c8dfb716c1c7230737ff377d99bcf60349d824f829e765b8acb3c4d)(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)':
     dependencies:
       '@cowprotocol/sdk-app-data': 5.0.0(ajv@8.20.0)(cross-fetch@4.0.0(encoding@0.1.13))(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@9.9.0)
       '@cowprotocol/sdk-common': 0.10.2

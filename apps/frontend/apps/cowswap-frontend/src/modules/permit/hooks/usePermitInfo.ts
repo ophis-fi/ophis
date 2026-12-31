@@ -1,6 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useEffect, useMemo } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { getIsNativeToken, getWrappedToken, COW_PROTOCOL_VAULT_RELAYER_ADDRESS } from '@cowprotocol/common-utils'
 import { getAddressKey, mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
@@ -64,7 +65,8 @@ export function usePermitInfo(
       ? getAddressKey(getWrappedToken(token).address!)
       : undefined
     : undefined
-  const isNative = !!token && getIsNativeToken(token)
+  // The protected HyperEVM solver does not execute permit hooks.
+  const skipPermit = !!token && (getIsNativeToken(token) || isHyperEvmCurrency(token))
 
   // Avoid building permit info in the first place if order type is not supported
   const isPermitSupported = !!tradeType && ORDER_TYPE_SUPPORTS_PERMIT[tradeType]
@@ -74,7 +76,7 @@ export function usePermitInfo(
   const addPermitInfo = useAddPermitInfo()
   const permitInfo = usePermitInfoState(chainId, isPermitEnabled ? lowerCaseAddress : undefined)
   const { permitInfo: preGeneratedInfo, isLoading: preGeneratedIsLoading } = usePreGeneratedPermitInfoForToken(
-    isPermitEnabled && !isNative ? token : undefined,
+    isPermitEnabled && !skipPermit ? token : undefined,
   )
 
   const spender = customSpender || COW_PROTOCOL_VAULT_RELAYER_ADDRESS[chainId]
@@ -86,7 +88,7 @@ export function usePermitInfo(
       !lowerCaseAddress ||
       !provider ||
       permitInfo !== undefined ||
-      isNative ||
+      skipPermit ||
       // Do not try to load when pre-generated info is loading
       preGeneratedIsLoading ||
       // Do not try to load when pre-generated exists
@@ -113,7 +115,7 @@ export function usePermitInfo(
   }, [
     addPermitInfo,
     chainId,
-    isNative,
+    skipPermit,
     isPermitEnabled,
     lowerCaseAddress,
     permitInfo,
@@ -123,7 +125,7 @@ export function usePermitInfo(
     spender,
   ])
 
-  if (isNative) {
+  if (skipPermit) {
     return UNSUPPORTED
   }
 
