@@ -1709,3 +1709,32 @@ test('a pending nonce timeout pair can use two untried peers for the same accoun
     assert.ok(seen.every(([,m,a,t,ms])=>m==='eth_getTransactionCount'&&a===account&&t==='pending'&&ms===1100))
   }
 })
+test('a stale latest peer may confirm only the exact fresh height after missing votes',async t=>{
+  const ts=1712720000
+  let time=ts
+  t.mock.method(Date,'now',()=>time*1000)
+  for(const mode of ['match','conflict','extra conflict','wrong block','expired','same height','missing']){
+    time=ts
+    const head=block(20),seen=[]
+    const stale={...block(mode==='same height'?20:19),timestamp:'0x'+(ts-6).toString(16)}
+    const split={...head,transactions:['different']}
+    const r=router(async (h,m,[tag])=>{
+      seen.push([h,tag])
+      if(tag==='latest')return h==='bloxroute'?head:stale
+      if(h==='official')return mode==='conflict'?split:null
+      if(h!=='hypurr')return mode==='extra conflict'?split:null
+      if(mode==='expired')time+=6
+      if(mode==='missing')return null
+      return mode==='wrong block'?stale:head
+    })
+    const read=r.dispatch('eth_blockNumber')
+    if(mode==='match')assert.equal(await read,'0x14')
+    else await assert.rejects(read)
+    const retry=seen.filter(([host,tag])=>host==='hypurr'&&tag!=='latest')
+    if(['conflict','extra conflict','same height'].includes(mode))assert.deepEqual(retry,[])
+    else {
+      assert.deepEqual(retry,[['hypurr',head.number]])
+      assert.deepEqual(seen.at(-1),retry[0])
+    }
+  }
+})

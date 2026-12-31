@@ -507,15 +507,18 @@ export function router(send = transport, archive = () => undefined) {
         if (!candidate) bad('missing head')
         const other = candidate === a ? 1 : 0
         const peer = other ? b : a
-        const check = fresh(peer,5) && peer.number !== candidate.number && await read(peers[other],m,[candidate.number,false]).catch(() => null)
+        const different = number(peer?.number) && number(peer.timestamp) && peer.number !== candidate.number
+        const deferred = different && peers[2] && !fresh(peer,5)
+        const check = different && !deferred && await read(peers[other],m,[candidate.number,false]).catch(() => null)
         if (!matches(m,check,candidate)) {
           if (!peers[2]) bad()
           let third = await (spare && first.number === candidate.number ? spare :
             read(peers[2],m,[candidate.number,false]).catch(() => null))
-          // A missing recent block changes provider priority. Only an untried peer can replace a missing vote.
           if (!third && !check && peer?.number !== candidate.number) {
             const extra = headerPool(recent).find(h => !peers.includes(h))
-            if (extra) third = await read(extra,m,[candidate.number,false])
+            if (extra) third = await read(extra,m,[candidate.number,false]).catch(() => null)
+            // A stale latest response may be cached separately from numbered blocks.
+            if (!third && deferred && fresh(candidate,5)) third = await read(peers[other],m,[candidate.number,false])
           }
           if (!matches(m,third,candidate)) bad()
           stats.fallback++
