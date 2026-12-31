@@ -3,7 +3,7 @@
 use {
     axum::{
         extract::{Request, State},
-        http::{HeaderValue, StatusCode, header::CACHE_CONTROL},
+        http::{HeaderValue, Method, StatusCode, header::CACHE_CONTROL},
         middleware::{self, Next},
         response::{IntoResponse, Response},
         routing::MethodRouter,
@@ -80,10 +80,22 @@ async fn admit(State(gate): State<Admission>, request: Request, next: Next) -> R
     if let Ok(mut since) = gate.since.try_lock()
         && gate.current(*since).await
     {
-        let mut submission = Submission((request.uri().path() != READY).then_some(&mut *since));
-        result = next.run(request).await;
-        if result.status().is_client_error() {
-            submission.0 = None;
+        if request.method() == Method::PUT {
+            // The native SDK uploads app data immediately before asking the wallet to send.
+            // Recheck after the upload, without holding the order lock during the write.
+            drop(since);
+            let uploaded = next.run(request).await;
+            if let Ok(since) = gate.since.try_lock()
+                && gate.current(*since).await
+            {
+                result = uploaded;
+            }
+        } else {
+            let mut submission = Submission((request.uri().path() != READY).then_some(&mut *since));
+            result = next.run(request).await;
+            if result.status().is_client_error() {
+                submission.0 = None;
+            }
         }
     }
     result
@@ -99,7 +111,7 @@ mod tests {
         axum::{
             Router,
             body::Body,
-            routing::{delete, post},
+            routing::{delete, post, put},
         },
         std::{fs, time::UNIX_EPOCH},
         tower::ServiceExt as _,
@@ -110,6 +122,41 @@ mod tests {
         let mut since = UNIX_EPOCH;
         drop(Submission(Some(&mut since)));
         assert!(since > UNIX_EPOCH);
+    }
+
+    #[tokio::test]
+    async fn metadata_needs_live_admission_through_handoff_without_spending_an_order_slot() {
+        let tmp = tempfile::tempdir().unwrap();
+        let proof = tmp.path().join("proof");
+        let gate = Admission {
+            proof: Some(proof.clone()),
+            since: Arc::new(Mutex::new(UNIX_EPOCH)),
+        };
+        let stop = proof.clone();
+        let app = Router::new()
+            .route(
+                "/upload",
+                gate.protect(put(|| async { StatusCode::CREATED })),
+            )
+            .route(
+                "/interrupted",
+                gate.protect(put(move || async move {
+                    fs::remove_file(stop).unwrap();
+                    StatusCode::OK
+                })),
+            );
+        let upload = async |path: &'static str| {
+            let request = Request::put(path).body(Body::empty()).unwrap();
+            app.clone().oneshot(request).await.unwrap()
+        };
+        assert_eq!(upload("/upload").await.status(), 503);
+        fs::write(&proof, REVISION).unwrap();
+        assert_eq!(upload("/upload").await.status(), 201);
+        assert_eq!(upload("/upload").await.status(), 201);
+        let reply = upload("/interrupted").await;
+        assert_eq!(reply.status(), 503);
+        assert_eq!(reply.headers()[CACHE_CONTROL], "no-store");
+        assert!(!proof.exists());
     }
 
     #[tokio::test]

@@ -116,8 +116,10 @@ routes `/hyperevm/` to that Explorer and keeps the usual swap network menu.
 
 The attended supervisor checks both protected roles and the remaining
 gas budget before admitting orders. The orderbook also requires a fresh
-revision-bound admission file for readiness and new orders on chain 999.
-It expires after eight seconds. Reconcile native deposits independently.
+revision-bound admission file for readiness, order metadata uploads and new
+orders on chain 999. The native flow checks admission again after the upload,
+before returning success to the wallet client. The file expires after eight
+seconds. Reconcile native deposits independently.
 Sending HYPE directly to EthFlow does not pass through the orderbook.
 
 ## Staged gateway

@@ -426,7 +426,10 @@ pub fn handle_all_routes(
             continue;
         };
         let method_router = match (&admission, method, path) {
-            (Some(gate), "POST", "/api/v1/orders") => gate.protect(method_router),
+            (Some(gate), "POST", "/api/v1/orders")
+            | (Some(gate), "PUT", "/api/v1/app_data" | "/api/v1/app_data/{hash}") => {
+                gate.protect(method_router)
+            }
             _ => method_router,
         };
         metrics.reset_requests_complete(method, path);
