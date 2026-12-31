@@ -241,11 +241,12 @@ def monitor(height, signed):
 
 
 def snapshot():
-    require(rpc("eth_chainId", []) == "0x3e7", "unexpected chain")
-    head = rpc("eth_getBlockByNumber", ["latest", False])
-    pin = dict(blockHash=head["hash"], requireCanonical=True)
-    # Check permissions, balances and nonces on one verified snapshot.
     with ThreadPoolExecutor(5) as pool:
+        # Only the public header is independent of the chain check.
+        chain = pool.submit(rpc, "eth_chainId", [])
+        head = rpc("eth_getBlockByNumber", ["latest", False])
+        require(chain.result() == "0x3e7", "unexpected chain")
+        pin = dict(blockHash=head["hash"], requireCanonical=True)
         history = pool.submit(rpc, "eth_feeHistory", ["0x3c", head["number"], [20]])
         auth = pool.submit(permissions, pin, int(head["number"], 16))
         code = pool.submit(rpc, "eth_getCode", [MULTICALL, pin])
@@ -262,7 +263,7 @@ def snapshot():
     return int(head["number"], 16), solver, refund, price
 
 
-def inspect_service(revision, mode, cached=None):
+def inspect_service(revision, mode, cached=None, *, worker=None):
     require(shutil.disk_usage(".").free >= 16 * 1024**3, "less than 16 GiB free")
     runtime = Path(__file__).parent
     signed = mode in ("active", "serve", "refunding")
@@ -274,10 +275,15 @@ def inspect_service(revision, mode, cached=None):
                                      capture_output=True, timeout=2)
             require(matches.returncode == 0 and len(matches.stdout.splitlines()) == 1,
                     f"one protected {name} process required")
-    runpy.run_path(runtime / "health.py")["check"](revision, signed=signed)
     initial = cached is None
     if initial:
-        cached = relay_generation(), snapshot()
+        generation = relay_generation()
+        # Overlap only a healthy session's refresh. A failed service probe must close
+        # admission immediately, even while the read-only snapshot is in flight.
+        pending = worker.submit(snapshot) if worker else None
+    runpy.run_path(runtime / "health.py")["check"](revision, signed=signed)
+    if initial:
+        cached = generation, pending.result() if pending else snapshot()
     generation, readings = cached
     head, solver, refund, price = readings
     database = runpy.run_path(runtime / "database.py")
@@ -321,6 +327,7 @@ def supervise(revision, proof):
     require(sys.stdin.isatty(), "attended terminal required")
     cache, state, drain = None, None, None
     checked = 0.0
+    worker = ThreadPoolExecutor(1)
     print("Type STOP to close admission and reconcile outstanding transactions.", flush=True)
     try:
         while True:
@@ -333,10 +340,11 @@ def supervise(revision, proof):
                         return
                     status = "Closing. Waiting for the final index check."
                 else:
-                    if cache is None or now - checked >= 20:
+                    refresh = cache is not None and now - checked >= 20
+                    if cache is None or refresh:
                         cache, checked = None, now
                     checked_ns = time.time_ns()
-                    cache = inspect_service(revision, "serve", cache)
+                    cache = inspect_service(revision, "serve", cache, worker=worker if refresh else None)
                     require(time.monotonic() - now < 6, "slow readiness checks")
                     publish(proof, revision, checked_ns)
                     status = "Open. Keep Terminal connected."
@@ -356,6 +364,7 @@ def supervise(revision, proof):
                     drain = time.monotonic()
     finally:
         proof.unlink(missing_ok=True)
+        worker.shutdown(cancel_futures=True)
 
 
 def main(revision, mode):

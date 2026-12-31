@@ -37,6 +37,21 @@ class Admission(unittest.TestCase):
             cached = inspect("test", "observe")
             self.assertEqual(inspect("test", "observe", cached), cached)
             check.assert_called_once()
+            worker = Mock()
+            result = worker.submit.return_value.result
+            services["check"].side_effect = RuntimeError("unhealthy service")
+            with self.assertRaisesRegex(RuntimeError, "unhealthy service"):
+                inspect("test", "observe", worker=worker)
+            worker.submit.assert_called_once_with(env["snapshot"])
+            result.assert_not_called()
+            services["check"].side_effect = None
+            result.side_effect = [RuntimeError("snapshot unavailable"), cached[1], cached[1]]
+            with self.assertRaisesRegex(RuntimeError, "snapshot unavailable"):
+                inspect("test", "observe", worker=worker)
+            self.assertEqual(inspect("test", "observe", worker=worker), cached)
+            with patch.dict(env, relay_generation=Mock(side_effect=["before", "after"])):
+                with self.assertRaisesRegex(RuntimeError, "changed chain"):
+                    inspect("test", "observe", worker=worker)
             generation[0] = generation[0].replace("a", "b")
             with self.assertRaisesRegex(RuntimeError, "changed chain"):
                 inspect("test", "observe", cached)
@@ -56,6 +71,22 @@ class Admission(unittest.TestCase):
         for uid in (b"e.uid", b"o.uid"):
             self.assertIn(b"NOT EXISTS (SELECT 1 FROM onchain_order_invalidations i WHERE i.uid = " + uid + b")",
                           pilot["LEDGER"])
+
+    def test_only_the_public_header_overlaps_chain_validation(self):
+        from threading import Barrier
+        snapshot = pilot["snapshot"]
+        ready = Barrier(2, timeout=3)
+        requests = []
+
+        def wrong_chain(method, args):
+            requests.append(method)
+            ready.wait()
+            return "0x1" if method == "eth_chainId" else {}
+
+        with patch.dict(snapshot.__globals__, rpc=wrong_chain):
+            with self.assertRaisesRegex(RuntimeError, "unexpected chain"):
+                snapshot()
+        self.assertCountEqual(requests, ["eth_chainId", "eth_getBlockByNumber"])
 
     def test_snapshot_pins_all_readers_and_checks_each_permission(self):
         snapshot = pilot["snapshot"]
@@ -239,7 +270,7 @@ class Admission(unittest.TestCase):
             env["sys"].stdin.readline.return_value = "STOP\n"
             env["select"] = Mock()
             env["time"] = Mock()
-            env["time"].monotonic.side_effect = [0, 1, 3, 10, 11, 12, 13, 26]
+            env["time"].monotonic.side_effect = [0, 1, 21, 28, 29, 30, 31, 44]
             env["publish"] = lambda path, rev, checked_ns: path.write_text(rev)
             env["inspect_service"] = Mock(side_effect=[("cache",), RuntimeError("stale index"),
                                                       ("renewed",), None, None])
@@ -253,6 +284,8 @@ class Admission(unittest.TestCase):
             self.assertFalse(proof.exists())
             self.assertEqual([x.args[1] for x in env["inspect_service"].call_args_list],
                              ["serve", "serve", "serve", "after", "after"])
+            self.assertEqual([x.kwargs.get("worker") is not None for x in env["inspect_service"].call_args_list],
+                             [False, True, False, False, False])
             env["sys"].stdin.isatty.return_value = False
             with self.assertRaises(RuntimeError):
                 supervise(revision, proof)
