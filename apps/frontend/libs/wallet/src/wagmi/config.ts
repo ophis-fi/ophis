@@ -3,6 +3,9 @@ import {
   ARC_ENABLED_CHAIN_IDS,
   ARC_LABEL,
   ARC_RPC_URL,
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_ENABLED_CHAIN_IDS,
+  HYPEREVM_ENABLED,
   RPC_URLS,
   getRpcProvider,
   usesEthereumGateway,
@@ -54,6 +57,7 @@ const ALL_CHAIN_IDS_FOR_WAGMI: SupportedChainId[] = [
   ...SUPPORTED_CHAIN_IDS,
   OPTIMISM_CHAIN_ID,
   ROBINHOOD_CHAIN_ID,
+  ...HYPEREVM_ENABLED_CHAIN_IDS,
 ]
 
 // Persisted wallet state can outlive the supported-chain registry. Purge any
@@ -76,6 +80,14 @@ if (typeof window !== 'undefined') {
 
 const SUPPORTED_CHAINS: Record<SupportedChainId, Chain> = {
   [ARC_CHAIN_ID]: arc,
+  ...(HYPEREVM_ENABLED && {
+    [HYPEREVM_CHAIN_ID]: defineChain({
+      id: HYPEREVM_CHAIN_ID,
+      name: 'HyperEVM',
+      nativeCurrency: { name: 'Hyperliquid', symbol: 'HYPE', decimals: 18 },
+      rpcUrls: { default: { http: [RPC_URLS[HYPEREVM_CHAIN_ID]] } },
+    }),
+  }),
   [SupportedChainId.MAINNET]: mainnet,
   [SupportedChainId.BNB]: bsc,
   [SupportedChainId.GNOSIS_CHAIN]: gnosis,

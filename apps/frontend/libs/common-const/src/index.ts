@@ -31,4 +31,5 @@ export * from './nearIntentsNetworks'
 export * from './relayBridge'
 
 export * from './arc.const'
+export * from './hyperevm.const'
 export * from './circleTokens'

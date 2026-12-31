@@ -4,6 +4,7 @@ import { JsonRpcProvider } from '@ethersproject/providers'
 import { ARC_CHAIN_ID, ARC_RPC_URL } from './arc.const'
 import { MONAD_CHAIN_ID, XLAYER_CHAIN_ID } from './bridgeDestination.const'
 import { ETHEREUM_GATEWAY, EthereumReadProvider, ETHEREUM_READ_FALLBACK } from './EthereumReadProvider'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED, HYPEREVM_RPC_URL, HYPEREVM_TRADING } from './hyperevm.const'
 import { ROBINHOOD_CHAIN_PUBLIC_RPC } from './robinhood.const'
 
 // Ophis fork (Phase 3.3 F1, 2026-05-20): the upstream cowswap default
@@ -132,6 +133,8 @@ const DEFAULT_RPC_URL: Record<SupportedChainId, { url: HttpsString; usesInfura: 
  */
 export const RPC_URLS: Record<SupportedChainId, HttpsString> = {
   ...mapSupportedNetworks(getRpcUrl),
+  // The local read adapter is never suggested to an injected wallet.
+  ...(HYPEREVM_ENABLED && { [HYPEREVM_CHAIN_ID]: HYPEREVM_RPC_URL as HttpsString }),
   // Ophis fork: include OP mainnet (chain 10) which the SDK omits from ALL_SUPPORTED_CHAIN_IDS
   [10 as unknown as SupportedChainId]: getRpcUrl(10 as unknown as SupportedChainId),
   [ARC_CHAIN_ID]: getRpcUrl(ARC_CHAIN_ID),
@@ -149,6 +152,7 @@ export const RPC_URLS: Record<SupportedChainId, HttpsString> = {
  */
 export const WALLET_RPC_URLS: Record<SupportedChainId, HttpsString> = {
   ...mapSupportedNetworks(getPublicRpcUrl),
+  ...(HYPEREVM_TRADING && { [HYPEREVM_CHAIN_ID]: HYPEREVM_RPC_URL as HttpsString }),
   [10 as unknown as SupportedChainId]: getPublicRpcUrl(10 as unknown as SupportedChainId),
   [ARC_CHAIN_ID]: getPublicRpcUrl(ARC_CHAIN_ID),
   [4663 as unknown as SupportedChainId]: getPublicRpcUrl(4663 as unknown as SupportedChainId),

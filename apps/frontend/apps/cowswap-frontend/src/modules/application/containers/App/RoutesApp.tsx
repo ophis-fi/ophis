@@ -1,5 +1,7 @@
 import { lazy, ReactNode, Suspense, useEffect } from 'react'
 
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED } from '@cowprotocol/common-const'
+
 import { OphisPageLoader } from 'ophis/components'
 import { ASSET_SWAP_PREVIEW } from 'ophis/components/AssetSwap/assetSwapPreview.const'
 import { IntentEntry } from 'ophis/components/intent'
@@ -218,6 +220,13 @@ const lazyRoutes: LazyRouteProps[] = [
 ]
 
 export function RoutesApp(): ReactNode {
+  const { pathname } = useLocation()
+  const [, chain, page, feature] = pathname.split('/')
+  if (Number(chain) === HYPEREVM_CHAIN_ID) {
+    if (!HYPEREVM_ENABLED) return <Navigate to="/swap" replace />
+    if (page !== 'swap' || feature === 'hooks') return <Navigate to={`/${HYPEREVM_CHAIN_ID}/swap`} replace />
+  }
+
   return (
     <Routes>
       {ASSET_SWAP_PREVIEW && (

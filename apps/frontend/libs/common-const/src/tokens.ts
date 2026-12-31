@@ -9,6 +9,7 @@ import {
 import { ARC_CHAIN_ID, ARC_EURC, ARC_USDC } from './arc.const'
 import { COW_CONTRACT_ADDRESS, V_COW_CONTRACT_ADDRESS } from './common'
 import { cowprotocolTokenLogoUrl } from './cowprotocolTokenLogoUrl'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED, HYPEREVM_USDT0 } from './hyperevm.const'
 import { NATIVE_CURRENCIES, WRAPPED_NATIVE_CURRENCIES } from './nativeAndWrappedTokens'
 import { TokenWithLogo } from './types'
 
@@ -649,6 +650,8 @@ export const USDG_ROBINHOOD = new TokenWithLogo(
 
 export const USDC: Record<EvmChains, TokenWithLogo> = {
   [ARC_CHAIN_ID]: ARC_USDC,
+  // The shared dollar price lookup uses the chain's six-decimal quote token.
+  ...(HYPEREVM_ENABLED && { [HYPEREVM_CHAIN_ID]: HYPEREVM_USDT0 }),
   [SupportedChainId.MAINNET]: USDC_MAINNET,
   [SupportedChainId.GNOSIS_CHAIN]: USDC_GNOSIS_CHAIN,
   [SupportedChainId.ARBITRUM_ONE]: USDC_ARBITRUM_ONE,
@@ -858,6 +861,7 @@ const ROBINHOOD_STABLECOINS = [USDG_ROBINHOOD.address].map((t) => t.toLowerCase(
 
 export const STABLECOINS: Record<SupportedChainId, Set<string>> = {
   [ARC_CHAIN_ID]: new Set([ARC_USDC.address, ARC_EURC.address].map(getAddressKey)),
+  ...(HYPEREVM_ENABLED && { [HYPEREVM_CHAIN_ID]: new Set([getAddressKey(HYPEREVM_USDT0.address)]) }),
   [SupportedChainId.MAINNET]: new Set(MAINNET_STABLECOINS),
   [SupportedChainId.GNOSIS_CHAIN]: new Set(GNOSIS_CHAIN_STABLECOINS),
   [SupportedChainId.ARBITRUM_ONE]: new Set(ARBITRUM_ONE_STABLECOINS),

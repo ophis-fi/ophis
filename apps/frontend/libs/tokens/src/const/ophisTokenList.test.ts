@@ -1,3 +1,4 @@
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED } from '@cowprotocol/common-const'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import type { TokenList } from '@uniswap/token-lists'
 
@@ -62,7 +63,9 @@ describe('Ophis token list', () => {
   it('passes the runtime validator and covers every configured chain exactly once per address', async () => {
     await expect(validateTokenList(shippedList)).resolves.toBe(shippedList)
     const chains = new Set(shippedList.tokens.map(({ chainId }) => String(chainId)))
-    expect([...chains].sort()).toEqual(Object.keys(DEFAULT_TOKENS_LISTS).sort())
+    const activeChains = [...chains].filter((id) => HYPEREVM_ENABLED || Number(id) !== HYPEREVM_CHAIN_ID)
+    expect(activeChains.sort()).toEqual(Object.keys(DEFAULT_TOKENS_LISTS).sort())
+    expect(Boolean(DEFAULT_TOKENS_LISTS[HYPEREVM_CHAIN_ID])).toBe(HYPEREVM_ENABLED)
     const identities = shippedList.tokens.map(({ chainId, address }) => `${chainId}:${getAddressKey(address)}`)
     expect(new Set(identities).size).toBe(identities.length)
     expect(shippedList.tokens.some(({ chainId, address }) => isExcludedListToken(chainId, address))).toBe(false)
@@ -73,6 +76,7 @@ describe('Ophis token list', () => {
   })
 
   it.each([
+    [999, 'USDT0', '0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb', 6],
     [42161, 'USDG', '0x004B506865409877C9fA29bfb1ebA929984B9bbC', 6],
     [8453, 'PAXG', '0xe904AEA5E1b110c9174728fA2efFc8aeD19E98Ef', 18],
     [4663, 'PAXG', '0x121BbE58fe4684057FB66d2dd535A19e16B4f66F', 18],

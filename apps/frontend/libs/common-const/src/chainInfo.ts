@@ -26,12 +26,14 @@ import {
   STARKNET_CHAIN_ID,
   ZCASH_CHAIN_ID,
   HYPERCORE_CHAIN_ID,
+  HYPERLIQUID_LOGO,
   MONAD_CHAIN_ID,
   SUI_CHAIN_ID,
   TRON_CHAIN_ID,
   XLAYER_CHAIN_ID,
 } from './bridgeDestination.const'
 import { BRIDGE_DESTINATION_CHAIN_INFO } from './bridgeDestinationChains'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED_CHAIN_IDS, HYPEREVM_ENABLED } from './hyperevm.const'
 import { NATIVE_CURRENCIES } from './nativeAndWrappedTokens'
 import {
   ROBINHOOD_CHAIN_BRIDGE,
@@ -40,13 +42,6 @@ import {
   ROBINHOOD_CHAIN_LOGO,
 } from './robinhood.const'
 import { TokenWithLogo } from './types'
-
-// Ophis fork (2026-05-20): MegaETH (4326) and HyperEVM (999) chain
-// definitions removed from the frontend. Backend scaffolding for these
-// chains is preserved in `infra/megaeth-mainnet/` + `infra/hyperevm-mainnet/`
-// for future re-enablement. Removing them from the chain selectors,
-// orderbook routing, and RPC maps so users can't pick a chain we don't
-// actively operate.
 
 export interface BaseChainInfo {
   readonly docs: HttpsString
@@ -111,6 +106,22 @@ export const BITCOIN_CHAIN = {
 const ARC_LOGO = 'https://swap.ophis.fi/logos/chain-arc-network.svg' as HttpsString
 
 export const CHAIN_INFO: ChainInfoMap = {
+  ...(HYPEREVM_ENABLED && {
+    [HYPEREVM_CHAIN_ID]: {
+      docs: 'https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm',
+      explorer: 'https://hyperevmscan.io',
+      infoLink: 'https://hyperliquid.xyz',
+      logo: { light: HYPERLIQUID_LOGO as HttpsString, dark: HYPERLIQUID_LOGO as HttpsString },
+      addressPrefix: 'hyperevm',
+      label: 'HyperEVM',
+      eip155Label: 'HyperEVM',
+      explorerTitle: 'HyperEVMScan',
+      color: '#97FCE4',
+      name: 'hyperevm',
+      urlAlias: 'hyperevm',
+      nativeCurrency: NATIVE_CURRENCIES[HYPEREVM_CHAIN_ID],
+    } satisfies BaseChainInfo,
+  }),
   [ARC_CHAIN_ID]: {
     docs: 'https://docs.arc.io',
     explorer: 'https://arcscan.app',
@@ -250,6 +261,7 @@ export const SORTED_CHAIN_IDS: SupportedChainId[] = [
   SupportedChainId.GNOSIS_CHAIN,
   AdditionalTargetChainId.OPTIMISM as unknown as SupportedChainId,
   4663 as unknown as SupportedChainId, // Ophis fork: Robinhood Chain
+  ...HYPEREVM_ENABLED_CHAIN_IDS,
 ]
 
 /**

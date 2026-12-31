@@ -1,6 +1,12 @@
 import { atom } from 'jotai'
 
-import { NATIVE_CURRENCIES, TokenWithLogo } from '@cowprotocol/common-const'
+import {
+  HYPEREVM_ENABLED,
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_USDT0,
+  NATIVE_CURRENCIES,
+  TokenWithLogo,
+} from '@cowprotocol/common-const'
 import { TokenInfo } from '@cowprotocol/types'
 
 import { blockedListSourcesAtom } from './blockedListSourcesAtom'
@@ -99,6 +105,9 @@ export const activeTokensMapAtom = atom(async (get) => {
  */
 export const allActiveTokensAtom = atom(async (get) => {
   const { chainId, enableLpTokensByDefault, hideFavoriteTokens } = get(environmentAtom)
+  if (HYPEREVM_ENABLED && chainId === HYPEREVM_CHAIN_ID) {
+    return { tokens: [NATIVE_CURRENCIES[chainId], HYPEREVM_USDT0], chainId }
+  }
   const userAddedTokens = get(userAddedTokensAtom)
   const favoriteTokensState = get(favoriteTokensAtom)
   const isTokenListsUpdating = get(tokenListsUpdatingAtom)
