@@ -1,4 +1,5 @@
 import contextlib
+import json
 import os
 import runpy
 import tempfile
@@ -98,6 +99,19 @@ class HyperEvmConfig(unittest.TestCase):
             auto = tomllib.loads((root / "autopilot.toml").read_text())
             book = tomllib.loads((root / "orderbook.toml").read_text())
             driver = tomllib.loads((root / "driver.toml").read_text())
+        # Every selectable asset needs an explicit balance slot in both verifiers.
+        token_list = HERE.parents[1] / "apps/frontend/apps/cowswap-frontend/public/token-lists/ophis.json"
+        assets = {t["address"].lower() for t in json.loads(token_list.read_text())["tokens"] if t["chainId"] == 999}
+        self.assertEqual(len(assets), 23)
+        assets.add("0x" + "55" * 20)
+        for config in (book, auto):
+            estimator = config["price-estimation"]
+            self.assertEqual(estimator["quote-verification"], "enforce")
+            slots = estimator["balance-overrides"]["token-overrides"]
+            self.assertEqual({key.lower() for key in slots}, assets)
+            for key, slot in slots.items():
+                self.assertEqual(slot["target_contract"], key)
+                self.assertEqual(slot["type"], "SolidityMapping")
         self.assertEqual(driver["submission"]["gas-price-cap"], "2500000000")
         # If the moving gas price loses quorum, use the driver's verified history.
         self.assertEqual(driver["gas-estimator"], {"estimator": "alloy", "past-blocks": 60, "reward-percentile": 20.0})

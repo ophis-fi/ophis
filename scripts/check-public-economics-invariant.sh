@@ -44,7 +44,7 @@ reject() {
 
 reject "removed sovereign-chain names remain on a public surface" 'MegaETH'
 # Chain 999 has one conditional market in Swap. Keep the general network and SDK claims unchanged.
-market='When HyperEVM \(chain 999\) appears in Swap, the Ophis orderbook supports exact-input swaps between native HYPE and USDT0\. Hypercore spot balances use the separate Hyperliquid route\.'
+market='When HyperEVM \(chain 999\) appears in Swap, select native HYPE or a listed token and enter the amount to sell\. Swap shows a quote when it can verify a route for that amount\. Hypercore spot balances use the separate Hyperliquid route\.'
 reject "HyperEVM claim outside the approved Swap market" 'HyperEVM' \
   "^apps/frontend/apps/ophis-landing/(public/llms\.txt:[0-9]+:$market|src/pages/supported-chains\.astro:[0-9]+: +<p class=\"note\">$market</p>)$"
 reject "retired 100%-surplus promise remains on a public surface" '100% (of (any |the |that )?(price improvement|improvement|surplus)|of it goes to the (wallet|trader)|to you)'

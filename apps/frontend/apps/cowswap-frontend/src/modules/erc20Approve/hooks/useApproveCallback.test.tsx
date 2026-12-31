@@ -1,4 +1,4 @@
-import { HYPEREVM_RELAYER, HYPEREVM_USDT0 } from '@cowprotocol/common-const'
+import { HYPEREVM_RELAYER, HYPEREVM_USDC, HYPEREVM_USDT0 } from '@cowprotocol/common-const'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { useWalletProvider } from '@cowprotocol/wallet-provider'
 import { BigNumber } from '@ethersproject/bignumber'
@@ -63,6 +63,9 @@ it.each([
   [HYPEREVM_USDT0, spender, 1_000_000n, false],
   [new Token(999, tokenAddress, 6), HYPEREVM_RELAYER, 1_000_000n, false],
   [HYPEREVM_USDT0, HYPEREVM_RELAYER, 1_000_000n, true],
+  [HYPEREVM_USDC, HYPEREVM_RELAYER, 1_000_000n, true],
+  [new Token(999, HYPEREVM_USDC.address, 18), HYPEREVM_RELAYER, 1_000_000n, false],
+  [HYPEREVM_USDC, HYPEREVM_RELAYER, MAX_APPROVE_AMOUNT, false],
   [HYPEREVM_USDT0, spender, 0n, true],
 ] as const)('checks HyperEVM approval target and amount for %s %s %s', async (token, target, amount, allowed) => {
   const ready = jest.spyOn(readiness, 'assertHyperEvmReady').mockResolvedValue(undefined)

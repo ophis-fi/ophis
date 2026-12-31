@@ -1,4 +1,4 @@
-import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_ENABLED, HYPEREVM_TOKENS } from '@cowprotocol/common-const'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import type { TokenList } from '@uniswap/token-lists'
 
@@ -16,6 +16,17 @@ const shippedList = JSON.parse(
 ) as TokenList
 
 describe('Ophis token list', () => {
+  it('shows only listed HyperEVM contracts with their reviewed decimals', () => {
+    const listed = shippedList.tokens.filter((token) => token.chainId === HYPEREVM_CHAIN_ID)
+    expect(listed).toHaveLength(HYPEREVM_TOKENS.length)
+    for (const { address, decimals, symbol } of HYPEREVM_TOKENS) {
+      expect(listed.find((token) => getAddressKey(token.address) === getAddressKey(address))).toMatchObject({
+        decimals,
+        symbol,
+      })
+    }
+  })
+
   it('has matching saved onchain evidence for every shipped contract', () => {
     const raw = readFileSync(resolve(__dirname, '../../../../apps/cowswap-frontend/public/token-lists/ophis.json'))
     const report = JSON.parse(

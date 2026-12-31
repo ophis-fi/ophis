@@ -128,10 +128,16 @@ export type ChainAggregationInfo = {
 
 export const CHAIN_AGGREGATION_INFO: Partial<Record<SupportedChainId, ChainAggregationInfo>> = {
   [HYPEREVM_CHAIN_ID]: {
-    headline: 'Ophis checks eligible HyperEVM pools for HYPE and USDT0.',
+    headline: 'Ophis compares direct and two-pool routes on HyperEVM.',
     sources: [
-      { solver: 'HyperEVM solver 1', covers: 'Project X, HyperSwap, RamsesX, Hybra V3 and UltraSolid' },
-      { solver: 'HyperEVM solver 2', covers: 'KittenSwap, Hybra V4, WOOFi and Nest' },
+      {
+        solver: 'HyperEVM solver 1',
+        covers: 'Project X, HyperSwap, RamsesX, Hybra V3, UltraSolid and routes through HYPE',
+      },
+      {
+        solver: 'HyperEVM solver 2',
+        covers: 'KittenSwap, Hybra V4, WOOFi, Nest, Curve (HYPE and beHYPE) and routes through USDC or USDT0',
+      },
     ],
   },
   // Ophis fork: OP mainnet (chain 10)

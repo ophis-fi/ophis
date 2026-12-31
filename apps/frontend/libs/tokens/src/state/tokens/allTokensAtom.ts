@@ -2,8 +2,10 @@ import { atom } from 'jotai'
 
 import {
   HYPEREVM_ENABLED,
-  HYPEREVM_CHAIN_ID,
+  HYPEREVM_LOCAL,
   HYPEREVM_USDT0,
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_TOKENS,
   NATIVE_CURRENCIES,
   TokenWithLogo,
 } from '@cowprotocol/common-const'
@@ -98,6 +100,9 @@ export const activeTokensMapAtom = atom(async (get) => {
   return (await get(tokensStateAtom)).tokensState.activeTokens
 })
 
+// The local read-only probe measures just the original pair.
+const hyperEvmTokens = HYPEREVM_LOCAL ? [HYPEREVM_USDT0] : HYPEREVM_TOKENS
+
 /**
  * Returns a list of tokens that are active and sorted alphabetically
  * The list includes: native token, user added tokens, optional favorite tokens and tokens from active lists
@@ -106,7 +111,7 @@ export const activeTokensMapAtom = atom(async (get) => {
 export const allActiveTokensAtom = atom(async (get) => {
   const { chainId, enableLpTokensByDefault, hideFavoriteTokens } = get(environmentAtom)
   if (HYPEREVM_ENABLED && chainId === HYPEREVM_CHAIN_ID) {
-    return { tokens: [NATIVE_CURRENCIES[chainId], HYPEREVM_USDT0], chainId }
+    return { tokens: [NATIVE_CURRENCIES[chainId], ...hyperEvmTokens], chainId }
   }
   const userAddedTokens = get(userAddedTokensAtom)
   const favoriteTokensState = get(favoriteTokensAtom)

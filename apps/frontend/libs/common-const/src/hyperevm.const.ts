@@ -5,6 +5,7 @@ import {
   SupportedChainId,
   WRAPPED_NATIVE_CURRENCIES,
 } from '@cowprotocol/cow-sdk'
+import type { Currency } from '@cowprotocol/currency'
 
 import { HYPERLIQUID_LOGO } from './bridgeDestination.const'
 import { TokenWithLogo } from './types'
@@ -64,3 +65,54 @@ export const HYPEREVM_USDT0 = new TokenWithLogo(
   'USDT0',
   'USDT0',
 )
+
+// Keep signing and the picker bound to the same reviewed contracts even
+// when a wallet or cached list supplies different token metadata.
+export const HYPEREVM_USDC = new TokenWithLogo(
+  '/logos/token-usdc.png',
+  HYPEREVM_CHAIN_ID,
+  '0xb88339cb7199b77e23db6e890353e22632ba630f',
+  6,
+  'USDC',
+  'USDC',
+)
+
+function listed(symbol: string, name: string, address: string, decimals: number, logo: string): TokenWithLogo {
+  return new TokenWithLogo(`/logos/${logo}`, HYPEREVM_CHAIN_ID, address, decimals, symbol, name)
+}
+
+export const HYPEREVM_TOKENS: readonly TokenWithLogo[] = [
+  HYPEREVM_USDT0,
+  HYPEREVM_USDC,
+  listed('UBTC', 'Unit Bitcoin', '0x9fdbda0a5e284c32744d2f17ee5c74b284993463', 8, 'hyperevm-ubtc.jpg'),
+  listed('UETH', 'Unit Ethereum', '0xbe6727b535545c67d5caa73dea54865b92cf7907', 18, 'hyperevm-ueth.jpg'),
+  listed('USOL', 'Unit Solana', '0x068f321fa8fb9f0d135f290ef6a3e2813e1c8a29', 9, 'hyperevm-usol.jpg'),
+  listed('kHYPE', 'Kinetiq Staked HYPE', '0xfd739d4e423301ce9385c1fb8850539d657c296d', 18, 'hyperevm-khype.png'),
+  listed('UPUMP', 'Unit Pump', '0x27ec642013bcb3d80ca3706599d3cda04f6f4452', 6, 'hyperevm-upump.jpg'),
+  listed('KNTQ', 'Kinetiq', '0x000000000000780555bd0bca3791f89f9542c2d6', 18, 'hyperevm-kntq.png'),
+  listed('PURR', 'Purr', '0x9b498c3c8a0b8cd8ba1d9851d40d186f1872b44e', 18, 'hyperevm-purr.png'),
+  listed('XAUt0', 'Tether Gold Tokens', '0xf4d9235269a96aadafc9adae454a0618ebe37949', 6, 'hyperevm-xaut0.png'),
+  listed('USDHL', 'Hyper USD', '0xb50a96253abdf803d85efcdce07ad8becbc52bd5', 6, 'hyperevm-usdhl.jpg'),
+  listed('USDH', 'USDH', '0x111111a1a0667d36bd57c0a9f569b98057111111', 6, 'hyperevm-usdh.png'),
+  listed('USDe', 'Ethena USDe', '0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34', 18, 'token-usde.png'),
+  listed('USDM', 'Monetrix USD', '0xe2d2959f89b6389deb624bf076fe7d9e5401f377', 6, 'hyperevm-usdm.png'),
+  listed('USDV', 'Delpho USDV', '0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26', 6, 'hyperevm-usdv.png'),
+  listed(
+    'beHYPE',
+    'Hyperbeat x Ether.fi HYPE',
+    '0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9',
+    18,
+    'hyperevm-behype.png',
+  ),
+  listed('LHYPE', 'Looped Hype', '0x5748ae796ae46a4f1348a1693de4b50560485562', 18, 'hyperevm-lhype.png'),
+  listed('DRV', 'Derive', '0x9628bba16db41ea7fe1fd84f9ce53bc27c63f59b', 18, 'hyperevm-drv.png'),
+  listed('NEST', 'NEST', '0x07c57e32a3c29d5659bda1d3efc2e7bf004e3035', 18, 'hyperevm-nest.png'),
+  listed('KITTEN', 'Kittenswap', '0x618275f8efe54c2afa87bfb9f210a52f0ff89364', 18, 'hyperevm-kitten.jpg'),
+  listed('SWAP', 'HyperSwap', '0x03832767bdf9a8ef007449942125ad605acfadb8', 18, 'hyperevm-swap.png'),
+  listed('QONE', 'qONE', '0x4f9e014f620d83b08342c8bdff3043fb2220b727', 18, 'hyperevm-qone.jpg'),
+  listed('TREAD', 'Tread.fi', '0xd5ee1c81fe161e985dce6b90713c965f9979cf80', 18, 'hyperevm-tread.png'),
+]
+
+export function isHyperEvmToken(currency: Currency): boolean {
+  return HYPEREVM_TOKENS.some((token) => token.equals(currency) && token.decimals === currency.decimals)
+}

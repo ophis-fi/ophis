@@ -71,10 +71,10 @@ it('keeps the supervised build on the fixed local origin with the regular tradin
   expect(config.HYPEREVM_TRADING).toBe(true)
 })
 
-it('uses USDT0 for dollar prices and the HYPE rate in both swap directions', () => {
-  const { HYPEREVM_USDT0 } = load(release)
+it('uses HyperEVM USDC for dollar prices and recognizes both reference stables', () => {
+  const { HYPEREVM_USDT0, HYPEREVM_USDC } = load(release)
   const { STABLECOINS, USDC } = require('./tokens')
   const { getAddressKey } = require('@cowprotocol/cow-sdk')
-  expect(USDC[999]).toBe(HYPEREVM_USDT0)
-  expect(STABLECOINS[999]).toEqual(new Set([getAddressKey(HYPEREVM_USDT0.address)]))
+  expect(USDC[999]).toBe(HYPEREVM_USDC)
+  expect(STABLECOINS[999]).toEqual(new Set([HYPEREVM_USDT0.address, HYPEREVM_USDC.address].map(getAddressKey)))
 })

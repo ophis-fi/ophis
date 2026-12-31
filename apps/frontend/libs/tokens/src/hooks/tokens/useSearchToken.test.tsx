@@ -80,7 +80,7 @@ it('finds listed MPS by symbol or address without requiring an RPC lookup or imp
   }
 })
 
-it('ignores a cached third token and skips address imports on the restricted HyperEVM market', async () => {
+it('ignores cached unlisted HyperEVM tokens and skips arbitrary address imports', async () => {
   jest.useFakeTimers()
   const view = setup('')
   try {

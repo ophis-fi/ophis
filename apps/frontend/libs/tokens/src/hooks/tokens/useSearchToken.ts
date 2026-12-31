@@ -76,7 +76,7 @@ export function useSearchToken(input: string | null): TokenSearchResponse {
     if (!normalizedInput || listInput !== normalizedInput) {
       return { ...emptyResponse, isLoading: !!normalizedInput }
     }
-    // Chain 999 accepts only the native HYPE and USDT0 entries in its active list.
+    // The protected HyperEVM signer accepts only the reviewed active list.
     if (chainId === HYPEREVM_CHAIN_ID) return { ...emptyResponse, activeListsResult: lists.activeListsResult }
     const hasListResults = !!(lists.activeListsResult.length || lists.inactiveListsResult.length)
     return {
