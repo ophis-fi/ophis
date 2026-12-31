@@ -13619,8 +13619,8 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   jsbi@3.2.5:
@@ -19069,8 +19069,8 @@ packages:
     resolution: {integrity: sha512-pBjfFqb9j2FBz7NPbnd8r2lOYanEw8ACzfKxOtHCgEGqre5QiTax5XHLVgbsiOvST0vmsHAiMtkJPvsZm77PIQ==}
     engines: {node: '>=10'}
 
-  ws@7.5.14:
-    resolution: {integrity: sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==}
+  ws@7.5.16:
+    resolution: {integrity: sha512-8CbXTtQSYrAg8TnuSFQ6ZDRN/hNd5hgzFIaB5M+qintUkMQdDJZ0tfKFUP7J4ZMpv4QKhSohzr+DJvxOJx75PQ==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -19081,8 +19081,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -19452,7 +19452,7 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.4
       '@types/mdast': 4.0.4
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       picomatch: 2.3.2(patch_hash=cd211535d66c7fad0bbe726fb390976b87c6d1808c0da2867f22938eed0fddd4)
       retext-smartypants: 6.2.0
       shiki: 4.4.3
@@ -21520,7 +21520,7 @@ snapshots:
       globals: 14.0.0
       ignore: 5.3.2
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       minimatch: 3.1.5
       strip-json-comments: 3.1.1
     transitivePeerDependencies:
@@ -21865,7 +21865,7 @@ snapshots:
       '@ethersproject/transactions': 5.7.0
       '@ethersproject/web': 5.8.0
       bech32: 1.1.4
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -21891,7 +21891,7 @@ snapshots:
       '@ethersproject/transactions': 5.7.0
       '@ethersproject/web': 5.8.0
       bech32: 1.1.4
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -21917,7 +21917,7 @@ snapshots:
       '@ethersproject/transactions': 5.8.0
       '@ethersproject/web': 5.8.0
       bech32: 1.1.4
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -22285,7 +22285,7 @@ snapshots:
       camelcase: 5.3.1
       find-up: 4.1.0
       get-package-type: 0.1.0
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       resolve-from: 5.0.0
 
   '@istanbuljs/schema@0.1.3': {}
@@ -22682,7 +22682,7 @@ snapshots:
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       isomorphic-fetch: 3.0.0(encoding@0.1.13)
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       lighthouse: 12.1.0(bufferutil@4.0.8)(proxy-agent@6.5.0)(utf-8-validate@5.0.10)(yauzl@3.3.1)
       tree-kill: 1.2.2
     transitivePeerDependencies:
@@ -23176,14 +23176,14 @@ snapshots:
       axios: 1.21.1
       chalk: 3.0.0
       fs-extra: 9.1.0
-      isomorphic-ws: 5.0.0(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      isomorphic-ws: 5.0.0(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
       koa: 3.2.0
       lodash.clonedeepwith: 4.5.0
       log4js: 6.9.1
       node-schedule: 2.1.1
       rambda: 9.4.2
       typescript: 5.9.3
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - debug
@@ -23197,10 +23197,10 @@ snapshots:
       '@module-federation/sdk': 2.8.1
       '@module-federation/third-party-dts-extractor': 2.8.1
       adm-zip: 0.6.1
-      isomorphic-ws: 5.0.0(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      isomorphic-ws: 5.0.0(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
       typescript: 5.9.3
       undici: 6.29.1
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -26884,7 +26884,7 @@ snapshots:
       '@solana/functional': 5.5.1(typescript@5.9.3)
       '@solana/rpc-subscriptions-spec': 5.5.1(typescript@5.9.3)
       '@solana/subscribable': 5.5.1(typescript@5.9.3)
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -26898,7 +26898,7 @@ snapshots:
       '@solana/functional': 8.2.0(typescript@5.9.3)
       '@solana/rpc-subscriptions-spec': 8.2.0(typescript@5.9.3)
       '@solana/subscribable': 8.2.0(typescript@5.9.3)
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -27642,7 +27642,7 @@ snapshots:
       events: 3.3.0
       ripple-lib: 1.10.1(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       socks-proxy-agent: 6.1.1
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -29103,7 +29103,7 @@ snapshots:
       '@walletconnect/jsonrpc-utils': 1.0.8
       '@walletconnect/safe-json': 1.0.2
       events: 3.3.0
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -31286,7 +31286,7 @@ snapshots:
   cosmiconfig@8.2.0:
     dependencies:
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       parse-json: 5.2.0
       path-type: 4.0.0
 
@@ -31294,7 +31294,7 @@ snapshots:
     dependencies:
       env-paths: 2.2.1
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 5.9.3
@@ -31973,7 +31973,7 @@ snapshots:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.3.7
       engine.io-parser: 5.2.3
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       xmlhttprequest-ssl: 2.1.2
     transitivePeerDependencies:
       - bufferutil
@@ -32628,7 +32628,7 @@ snapshots:
       elliptic: 6.6.1(patch_hash=5ee290c3bdaf9354587016fbf02863812413e6dc0f9ae73318a2da6f10ca7cef)
       nano-json-stream-parser: 0.1.2
       servify: 0.1.12
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       xhr-request-promise: 0.1.3
     transitivePeerDependencies:
       - bufferutil
@@ -32734,7 +32734,7 @@ snapshots:
       '@types/node': 22.7.5
       aes-js: 4.0.0-beta.5
       tslib: 2.7.0
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -34339,13 +34339,13 @@ snapshots:
 
   isomorphic-timers-promises@1.0.1: {}
 
-  isomorphic-ws@5.0.0(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)):
+  isomorphic-ws@5.0.0(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)):
     dependencies:
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
 
-  isows@1.0.7(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)):
+  isows@1.0.7(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)):
     dependencies:
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
 
   isstream@0.1.2: {}
 
@@ -34832,7 +34832,7 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -34860,7 +34860,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - bufferutil
@@ -34887,7 +34887,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 15.1.0
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - bufferutil
@@ -35217,7 +35217,7 @@ snapshots:
       speedline-core: 1.4.3
       third-party-web: 0.24.5
       tldts-icann: 6.1.86
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       yargs: 17.7.2
       yargs-parser: 21.1.1
     transitivePeerDependencies:
@@ -37526,7 +37526,7 @@ snapshots:
       chromium-bidi: 0.6.3(devtools-protocol@0.0.1312386)
       debug: 4.4.3(supports-color@8.1.1)
       devtools-protocol: 0.0.1312386
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - proxy-agent
@@ -37699,7 +37699,7 @@ snapshots:
       react-cosmos-core: 7.0.0
       react-cosmos-renderer: 7.0.0
       react-cosmos-ui: 7.0.0
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       yargs: 17.7.2
     transitivePeerDependencies:
       - '@types/express'
@@ -38284,7 +38284,7 @@ snapshots:
       ripple-binary-codec: 1.8.0
       ripple-keypairs: 1.3.0
       ripple-lib-transactionparser: 0.8.2
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -39407,7 +39407,7 @@ snapshots:
       graphql: 16.12.0
       iterall: 1.3.0
       symbol-observable: 1.2.0
-      ws: 7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -40393,9 +40393,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@5.9.3)(zod@3.22.4(patch_hash=ccbaa35b90d202a6ec28cd0ebbfc82463ee5bc7f20eaa0583ac30d4b9d617ed3))
-      isows: 1.0.7(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      isows: 1.0.7(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
       ox: 0.11.3(typescript@5.9.3)(zod@3.22.4(patch_hash=ccbaa35b90d202a6ec28cd0ebbfc82463ee5bc7f20eaa0583ac30d4b9d617ed3))
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -40410,9 +40410,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@5.9.3)(zod@3.25.76(patch_hash=e3f278525e5c146b041a15d08a885b7c177099ea01b94159104fe8b26d1cd00f))
-      isows: 1.0.7(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      isows: 1.0.7(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
       ox: 0.11.3(typescript@5.9.3)(zod@3.25.76(patch_hash=e3f278525e5c146b041a15d08a885b7c177099ea01b94159104fe8b26d1cd00f))
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -40427,9 +40427,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@5.9.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      isows: 1.0.7(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
       ox: 0.11.3(typescript@5.9.3)(zod@4.6.7)
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -40444,9 +40444,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@5.9.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      isows: 1.0.7(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
       ox: 0.14.29(typescript@5.9.3)(zod@4.6.7)
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -40461,9 +40461,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@5.9.3)(zod@3.25.76(patch_hash=e3f278525e5c146b041a15d08a885b7c177099ea01b94159104fe8b26d1cd00f))
-      isows: 1.0.7(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      isows: 1.0.7(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
       ox: 0.14.45(typescript@5.9.3)(zod@3.25.76(patch_hash=e3f278525e5c146b041a15d08a885b7c177099ea01b94159104fe8b26d1cd00f))
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -41107,7 +41107,7 @@ snapshots:
       sockjs: 0.3.24
       spdy: 4.0.2
       webpack-dev-middleware: 7.4.6(webpack@5.106.2(@swc/core@1.15.47(@swc/helpers@0.5.17))(lightningcss@1.33.0)(postcss@8.5.23))
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       webpack: 5.106.2(@swc/core@1.15.47(@swc/helpers@0.5.17))(lightningcss@1.33.0)(postcss@8.5.23)
     transitivePeerDependencies:
@@ -41457,18 +41457,18 @@ snapshots:
 
   ws-electrumx-client@1.0.5(bufferutil@4.0.8)(utf-8-validate@5.0.10):
     dependencies:
-      isomorphic-ws: 5.0.0(ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
-      ws: 8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      isomorphic-ws: 5.0.0(ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10))
+      ws: 8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  ws@7.5.14(bufferutil@4.0.8)(utf-8-validate@5.0.10):
+  ws@7.5.16(bufferutil@4.0.8)(utf-8-validate@5.0.10):
     optionalDependencies:
       bufferutil: 4.0.8
       utf-8-validate: 5.0.10
 
-  ws@8.23.0(bufferutil@4.0.8)(utf-8-validate@5.0.10):
+  ws@8.23.4(bufferutil@4.0.8)(utf-8-validate@5.0.10):
     optionalDependencies:
       bufferutil: 4.0.8
       utf-8-validate: 5.0.10
