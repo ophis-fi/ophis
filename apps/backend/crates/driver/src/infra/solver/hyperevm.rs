@@ -2,8 +2,8 @@
 //! selector alone says nothing about the interactions embedded in the call.
 use {
     crate::domain::{
-        competition::solution::custom_allowlist::MAX_CUSTOM_ALLOWANCE,
-        mempools::{HYPEREVM_FEE_LIMIT, HYPEREVM_SUBMIT_LIMIT},
+        competition::solution::custom_allowlist::{MAX_CUSTOM_ALLOWANCE, RequiredAmounts},
+        mempools::{HYPEREVM_FEE_LIMIT, HYPEREVM_GAS_LIMIT, HYPEREVM_SUBMIT_LIMIT},
     },
     alloy::{
         consensus::SignableTransaction,
@@ -13,7 +13,7 @@ use {
     },
     anyhow::{Context, Result, ensure},
     contracts::GPv2Settlement::GPv2Settlement::settleCall,
-    shared::hyperevm::{SETTLEMENT, USDT0, Venue, WRAPPED, router_venue},
+    shared::hyperevm::{self as route, SETTLEMENT, WRAPPED},
     std::time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -86,7 +86,6 @@ fn both_venues_share_a_block_even_when_the_head_advances() {
 }
 
 sol! {
-    function approve(address spender, uint256 amount);
     function withdraw(uint256 amount);
     function wrapAll();
 }
@@ -108,7 +107,8 @@ async fn reserve_checked(
 ) -> Result<()> {
     check()?;
     reserve.await?;
-    // Either deadline can pass during fsync. Keep the reservation, refuse the signature.
+    // Either deadline can pass during fsync. Keep the reservation, refuse the
+    // signature.
     check()
 }
 
@@ -118,7 +118,7 @@ fn envelope(own: Address, tx: &dyn SignableTransaction<Signature>) -> Result<()>
             && tx.nonce() >= 3
             && tx.ty() == 2
             && tx.value().is_zero()
-            && (21_000..=1_000_000).contains(&tx.gas_limit())
+            && (21_000..=HYPEREVM_GAS_LIMIT).contains(&tx.gas_limit())
             && (1..=HYPEREVM_FEE_LIMIT).contains(&tx.max_fee_per_gas())
             && tx
                 .max_priority_fee_per_gas()
@@ -187,7 +187,7 @@ fn validate(input: &[u8], now: u64) -> Result<()> {
         "unexpected post-interaction or native value"
     );
     let flags = u8::try_from(order.flags)?;
-    let (output, swaps) = if (*sell, *buy) == (WRAPPED, USDT0) {
+    let (output, swaps) = if *sell == WRAPPED {
         let [wrap] = pre.as_slice() else {
             anyhow::bail!("native order requires wrapAll")
         };
@@ -198,66 +198,121 @@ fn validate(input: &[u8], now: u64) -> Result<()> {
                 && wrap.callData.as_ref() == wrapAllCall::SELECTOR,
             "unexpected native deposit"
         );
-        (USDT0, middle.as_slice())
+        (*buy, middle.as_slice())
     } else {
         ensure!(
-            (*sell, *buy) == (USDT0, NATIVE) && pre.is_empty(),
-            "unexpected native payout"
+            pre.is_empty()
+                && *buy != WRAPPED
+                && matches!((flags, order.signature.len()), (0 | 32, 65) | (96, 20)),
+            "unexpected ERC20 order"
         );
-        ensure!(
-            matches!((flags, order.signature.len()), (0 | 32, 65) | (96, 20)),
-            "unexpected order flags"
-        );
-        let (unwrap, swaps) = middle.split_last().context("missing unwrap")?;
-        ensure!(
-            unwrap.target == WRAPPED
-                && unwrap.callData.as_ref() == (withdrawCall { amount: *paid }).abi_encode(),
-            "unexpected unwrap"
-        );
-        (WRAPPED, swaps)
+        if *buy == NATIVE {
+            let (unwrap, swaps) = middle.split_last().context("missing unwrap")?;
+            ensure!(
+                unwrap.target == WRAPPED
+                    && unwrap.callData.as_ref() == (withdrawCall { amount: *paid }).abi_encode(),
+                "unexpected unwrap"
+            );
+            (WRAPPED, swaps)
+        } else {
+            (*buy, middle.as_slice())
+        }
     };
-    let [approval, swap] = swaps else {
-        anyhow::bail!("one approval and swap required")
+    let [approval, first, ..] = swaps else {
+        anyhow::bail!("missing token approval or swap")
     };
     ensure!(
         approval.target == *sell
-            && approval.callData.as_ref()
-                == (approveCall {
-                    spender: swap.target,
-                    amount: *sold
-                })
-                .abi_encode(),
+            && approval.callData.as_ref() == route::approval(first.target, *sold),
         "unexpected token approval"
     );
-    let venue = router_venue(swap.target).context("unsupported router")?;
-    let data = &swap.callData;
-    // Offsets are relative to the four-byte selector. The shared encoder
-    // checks every word, including the settlement recipient and fee tier.
-    let word = |i: usize| {
-        data.get(4 + i * 32..4 + (i + 1) * 32)
-            .map(U256::from_be_slice)
-            .context("short router call")
-    };
-    let (min, deadline) = match venue {
-        Venue::Woofi => (word(3)?, 0),
-        Venue::HyperSwap => (word(5)?, 0),
-        _ => {
-            let deadline_index = venue.deadline_word().context("missing router deadline")?;
-            let time = u64::try_from(word(deadline_index)?)?;
+    let route: Vec<_> = swaps[1..]
+        .iter()
+        .map(|call| (call.target, call.callData.as_ref()))
+        .collect();
+    ensure!(
+        route_minimum(*sell, output, *sold, &route, now)? >= *paid,
+        "uncovered payout"
+    );
+    Ok(())
+}
+
+// Both the solver response and final settlement must describe the same
+// bounded shape. The intermediate approval can spend only the amount
+// guaranteed by the preceding swap, never a pre-existing balance.
+fn route_minimum(
+    sell: Address,
+    buy: Address,
+    input: U256,
+    calls: &[(Address, &[u8])],
+    now: u64,
+) -> Result<U256> {
+    ensure!(
+        route::pair(sell, buy) && input <= MAX_CUSTOM_ALLOWANCE,
+        "unsupported HyperEVM assets"
+    );
+    let (from, amount, (router, data)) = match calls {
+        [single] => (sell, input, *single),
+        [(router, data), (token, approval), last] => {
             ensure!(
-                time > now && time <= now.saturating_add(120),
-                "invalid swap expiry"
+                route::HUBS.contains(token) && *token != sell && *token != buy,
+                "invalid intermediate asset"
             );
-            (word(deadline_index + 2)?, time)
+            let amount = route::swap_minimum(*router, data, sell, *token, input, now)
+                .context("invalid first swap")?;
+            ensure!(
+                amount <= MAX_CUSTOM_ALLOWANCE && *approval == route::approval(last.0, amount),
+                "invalid intermediate approval"
+            );
+            (*token, amount, *last)
         }
+        _ => anyhow::bail!("unexpected HyperEVM route"),
+    };
+    route::swap_minimum(router, data, from, buy, amount, now).context("invalid final swap")
+}
+
+pub(super) fn validate_hops(
+    calls: &[solvers_dto::solution::Interaction],
+    required: Option<RequiredAmounts>,
+    settlement: Address,
+) -> Result<()> {
+    use solvers_dto::solution::Interaction::Custom;
+    let [Custom(first), Custom(approval), Custom(last)] = calls else {
+        anyhow::bail!("expected two swaps with one approval")
+    };
+    let order = required.context("missing HyperEVM fulfillment")?;
+    let ([input], [allowance], [output]) = (
+        first.inputs.as_slice(),
+        first.allowances.as_slice(),
+        last.outputs.as_slice(),
+    ) else {
+        anyhow::bail!("invalid HyperEVM route accounting")
     };
     ensure!(
-        min >= *paid
-            && venue
-                .calldata(*sell, output, *sold, min, deadline)
-                .as_deref()
-                == Some(data.as_ref()),
-        "uncovered payout or noncanonical router call"
+        settlement == SETTLEMENT
+            && [first, approval, last]
+                .iter()
+                .all(|c| !c.internalize && c.value.is_zero())
+            && first.outputs.is_empty()
+            && approval.inputs.is_empty()
+            && approval.outputs.is_empty()
+            && approval.allowances.is_empty()
+            && last.inputs.is_empty()
+            && last.allowances.is_empty()
+            && input.token == order.sell_token
+            && input.amount == order.max_input
+            && allowance.token == input.token
+            && allowance.amount == input.amount
+            && allowance.spender == first.target
+            && output.token == order.buy_token
+            && output.amount >= order.min_output,
+        "invalid HyperEVM route accounting"
+    );
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
+    let route = [first, approval, last].map(|c| (c.target, c.calldata.as_slice()));
+    ensure!(
+        route_minimum(input.token, output.token, input.amount, &route, now)? == output.amount,
+        "incorrect HyperEVM route output"
     );
     Ok(())
 }
@@ -266,22 +321,31 @@ fn validate(input: &[u8], now: u64) -> Result<()> {
 mod tests {
     use {
         super::*,
+        crate::domain::competition::solution::custom_allowlist::hyperevm_pool_cases,
         alloy::consensus::TxEip1559,
         contracts::GPv2Settlement::{GPv2Interaction::Data as Call, GPv2Trade::Data as Trade},
-        shared::hyperevm::{FIRST, SECOND},
+        shared::hyperevm::{USDT0, Venue},
     };
+
+    sol! {function approve(address spender,uint256 amount);}
 
     const NOW: u64 = 1_800_000_000;
 
     fn order(venue: Venue, sale: bool) -> settleCall {
-        let spender = venue.router().unwrap();
+        let (sell, out) = if sale {
+            (WRAPPED, USDT0)
+        } else {
+            (USDT0, WRAPPED)
+        };
+        direct_order(venue.direct(sell, out).unwrap(), sell, out)
+    }
+
+    fn direct_order(pool: route::Pool, sell: Address, out: Address) -> settleCall {
+        let spender = pool.0.router().unwrap();
         let sold = U256::from(100);
         let paid = U256::from(75);
-        let (sell, buy, out) = if sale {
-            (WRAPPED, USDT0, USDT0)
-        } else {
-            (USDT0, NATIVE, WRAPPED)
-        };
+        let sale = sell == WRAPPED;
+        let buy = if out == WRAPPED { NATIVE } else { out };
         let call = |target, data: Vec<u8>| Call {
             target,
             value: U256::ZERO,
@@ -299,12 +363,12 @@ mod tests {
             ),
             call(
                 spender,
-                venue.calldata(sell, out, sold, paid, NOW + 60).unwrap(),
+                pool.calldata(sell, out, sold, paid, NOW + 60).unwrap(),
             ),
         ];
         if sale {
             pre.push(call(FLOW, wrapAllCall::SELECTOR.to_vec()));
-        } else {
+        } else if buy == NATIVE {
             main.push(call(WRAPPED, withdrawCall { amount: paid }.abi_encode()));
         }
         settleCall {
@@ -339,15 +403,181 @@ mod tests {
 
     #[test]
     fn signed_payload_matches_all_direct_routes_in_both_directions() {
-        for &venue in FIRST.iter().chain(SECOND).filter(|v| v.router().is_some()) {
-            for sale in [false, true] {
-                let call = order(venue, sale);
+        for (a, b, pool) in hyperevm_pool_cases() {
+            for (sell, buy) in [(a, b), (b, a)] {
+                let call = direct_order(pool, sell, buy);
                 validate(&encode(&call), NOW).unwrap();
-                if venue.deadline_word().is_some() {
+                if pool.0.deadline_word().is_some() {
                     assert!(validate(&encode(&call), NOW + 60).is_err());
                 }
             }
         }
+    }
+
+    fn routed(sell: Address, via: Address, buy: Address, now: u64) -> settleCall {
+        let mut tx = order(Venue::ProjectX, sell == WRAPPED);
+        tx.tokens = vec![sell, buy, sell, buy];
+        let last = if buy == NATIVE { WRAPPED } else { buy };
+        let mut calls = Vec::new();
+        let mid = U256::from(90);
+        for (a, b, x, y) in [
+            (sell, via, U256::from(100), mid),
+            (via, last, mid, U256::from(75)),
+        ] {
+            let pool = route::pools(a, b)[0];
+            let target = pool.0.router().unwrap();
+            calls.push(Call {
+                target: a,
+                value: U256::ZERO,
+                callData: route::approval(target, x).into(),
+            });
+            calls.push(Call {
+                target,
+                value: U256::ZERO,
+                callData: pool.calldata(a, b, x, y, now + 60).unwrap().into(),
+            });
+        }
+        if buy == NATIVE {
+            calls.push(tx.interactions[1].pop().unwrap());
+        }
+        tx.interactions[1] = calls;
+        tx
+    }
+
+    #[test]
+    fn native_and_token_routes_match_both_guards() {
+        use {
+            route::USDC,
+            solvers_dto::solution::{Allowance, Asset, CustomInteraction, Interaction::Custom},
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        for (sell, via, buy) in [
+            (WRAPPED, USDC, USDT0),
+            (USDT0, USDC, NATIVE),
+            (USDT0, WRAPPED, USDC),
+        ] {
+            let tx = routed(sell, via, buy, now);
+            validate(&encode(&tx), now).unwrap();
+            let required = RequiredAmounts {
+                sell_token: sell,
+                buy_token: if buy == NATIVE { WRAPPED } else { buy },
+                max_input: U256::from(100),
+                min_output: U256::from(75),
+                arc_v4_input: None,
+            };
+            let mut custom: Vec<_> = tx.interactions[1][1..4]
+                .iter()
+                .map(|call| CustomInteraction {
+                    target: call.target,
+                    value: call.value,
+                    calldata: call.callData.to_vec(),
+                    internalize: false,
+                    allowances: vec![],
+                    inputs: vec![],
+                    outputs: vec![],
+                })
+                .collect();
+            let spender = custom[0].target;
+            custom[0].allowances.push(Allowance {
+                token: sell,
+                spender,
+                amount: required.max_input,
+            });
+            custom[0].inputs.push(Asset {
+                token: sell,
+                amount: required.max_input,
+            });
+            custom[2].outputs.push(Asset {
+                token: required.buy_token,
+                amount: required.min_output,
+            });
+            let check = |calls: &[CustomInteraction]| {
+                validate_hops(
+                    &calls.iter().cloned().map(Custom).collect::<Vec<_>>(),
+                    Some(required),
+                    SETTLEMENT,
+                )
+            };
+            check(&custom).unwrap();
+            for mutate in [
+                (|x: &mut [CustomInteraction]| x[0].allowances[0].amount = U256::MAX)
+                    as fn(&mut [CustomInteraction]),
+                |x| x[1].internalize = true,
+                |x| x[1].target = USDT0,
+                |x| x[1].calldata[35] ^= 1,
+                |x| x[1].calldata[67] ^= 1,
+                |x| x[2].outputs[0].amount += U256::ONE,
+                |x| x[2].value = U256::ONE,
+            ] {
+                let mut changed = custom.clone();
+                mutate(&mut changed);
+                assert!(check(&changed).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn typed_erc20_orders_fit_the_signer_envelope() {
+        let tokens = || {
+            chain::hyperevm::ASSETS
+                .iter()
+                .map(|&(token, _)| token)
+                .filter(|&token| token != WRAPPED)
+        };
+        for sell in tokens() {
+            for buy in tokens().filter(|&token| token != sell) {
+                let mut tx = routed(sell, WRAPPED, buy, NOW);
+                tx.trades[0].flags = U256::ZERO;
+                tx.trades[0].signature = vec![0x11; 65].into();
+                validate(&encode(&tx), NOW).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn signer_rejects_changes_to_either_leg_or_approval() {
+        let reject = |edit: fn(&mut settleCall)| {
+            let mut tx = routed(USDT0, WRAPPED, route::USDC, NOW);
+            edit(&mut tx);
+            assert!(validate(&encode(&tx), NOW).is_err());
+        };
+        reject(|t| t.interactions[1][1].target = Address::ZERO);
+        reject(|t| t.interactions[1][2].target = USDT0);
+        reject(|t| {
+            t.interactions[1][2].callData =
+                route::approval(t.interactions[1][3].target, U256::MAX).into()
+        });
+        reject(|t| t.interactions[1].swap(1, 3));
+        reject(|t| {
+            t.interactions[1][3].callData = route::pools(WRAPPED, route::USDC)[0]
+                .calldata(
+                    WRAPPED,
+                    route::USDC,
+                    U256::from(91),
+                    U256::from(75),
+                    NOW + 60,
+                )
+                .unwrap()
+                .into()
+        });
+        reject(|t| {
+            t.interactions[1][3].callData = route::pools(WRAPPED, route::USDC)[0]
+                .calldata(
+                    WRAPPED,
+                    route::USDC,
+                    U256::from(90),
+                    U256::from(74),
+                    NOW + 60,
+                )
+                .unwrap()
+                .into()
+        });
+        reject(|t| t.trades[0].flags = U256::from(64));
+        reject(|t| t.tokens[3] = WRAPPED);
+        reject(|t| t.interactions[1].truncate(3));
     }
 
     #[test]
@@ -381,6 +611,8 @@ mod tests {
         reject(|c| c.interactions[1][1].value = U256::ONE);
         reject(|c| {
             c.interactions[1][1].callData = Venue::HyperSwap
+                .direct(USDT0, WRAPPED)
+                .unwrap()
                 .calldata(USDT0, WRAPPED, U256::from(100), U256::ONE, 0)
                 .unwrap()
                 .into()

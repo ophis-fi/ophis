@@ -19,13 +19,15 @@ use {
 pub struct Forwarder {
     client: reqwest::Client,
     autopilot_url: Url,
+    chain: chain::Chain,
 }
 
 impl Forwarder {
-    pub fn new(client: reqwest::Client, autopilot_url: Url) -> Self {
+    pub fn new(client: reqwest::Client, autopilot_url: Url, chain: chain::Chain) -> Self {
         Self {
             client,
             autopilot_url,
+            chain,
         }
     }
 
@@ -57,6 +59,13 @@ impl Forwarder {
             }
             StatusCode::NOT_FOUND => Err(PriceEstimationError::NoLiquidity),
             StatusCode::TOO_MANY_REQUESTS => Err(PriceEstimationError::RateLimited),
+            // Other chains' fallback estimators count protocol errors as
+            // outages.
+            StatusCode::SERVICE_UNAVAILABLE if self.chain == chain::Chain::HyperEvmMainnet => {
+                Err(PriceEstimationError::EstimatorInternal(anyhow::anyhow!(
+                    "Autopilot price temporarily unavailable"
+                )))
+            }
             StatusCode::BAD_REQUEST => {
                 let error_text = response
                     .text()

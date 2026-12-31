@@ -141,6 +141,11 @@ mod tests {
 
     #[tokio::test]
     async fn transient_failure_is_not_cached_as_missing_liquidity() {
+        check_temporary_failure(chain::Chain::Optimism).await;
+        check_temporary_failure(chain::Chain::HyperEvmMainnet).await;
+    }
+
+    async fn check_temporary_failure(chain: chain::Chain) {
         use {
             futures::FutureExt,
             price_estimation::{
@@ -187,6 +192,7 @@ mod tests {
             Box::new(Forwarder::new(
                 reqwest::Client::builder().no_proxy().build().unwrap(),
                 format!("http://{address}/").parse().unwrap(),
+                chain,
             )),
             Cache::new(Duration::from_secs(600), Default::default()),
             1,
@@ -194,12 +200,20 @@ mod tests {
             Duration::from_secs(2),
         );
         let token = Address::repeat_byte(1);
-        assert!(matches!(
-            cache
-                .estimate_native_price(token, Duration::from_secs(2))
-                .await,
-            Err(PriceEstimationError::ProtocolInternal(_))
-        ));
+        let first = cache
+            .estimate_native_price(token, Duration::from_secs(2))
+            .await;
+        if chain == chain::Chain::HyperEvmMainnet {
+            assert!(matches!(
+                first,
+                Err(PriceEstimationError::EstimatorInternal(_))
+            ));
+        } else {
+            assert!(matches!(
+                first,
+                Err(PriceEstimationError::ProtocolInternal(_))
+            ));
+        }
         assert_eq!(
             cache
                 .estimate_native_price(token, Duration::from_secs(2))

@@ -431,7 +431,6 @@ pub fn validate_with_settlement(
         // No generic routers, native value, arbitrary recipients or
         // approval-only calls.
         let reject = || Error::CallDataNotAllowed { target, chain_id };
-        let venue = hyperevm::router_venue(target).ok_or_else(reject)?;
         let required = required_amounts.ok_or_else(reject)?;
         if settlement != Some(hyperevm::SETTLEMENT) {
             return Err(reject());
@@ -439,33 +438,18 @@ pub fn validate_with_settlement(
         let input = custom.inputs.first().ok_or_else(reject)?.amount.0;
         let output = custom.outputs.first().ok_or_else(reject)?.amount.0;
         let data = custom.call_data.as_ref();
-        let deadline = if let Some(word) = venue.deadline_word() {
-            let start = 4 + word * 32;
-            let time = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_err(|_| reject())?
-                .as_secs();
-            let expiry = u64::try_from(U256::from_be_slice(
-                data.get(start..start + 32).ok_or_else(reject)?,
-            ))
-            .map_err(|_| reject())?;
-            if expiry <= time || expiry > time.saturating_add(120) {
-                return Err(reject());
-            }
-            expiry
-        } else {
-            0
-        };
-        let expected = venue
-            .calldata(
-                required.sell_token,
-                required.buy_token,
-                input,
-                output,
-                deadline,
-            )
-            .ok_or_else(reject)?;
-        return if data == expected
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| reject())?
+            .as_secs();
+        return if hyperevm::swap_minimum(
+            target,
+            data,
+            required.sell_token,
+            required.buy_token,
+            input,
+            now,
+        ) == Some(output)
             && validate_common_direct_swap(custom, required, target, input, output)
         {
             Ok(())
@@ -1421,6 +1405,21 @@ fn chain_allowlist(chain_id: u64) -> Result<&'static [Address], Error> {
 }
 
 #[cfg(test)]
+pub(crate) fn hyperevm_pool_cases() -> Vec<(Address, Address, hyperevm::Pool)> {
+    use chain::hyperevm::ASSETS;
+    let mut cases = Vec::new();
+    for (i, &(a, _)) in ASSETS.iter().enumerate() {
+        for &(b, _) in &ASSETS[i + 1..] {
+            for &pool in hyperevm::pools(a, b) {
+                cases.push((a, b, pool));
+            }
+        }
+    }
+    assert!(!cases.is_empty());
+    cases
+}
+
+#[cfg(test)]
 mod tests {
     use {
         super::*,
@@ -1650,22 +1649,20 @@ mod tests {
 
     #[test]
     fn hyperevm_limits_routes_to_the_exact_fulfillment() {
-        use hyperevm::{FIRST, SECOND, SETTLEMENT, USDT0, WRAPPED};
+        use hyperevm::SETTLEMENT;
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        for venue in FIRST.iter().chain(SECOND) {
-            let Some(target) = venue.router() else {
-                continue;
-            };
+        for (a, b, pool) in super::hyperevm_pool_cases() {
+            let target = pool.0.router().unwrap();
             assert!(is_protected_target(target, 999));
             assert_eq!(
                 is_protected_target(target, 10),
                 PROTECTED_TARGETS.contains(&target)
             );
             assert!(validate_target(target, 999).is_err());
-            for (sell, buy) in [(WRAPPED, USDT0), (USDT0, WRAPPED)] {
+            for (sell, buy) in [(a, b), (b, a)] {
                 let amounts = Some(required(sell, buy, 1000, 990));
                 let make = |deadline| {
                     direct_custom(
@@ -1674,8 +1671,7 @@ mod tests {
                         buy,
                         1000,
                         990,
-                        venue
-                            .calldata(sell, buy, U256::from(1000), U256::from(990), deadline)
+                        pool.calldata(sell, buy, U256::from(1000), U256::from(990), deadline)
                             .unwrap(),
                     )
                 };
@@ -1695,7 +1691,7 @@ mod tests {
                     )
                     .is_err()
                 );
-                if venue.deadline_word().is_some() {
+                if pool.0.deadline_word().is_some() {
                     assert!(validate(&make(now - 1)).is_err());
                     assert!(validate(&make(now + 3600)).is_err());
                 }
