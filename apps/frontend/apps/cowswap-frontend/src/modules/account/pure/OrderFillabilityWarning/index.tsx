@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { BannerOrientation, StatusColorVariant } from '@cowprotocol/ui'
 
@@ -72,18 +73,26 @@ export function OrderFillabilityWarning({
       {showIsNotEnoughAllowance && (
         <WrappedAccordionBanner title={title} bannerType={StatusColorVariant.Danger} accordionPadding={'10px'}>
           <OrderActionsWrapper>
-            <Subtitle>
-              <Trans>
-                Another order has used up the approval amount. Set a new token approval to proceed with your order.
-              </Trans>
-            </Subtitle>
-            <ApproveWrapper>
-              <OrderPartialApprove
-                orderId={orderId}
-                isPartialApproveEnabledBySettings={enablePartialApproveBySettings}
-                amountToApprove={inputAmount}
-              />
-            </ApproveWrapper>
+            {isHyperEvmCurrency(inputAmount?.currency) ? (
+              <Subtitle>
+                <Trans>Cancel this order or wait for it to expire. Then return to Swap for a new quote.</Trans>
+              </Subtitle>
+            ) : (
+              <>
+                <Subtitle>
+                  <Trans>
+                    Another order has used up the approval amount. Set a new token approval to proceed with your order.
+                  </Trans>
+                </Subtitle>
+                <ApproveWrapper>
+                  <OrderPartialApprove
+                    orderId={orderId}
+                    isPartialApproveEnabledBySettings={enablePartialApproveBySettings}
+                    amountToApprove={inputAmount}
+                  />
+                </ApproveWrapper>
+              </>
+            )}
           </OrderActionsWrapper>
         </WrappedAccordionBanner>
       )}

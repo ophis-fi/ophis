@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 
+import { isHyperEvmCurrency } from '@cowprotocol/common-const'
 import { calculateGasMargin, getIsNativeToken } from '@cowprotocol/common-utils'
 import { Erc20 } from '@cowprotocol/cowswap-abis'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
@@ -13,7 +14,7 @@ import { useTransactionAdder } from 'legacy/state/enhancedTransactions/hooks'
 
 import { GAS_LIMIT_DEFAULT } from 'common/constants/common'
 import { useTokenContract } from 'common/hooks/useContract'
-import { assertHyperEvmReady } from 'common/services/assertHyperEvmReady'
+import { assertHyperEvmDeadline, assertHyperEvmReady } from 'common/services/assertHyperEvmReady'
 
 import { assertHyperEvmApproval } from '../utils/assertHyperEvmApproval'
 
@@ -46,9 +47,21 @@ export async function estimateApprove(
   }
 }
 
+export interface ApprovalReview {
+  readonly deadline: number | undefined
+}
+
+function checkApprovalDeadline(token: Currency, amount: bigint, review: ApprovalReview | undefined): void {
+  if (!isHyperEvmCurrency(token)) return
+  // A standalone revocation has no quote. An automatic reset is part of the reviewed swap.
+  if (amount === 0n && !review) return
+  assertHyperEvmDeadline(review?.deadline)
+}
+
 export function useApproveCallback(
   currency: Currency | undefined,
   spender?: string,
+  review?: ApprovalReview,
 ): (amountToApprove: CurrencyAmount<Currency> | bigint, summary?: string) => Promise<TransactionResponse | undefined> {
   const token = currency && !getIsNativeToken(currency) ? currency : undefined
   const { contract: tokenContract, chainId: tokenChainId } = useTokenContract(token?.address)
@@ -74,6 +87,7 @@ export function useApproveCallback(
       }
 
       assertHyperEvmApproval(token, spender, amountToApprove)
+      checkApprovalDeadline(token, amountToApprove, review)
       const estimation = await estimateApprove(tokenContract, spender, amountToApprove)
       const transaction = await tokenContract.populateTransaction.approve(spender, estimation.approveAmount, {
         gasLimit: calculateGasMargin(estimation.gasLimit),
@@ -83,6 +97,7 @@ export function useApproveCallback(
       if (Number(await provider.send('eth_chainId', [])) !== token.chainId) {
         throw new Error(t`Wallet network changed. Please retry.`)
       }
+      checkApprovalDeadline(token, amountToApprove, review)
       return tokenContract.signer
         .sendTransaction({ ...transaction, chainId: token.chainId })
         .then((response: TransactionResponse) => {
@@ -94,6 +109,6 @@ export function useApproveCallback(
           return response
         })
     },
-    [token, t, tokenChainId, tokenContract, spender, provider, addTransaction],
+    [token, t, tokenChainId, tokenContract, spender, provider, addTransaction, review],
   )
 }

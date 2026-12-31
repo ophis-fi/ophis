@@ -103,7 +103,10 @@ describe('useApproveCurrency', () => {
     const ready = jest.spyOn(readiness, 'assertHyperEvmReady').mockRejectedValueOnce(new Error('Closed'))
     try {
       shouldZeroApprove.mockResolvedValueOnce(true)
-      const { result } = renderHook(() => useApproveCurrency(amount))
+      const review = { deadline: Date.now() + 10000 } as const
+      const { result } = renderHook(() => useApproveCurrency(amount, true, review))
+      expect(mockUseTradeApproveCallback).toHaveBeenCalledWith(token, review)
+      expect(useZeroApprove).toHaveBeenCalledWith(token, review)
       await expect(result.current(1_000_000n)).resolves.toBeNull()
       expect(approvalError).toHaveBeenCalledWith(new Error('Closed'))
       expect(ready).toHaveBeenCalledWith(999)

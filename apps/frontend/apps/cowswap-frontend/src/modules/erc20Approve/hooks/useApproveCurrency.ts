@@ -8,7 +8,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
-import { GenerecTradeApproveResult, useTradeApproveCallback } from 'modules/erc20Approve'
+import { type ApprovalReview, GenerecTradeApproveResult, useTradeApproveCallback } from 'modules/erc20Approve'
 import { callWidgetHook } from 'modules/injectedWidget'
 import { useShouldZeroApprove, useZeroApprove } from 'modules/zeroApproval'
 
@@ -24,14 +24,15 @@ export type ApproveCurrencyCallback = (
 export function useApproveCurrency(
   amountToApprove: CurrencyAmount<Currency> | undefined,
   useModals = true,
+  review?: ApprovalReview,
 ): ApproveCurrencyCallback {
   const currency = amountToApprove?.currency
 
   const { account } = useWalletInfo()
   const tradeSpenderAddress = useTradeSpenderAddress()
-  const tradeApproveCallback = useTradeApproveCallback(currency)
+  const tradeApproveCallback = useTradeApproveCallback(currency, review)
   const shouldZeroApprove = useShouldZeroApprove(amountToApprove, true)
-  const zeroApprove = useZeroApprove(currency)
+  const zeroApprove = useZeroApprove(currency, review)
   const handleApprovalError = useHandleApprovalError(currency?.symbol)
 
   return useCallback(

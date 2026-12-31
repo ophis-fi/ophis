@@ -43,7 +43,7 @@ it('submits the selected finite or unlimited allowance while retaining the finit
   expect(jest.mocked(TradeApproveToggle).mock.lastCall?.[0].amountToApprove).toBe(amount)
 })
 
-it.each([true, false])('keeps the original HyperEVM amount with partial approval set to %s', (selected) => {
+it.each([true, false])('hides reapproval for an open HyperEVM order with partial approval set to %s', (selected) => {
   jest.clearAllMocks()
   const amount = CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, '1303360')
   const amountSetByUser = CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, '2000000')
@@ -53,5 +53,5 @@ it.each([true, false])('keeps the original HyperEVM amount with partial approval
 
   expect(PartialApproveAmountModal).not.toHaveBeenCalled()
   expect(TradeApproveToggle).not.toHaveBeenCalled()
-  expect(jest.mocked(TradeApproveButton).mock.lastCall?.[0].amountToApprove).toBe(amount)
+  expect(TradeApproveButton).not.toHaveBeenCalled()
 })

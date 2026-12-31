@@ -118,7 +118,9 @@ export function OrderEstimatedExecutionPrice({
                 <h3>{internationalizedWarningText}</h3>
                 <p>
                   {warningText === 'Insufficient allowance'
-                    ? t`The order remains open. Execution requires adequate allowance. Approve the token to proceed.`
+                    ? onApprove
+                      ? t`The order remains open. Execution requires adequate allowance. Approve the token to proceed.`
+                      : t`Cancel this order or wait for it to expire. Then return to Swap for a new quote.`
                     : t`The order remains open. Execution requires sufficient balance.`}
                 </p>
                 {warningText === 'Insufficient allowance' && handleApproveClick && (

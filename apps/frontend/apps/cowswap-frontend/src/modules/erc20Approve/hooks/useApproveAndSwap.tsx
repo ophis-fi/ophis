@@ -16,10 +16,13 @@ import { useHandleApprovalError } from '../containers/TradeApproveModal/useHandl
 import { UpdateApproveProgressModalState, useUpdateApproveProgressModalState } from '../state'
 import { getIsTradeApproveResult } from '../utils/getIsTradeApproveResult'
 
+import type { ApprovalReview } from './useApproveCallback'
+
 export interface ApproveAndSwapProps {
   amountToApprove: CurrencyAmount<Currency>
   minAmountToSignForSwap?: CurrencyAmount<Currency>
   onApproveConfirm?: (transactionHash: string | null) => void
+  review?: ApprovalReview
   ignorePermit?: boolean
   useModals?: boolean
 }
@@ -27,13 +30,14 @@ export interface ApproveAndSwapProps {
 export function useApproveAndSwap({
   amountToApprove,
   useModals,
+  review,
   ignorePermit,
   onApproveConfirm,
   minAmountToSignForSwap,
 }: ApproveAndSwapProps): () => Promise<void> {
   const { account } = useWalletInfo()
   const tradeSpenderAddress = useTradeSpenderAddress()
-  const handleApprove = useApproveCurrency(amountToApprove, useModals)
+  const handleApprove = useApproveCurrency(amountToApprove, useModals, review)
   const updateTradeApproveState = useUpdateApproveProgressModalState()
 
   const isPermitSupported = useTokenSupportsPermit(amountToApprove.currency, TradeType.SWAP) && !ignorePermit

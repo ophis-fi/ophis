@@ -108,7 +108,7 @@ interface WarningTooltipProps {
   hasEnoughAllowance: boolean
   inputTokenSymbol: string
   isOrderScheduled: boolean
-  onApprove: Command
+  onApprove: Command | undefined
 }
 
 // TODO: Add proper return type annotation
@@ -126,9 +126,14 @@ export function WarningTooltip({
   const tooltipContent = (
     <styledEl.WarningContent>
       {!hasEnoughBalance && <BalanceWarning symbol={inputTokenSymbol} isScheduled={isOrderScheduled} />}
-      {withAllowanceWarning && (
-        <AllowanceWarning approve={onApprove} symbol={inputTokenSymbol} isScheduled={isOrderScheduled} />
-      )}
+      {withAllowanceWarning &&
+        (onApprove ? (
+          <AllowanceWarning approve={onApprove} symbol={inputTokenSymbol} isScheduled={isOrderScheduled} />
+        ) : (
+          <styledEl.WarningParagraph>
+            <Trans>Cancel this order or wait for it to expire. Then return to Swap for a new quote.</Trans>
+          </styledEl.WarningParagraph>
+        ))}
     </styledEl.WarningContent>
   )
 

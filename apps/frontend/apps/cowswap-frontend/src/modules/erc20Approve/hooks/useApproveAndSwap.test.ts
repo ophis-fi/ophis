@@ -423,7 +423,8 @@ describe('useApproveAndSwap', () => {
   })
 
   describe('useModals parameter', () => {
-    it('should pass useModals=true to useApproveCurrency', () => {
+    it('forwards the reviewed deadline with useModals=true to useApproveCurrency', () => {
+      const review = { deadline: 2000 }
       renderHook(
         () =>
           useApproveAndSwap({
@@ -431,11 +432,12 @@ describe('useApproveAndSwap', () => {
             onApproveConfirm: mockOnApproveConfirm,
             ignorePermit: false,
             useModals: true,
+            review,
           }),
         { wrapper: LinguiWrapper },
       )
 
-      expect(mockUseApproveCurrency).toHaveBeenCalledWith(mockAmountToApprove, true)
+      expect(mockUseApproveCurrency).toHaveBeenCalledWith(mockAmountToApprove, true, review)
     })
 
     it('should pass useModals=false to useApproveCurrency', () => {
@@ -450,7 +452,7 @@ describe('useApproveAndSwap', () => {
         { wrapper: LinguiWrapper },
       )
 
-      expect(mockUseApproveCurrency).toHaveBeenCalledWith(mockAmountToApprove, false)
+      expect(mockUseApproveCurrency).toHaveBeenCalledWith(mockAmountToApprove, false, undefined)
     })
 
     it('should pass useModals=undefined to useApproveCurrency when not specified', () => {
@@ -464,7 +466,7 @@ describe('useApproveAndSwap', () => {
         { wrapper: LinguiWrapper },
       )
 
-      expect(mockUseApproveCurrency).toHaveBeenCalledWith(mockAmountToApprove, undefined)
+      expect(mockUseApproveCurrency).toHaveBeenCalledWith(mockAmountToApprove, undefined, undefined)
     })
   })
 

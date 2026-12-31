@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { BalancesAndAllowances } from '@cowprotocol/balances-and-allowances'
-import { ZERO_FRACTION } from '@cowprotocol/common-const'
+import { isHyperEvmCurrency, ZERO_FRACTION } from '@cowprotocol/common-const'
 import { useTimeAgo } from '@cowprotocol/common-hooks'
 import { formatDateWithTimezone, getAddress, getIsNativeToken } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
@@ -160,21 +160,24 @@ export function OrderRow({
         ? `Insufficient allowance`
         : `Unfillable`
 
-  const onApprove = withAllowanceWarning ? () => orderActions.approveOrderToken(order.inputToken) : undefined
+  const canApprove = !isHyperEvmCurrency(order.inputToken)
+  const onApprove =
+    withAllowanceWarning && canApprove ? () => orderActions.approveOrderToken(order.inputToken) : undefined
 
-  const estimatedPriceWarning = withWarning ? (
-    <OrderRowWarningEstimatedPrice
-      approveOrderToken={orderActions.approveOrderToken}
-      balancesAndAllowances={balancesAndAllowances}
-      chainId={chainId}
-      childOrders={childOrders}
-      isChild={isChild}
-      isInverted={isInverted}
-      isTwapTable={isTwapTable}
-      order={order}
-      withAllowanceWarning={withAllowanceWarning}
-    />
-  ) : undefined
+  const estimatedPriceWarning =
+    withWarning && canApprove ? (
+      <OrderRowWarningEstimatedPrice
+        approveOrderToken={orderActions.approveOrderToken}
+        balancesAndAllowances={balancesAndAllowances}
+        chainId={chainId}
+        childOrders={childOrders}
+        isChild={isChild}
+        isInverted={isInverted}
+        isTwapTable={isTwapTable}
+        order={order}
+        withAllowanceWarning={withAllowanceWarning}
+      />
+    ) : undefined
 
   const orderFillsAt = (
     <OrderFillsAt
@@ -350,11 +353,11 @@ export function OrderRow({
               onClick={onClick}
               WarningTooltip={
                 <WarningTooltip
-                  hasEnoughBalance={hasEnoughBalance ?? false}
-                  hasEnoughAllowance={hasEnoughAllowance ?? false}
+                  hasEnoughBalance={hasEnoughBalance !== false}
+                  hasEnoughAllowance={!withAllowanceWarning}
                   inputTokenSymbol={inputTokenSymbol}
                   isOrderScheduled={isOrderScheduled}
-                  onApprove={() => orderActions.approveOrderToken(order.inputToken)}
+                  onApprove={onApprove}
                 />
               }
             />

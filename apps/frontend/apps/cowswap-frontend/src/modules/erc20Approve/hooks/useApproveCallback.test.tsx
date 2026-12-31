@@ -76,7 +76,10 @@ it.each([
         signer: { sendTransaction: approve },
       },
     } as unknown as ReturnType<typeof useTokenContract>)
-    const { result } = renderHook(() => useApproveCallback(token, target), { wrapper: LinguiWrapper })
+    const { result } = renderHook(
+      () => useApproveCallback(token, target, amount ? { deadline: Date.now() + 10000 } : undefined),
+      { wrapper: LinguiWrapper },
+    )
     if (allowed) {
       await result.current(amount)
       expect(estimate).toHaveBeenCalledWith(target, amount.toString())
@@ -181,3 +184,42 @@ it('reads the live wallet chain even when ethers caches the original network', a
   expect(request).toHaveBeenCalledWith({ method: 'eth_chainId', params: [] })
   expect(request.mock.calls.some(([call]) => call.method === 'eth_sendTransaction')).toBe(false)
 })
+
+it.each(['ready', 'wallet', 'missing', 'reset', 'unbound'] as const)(
+  'checks the reviewed HyperEVM deadline immediately before approval (%s)',
+  async (step) => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(1000)
+    const ready = jest.spyOn(readiness, 'assertHyperEvmReady').mockImplementation(async () => {
+      if (step === 'ready') clock.mockReturnValue(2000)
+    })
+    try {
+      send.mockImplementation(async () => {
+        if (step === 'wallet' || step === 'reset') clock.mockReturnValue(2000)
+        return '0x3e7'
+      })
+      jest.mocked(useTokenContract).mockReturnValue({
+        chainId: 999,
+        contract: {
+          populateTransaction: { approve: populate },
+          estimateGas: { approve: estimate },
+          signer: { sendTransaction: approve },
+        },
+      } as unknown as ReturnType<typeof useTokenContract>)
+      const { result } = renderHook(
+        () =>
+          useApproveCallback(
+            HYPEREVM_USDT0,
+            HYPEREVM_RELAYER,
+            step === 'unbound' ? undefined : { deadline: step === 'missing' ? undefined : 2000 },
+          ),
+        { wrapper: LinguiWrapper },
+      )
+      const action = result.current(step === 'reset' ? 0n : 1_000_000n)
+      await expect(action).rejects.toThrow('Quote expired')
+      expect(approve).not.toHaveBeenCalled()
+    } finally {
+      ready.mockRestore()
+      clock.mockRestore()
+    }
+  },
+)

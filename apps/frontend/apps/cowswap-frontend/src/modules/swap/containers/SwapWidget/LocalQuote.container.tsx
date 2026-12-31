@@ -5,6 +5,7 @@ import { FractionUtils, getIsNativeToken, tryParseCurrencyAmount } from '@cowpro
 import { OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { ButtonPrimary, LinkStyledButton } from '@cowprotocol/ui'
+import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { AssetSwapFields } from 'ophis/components/AssetSwap/AssetSwapFields'
 
@@ -56,17 +57,24 @@ function PreviewFooter({ valid, hasAmount, preview }: PreviewFooterProps): React
 export function LocalQuote({ headerContent }: { headerContent?: ReactNode }): ReactNode {
   useSetupTradeAmountsFromUrl({ onlySell: true })
   const { inputCurrency, outputCurrency, inputCurrencyAmount } = useSwapDerivedState()
+  const { chainId } = useWalletInfo()
   const actions = useSwapWidgetActions()
   const sell = asset(inputCurrency)
   const buy = asset(outputCurrency)
   const valid = !!sell && !!buy && sell !== buy
   const preview = useHyperEvmQuote(valid ? sell : undefined, inputCurrencyAmount?.toExact() ?? '')
   const output = tryParseCurrencyAmount(preview.quote?.buyAmount, outputCurrency ?? undefined) ?? null
-  const onSwitchTokens = useSwitchTokensPlaces({
+  const switchTokens = useSwitchTokensPlaces({
     orderKind: OrderKind.SELL,
     inputCurrencyAmount: FractionUtils.serializeFractionToJSON(output),
     outputCurrencyAmount: null,
   })
+  const disableTokenSwitch = chainId !== HYPEREVM_CHAIN_ID
+  const onSwitchTokens = useCallback((): boolean => {
+    if (disableTokenSwitch) return false
+    switchTokens()
+    return true
+  }, [disableTokenSwitch, switchTokens])
   const hasAmount = !!inputCurrencyAmount
   const bottomContent = useCallback(
     (): ReactNode => <PreviewFooter valid={valid} hasAmount={hasAmount} preview={preview} />,
@@ -101,6 +109,7 @@ export function LocalQuote({ headerContent }: { headerContent?: ReactNode }): Re
         }}
         params={{
           compactView: true,
+          disableTokenSwitch,
           showRecipient: false,
           isMarketOrderWidget: true,
           isPriceStatic: true,
