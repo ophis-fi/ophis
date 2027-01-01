@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 
+import { HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { Command } from '@cowprotocol/types'
-import { Badge, BadgeTypes, ModalHeader } from '@cowprotocol/ui'
+import { Badge, BadgeTypes, ModalHeader, OphisNavigation } from '@cowprotocol/ui'
+import { useWalletInfo } from '@cowprotocol/wallet'
 import type { TradeType } from '@cowprotocol/widget-lib'
 
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -12,7 +14,7 @@ import { Link as RouterLink, useLocation } from 'react-router'
 
 import { useInjectedWidgetParams } from 'modules/injectedWidget'
 
-import { Routes, RoutesValues } from 'common/constants/routes'
+import { Routes, RoutesValues, SOLANA_SWAP_URL } from 'common/constants/routes'
 import { useMenuItems } from 'common/hooks/useMenuItems'
 
 import * as styledEl from './styled'
@@ -49,14 +51,16 @@ const NAV_ICONS: Partial<Record<RoutesValues, LucideIcon>> = {
 
 interface TradeWidgetLinksProps {
   navigation?: boolean
+  nativeSolana?: boolean
   isDropdown?: boolean
 }
 
 // TODO: Break down this large function into smaller functions
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function TradeWidgetLinks({ isDropdown = false, navigation = false }: TradeWidgetLinksProps) {
+export function TradeWidgetLinks({ isDropdown = false, navigation = false, nativeSolana }: TradeWidgetLinksProps) {
   const tradeContext = useTradeRouteContext()
+  const { chainId: selectedNetwork } = useWalletInfo()
   const location = useLocation()
   const currentRoute = useTradeTypeInfoFromUrl()?.route
   const [isDropdownVisible, setDropdownVisible] = useState(false)
@@ -65,9 +69,7 @@ export function TradeWidgetLinks({ isDropdown = false, navigation = false }: Tra
   const getTradeStateByType = useGetTradeStateByRoute()
   const getTradeUrlParams = useGetTradeUrlParams()
 
-  const handleMenuItemClick = useCallback((_item?: MenuItemConfig): void => {
-    setDropdownVisible(false)
-  }, [])
+  const handleMenuItemClick = useCallback((): void => setDropdownVisible(false), [])
 
   const enabledItems = useMemo(() => {
     return menuItems.filter((item) => {
@@ -105,10 +107,11 @@ export function TradeWidgetLinks({ isDropdown = false, navigation = false }: Tra
         <MenuItem
           key={item.label}
           icon={navigation ? NAV_ICONS[item.route] : undefined}
-          routePath={routePath}
+          routePath={nativeSolana && item.route === Routes.SWAP ? SOLANA_SWAP_URL : routePath}
+          swapOnly={nativeSolana || selectedNetwork === HYPEREVM_CHAIN_ID}
           item={item}
           isActive={isActive}
-          onClick={() => handleMenuItemClick(item)}
+          onClick={handleMenuItemClick}
           isDropdownVisible={isDropdown && isDropdownVisible}
         />
       )
@@ -116,6 +119,8 @@ export function TradeWidgetLinks({ isDropdown = false, navigation = false }: Tra
   }, [
     currentRoute,
     navigation,
+    nativeSolana,
+    selectedNetwork,
     isDropdown,
     isDropdownVisible,
     enabledItems,
@@ -163,6 +168,7 @@ export function TradeWidgetLinks({ isDropdown = false, navigation = false }: Tra
 
 const MenuItem = ({
   icon: Icon,
+  swapOnly,
   routePath,
   item,
   isActive,
@@ -170,6 +176,7 @@ const MenuItem = ({
   isDropdownVisible,
 }: {
   icon?: LucideIcon
+  swapOnly: boolean
   isActive: boolean
   isDropdownVisible: boolean
   item: MenuItemConfig
@@ -177,20 +184,26 @@ const MenuItem = ({
   routePath: string
   // TODO: Add proper return type annotation
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-}) => (
-  <styledEl.MenuItem isActive={isActive} onClick={onClick} isDropdownVisible={isDropdownVisible}>
-    <styledEl.Link
-      as={Icon ? RouterLink : undefined}
-      aria-current={Icon && isActive ? 'page' : undefined}
-      to={routePath}
-    >
-      {Icon && <Icon aria-hidden="true" size={16} />}
+}) =>
+  Icon && swapOnly && (item.route === Routes.LIMIT_ORDERS || item.route === Routes.ADVANCED_ORDERS) ? (
+    <OphisNavigation.Unavailable aria-label={item.label}>
+      <Icon aria-hidden="true" size={16} />
       {item.label}
-      {(!isActive && item.badgeImage) || item.badge ? (
-        <Badge {...(item.badgeType && { type: item.badgeType })}>
-          {item.badgeImage ? <SVG src={item.badgeImage} /> : item.badge}
-        </Badge>
-      ) : null}
-    </styledEl.Link>
-  </styledEl.MenuItem>
-)
+    </OphisNavigation.Unavailable>
+  ) : (
+    <styledEl.MenuItem isActive={isActive} onClick={onClick} isDropdownVisible={isDropdownVisible}>
+      <styledEl.Link
+        as={Icon ? RouterLink : undefined}
+        aria-current={Icon && isActive ? 'page' : undefined}
+        to={routePath}
+      >
+        {Icon && <Icon aria-hidden="true" size={16} />}
+        {item.label}
+        {(!isActive && item.badgeImage) || item.badge ? (
+          <Badge {...(item.badgeType && { type: item.badgeType })}>
+            {item.badgeImage ? <SVG src={item.badgeImage} /> : item.badge}
+          </Badge>
+        ) : null}
+      </styledEl.Link>
+    </styledEl.MenuItem>
+  )

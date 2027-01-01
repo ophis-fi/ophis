@@ -1,24 +1,31 @@
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { lazy, ReactNode, Suspense } from 'react'
 
+import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
+import { OphisNavigation as styledEl } from '@cowprotocol/ui'
+import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
-import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { Compass, Handshake, Moon, Sun, UserRound } from 'lucide-react'
 import { solanaConnectionAtom } from 'entities/solana'
+import { Compass, Handshake, Moon, Sun, UserRound } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 
-import { useDarkModeManager } from 'legacy/state/user/hooks'
 import { AccountElement } from 'legacy/components/Header/AccountElement'
+import { useDarkModeManager } from 'legacy/state/user/hooks'
 
-import { TradeWidgetLinks } from 'modules/trade'
+import { useAffiliateWallet } from 'modules/affiliate'
+import { useInjectedWidgetParams } from 'modules/injectedWidget'
+import { NetworkSelector } from 'modules/networkSelector'
+import { parameterizeTradeRoute, TradeWidgetLinks, useTradeRouteContext } from 'modules/trade'
 
 import { Routes } from 'common/constants/routes'
+import { useNavigate } from 'common/hooks/useNavigate'
+
+import { headerNetworkHostAtom, proSwapViewAtom } from './swapView.atoms'
 
 import { isNativeSolanaSwapSearch, useIsOphisSwap } from '../hooks/useIsOphisSwap'
 import { PRIVATE_SWAP_DOCUMENT } from '../privateSwap/privateSwapSession.utils'
-import * as styledEl from './MobileSwapHeader.styled'
-import { headerNetworkHostAtom, proSwapViewAtom } from './swapView.atoms'
 
 const SolanaWalletPicker = lazy(() =>
   import('modules/nativeSolana').then((module) => ({ default: module.SolanaWalletPicker })),
@@ -40,14 +47,30 @@ function SolanaAccount(): ReactNode {
   )
 }
 
-export function MobileSwapHeader({ children }: { children?: ReactNode }): ReactNode {
+export function MobileSwapHeader(): ReactNode {
   const { isOtcEnabled } = useFeatureFlags()
   const isSwap = useIsOphisSwap()
-  const { search } = useLocation()
-  const nativeSolana = isSwap && !PRIVATE_SWAP_DOCUMENT && isNativeSolanaSwapSearch(search)
+  const { pathname, search } = useLocation()
+  const { hideNetworkSelector } = useInjectedWidgetParams()
+  const { isSolana } = useAffiliateWallet()
+  const nativeSolana =
+    !PRIVATE_SWAP_DOCUMENT &&
+    (isSwap
+      ? isNativeSolanaSwapSearch(search)
+      : (pathname === Routes.PROFILE || pathname === Routes.PARTNER) && isSolana)
+  const navigate = useNavigate()
+  const trade = useTradeRouteContext()
+  const { chainId } = useWalletInfo()
+  const explorerNetwork = nativeSolana ? '' : CHAIN_INFO[chainId]?.urlAlias || ''
   const [darkMode, toggleDarkMode] = useDarkModeManager()
   const setNetworkHost = useSetAtom(headerNetworkHostAtom)
   const [pro, setPro] = useAtom(proSwapViewAtom)
+
+  function openView(nextPro: boolean): void {
+    setPro(nextPro)
+    if (!isSwap) void navigate(parameterizeTradeRoute(trade, Routes.SWAP, true))
+  }
+
   return (
     <styledEl.Header data-testid="mobile-swap-header">
       <Link to="/" aria-label="Ophis home">
@@ -57,33 +80,43 @@ export function MobileSwapHeader({ children }: { children?: ReactNode }): ReactN
         </span>
       </Link>
       <nav aria-label="Ophis">
-        <TradeWidgetLinks navigation />
+        <TradeWidgetLinks navigation nativeSolana={nativeSolana} />
         {isOtcEnabled && (
           <NavLink to={Routes.OTC}>
             <Handshake size={16} aria-hidden="true" />
             OTC
           </NavLink>
         )}
-        <NavLink to={Routes.PROFILE}>
+        <NavLink to={nativeSolana ? `${Routes.PROFILE}?network=solana` : Routes.PROFILE}>
           <UserRound size={16} aria-hidden="true" />
           <span>
             <Trans>Profile</Trans>
           </span>
         </NavLink>
-        <a href="https://explorer.ophis.fi">
+        <a href={`https://explorer.ophis.fi/${explorerNetwork}`}>
           <Compass size={16} aria-hidden="true" />
           <Trans>Explorer</Trans>
         </a>
       </nav>
       <styledEl.Tools>
-        {isSwap && !PRIVATE_SWAP_DOCUMENT && (
+        {!PRIVATE_SWAP_DOCUMENT && (
           <>
             {!nativeSolana && (
               <styledEl.ViewModes role="group" aria-label="Trading view">
-                <button type="button" aria-pressed={pro !== true} onClick={() => setPro(false)}>
+                <button
+                  type="button"
+                  aria-pressed={pro !== true}
+                  title={isSwap ? undefined : 'Open Trade in Lite'}
+                  onClick={() => openView(false)}
+                >
                   Lite
                 </button>
-                <button type="button" aria-pressed={pro === true} onClick={() => setPro(true)}>
+                <button
+                  type="button"
+                  aria-pressed={pro === true}
+                  title={isSwap ? undefined : 'Open Trade in Pro'}
+                  onClick={() => openView(true)}
+                >
                   Pro
                 </button>
               </styledEl.ViewModes>
@@ -96,11 +129,12 @@ export function MobileSwapHeader({ children }: { children?: ReactNode }): ReactN
             >
               {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </styledEl.ThemeButton>
-            <styledEl.NetworkSlot ref={setNetworkHost} data-swap-network />
+            <styledEl.NetworkSlot ref={isSwap ? setNetworkHost : undefined} data-swap-network>
+              {!isSwap && !hideNetworkSelector && <NetworkSelector nativeSolanaSelected={nativeSolana} />}
+            </styledEl.NetworkSlot>
           </>
         )}
-        {children ??
-          (nativeSolana ? <SolanaAccount /> : <AccountElement showConnect={isSwap && !PRIVATE_SWAP_DOCUMENT} />)}
+        {nativeSolana ? <SolanaAccount /> : <AccountElement showConnect={!PRIVATE_SWAP_DOCUMENT} />}
       </styledEl.Tools>
     </styledEl.Header>
   )

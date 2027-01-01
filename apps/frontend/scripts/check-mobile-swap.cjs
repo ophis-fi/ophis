@@ -204,6 +204,18 @@ async function checkTradingNavigation(engine) {
       const active = (name) => nav.getByRole('link', { name, exact: true, current: 'page' }).waitFor()
       await page.goto(base + '/#/1/swap', { waitUntil: 'domcontentloaded' })
       await page.locator('#input-currency-input').waitFor()
+      const header = page.getByTestId('mobile-swap-header')
+      const checkHeader = async () => {
+        for (const label of ['Lite', 'Pro', 'Dark theme']) {
+          await header.getByRole('button', { name: label, exact: true }).waitFor()
+        }
+        await header.locator('#connect-wallet').waitFor()
+        await header.locator('[data-swap-network] button[aria-haspopup="dialog"]').waitFor()
+        assert.equal(await header.getByRole('link', { name: 'Solana', exact: true }).count(), 0)
+        assert.equal(await page.getByRole('link', { name: /Arc is live on Ophis/ }).count(), 0)
+        return Math.round((await nav.boundingBox()).y)
+      }
+      const top = await checkHeader()
       for (const name of ['Limit', 'TWAP', 'OTC', 'Profile']) {
         await link(name).click()
         await active(name)
@@ -214,6 +226,7 @@ async function checkTradingNavigation(engine) {
         await page.reload({ waitUntil: 'domcontentloaded' })
         await active(name)
         assert.equal(await nav.locator('[aria-current="page"]').count(), 1)
+        assert.equal(await checkHeader(), top, name + ' moved the navigation')
         for (const category of ['Trade', 'Limit', 'TWAP', 'OTC', 'Profile', 'Explorer']) {
           const box = await link(category).boundingBox()
           assert.ok(box && box.width && box.x >= 0 && box.x + box.width <= width + 1, category + ' is off screen')
@@ -222,8 +235,9 @@ async function checkTradingNavigation(engine) {
           await page
             .getByTestId('mobile-swap-header')
             .screenshot({ path: join(artifacts, engine.name() + '-' + width + '-profile-nav.png') })
-        }
-        await link('Trade').click()
+          await header.getByRole('button', { name: 'Pro', exact: true }).click()
+          await header.locator('button[aria-pressed="true"]').filter({ hasText: 'Pro' }).waitFor()
+        } else await link('Trade').click()
         await active('Trade')
       }
       for (const name of ['OTC', 'Limit', 'TWAP', 'Profile']) {
@@ -233,6 +247,11 @@ async function checkTradingNavigation(engine) {
       for (const name of ['TWAP', 'Limit', 'OTC', 'Trade']) {
         await page.goBack()
         await active(name)
+      }
+      if (process.env.REACT_APP_HYPEREVM_ENABLED === 'true') {
+        await page.goto(base + '/#/999/swap')
+        await header.getByRole('link', { name: 'Explorer' }).and(header.locator('[href$="/hyperevm"]')).waitFor()
+        for (const name of ['Limit', 'TWAP']) assert.ok(await link(name).isDisabled())
       }
       console.log('PASS', engine.name(), width, 'header navigation, direct entry, Back and Forward')
       await page.close()

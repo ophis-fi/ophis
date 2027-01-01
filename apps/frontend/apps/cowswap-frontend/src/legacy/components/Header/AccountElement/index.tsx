@@ -73,6 +73,7 @@ export function AccountElement({ className, showConnect = false }: AccountElemen
     <>
       <Wrapper className={className} $standalone={showConnect} active={evmConnected || !!solana} ref={wrapperRef}>
         <Web3Status
+          compact={showConnect}
           onClick={evmConnected ? toggleAccountModal : undefined}
           hideConnectButton={!account && (!showConnect || !!solana)}
         />

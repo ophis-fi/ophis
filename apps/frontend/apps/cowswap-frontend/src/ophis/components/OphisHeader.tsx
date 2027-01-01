@@ -1,5 +1,5 @@
 /** Site header with the Arc announcement and route-specific controls. */
-import { type ComponentType, type PropsWithChildren, ReactNode } from 'react'
+import { ReactNode } from 'react'
 
 import { ARC_CHAIN_ID, ARC_ENABLED } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
@@ -15,8 +15,6 @@ interface Props {
   children?: ReactNode
   /** Render with a transparent background to overlay a hero. */
   transparent?: boolean
-  navigationHeader?: ComponentType<PropsWithChildren>
-  walletConnected?: boolean
 }
 
 const HeaderStack = styled.div<{ $transparent: boolean }>`
@@ -80,7 +78,7 @@ const AnnouncementLogo = styled.img`
   }
 `
 
-const Bar = styled.header<{ $transparent: boolean; $walletConnected: boolean }>`
+const Bar = styled.header<{ $transparent: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
@@ -101,7 +99,6 @@ const Bar = styled.header<{ $transparent: boolean; $walletConnected: boolean }>`
     padding: 12px 16px;
     flex-wrap: wrap;
     gap: 12px;
-    ${({ $walletConnected }) => $walletConnected && 'display: grid; grid-template-columns: 1fr auto;'}
   }
 `
 
@@ -150,7 +147,7 @@ const WordmarkAccent = styled.span`
   color: inherit;
 `
 
-const Right = styled.div<{ $walletConnected: boolean }>`
+const Right = styled.div`
   display: flex;
   align-items: center;
   gap: 14px;
@@ -158,10 +155,6 @@ const Right = styled.div<{ $walletConnected: boolean }>`
   max-width: 100%;
   flex-wrap: wrap;
   margin-left: auto;
-
-  @media (max-width: 600px) {
-    ${({ $walletConnected }) => $walletConnected && 'display: contents;'}
-  }
 `
 
 const OtcNavLink = styled(Link)<{ $transparent: boolean }>`
@@ -188,12 +181,7 @@ const OtcNavLink = styled(Link)<{ $transparent: boolean }>`
   }
 `
 
-export function OphisHeader({
-  children,
-  transparent = false,
-  navigationHeader: NavigationHeader,
-  walletConnected = false,
-}: Props): ReactNode {
+export function OphisHeader({ children, transparent = false }: Props): ReactNode {
   const { pathname } = useLocation()
   const isOtcRoute = /^\/otc(?:\/|$)/.test(pathname)
   const scrolled = useScrollClass(40)
@@ -213,34 +201,23 @@ export function OphisHeader({
           Arc is live on Ophis. <span>Trade now →</span>
         </Announcement>
       )}
-      {NavigationHeader ? (
-        <NavigationHeader>
+      <Bar $transparent={transparent} className={`ophis-header-root${scrolled ? ' scrolled' : ''}`}>
+        <Wordmark to="/" aria-label="Ophis, home" $transparent={transparent}>
+          <Mark src="/ophis-icon.svg" alt="" aria-hidden="true" $transparent={transparent} />
+          <WordmarkText>
+            ophis<WordmarkAccent>.</WordmarkAccent>
+          </WordmarkText>
+        </Wordmark>
+        <Right>
+          {isOtcEnabled && !isOtcRoute ? (
+            <OtcNavLink to="/otc" $transparent={transparent}>
+              Open OTC
+            </OtcNavLink>
+          ) : null}
           {solanaLink}
           {children}
-        </NavigationHeader>
-      ) : (
-        <Bar
-          $transparent={transparent}
-          $walletConnected={walletConnected}
-          className={`ophis-header-root${scrolled ? ' scrolled' : ''}`}
-        >
-          <Wordmark to="/" aria-label="Ophis, home" $transparent={transparent}>
-            <Mark src="/ophis-icon.svg" alt="" aria-hidden="true" $transparent={transparent} />
-            <WordmarkText>
-              ophis<WordmarkAccent>.</WordmarkAccent>
-            </WordmarkText>
-          </Wordmark>
-          <Right $walletConnected={walletConnected}>
-            {isOtcEnabled && !isOtcRoute ? (
-              <OtcNavLink to="/otc" $transparent={transparent}>
-                Open OTC
-              </OtcNavLink>
-            ) : null}
-            {solanaLink}
-            {children}
-          </Right>
-        </Bar>
-      )}
+        </Right>
+      </Bar>
     </HeaderStack>
   )
 }
