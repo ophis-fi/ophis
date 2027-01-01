@@ -58,7 +58,7 @@ export const MenuContainer = styled.nav`
   align-items: center;
   gap: 2rem;
 
-  ${Media.upToMedium()} {
+  ${Media.upToSmall()} {
     width: 100%;
     height: 100%;
     position: fixed;

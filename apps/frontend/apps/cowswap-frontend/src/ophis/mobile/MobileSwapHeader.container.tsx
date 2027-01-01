@@ -3,6 +3,7 @@ import { lazy, ReactNode, Suspense } from 'react'
 
 import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
+import { OphisNavigation as styledEl } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
@@ -21,8 +22,8 @@ import { parameterizeTradeRoute, TradeWidgetLinks, useTradeRouteContext } from '
 import { Routes } from 'common/constants/routes'
 import { useNavigate } from 'common/hooks/useNavigate'
 
-import * as styledEl from './MobileSwapHeader.styled'
 import { headerNetworkHostAtom, proSwapViewAtom } from './swapView.atoms'
+import { Tools, ViewModes } from './TradingTools.styled'
 
 import { isNativeSolanaSwapSearch, useIsOphisSwap } from '../hooks/useIsOphisSwap'
 import { PRIVATE_SWAP_DOCUMENT } from '../privateSwap/privateSwapSession.utils'
@@ -74,7 +75,7 @@ export function MobileSwapHeader(): ReactNode {
   return (
     <styledEl.Header data-testid="mobile-swap-header">
       <Link to="/" aria-label="Ophis home">
-        <img src="/ophis-icon-mono-dark.svg" alt="" />
+        <img src={styledEl.logo} alt="" />
         <span>
           <Trans>Ophis</Trans>
         </span>
@@ -98,11 +99,11 @@ export function MobileSwapHeader(): ReactNode {
           <Trans>Explorer</Trans>
         </a>
       </nav>
-      <styledEl.Tools>
+      <Tools>
         {!PRIVATE_SWAP_DOCUMENT && (
           <>
             {!nativeSolana && (
-              <styledEl.ViewModes role="group" aria-label="Trading view">
+              <ViewModes role="group" aria-label="Trading view">
                 <button
                   type="button"
                   aria-pressed={pro !== true}
@@ -119,23 +120,18 @@ export function MobileSwapHeader(): ReactNode {
                 >
                   Pro
                 </button>
-              </styledEl.ViewModes>
+              </ViewModes>
             )}
-            <styledEl.ThemeButton
-              type="button"
-              aria-label="Dark theme"
-              aria-pressed={darkMode}
-              onClick={toggleDarkMode}
-            >
+            <styledEl.IconButton type="button" aria-label="Dark theme" aria-pressed={darkMode} onClick={toggleDarkMode}>
               {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            </styledEl.ThemeButton>
+            </styledEl.IconButton>
             <styledEl.NetworkSlot ref={isSwap ? setNetworkHost : undefined} data-swap-network>
               {!isSwap && !hideNetworkSelector && <NetworkSelector nativeSolanaSelected={nativeSolana} />}
             </styledEl.NetworkSlot>
           </>
         )}
         {nativeSolana ? <SolanaAccount /> : <AccountElement showConnect={!PRIVATE_SWAP_DOCUMENT} />}
-      </styledEl.Tools>
+      </Tools>
     </styledEl.Header>
   )
 }

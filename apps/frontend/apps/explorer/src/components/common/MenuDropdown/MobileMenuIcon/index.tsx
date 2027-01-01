@@ -1,22 +1,13 @@
 import React from 'react'
 
 import { Command } from '@cowprotocol/types'
-import { Media, Color } from '@cowprotocol/ui'
+import { Color, OphisNavigation } from '@cowprotocol/ui'
 
 import styled, { css, FlattenSimpleInterpolation } from 'styled-components/macro'
 
-const Wrapper = styled.div<{ isMobileMenuOpen: boolean }>`
+const Wrapper = styled(OphisNavigation.IconButton)<{ isMobileMenuOpen: boolean }>`
   z-index: 102;
-  display: flex;
-  cursor: pointer;
-  margin: 0 0.6rem 0 1.6rem;
   position: relative;
-  width: 3.4rem;
-  height: 1.8rem;
-
-  ${Media.upToSmall()} {
-    width: 2.8rem;
-  }
 
   span {
     background-color: ${Color.explorer_textSecondary};
@@ -24,13 +15,13 @@ const Wrapper = styled.div<{ isMobileMenuOpen: boolean }>`
     height: 0.2rem;
     position: absolute;
     transition: all 0.15s cubic-bezier(0.8, 0.5, 0.2, 1.4);
-    width: 100%;
+    width: 18px;
     margin: auto;
   }
 
   span:nth-child(1) {
-    left: 0;
-    top: 0;
+    left: 9px;
+    top: 11px;
     ${({ isMobileMenuOpen }): FlattenSimpleInterpolation | null =>
       isMobileMenuOpen
         ? css`
@@ -42,7 +33,7 @@ const Wrapper = styled.div<{ isMobileMenuOpen: boolean }>`
   }
 
   span:nth-child(2) {
-    left: 0;
+    left: 9px;
     opacity: 1;
     top: 50%;
     bottom: 50%;
@@ -55,16 +46,16 @@ const Wrapper = styled.div<{ isMobileMenuOpen: boolean }>`
   }
 
   span:nth-child(3) {
-    bottom: 0;
-    left: 0;
-    width: 75%;
+    bottom: 11px;
+    left: 9px;
+    width: 14px;
     ${({ isMobileMenuOpen }): FlattenSimpleInterpolation | null =>
       isMobileMenuOpen
         ? css`
             transform: rotate(-45deg);
             top: 50%;
             bottom: 50%;
-            width: 100%;
+            width: 18px;
           `
         : null}
   }
@@ -76,7 +67,7 @@ interface IconProps {
 
 export default function MobileMenuIcon(params: IconProps): React.ReactNode {
   return (
-    <Wrapper {...params}>
+    <Wrapper type="button" aria-label="Explorer menu" aria-expanded={params.isMobileMenuOpen} {...params}>
       <span></span>
       <span></span>
       <span></span>

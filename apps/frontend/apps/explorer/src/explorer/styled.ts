@@ -22,6 +22,13 @@ export const ScrollBarStyle = css`
 `
 
 export const GlobalStyle = createGlobalStyle`
+  @font-face {
+    font-family: Geist;
+    src: url('/fonts/geist-sans-variable.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
   html {
     height: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -68,7 +75,9 @@ export const GlobalStyle = createGlobalStyle`
 
 export const MainWrapper = styled.div`
   --pageMaxWidth: 140rem;
-  max-width: var(--pageMaxWidth);
+  --gutter: max(0px, (100vw - var(--pageMaxWidth)) / 2);
+  box-sizing: border-box;
+  padding-inline: var(--gutter);
   width: 100%;
   min-height: 100vh;
   height: auto;
@@ -87,8 +96,8 @@ export const MainWrapper = styled.div`
     flex-grow: 1;
   }
 
-  header {
-    margin-left: 0;
-    margin-right: 0;
+  > header {
+    width: auto;
+    margin-inline: calc(-1 * var(--gutter));
   }
 `

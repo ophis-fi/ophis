@@ -23,9 +23,8 @@ const SOLVERS_ROUTE_PREFIX = 'solvers'
 const SOLVERS_NETWORK_STATE_KEY = 'solversNetworkId'
 
 export const NetworkSelector: React.FC<networkSelectorProps> = ({ networkId }) => {
-  const selectContainer = useRef<HTMLInputElement>(null)
+  const selectContainer = useRef<HTMLDivElement>(null)
   const currentNetwork = getChainInfo(networkId)
-  const currentNetworkName = currentNetwork.label.toLowerCase()
   const [open, setOpen] = useState(false)
   const [, dispatch] = useGlobalState()
   const pathSuffix = usePathSuffix()
@@ -54,13 +53,13 @@ export const NetworkSelector: React.FC<networkSelectorProps> = ({ networkId }) =
   }, [open])
 
   return (
-    <SelectorContainer ref={selectContainer} onClick={(): void => setOpen(!open)}>
-      {' '}
-      <NetworkLabel $color={currentNetwork.color}>{currentNetworkName}</NetworkLabel>
-      <span className={`arrow ${open && 'open'}`} />
+    <SelectorContainer ref={selectContainer}>
+      <NetworkLabel type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <img src={currentNetwork.logo.light} width={16} height={16} alt="" />
+        <span>{currentNetwork.label}</span>
+      </NetworkLabel>
       {open && (
-        // eslint-disable-next-line react-hooks/refs
-        <OptionsContainer $width={selectContainer.current?.offsetWidth || 0}>
+        <OptionsContainer>
           {availableChains.map((itemNetworkId) => {
             const network = CHAIN_INFO[itemNetworkId]
 

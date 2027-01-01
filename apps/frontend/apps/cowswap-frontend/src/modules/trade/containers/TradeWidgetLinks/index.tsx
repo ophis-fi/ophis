@@ -2,14 +2,13 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { Command } from '@cowprotocol/types'
-import { Badge, BadgeTypes, ModalHeader } from '@cowprotocol/ui'
+import { Badge, BadgeTypes, ModalHeader, OphisNavigation } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import type { TradeType } from '@cowprotocol/widget-lib'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import IMAGE_CARET from 'assets/icon/caret.svg'
 import { ArrowLeftRight, SlidersHorizontal, Timer, TrendingUp, Unplug, type LucideIcon } from 'lucide-react'
-import * as OphisNavigation from 'ophis/mobile/MobileSwapHeader.styled'
 import SVG from 'react-inlinesvg'
 import { Link as RouterLink, useLocation } from 'react-router'
 

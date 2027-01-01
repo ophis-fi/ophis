@@ -354,6 +354,7 @@ jobs:
       - name: build explorer
         working-directory: apps/frontend
         env:
+          REACT_APP_OTC_ENABLED: ${{ vars.REACT_APP_OTC_ENABLED }}
           REACT_APP_HYPEREVM_ENABLED: ${{ vars.REACT_APP_HYPEREVM_ENABLED }}
           REACT_APP_HYPEREVM_ORDERBOOK_URL: ${{ vars.REACT_APP_HYPEREVM_ORDERBOOK_URL }}
           # Same Across key as the swap build: the explorer reads Across order

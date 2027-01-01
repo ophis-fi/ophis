@@ -1,31 +1,22 @@
-import { Color, Media } from '@cowprotocol/ui'
+import { Color } from '@cowprotocol/ui'
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { ArrowIconCSS } from 'components/icons/cssIcons'
-import { readableColor } from 'polished'
 import { NavLink } from 'react-router'
 import styled from 'styled-components/macro'
 
 export const SelectorContainer = styled.div`
   display: flex;
   align-items: center;
-  cursor: pointer;
-
-  ${Media.upToExtraSmall()} {
-    padding-right: 2rem;
-  }
-
-  ${ArrowIconCSS};
-  color: ${Color.explorer_orange1};
 `
 
-export const OptionsContainer = styled.div<{ $width: number }>`
+export const OptionsContainer = styled.div`
   position: absolute;
-  z-index: 1;
-  margin: 0 auto;
-  width: ${({ $width }) => `${184 + $width}px`};
-  left: 15px;
+  z-index: 2;
+  width: min(300px, calc(100vw - 24px));
+  right: 12px;
   top: 54px;
+  max-height: calc(100dvh - 70px);
+  overflow-y: auto;
   background: ${Color.explorer_paperCustom};
   border: 1px solid ${Color.explorer_border};
   box-sizing: border-box;
@@ -69,18 +60,14 @@ export const Option = styled(NavLink)<{ $color: string }>`
   }
 `
 
-export const NetworkLabel = styled.span<{ $color: string }>`
-  border-radius: 0.6rem;
-  display: flex;
-  margin: 0 0.5rem;
-  font-size: 1.1rem;
-  text-align: center;
-  padding: 0.7rem;
-  text-transform: uppercase;
-  font-weight: ${({ theme }): string => theme.fontBold};
-  letter-spacing: 0.1rem;
-  background: ${({ $color }) => $color};
-  color: ${({ $color }) => readableColor($color)};
+export const NetworkLabel = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  font-size: 15px;
+  cursor: pointer;
+  color: #17191c;
 `
 
 export const StyledFAIcon = styled(FontAwesomeIcon)`
