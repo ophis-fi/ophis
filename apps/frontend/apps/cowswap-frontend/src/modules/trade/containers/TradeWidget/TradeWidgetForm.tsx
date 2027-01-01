@@ -307,8 +307,8 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
           <styledEl.Header inert={inlinePickerOpen}>
             {isOphisMobileSwap ? (
               <>
-                {isMobileSwap && chainId !== HYPEREVM_CHAIN_ID ? (
-                  <TradeWidgetLinks isDropdown />
+                {isMobileSwap ? (
+                  chainId !== HYPEREVM_CHAIN_ID && <TradeWidgetLinks isDropdown />
                 ) : (
                   <styledEl.SwapTitle>
                     <Trans>Swap</Trans>

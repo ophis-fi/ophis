@@ -3,7 +3,6 @@ import { lazy, ReactNode, Suspense } from 'react'
 
 import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { OphisNavigation as styledEl } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
@@ -22,6 +21,7 @@ import { parameterizeTradeRoute, TradeWidgetLinks, useTradeRouteContext } from '
 import { Routes } from 'common/constants/routes'
 import { useNavigate } from 'common/hooks/useNavigate'
 
+import * as styledEl from './MobileSwapHeader.styled'
 import { headerNetworkHostAtom, proSwapViewAtom } from './swapView.atoms'
 
 import { isNativeSolanaSwapSearch, useIsOphisSwap } from '../hooks/useIsOphisSwap'

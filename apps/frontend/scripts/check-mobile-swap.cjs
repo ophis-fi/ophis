@@ -213,6 +213,7 @@ async function checkTradingNavigation(engine) {
         await header.locator('[data-swap-network] button[aria-haspopup="dialog"]').waitFor()
         assert.equal(await header.getByRole('link', { name: 'Solana', exact: true }).count(), 0)
         assert.equal(await page.getByRole('link', { name: /Arc is live on Ophis/ }).count(), 0)
+        await page.evaluate(() => document.fonts.ready)
         return Math.round((await nav.boundingBox()).y)
       }
       const top = await checkHeader()
@@ -252,6 +253,8 @@ async function checkTradingNavigation(engine) {
         await page.goto(base + '/#/999/swap')
         await header.getByRole('link', { name: 'Explorer' }).and(header.locator('[href$="/hyperevm"]')).waitFor()
         for (const name of ['Limit', 'TWAP']) assert.ok(await link(name).isDisabled())
+        await page.locator('#input-currency-input').waitFor()
+        assert.equal(await page.getByRole('heading', { name: 'Swap', exact: true }).count(), 1)
       }
       console.log('PASS', engine.name(), width, 'header navigation, direct entry, Back and Forward')
       await page.close()

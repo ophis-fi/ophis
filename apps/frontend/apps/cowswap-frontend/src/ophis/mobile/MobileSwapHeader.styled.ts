@@ -1,7 +1,5 @@
 import styled from 'styled-components/macro'
 
-export { default as logo } from '@cowprotocol/assets/images/logo-icon-cow.svg'
-
 export const Header = styled.header`
   display: flex;
   align-items: center;
