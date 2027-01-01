@@ -1,4 +1,4 @@
-import { Media, UI } from '@cowprotocol/ui'
+import { Media, SearchInput, UI } from '@cowprotocol/ui'
 
 import { transparentize } from 'color2k'
 import styled from 'styled-components/macro'
@@ -10,11 +10,61 @@ import {
   NETWORK_ICON_SIZE_DESKTOP,
 } from './NetworksList.constants'
 
+export const NetworkGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0 16px 16px;
+
+  > div,
+  > p {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 399px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
+export const NetworkSearch = styled.div`
+  display: flex;
+  align-self: stretch;
+  flex-shrink: 0;
+  margin: 12px 16px;
+  padding-inline-start: 12px;
+  border-radius: var(--ophis-radius-md, 8px);
+  background: var(${UI.COLOR_PAPER_DARKER});
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(${UI.COLOR_PRIMARY});
+    outline-offset: 2px;
+  }
+`
+
+export const NetworkSearchInput = styled(SearchInput)`
+  min-width: 0;
+  min-height: 44px;
+  padding-inline-start: 10px;
+
+  /* The whole search control carries the focus ring, including its icon. */
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus::placeholder {
+    color: inherit;
+  }
+`
+
 export const Logo = styled.img`
   --size: ${NETWORK_ICON_SIZE_DESKTOP};
   width: var(--size);
   height: var(--size);
-  margin-right: 8px;
+  flex-shrink: 0;
 
   ${Media.upToMedium()} {
     --size: ${NETWORK_ICON_SIZE_MOBILE};
@@ -23,8 +73,16 @@ export const Logo = styled.img`
 
 export const NetworkLabel = styled.div`
   flex: 1 1 auto;
-  margin: 0 auto 0 8px;
+  margin: 0 4px 0 8px;
   font-size: 15px;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+  }
 
   ${Media.upToMedium()} {
     font-weight: 500;
@@ -65,12 +123,18 @@ export const FlyoutRow = styled.button<{ $active: boolean }>`
 
   ${Media.MediumAndUp()} {
     min-height: ${ROW_HEIGHT_DESKTOP};
-    height: ${ROW_HEIGHT_DESKTOP};
   }
 
   ${Media.upToMedium()} {
     min-height: ${ROW_HEIGHT_MOBILE};
-    height: ${ROW_HEIGHT_MOBILE};
+  }
+
+  @media (min-width: 400px) and (max-width: 459px) {
+    padding-inline: 4px;
+
+    ${Logo} {
+      --size: ${NETWORK_ICON_SIZE_DESKTOP};
+    }
   }
 
   transition:

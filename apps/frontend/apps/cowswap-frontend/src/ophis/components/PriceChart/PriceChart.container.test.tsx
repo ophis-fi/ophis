@@ -1,7 +1,13 @@
 import { getDefaultStore } from 'jotai'
 import React from 'react'
 
-import { NATIVE_CURRENCIES, USDC_MAINNET } from '@cowprotocol/common-const'
+import {
+  HYPEREVM_CHAIN_ID,
+  HYPEREVM_USDT0,
+  NATIVE_CURRENCIES,
+  NATIVE_CURRENCY_ADDRESS,
+  USDC_MAINNET,
+} from '@cowprotocol/common-const'
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
@@ -15,6 +21,11 @@ import { getCowswapTheme } from 'theme'
 import { getDefillamaPriceChart } from 'modules/usdAmount'
 
 import { PriceChart } from './PriceChart.container'
+
+jest.mock('@cowprotocol/common-utils', () => ({
+  ...jest.requireActual('@cowprotocol/common-utils'),
+  getWrappedToken: (token: Token) => (token === mockHype ? mockWrapped : token),
+}))
 
 jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
 
@@ -40,6 +51,8 @@ jest.mock('lightweight-charts', () => ({
 
 const getChartMock = getDefillamaPriceChart as jest.MockedFunction<typeof getDefillamaPriceChart>
 
+const mockHype = new Token(HYPEREVM_CHAIN_ID, NATIVE_CURRENCY_ADDRESS, 18, 'HYPE')
+const mockWrapped = new Token(HYPEREVM_CHAIN_ID, '0x5555555555555555555555555555555555555555', 18, 'WHYPE')
 const WETH = new Token(10, '0x4200000000000000000000000000000000000006', 18, 'WETH')
 const bitcoin = NATIVE_CURRENCIES[AdditionalTargetChainId.BITCOIN]
 
@@ -79,6 +92,23 @@ describe('PriceChart', () => {
     expect(container.querySelector('#ophis-price-chart-title')?.textContent).toBe('BTC / USD')
     expect(container.textContent).toContain('Sample low$45,000.00')
     expect(container.textContent).toContain('Sample high$46,000.00')
+  })
+
+  it.each([
+    [mockHype, HYPEREVM_USDT0, mockWrapped.address, HYPEREVM_USDT0.address],
+    [HYPEREVM_USDT0, mockHype, HYPEREVM_USDT0.address, mockWrapped.address],
+  ] as const)('shows HYPE while looking up both market contracts for %s', async (sell, buy, base, quote) => {
+    const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false } as Response)
+    try {
+      getChartMock.mockResolvedValue([{ time: 100, value: 1 }])
+      const { container } = render(<PriceChart sell={sell} buy={buy} />)
+      await waitFor(() => expect(container.textContent).toContain('Not enough history. Try another range.'))
+      expect(mockSetData).not.toHaveBeenCalled()
+      expect(getChartMock).toHaveBeenCalledWith(999, base, '1D', expect.anything(), quote)
+      expect(container.querySelector('#ophis-price-chart-title')?.textContent).toBe(`${sell.symbol} / ${buy.symbol}`)
+    } finally {
+      fetcher.mockRestore()
+    }
   })
 
   it('does not use native Bitcoin history for an ERC-20 with the same symbol', async () => {

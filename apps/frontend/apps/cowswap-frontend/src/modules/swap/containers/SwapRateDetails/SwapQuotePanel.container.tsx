@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react'
 
+import { HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import {
   ExplorerDataType,
   getCurrencyAddress,
@@ -36,6 +37,7 @@ type QuoteResponse = QuoteAndPost['quoteResults']['quoteResponse']
 
 function AuctionPanels({ sell: selectedSell, buy, chainId, quote }: PairProps & { quote?: QuoteResponse }): ReactNode {
   const sell = reportedSellCurrency(selectedSell, quote?.quote.sellToken)
+  const displaySell = chainId === HYPEREVM_CHAIN_ID ? selectedSell : sell
   const sellAddress = getCurrencyAddress(sell)
   const buyAddress = getCurrencyAddress(buy)
   const quoteId = quote?.id
@@ -47,16 +49,16 @@ function AuctionPanels({ sell: selectedSell, buy, chainId, quote }: PairProps & 
       <section>
         <h2>
           <Trans>Quote route</Trans>
-          <small>{quoteId != null && <Trans>Quote #{quoteId}</Trans>}</small>
+          <small>{quoteId != null && <Trans>Quote ID {quoteId}</Trans>}</small>
         </h2>
         {graph ? (
-          <AuctionRoute sell={sell} buy={buy} graph={graph} />
+          <AuctionRoute sell={displaySell} buy={buy} graph={graph} />
         ) : (
           <>
             <div className="selected-pair">
               <span>
-                <TokenLogo token={sell} size={24} />
-                {sell.symbol}
+                <TokenLogo token={displaySell} size={24} />
+                {displaySell.symbol}
               </span>
               <span aria-hidden="true">→</span>
               <span>
@@ -65,10 +67,12 @@ function AuctionPanels({ sell: selectedSell, buy, chainId, quote }: PairProps & 
               </span>
             </div>
             <p>
-              {quote ? (
-                <Trans>The orderbook did not publish a venue path for this quote.</Trans>
-              ) : (
+              {!quote ? (
                 <Trans>Awaiting a quote for this order.</Trans>
+              ) : chainId === HYPEREVM_CHAIN_ID ? (
+                <Trans>Solvers compete for your order. The final route is chosen at settlement.</Trans>
+              ) : (
+                <Trans>The orderbook did not publish a venue path for this quote.</Trans>
               )}
             </p>
           </>

@@ -1,4 +1,4 @@
-import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId, areAddressesEqual, getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { BITCOIN_PRICE_KEY, defillamaFetchRateLimited, DEFILLAMA_PLATFORMS } from './getDefillamaUsdPrice'
@@ -29,7 +29,8 @@ export type PriceChartRange = '1H' | '1D' | '7D' | '1M' | '1Y'
  * span/period per range, each verified against the live API:
  *   1D -> 24 hourly points, 7D -> 7 daily, 1M -> 30 daily, 1Y -> 365 daily.
  */
-const RANGE_QUERY: Record<PriceChartRange, { span: number; period: string }> = {
+const HALF_PERIOD_SECONDS = { '5m': 150, '1h': 1800, '1d': 43200 }
+const RANGE_QUERY: Record<PriceChartRange, { span: number; period: keyof typeof HALF_PERIOD_SECONDS }> = {
   '1H': { span: 12, period: '5m' },
   '1D': { span: 24, period: '1h' },
   '7D': { span: 7, period: '1d' },
@@ -94,7 +95,7 @@ function chartKey(chainId: PriceChartChain, address: string): string | undefined
   if (chainId === AdditionalTargetChainId.BITCOIN)
     return areAddressesEqual(address, NATIVE_CURRENCIES[chainId].address) ? BITCOIN_PRICE_KEY : undefined
   if (chainId === AdditionalTargetChainId.SOLANA) return 'solana:' + address
-  const platform = DEFILLAMA_PLATFORMS[chainId]
+  const platform = chainId === HYPEREVM_CHAIN_ID ? 'hyperevm' : DEFILLAMA_PLATFORMS[chainId]
   return platform ? platform + ':' + getAddressKey(address) : undefined
 }
 
@@ -117,7 +118,10 @@ export async function getDefillamaPriceChart(
 
   const { span, period } = RANGE_QUERY[range]
   const keys = [key, quoteKey].filter(Boolean).join(',')
-  const url = `${CHART_BASE_URL}/${keys}?span=${span}&period=${period}`
+  const tolerance = HALF_PERIOD_SECONDS[period]
+  // HyperEVM samples often fall between ticks. Keep the lookup within half a period.
+  const searchWidth = chainId === HYPEREVM_CHAIN_ID ? `&searchWidth=${tolerance}` : ''
+  const url = `${CHART_BASE_URL}/${keys}?span=${span}&period=${period}${searchWidth}`
 
   try {
     const response = await defillamaFetchRateLimited(url, { signal })
@@ -126,7 +130,6 @@ export async function getDefillamaPriceChart(
     const body = await response.json()
     const series = (id: string): PricePoint[] => parseDefillamaPriceChart({ coins: { [id]: body?.coins?.[id] } })
     if (!quoteKey) return series(key)
-    const tolerance = period === '5m' ? 150 : period === '1h' ? 1800 : 43200
     return pairChartPoints(series(key), series(quoteKey), tolerance)
   } catch {
     // Includes the abort on unmount or range change. A price chart is

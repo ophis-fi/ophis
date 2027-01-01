@@ -8,7 +8,10 @@ it('displays ordered candles from the selected period, with real highs and lows'
   ).toEqual([{ time: 120, value: 11, open: 10, high: 12, low: 9 }])
 })
 
-it('accepts candles denominated in the buy token when selling the pool quote token', async () => {
+it.each([
+  [42161, 'arbitrum'],
+  [999, 'hyperevm'],
+] as const)('prices the sold pool quote token in the buy token on %i', async (chain, network) => {
   const sold = '0x' + '11'.repeat(20)
   const bought = '0x' + '22'.repeat(20)
   const pool = '0x' + '33'.repeat(20)
@@ -18,8 +21,8 @@ it('accepts candles denominated in the buy token when selling the pool quote tok
       {
         attributes: { address: pool },
         relationships: {
-          base_token: { data: { id: 'arbitrum_' + bought } },
-          quote_token: { data: { id: 'arbitrum_' + sold } },
+          base_token: { data: { id: network + '_' + bought } },
+          quote_token: { data: { id: network + '_' + sold } },
         },
       },
     ],
@@ -40,7 +43,8 @@ it('accepts candles denominated in the buy token when selling the pool quote tok
     fetcher
       .mockResolvedValueOnce({ ok: true, json: async () => pools } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => candles } as Response)
-    const result = await fetchPairPoolChart(42161, sold, bought, '1H', new AbortController().signal)
+    const result = await fetchPairPoolChart(chain, sold, bought, '1D', new AbortController().signal)
+    expect(fetcher.mock.calls[0][0]).toContain('/networks/' + network + '/tokens/' + sold)
     expect(fetcher.mock.calls[1][0]).toContain('token=quote')
     expect(result?.points.map((point) => point.value)).toEqual([11, 12])
   } finally {
