@@ -19,10 +19,11 @@ describe('Ophis token list', () => {
   it('shows only listed HyperEVM contracts with their reviewed decimals', () => {
     const listed = shippedList.tokens.filter((token) => token.chainId === HYPEREVM_CHAIN_ID)
     expect(listed).toHaveLength(HYPEREVM_TOKENS.length)
-    for (const { address, decimals, symbol } of HYPEREVM_TOKENS) {
+    for (const { address, decimals, symbol, logoURI } of HYPEREVM_TOKENS) {
       expect(listed.find((token) => getAddressKey(token.address) === getAddressKey(address))).toMatchObject({
         decimals,
         symbol,
+        logoURI: `https://swap.ophis.fi${logoURI}`,
       })
     }
   })
