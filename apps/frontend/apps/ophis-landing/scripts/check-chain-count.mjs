@@ -152,14 +152,14 @@ if (!sortedBlock) {
         appIds.push(5042)
       }
     } else if (entry === '...HYPEREVM_ENABLED_CHAIN_IDS') {
-      // The app offers one conditional market outside the general network list.
+      // The app enables HyperEVM conditionally.
       const source = readFileSync(resolve(root, '../../libs/common-const/src/hyperevm.const.ts'), 'utf8')
-      const market = /HyperEVM \(chain 999\)[^.\n]*native HYPE and USDT0/
+      const market = /HyperEVM \(chain 999\)[^.\n]*select native HYPE or a listed token and enter the amount to sell/
       if (!/^export const HYPEREVM_CHAIN_ID = 999 as SupportedChainId$/m.test(source) ||
           !/^export const HYPEREVM_ENABLED = HYPEREVM_LOCAL \|\| HYPEREVM_TRADING$/m.test(source) ||
           !/^export const HYPEREVM_ENABLED_CHAIN_IDS: SupportedChainId\[\] = HYPEREVM_ENABLED \? \[HYPEREVM_CHAIN_ID\] : \[\]$/m.test(source) ||
           !market.test(llms) || !market.test(readFileSync(resolve(root, 'src/pages/supported-chains.astro'), 'utf8'))) {
-        failures.push('HyperEVM must remain a conditional HYPE and USDT0 market on chain 999')
+        failures.push('Describe the HyperEVM token selector and exact-input quotes on chain 999')
       }
     } else if (num) {
       appIds.push(Number(num[1]))

@@ -1,13 +1,13 @@
-import { HYPEREVM_CHAIN_ID, HYPEREVM_USDT0, NATIVE_CURRENCY_ADDRESS } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, HYPEREVM_USDC, HYPEREVM_USDT0, NATIVE_CURRENCY_ADDRESS } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
-import { CurrencyAmount, Token } from '@cowprotocol/currency'
+import { CurrencyAmount, Percent, Token } from '@cowprotocol/currency'
 
 import { renderHook } from '@testing-library/react'
 
 import { useGetAmountToSignApprove } from 'modules/erc20Approve'
 import { ethFlow } from 'modules/ethFlow'
 import { callWidgetHook } from 'modules/injectedWidget'
-import { useAmountsToSignFromQuote, useSwapFundingAmount } from 'modules/trade'
+import { useAmountsToSignFromQuote, useSwapFundingAmount, useTradePriceImpact } from 'modules/trade'
 import { isQuoteExpired } from 'modules/tradeQuote'
 
 import { useNeedsApproval } from 'common/hooks/useNeedsApproval'
@@ -29,11 +29,13 @@ jest.mock('modules/trade', () => ({
   useTradeFlowAnalytics: () => ({}),
   useAmountsToSignFromQuote: jest.fn(),
   useSwapFundingAmount: jest.fn(),
-  useTradePriceImpact: () => ({}),
+  useTradePriceImpact: jest.fn(),
 }))
 jest.mock('modules/tradeQuote', () => ({ isQuoteExpired: jest.fn() }))
 jest.mock('modules/ethFlow', () => ({ useEthFlowContext: () => ({}), ethFlow: jest.fn() }))
 jest.mock('common/hooks/useNeedsApproval', () => ({ useNeedsApproval: jest.fn() }))
+const mockConfirmUnknown = jest.fn()
+jest.mock('common/hooks/useConfirmationRequest', () => ({ useConfirmationRequest: () => mockConfirmUnknown }))
 jest.mock('common/hooks/useConfirmPriceImpactWithoutFee', () => ({
   useConfirmPriceImpactWithoutFee: () => ({ confirmPriceImpactWithoutFee: jest.fn() }),
 }))
@@ -56,6 +58,8 @@ const actions = {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  jest.mocked(useTradePriceImpact).mockReturnValue({ loading: false, priceImpact: new Percent(1, 100) })
+  mockConfirmUnknown.mockResolvedValue(false)
   jest.mocked(isQuoteExpired).mockReturnValue(false)
   jest.mocked(useSwapFundingAmount).mockReturnValue(required)
   jest.mocked(useGetAmountToSignApprove).mockReturnValue(cap)
@@ -189,28 +193,80 @@ it.each([
   [FlowType.EOA_ETH_FLOW, false, wrapped, false],
   [FlowType.EOA_ETH_FLOW, false, hype, true],
   [FlowType.REGULAR, false, HYPEREVM_USDT0, true],
-] as const)('checks HyperEVM flow %s and Safe %s before signing case %#', async (flow, isSafeWallet, sell, allowed) => {
+  [FlowType.REGULAR, false, HYPEREVM_USDC, true],
+  [FlowType.REGULAR, false, HYPEREVM_USDC, false, wrapped],
+  [FlowType.REGULAR, false, HYPEREVM_USDC, false, HYPEREVM_USDC],
+  [FlowType.REGULAR, false, HYPEREVM_USDC, false, new Token(999, HYPEREVM_USDT0.address, 18)],
+  [FlowType.REGULAR, false, HYPEREVM_USDC, false, new Token(1, HYPEREVM_USDT0.address, 6)],
+  [FlowType.REGULAR, false, HYPEREVM_USDC, false, hype, HYPEREVM_USDT0],
+  [FlowType.EOA_ETH_FLOW, false, hype, true, HYPEREVM_USDC],
+  [FlowType.EOA_ETH_FLOW, false, hype, false, new Token(999, token.address, 18)],
+  [FlowType.EOA_ETH_FLOW, false, HYPEREVM_USDC, false],
+  [FlowType.REGULAR, false, new Token(999, HYPEREVM_USDC.address, 18), false],
+  [FlowType.REGULAR, false, new Token(999, token.address, 18), false],
+] as const)(
+  'checks HyperEVM flow %s and Safe %s before signing case %#',
+  async (...[flow, isSafeWallet, sell, allowed, output, requested]) => {
+    jest.mocked(useNeedsApproval).mockReturnValue(false)
+    jest.mocked(useTradeFlowType).mockReturnValue(flow)
+    const buy = output ?? (sell === HYPEREVM_USDT0 ? hype : HYPEREVM_USDT0)
+    jest.mocked(useTradeFlowContext).mockReturnValue({
+      context: {
+        chainId: HYPEREVM_CHAIN_ID,
+        inputAmount: CurrencyAmount.fromRawAmount(sell, '1'),
+        outputAmount: CurrencyAmount.fromRawAmount(buy, '1'),
+      },
+      tradeConfirmActions: { onError },
+      swapFlowAnalyticsContext: {},
+      orderParams: { buyToken: requested ?? buy, sellToken: sell, isSafeWallet },
+      tradeQuoteState: { bridgeQuote: null },
+    } as unknown as TradeFlowContext)
+
+    const { result } = renderHook(() => useHandleSwap({ deadline: 30 }, actions), { wrapper: LinguiWrapper })
+    expect(result.current.contextIsReady).toBe(allowed)
+    await result.current.callback()
+    expect(callWidgetHook).toHaveBeenCalledTimes(allowed ? 1 : 0)
+    expect(ethFlow).toHaveBeenCalledTimes(allowed && sell === hype ? 1 : 0)
+    expect(swapFlow).toHaveBeenCalledTimes(allowed && sell !== hype ? 1 : 0)
+    expect(safeBundleEthFlow).not.toHaveBeenCalled()
+    expect(safeBundleApprovalFlow).not.toHaveBeenCalled()
+  },
+)
+
+it.each([
+  [FlowType.EOA_ETH_FLOW, hype, false],
+  [FlowType.REGULAR, HYPEREVM_USDC, true],
+] as const)('requires confirmation of missing or pending impact on HyperEVM (%s)', async (flow, sell, loading) => {
+  jest.mocked(useTradePriceImpact).mockReturnValue({ loading, priceImpact: loading ? new Percent(1, 100) : undefined })
   jest.mocked(useNeedsApproval).mockReturnValue(false)
   jest.mocked(useTradeFlowType).mockReturnValue(flow)
-  const buy = sell === HYPEREVM_USDT0 ? hype : HYPEREVM_USDT0
   jest.mocked(useTradeFlowContext).mockReturnValue({
     context: {
       chainId: HYPEREVM_CHAIN_ID,
       inputAmount: CurrencyAmount.fromRawAmount(sell, '1'),
-      outputAmount: CurrencyAmount.fromRawAmount(buy, '1'),
+      outputAmount: CurrencyAmount.fromRawAmount(HYPEREVM_USDT0, '1'),
     },
     tradeConfirmActions: { onError },
     swapFlowAnalyticsContext: {},
-    orderParams: { buyToken: buy, sellToken: sell, isSafeWallet },
+    orderParams: { buyToken: HYPEREVM_USDT0, sellToken: sell },
     tradeQuoteState: { bridgeQuote: null },
   } as unknown as TradeFlowContext)
-
   const { result } = renderHook(() => useHandleSwap({ deadline: 30 }, actions), { wrapper: LinguiWrapper })
-  expect(result.current.contextIsReady).toBe(allowed)
+  await expect(result.current.callback()).resolves.toBe(false)
+  expect(mockConfirmUnknown).toHaveBeenCalledWith(expect.objectContaining({ skipInput: false }))
+  expect(ethFlow).not.toHaveBeenCalled()
+  expect(swapFlow).not.toHaveBeenCalled()
+  mockConfirmUnknown.mockImplementationOnce(async () => {
+    jest.mocked(isQuoteExpired).mockReturnValue(true)
+    return true
+  })
+  await expect(result.current.callback()).resolves.toBe(false)
+  expect(onError).toHaveBeenCalled()
+  expect(ethFlow).not.toHaveBeenCalled()
+  expect(swapFlow).not.toHaveBeenCalled()
+
+  mockConfirmUnknown.mockResolvedValueOnce(true)
+  jest.mocked(isQuoteExpired).mockReturnValue(false)
   await result.current.callback()
-  expect(callWidgetHook).toHaveBeenCalledTimes(allowed ? 1 : 0)
-  expect(ethFlow).toHaveBeenCalledTimes(allowed && sell === hype ? 1 : 0)
-  expect(swapFlow).toHaveBeenCalledTimes(allowed && sell === HYPEREVM_USDT0 ? 1 : 0)
-  expect(safeBundleEthFlow).not.toHaveBeenCalled()
-  expect(safeBundleApprovalFlow).not.toHaveBeenCalled()
+  expect(flow === FlowType.EOA_ETH_FLOW ? ethFlow : swapFlow).toHaveBeenCalledTimes(1)
 })

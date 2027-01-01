@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from 'react'
 
-import { HYPEREVM_CHAIN_ID, HYPEREVM_USDT0, NATIVE_CURRENCY_ADDRESS } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, isHyperEvmToken, NATIVE_CURRENCY_ADDRESS } from '@cowprotocol/common-const'
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import type { Currency } from '@cowprotocol/currency'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 
 import { useLingui } from '@lingui/react/macro'
@@ -23,6 +24,7 @@ import {
 import { isQuoteExpired } from 'modules/tradeQuote'
 import type { WaitTiming } from 'modules/waitAndSave'
 
+import { useConfirmationRequest } from 'common/hooks/useConfirmationRequest'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
 import { useNeedsApproval } from 'common/hooks/useNeedsApproval'
 import { getAreBridgeCurrencies } from 'common/utils/getAreBridgeCurrencies'
@@ -55,6 +57,7 @@ export function useHandleSwap(
   )
   const { confirmPriceImpactWithoutFee } = useConfirmPriceImpactWithoutFee(isBridge)
   const priceImpactParams = useTradePriceImpact()
+  const confirmUnknown = useConfirmationRequest({})
   const ethFlowContext = useEthFlowContext()
   const { onUserInput, onChangeRecipient } = actions
   const analytics = useTradeFlowAnalytics()
@@ -66,6 +69,34 @@ export function useHandleSwap(
         ? safeBundleFlowContext
         : tradeFlowContext,
     ) && !!tradeFlowContext
+
+  const confirmQuote = useCallback(
+    async (trade: TradeFlowContext) => {
+      // Thin pools can return a valid quote even when the reference price is missing.
+      if (
+        trade.context.chainId === HYPEREVM_CHAIN_ID &&
+        (priceImpactParams.loading || !priceImpactParams.priceImpact) &&
+        !(await confirmUnknown({
+          title: t`Price impact unavailable`,
+          description: t`Price impact is unavailable. You may receive less value than expected.`,
+          action: t`continue with this swap`,
+          callToAction: t`Confirm Swap`,
+          confirmWord: t`confirm`,
+          skipInput: false,
+        }))
+      ) {
+        return false
+      }
+
+      if (isQuoteExpired(trade.tradeQuoteState) !== false) {
+        trade.tradeConfirmActions.onError(t`The quote has expired. Review the swap again.`)
+        return false
+      }
+
+      return true
+    },
+    [confirmUnknown, priceImpactParams, t],
+  )
 
   const callback = useCallback(async (): Promise<false | void> => {
     if (!tradeFlowContext) return
@@ -97,10 +128,7 @@ export function useHandleSwap(
       return
     }
 
-    if (isQuoteExpired(tradeFlowContext.tradeQuoteState) !== false) {
-      tradeFlowContext.tradeConfirmActions.onError(t`The quote has expired. Review the swap again.`)
-      return false
-    }
+    if (!(await confirmQuote(tradeFlowContext))) return false
 
     const result = await (() => {
       if (tradeFlowType === FlowType.EOA_ETH_FLOW) {
@@ -157,6 +185,7 @@ export function useHandleSwap(
     maximumSendSellAmount,
     needsApproval,
     priceImpactParams,
+    confirmQuote,
     confirmPriceImpactWithoutFee,
     analytics,
     ethFlowContext,
@@ -177,13 +206,27 @@ function supportsOrderFlow(trade: TradeFlowContext, flow: FlowType): boolean {
   if (!isBridgeQuoteRecipientCurrent(trade)) return false
   const { context, orderParams } = trade
   const sell = context.inputAmount.currency
-  if (context.chainId !== HYPEREVM_CHAIN_ID && sell.chainId !== HYPEREVM_CHAIN_ID) return true
-  if (context.chainId !== sell.chainId || flow === FlowType.SAFE_BUNDLE_ETH) return false
-  if (HYPEREVM_USDT0.equals(sell)) return flow !== FlowType.EOA_ETH_FLOW
+  const buy = context.outputAmount.currency
+  const chains = [
+    context.chainId,
+    sell.chainId,
+    buy.chainId,
+    orderParams.sellToken.chainId,
+    orderParams.buyToken.chainId,
+  ]
+  if (!chains.includes(HYPEREVM_CHAIN_ID)) return true
+  if (!chains.every((id) => id === HYPEREVM_CHAIN_ID) || flow === FlowType.SAFE_BUNDLE_ETH) return false
+  if (sell.equals(buy) || !matchesAsset(sell, orderParams.sellToken) || !matchesAsset(buy, orderParams.buyToken))
+    return false
+  if (isHyperEvmToken(sell)) return flow !== FlowType.EOA_ETH_FLOW
+  return flow === FlowType.EOA_ETH_FLOW && !orderParams.isSafeWallet
+}
+
+function matchesAsset(shown: Currency, requested: Currency): boolean {
+  if (!shown.equals(requested) || shown.decimals !== requested.decimals) return false
   return (
-    flow === FlowType.EOA_ETH_FLOW &&
-    !orderParams.isSafeWallet &&
-    areAddressesEqual(getCurrencyAddress(sell), NATIVE_CURRENCY_ADDRESS)
+    isHyperEvmToken(shown) ||
+    (shown.decimals === 18 && areAddressesEqual(getCurrencyAddress(shown), NATIVE_CURRENCY_ADDRESS))
   )
 }
 
