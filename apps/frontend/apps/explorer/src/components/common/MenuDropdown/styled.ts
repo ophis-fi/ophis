@@ -58,7 +58,7 @@ export const MenuContainer = styled.nav`
   align-items: center;
   gap: 2rem;
 
-  ${Media.upToMedium()} {
+  ${Media.upToSmall()} {
     width: 100%;
     height: 100%;
     position: fixed;
@@ -176,7 +176,7 @@ export const ButtonMenuItem = styled.button`
   }
 `
 
-export const MenuFlyout = styled.ol`
+export const MenuFlyout = styled.div`
   display: flex;
   padding: 0;
   margin: 0;

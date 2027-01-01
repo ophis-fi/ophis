@@ -1,5 +1,7 @@
 import styled from 'styled-components/macro'
 
+export { default as logo } from '@cowprotocol/assets/images/logo-icon-cow.svg'
+
 export const Header = styled.header`
   display: flex;
   align-items: center;
@@ -10,8 +12,14 @@ export const Header = styled.header`
   padding: 8px 20px;
   margin: 0 auto;
   background: ${({ theme }) => (theme.darkMode ? theme.background : '#fafafb')};
+  --ophis-nav-surface: ${({ theme }) => (theme.darkMode ? theme.bg2 : '#f2f2f3')};
   --cow-font-family-primary: var(--ophis-font-body, Geist, system-ui, sans-serif);
   font-family: var(--cow-font-family-primary);
+  /* Keep the same breakpoint on short and scrollable pages. */
+  body:has(&):not(.noScroll) {
+    --scrollbarWidth: 8px;
+    overflow-y: scroll;
+  }
   button {
     font-family: inherit;
   }
@@ -36,7 +44,7 @@ export const Header = styled.header`
     margin-inline: auto;
     border: 1px solid ${({ theme }) => (theme.darkMode ? theme.border : '#e8e8ea')};
     border-radius: 24px;
-    background: ${({ theme }) => (theme.darkMode ? theme.bg2 : '#f2f2f3')};
+    background: var(--ophis-nav-surface);
   }
   > nav > div {
     gap: inherit;
@@ -102,7 +110,7 @@ export const Header = styled.header`
   }
   @media (min-width: 1151px) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(390px, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(492px, 1fr);
     > a {
       justify-self: start;
     }
@@ -147,29 +155,6 @@ export const Unavailable = styled.span.attrs({
   }
 `
 
-export const ViewModes = styled.div`
-  display: inline-flex;
-  flex: none;
-  padding: 3px;
-  background: ${({ theme }) => theme.bg2};
-  border-radius: 999px;
-  button {
-    min-height: 28px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: inherit;
-    background: transparent;
-    color: ${({ theme }) => theme.text};
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  button[aria-pressed='true'] {
-    background: ${({ theme }) => theme.paper};
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  }
-`
-
 export const Tools = styled.div`
   display: flex;
   align-items: center;
@@ -177,25 +162,13 @@ export const Tools = styled.div`
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
-  [data-solana-connect],
-  a[data-solana-account] {
-    min-height: 36px;
-    width: auto;
-    padding: 0 12px;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    background: ${({ theme }) => theme.text};
-    color: ${({ theme }) => theme.paper};
-    font-size: 14px;
-    text-decoration: none;
-  }
   @media (max-width: 720px) {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    gap: 4px;
   }
 `
 
-export const ThemeButton = styled.button`
+export const IconButton = styled.button`
   width: 36px;
   height: 36px;
   min-height: 36px;
@@ -203,7 +176,7 @@ export const ThemeButton = styled.button`
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: ${({ theme }) => theme.bg2};
+  background: var(--ophis-nav-surface);
   color: ${({ theme }) => theme.text};
   cursor: pointer;
 `
@@ -212,8 +185,8 @@ export const NetworkSlot = styled.div`
   &:empty {
     display: none;
   }
-  button[aria-haspopup='dialog'] {
-    background: ${({ theme }) => theme.bg2};
+  > div > button[aria-expanded] {
+    background: var(--ophis-nav-surface);
     border: 0;
     height: 36px;
     min-height: 36px;
@@ -229,7 +202,8 @@ export const NetworkSlot = styled.div`
     @media (max-width: 720px) {
       width: 36px;
       padding: 0 10px;
-      div {
+      > :is(div, span) {
+        display: block;
         position: absolute;
         width: 1px;
         height: 1px;

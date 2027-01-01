@@ -1,7 +1,4 @@
-import React, { useState, createRef } from 'react'
-
-import { useMediaQuery } from '@cowprotocol/common-hooks'
-import { Media } from '@cowprotocol/ui'
+import React, { useState, useRef } from 'react'
 
 import IMAGE_CARRET_DOWN from 'assets/img/carret-down.svg'
 import { MenuFlyout, Content, MenuSection, MenuTitle, ButtonMenuItem } from 'components/common/MenuDropdown/styled'
@@ -21,20 +18,26 @@ interface MenuProps {
 }
 
 export function MenuItemsPanel({ title, children }: MenuProps): React.ReactNode {
-  const isLargeAndUp = useMediaQuery(Media.LargeAndUp(false))
-  const node = createRef<HTMLOListElement>()
+  const node = useRef<HTMLDivElement>(null)
   const [showMenu, setShowMenu] = useState(false)
 
   const handleOnClick = (): void => {
     setShowMenu((showMenu) => !showMenu)
   }
 
-  useOnClickOutside(node, () => isLargeAndUp && setShowMenu(false)) // only trigger on large screens
+  useOnClickOutside(node, () => setShowMenu(false))
+
+  const closeOnEscape = (event: React.KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !showMenu) return
+    event.stopPropagation()
+    setShowMenu(false)
+    node.current?.querySelector('button')?.focus()
+  }
 
   return (
-    <MenuFlyout ref={node as never}>
-      <ButtonMenuItem onClick={handleOnClick} className={showMenu ? 'expanded' : ''}>
-        {title} <SVG src={IMAGE_CARRET_DOWN} description="dropdown icon" className={showMenu ? 'expanded' : ''} />
+    <MenuFlyout ref={node} onKeyDown={closeOnEscape}>
+      <ButtonMenuItem aria-expanded={showMenu} onClick={handleOnClick} className={showMenu ? 'expanded' : ''}>
+        {title} <SVG src={IMAGE_CARRET_DOWN} aria-hidden className={showMenu ? 'expanded' : ''} />
       </ButtonMenuItem>
       {showMenu && <Content onClick={handleOnClick}>{children}</Content>}
     </MenuFlyout>

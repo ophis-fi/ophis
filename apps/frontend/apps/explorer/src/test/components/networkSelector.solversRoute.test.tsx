@@ -86,10 +86,10 @@ describe('NetworkSelector on /solvers', () => {
       </MemoryRouter>,
     )
 
-    const mainnetLabel = CHAIN_INFO[SupportedChainId.MAINNET].label.toLowerCase()
+    const mainnetLabel = CHAIN_INFO[SupportedChainId.MAINNET].label
     const arbitrumLabel = CHAIN_INFO[SupportedChainId.ARBITRUM_ONE].label
 
-    fireEvent.click(screen.getByText(mainnetLabel))
+    fireEvent.click(screen.getByRole('button', { name: mainnetLabel }))
     fireEvent.click(screen.getByText(arbitrumLabel))
 
     await waitFor(() => {
@@ -111,7 +111,7 @@ describe('NetworkSelector on /solvers', () => {
       </MemoryRouter>,
     )
 
-    const mainnetLabel = CHAIN_INFO[SupportedChainId.MAINNET].label.toLowerCase()
+    const mainnetLabel = CHAIN_INFO[SupportedChainId.MAINNET].label
     const arbitrumLabel = CHAIN_INFO[SupportedChainId.ARBITRUM_ONE].label
 
     fireEvent.click(screen.getByText(mainnetLabel))
@@ -136,7 +136,7 @@ describe('NetworkSelector on /solvers', () => {
       </MemoryRouter>,
     )
 
-    const arbitrumLabel = CHAIN_INFO[SupportedChainId.ARBITRUM_ONE].label.toLowerCase()
+    const arbitrumLabel = CHAIN_INFO[SupportedChainId.ARBITRUM_ONE].label
     const mainnetOptionLabel = CHAIN_INFO[SupportedChainId.MAINNET].label
 
     fireEvent.click(screen.getByText(arbitrumLabel))
@@ -165,7 +165,7 @@ describe('NetworkSelector on /solvers', () => {
       </MemoryRouter>,
     )
 
-    const arbitrumLabel = CHAIN_INFO[SupportedChainId.ARBITRUM_ONE].label.toLowerCase()
+    const arbitrumLabel = CHAIN_INFO[SupportedChainId.ARBITRUM_ONE].label
     const baseLabel = CHAIN_INFO[SupportedChainId.BASE].label
 
     fireEvent.click(screen.getByText(arbitrumLabel))

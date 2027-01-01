@@ -194,7 +194,7 @@ export const SelectorControls = styled.button<{ $isChainIdUnsupported: boolean; 
       border: 2px solid ${transparentize(theme.danger, 0.5)}!important;
     `}
 `
-export const SelectorLogo = styled.img<{ interactive?: boolean }>`
+export const SelectorLogo = styled.img.attrs({ alt: '' })<{ interactive?: boolean }>`
   flex-shrink: 0;
   --size: 24px;
   width: var(--size);

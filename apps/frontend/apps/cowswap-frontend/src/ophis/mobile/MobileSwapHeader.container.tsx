@@ -21,8 +21,8 @@ import { parameterizeTradeRoute, TradeWidgetLinks, useTradeRouteContext } from '
 import { Routes } from 'common/constants/routes'
 import { useNavigate } from 'common/hooks/useNavigate'
 
-import * as styledEl from './MobileSwapHeader.styled'
 import { headerNetworkHostAtom, proSwapViewAtom } from './swapView.atoms'
+import * as styledEl from './TradingTools.styled'
 
 import { isNativeSolanaSwapSearch, useIsOphisSwap } from '../hooks/useIsOphisSwap'
 import { PRIVATE_SWAP_DOCUMENT } from '../privateSwap/privateSwapSession.utils'
@@ -74,7 +74,7 @@ export function MobileSwapHeader(): ReactNode {
   return (
     <styledEl.Header data-testid="mobile-swap-header">
       <Link to="/" aria-label="Ophis home">
-        <img src="/ophis-icon-mono-dark.svg" alt="" />
+        <img src={styledEl.logo} alt="" />
         <span>
           <Trans>Ophis</Trans>
         </span>

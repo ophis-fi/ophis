@@ -250,7 +250,8 @@ async function checkTradingNavigation(engine) {
         await active(name)
       }
       if (process.env.REACT_APP_HYPEREVM_ENABLED === 'true') {
-        await page.goto(base + '/#/999/swap')
+        await page.locator('#input-currency-input').waitFor()
+        await page.goto(base + '/#/999/swap/HYPE/0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb')
         await header.getByRole('link', { name: 'Explorer' }).and(header.locator('[href$="/hyperevm"]')).waitFor()
         for (const name of ['Limit', 'TWAP']) assert.ok(await link(name).isDisabled())
         await page.locator('#input-currency-input').waitFor()

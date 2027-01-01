@@ -22,6 +22,21 @@ export const ScrollBarStyle = css`
 `
 
 export const GlobalStyle = createGlobalStyle`
+  @font-face {
+    font-family: Geist;
+    src: url('/fonts/geist-sans-variable.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
+  /* Keep the same WebKit viewport width when the mobile menu locks scrolling. */
+  html:has(.mobile-menu) {
+    overflow-y: scroll;
+  }
+  body:has(.mobile-menu) {
+    --scrollbarWidth: 8px;
+    height: 100dvh;
+  }
   html {
     height: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -68,7 +83,6 @@ export const GlobalStyle = createGlobalStyle`
 
 export const MainWrapper = styled.div`
   --pageMaxWidth: 140rem;
-  max-width: var(--pageMaxWidth);
   width: 100%;
   min-height: 100vh;
   height: auto;
@@ -87,8 +101,15 @@ export const MainWrapper = styled.div`
     flex-grow: 1;
   }
 
-  header {
-    margin-left: 0;
-    margin-right: 0;
+  > header {
+    position: relative;
+    z-index: 5;
+    > a {
+      z-index: 6;
+    }
+  }
+
+  > :not(header) {
+    width: min(100%, var(--pageMaxWidth));
   }
 `
