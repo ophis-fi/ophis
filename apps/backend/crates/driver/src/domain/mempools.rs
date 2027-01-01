@@ -31,6 +31,7 @@ use {
 const GAS_PRICE_BUMP_PCT: u64 = 13;
 
 // Keep a same-nonce cancellation inside the approved HyperEVM signer ceiling.
+pub(crate) const HYPEREVM_GAS_LIMIT: u64 = 1_000_000;
 pub(crate) const HYPEREVM_FEE_LIMIT: u128 = 2_500_000_000;
 pub(crate) const HYPEREVM_SUBMIT_LIMIT: u128 =
     HYPEREVM_FEE_LIMIT * 100 / (100 + GAS_PRICE_BUMP_PCT as u128);

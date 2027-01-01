@@ -4,32 +4,52 @@ This directory contains the fork tests and supervised runtime for chain 999.
 It does not register HyperEVM with any public service. The checkpoint is for a
 disposable database only. Never reuse that checkpoint to start a mainnet index.
 
-The exact-input pair is native HYPE and USDT0. For a sale, the wallet deposits
-HYPE into the existing EthFlow contract. For a purchase, the receiver gets
-native HYPE from settlement. WHYPE is the internal pool asset on both paths.
-HyperEVM orderbook validation rejects partial fills and native payouts to
-addresses with contract code, including delegated accounts. A wallet can call
-the old deposit contract directly, bypassing those API checks. Reconcile all
-such orders and their refund behavior before taking deposits.
+The exact-input market uses native HYPE and the ERC-20s listed in
+`crates/chain/src/hyperevm.rs`. HYPE sales use EthFlow deposits. Purchases
+deliver native HYPE. Only the pools and settlement use WHYPE. ERC-20
+sales use the vault relayer with an exact approval. HyperEVM rejects
+partial fills, unlisted tokens, balance transfers from the Balancer
+vault, hooks and native payouts to addresses with contract code, including
+delegated accounts. Direct deposits can bypass the API. Reconcile those
+orders and their refund behavior before taking deposits.
 
-The driver pins one block hash for both Ophis solvers in each auction or quote
-batch. Both read Multicall3 at that hash and reject a missing or stale snapshot
-after five seconds. Each submits its best eligible single-pool proposal for
-full driver simulation.
+The driver pins one block hash for both Ophis solvers in each auction or
+quote batch. Each solver makes up to two Multicall3 reads, with at most
+24 calls per read. Both reject a missing snapshot or one aged five seconds.
+The first read compares direct pools with first legs. The second prices
+each second pool at the largest intermediate amount it can quote. A few
+thin pools have individual input ceilings because crossing empty ticks can
+exhaust the shared quote call. Other pools remain eligible. Each solver
+submits its best eligible proposal for full driver simulation.
 
-The first Ophis solver evaluates [Project X](https://www.prjx.com/),
+For direct swaps the first Ophis solver evaluates [Project X](https://www.prjx.com/),
 [HyperSwap](https://docs.hyperswap.exchange/docs/amm/contracts/hyper-evm/v3/),
 [Ramses](https://docs.ramses.exchange/pages/contract-addresses),
 [Hybra V3](https://hybra-foundation.gitbook.io/hybra-foundation/security/contracts)
-and [UltraSolid V3](https://app.ultrasolid.xyz/). UltraSolid uses only the
-0.05% pool and the direct V3 router. The universal router is excluded.
+and [UltraSolid V3](https://app.ultrasolid.xyz/).
 The second evaluates [KittenSwap](https://docs.kittenswap.finance/tokenomics/deployed-contracts),
-Hybra V4, [WOOFi](https://learn.woo.org/dev-docs/references/readme/hyperevm)
-and [Nest](https://docs.usenest.xyz/protocol-and-security/contracts).
-Both instances use one engine and one settlement signer. The driver accepts
-only canonical single-pool calls tied to one fulfillment, with zero native call
-value and the configured settlement as recipient. The two-pool route through
-USDC is a separate fork test.
+Hybra V4, [WOOFi](https://learn.woo.org/dev-docs/references/readme/hyperevm),
+[Nest](https://docs.usenest.xyz/protocol-and-security/contracts) and the
+[Curve StableSwap NG](https://docs.curve.finance/developer/integration/stableswap-ng/)
+WHYPE and beHYPE pool. Verify pool 37 against the Hyperliquid StableSwap
+[factory](https://docs.curve.finance/deployments.json) before changing it.
+The pool holds WHYPE at index 0 and beHYPE at index 1. Ophis uses
+the five-argument exchange with settlement as the receiver.
+For two-pool swaps the first tests WHYPE as an intermediate asset, and
+the second tests USDC and USDT0. Either leg can use any listed venue
+with a matching entry in `crates/shared/src/hyperevm/markets.rs`.
+Liquidity, fees and successful simulation determine which quotes are available.
+
+Both instances use one engine and one settlement signer. Each proposal
+has one full fill. The driver and signer check the exact inputs, routers,
+tiers, zero call values, minimum outputs and settlement recipient. A
+second pool can spend only the amount guaranteed by the first swap.
+The intermediate approval must equal that amount and name the second router.
+
+With the unsigned local stack on loopback and quote verification enforced,
+run `node apps/backend/crates/e2e/tests/hyperevm_routing.cjs --read-only-live`
+from the repository root. This exercises the orderbook, driver, solver and
+settlement simulation. It does not sign or post orders.
 
 ## Private runtime
 

@@ -104,10 +104,17 @@ impl NativePriceEstimator {
         } else {
             (*token, self.native_token)
         };
+        let in_amount = if self.chain == chain::Chain::HyperEvmMainnet {
+            chain::hyperevm::reference_amount(*token)
+                .and_then(|amount| NonZeroU256::try_from(amount).ok())
+                .unwrap_or(self.price_estimation_amount)
+        } else {
+            self.price_estimation_amount
+        };
         Query {
             sell_token,
             buy_token,
-            in_amount: self.price_estimation_amount,
+            in_amount,
             kind: OrderKind::Sell,
             verification: Default::default(),
             block_dependent: false,
@@ -627,6 +634,27 @@ mod tests {
         // over from that version and was wrong relative to the current SELL
         // direction.
         assert_eq!(result.unwrap(), 0.123456789);
+    }
+
+    #[test]
+    fn hyperevm_uses_token_units_for_native_pricing() {
+        use chain::hyperevm::*;
+        let source = NativePriceEstimator::new(
+            Arc::new(MockPriceEstimating::new()),
+            WRAPPED,
+            NonZeroU256::ONE,
+            chain::Chain::HyperEvmMainnet,
+        );
+        for (token, amount) in [
+            (USDC, 100_000_000u128),
+            (UBTC, 10_000),
+            (UETH, 4_000_000_000_000_000),
+        ] {
+            let query = source.query(&token, HEALTHY_PRICE_ESTIMATION_TIME);
+            assert_eq!(query.sell_token, token);
+            assert_eq!(query.buy_token, WRAPPED);
+            assert_eq!(query.in_amount.get(), U256::from(amount));
+        }
     }
 
     #[tokio::test]

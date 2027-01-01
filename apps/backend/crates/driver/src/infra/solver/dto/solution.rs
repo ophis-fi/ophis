@@ -42,15 +42,23 @@ fn required_custom_amounts(
         return Ok(None);
     }
     let arc_v4 = protected_interactions.as_slice() == [shared::arc_routes::V4_ROUTER];
+    let two_pool = chain_id == 999 && protected_interactions.len() == 2;
     if solution.trades.len() != 1
         || !solution.pre_interactions.is_empty()
-        || solution.interactions.len() != if arc_v4 { 2 } else { 1 }
+        || solution.interactions.len()
+            != if two_pool {
+                3
+            } else if arc_v4 {
+                2
+            } else {
+                1
+            }
         || !solution.post_interactions.is_empty()
-        || protected_interactions.len() != 1
+        || (!two_pool && protected_interactions.len() != 1)
     {
         return Err(super::Error(
             "protected direct-liquidity solutions require exactly one fulfillment and one \
-             interaction"
+             interaction sequence"
                 .to_owned(),
         ));
     }
@@ -63,7 +71,7 @@ fn required_custom_amounts(
     let sell = alloy::primitives::Address::from(order.sell.token.as_erc20(weth));
     let buy = alloy::primitives::Address::from(order.buy.token.as_erc20(weth));
     let arc_v4_input = if arc_v4 {
-        // The only multi-interaction exception: exactly the sold ERC20's
+        // Arc multi-interaction exception: exactly the sold ERC20's
         // transfer first, then the protected v4 router. Both calls undergo
         // canonical calldata and fulfillment-bound amount checks below.
         let [
@@ -241,6 +249,17 @@ impl Solutions {
                     weth,
                     solver.eth.chain().id(),
                 )?;
+                // Validate the entire two-pool bundle before consuming the DTO.
+                // The intermediate approval is never valid as a standalone call.
+                let hyper_hops = solver.eth.chain().id() == 999 && solution.interactions.len() == 3;
+                if hyper_hops {
+                    super::super::hyperevm::validate_hops(
+                        &solution.interactions,
+                        required_custom_amounts,
+                        *solver.eth.contracts().settlement().address(),
+                    )
+                    .map_err(|err| super::Error(err.to_string()))?;
+                }
                 competition::Solution::new(
                     competition::solution::Id::new(solution.id),
                     solution
@@ -417,7 +436,7 @@ impl Solutions {
                                 // Defense-in-depth on top of per-solver
                                 // ALLOWLISTs in solvers/src/infra/dex/*.
                                 let chain_id = solver.eth.chain().id();
-                                if let Err(err) =
+                                if !hyper_hops && let Err(err) =
                                     competition::solution::custom_allowlist::validate_with_settlement(
                                         &custom, chain_id, required_custom_amounts,
                                         Some(*solver.eth.contracts().settlement().address()),

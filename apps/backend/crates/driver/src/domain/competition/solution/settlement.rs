@@ -180,7 +180,7 @@ impl Settlement {
         )
         .await?;
         let price = eth.gas_price().await?;
-        let gas = Gas::new(gas, eth.block_gas_limit())?;
+        let gas = Gas::new(gas, eth.block_gas_limit(), eth.chain().id())?;
 
         // Ensure that the solver has sufficient balance for the settlement to be mined
         // even if the gas price keeps climbing during the tx submission.
@@ -438,7 +438,11 @@ pub struct Gas {
 impl Gas {
     /// Computes settlement gas parameters given estimates for gas and gas
     /// price.
-    pub fn new(estimate: eth::Gas, block_limit: eth::Gas) -> Result<Self, solution::Error> {
+    pub fn new(
+        estimate: eth::Gas,
+        block_limit: eth::Gas,
+        chain_id: u64,
+    ) -> Result<Self, solution::Error> {
         // We don't allow for solutions to take up more than half of the block's gas
         // limit. This is to ensure that block producers attempt to include the
         // settlement transaction in the next block as long as it is reasonably
@@ -450,6 +454,14 @@ impl Gas {
         // whose gas limit exceed the remaining space (without simulating the actual
         // gas required).
         let max_gas = eth::Gas(block_limit.0 / eth::U256::from(2));
+        // Cap the buffer before checking the balance or reserving gas.
+        let max_gas = if chain_id == 999 {
+            max_gas.min(eth::Gas(eth::U256::from(
+                domain::mempools::HYPEREVM_GAS_LIMIT,
+            )))
+        } else {
+            max_gas
+        };
         if estimate > max_gas {
             return Err(solution::Error::GasLimitExceeded(estimate, max_gas));
         }
@@ -474,4 +486,20 @@ impl Gas {
     pub fn required_balance(&self, max_fee_per_gas: U256) -> eth::Ether {
         self.limit * max_fee_per_gas.into()
     }
+}
+
+#[test]
+fn hyperevm_buffers_only_within_the_signer_and_block_limits() {
+    let gas = |value: u64| eth::Gas(eth::U256::from(value));
+    let block = gas(3_000_000);
+    assert_eq!(
+        Gas::new(gas(600_000), block, 999).unwrap().limit,
+        gas(1_000_000)
+    );
+    assert_eq!(
+        Gas::new(gas(600_000), block, 10).unwrap().limit,
+        gas(1_200_000)
+    );
+    assert!(Gas::new(gas(1_000_001), block, 999).is_err());
+    assert!(Gas::new(gas(600_000), gas(1_000_000), 999).is_err());
 }

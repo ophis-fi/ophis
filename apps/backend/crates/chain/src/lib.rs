@@ -4,6 +4,8 @@ use {
     std::{error::Error, fmt::Display, time::Duration},
 };
 
+pub mod hyperevm;
+
 /// Represents each available chain
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[repr(u64)]
@@ -110,7 +112,7 @@ impl Chain {
             | Self::Robinhood => U256::from(10u128.pow(17)),
             Self::Arc => U256::from(1_000_000u64), // 1 USDC through its ERC20 interface
             Self::Gnosis | Self::Avalanche => U256::from(10u128.pow(18)),
-            // Driver native pricing sells the counterasset. The 999 solver only accepts USDT0.
+            // Default six-decimal probe. Listed assets have individual reference amounts.
             Self::HyperEvmMainnet => U256::from(100_000_000u64),
             Self::Polygon | Self::Plasma => U256::from(10u128.pow(20)),
             Self::Hardhat => {

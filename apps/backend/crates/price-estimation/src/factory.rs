@@ -211,7 +211,11 @@ impl<'a> PriceEstimatorFactory<'a> {
                 Ok((
                     name.clone(),
                     Arc::new(InstrumentedPriceEstimator::new(
-                        native::Forwarder::new(self.components.http_factory.create(), url.clone()),
+                        native::Forwarder::new(
+                            self.components.http_factory.create(),
+                            url.clone(),
+                            self.network.chain,
+                        ),
                         name,
                     )),
                 ))

@@ -589,13 +589,46 @@ impl OrderValidating for OrderValidator {
             return Err(PartialValidationError::InvalidNativeSellToken);
         }
 
-        // A simulated balance credit cannot prove that a contract accepts the payout stipend.
+        if self.hyperevm_checks.is_some() {
+            if order.sell_token_balance != SellTokenSource::Erc20 {
+                return Err(PartialValidationError::UnsupportedSellTokenSource(
+                    order.sell_token_balance,
+                ));
+            }
+            // Only EthFlow may sell the pool representation of native HYPE.
+            let native_sell = order.sell_token == crate::hyperevm::WRAPPED;
+            if order.kind != OrderKind::Sell
+                || order.buy_token == crate::hyperevm::WRAPPED
+                || native_sell != (order.signing_scheme == SigningScheme::Eip1271)
+            {
+                return Err(PartialValidationError::UnsupportedOrderType);
+            }
+            for token in [order.sell_token, order.buy_token] {
+                if token != BUY_ETH_ADDRESS && crate::hyperevm::reference_amount(token).is_none() {
+                    return Err(PartialValidationError::UnsupportedToken {
+                        token,
+                        reason: "unlisted HyperEVM asset".into(),
+                    });
+                }
+            }
+        }
+
+        // A simulated balance credit cannot prove that a contract accepts the
+        // payout stipend.
         if order.buy_token == BUY_ETH_ADDRESS
             && let Some(reader) = &self.hyperevm_checks
         {
-            let receiver = if order.receiver.is_zero() { order.owner } else { order.receiver };
+            let receiver = if order.receiver.is_zero() {
+                order.owner
+            } else {
+                order.receiver
+            };
             if receiver.is_zero()
-                || reader.code_size(receiver).await.map_err(PartialValidationError::Other)? != 0
+                || reader
+                    .code_size(receiver)
+                    .await
+                    .map_err(PartialValidationError::Other)?
+                    != 0
             {
                 return Err(PartialValidationError::UnsupportedNativeReceiver);
             }
@@ -667,7 +700,18 @@ impl OrderValidating for OrderValidator {
             OrderCreationAppData::Full { full } => validate(full)?,
         };
 
-        let interactions = self.custom_interactions(&app_data.protocol.hooks);
+        let protocol = &app_data.protocol;
+        if self.hyperevm_checks.is_some()
+            && (!protocol.hooks.pre.is_empty()
+                || !protocol.hooks.post.is_empty()
+                || !protocol.wrappers.is_empty()
+                || protocol.flashloan.is_some())
+        {
+            return Err(AppDataValidationError::Invalid(anyhow!(
+                "HyperEVM does not support hooks, wrappers or flashloans"
+            )));
+        }
+        let interactions = self.custom_interactions(&protocol.hooks);
 
         Ok(OrderAppData {
             inner: app_data,
@@ -683,6 +727,13 @@ impl OrderValidating for OrderValidator {
         settlement_contract: Address,
         full_app_data_override: Option<String>,
     ) -> Result<(Order, Option<Quote>), ValidationError> {
+        // The API quotes EthFlow orders, but the deposits themselves originate
+        // on chain.
+        if self.hyperevm_checks.is_some() && order.sell_token == crate::hyperevm::WRAPPED {
+            return Err(ValidationError::Partial(
+                PartialValidationError::UnsupportedOrderType,
+            ));
+        }
         // Happens before signature verification because a miscalculated app data hash
         // by the API user would lead to being unable to validate the signature below.
         let app_data = self.validate_app_data(&order.app_data, &full_app_data_override)?;
@@ -1256,7 +1307,8 @@ mod tests {
         let validator = validator.with_hyperevm_checks(Arc::new(reader));
         let payout = |receiver| PreOrderData {
             owner: contract,
-            sell_token: Address::repeat_byte(0x31),
+            sell_token: crate::hyperevm::USDC,
+            kind: OrderKind::Sell,
             buy_token: BUY_ETH_ADDRESS,
             receiver,
             valid_to: legit_valid_to,
@@ -1269,20 +1321,110 @@ mod tests {
             ));
         }
         assert!(matches!(
-            validator.partial_validate(payout(Address::repeat_byte(0x34))).await,
+            validator
+                .partial_validate(payout(Address::repeat_byte(0x34)))
+                .await,
             Err(PartialValidationError::Other(_))
         ));
-        assert!(validator.partial_validate(payout(Address::repeat_byte(0x35))).await.is_ok());
+        assert!(
+            validator
+                .partial_validate(payout(Address::repeat_byte(0x35)))
+                .await
+                .is_ok()
+        );
         assert!(matches!(
-            validator.partial_validate(PreOrderData {
-                class: OrderClass::Limit,
-                partially_fillable: true,
-                ..payout(Address::repeat_byte(0x35))
-            }).await,
+            validator
+                .partial_validate(PreOrderData {
+                    class: OrderClass::Limit,
+                    partially_fillable: true,
+                    ..payout(Address::repeat_byte(0x35))
+                })
+                .await,
             Err(PartialValidationError::UnsupportedOrderType)
+        ));
+        let swap = PreOrderData {
+            buy_token: crate::hyperevm::USDT0,
+            ..payout(Address::repeat_byte(0x35))
+        };
+        assert!(matches!(
+            validator
+                .partial_validate(PreOrderData {
+                    kind: OrderKind::Buy,
+                    ..swap
+                })
+                .await,
+            Err(PartialValidationError::UnsupportedOrderType)
+        ));
+        assert!(validator.partial_validate(swap).await.is_ok());
+        let token_sale = || PreOrderData {
+            buy_token: crate::hyperevm::USDT0,
+            ..payout(contract)
+        };
+        assert!(matches!(
+            validator
+                .partial_validate(PreOrderData {
+                    sell_token_balance: SellTokenSource::External,
+                    ..token_sale()
+                })
+                .await,
+            Err(PartialValidationError::UnsupportedSellTokenSource(_))
+        ));
+        for (sell_token, signing_scheme, valid) in [
+            (crate::hyperevm::USDC, SigningScheme::Eip1271, false),
+            (crate::hyperevm::USDC, SigningScheme::PreSign, true),
+            (crate::hyperevm::WRAPPED, SigningScheme::Eip712, false),
+            (crate::hyperevm::WRAPPED, SigningScheme::Eip1271, true),
+        ] {
+            assert_eq!(
+                validator
+                    .partial_validate(PreOrderData {
+                        sell_token,
+                        signing_scheme,
+                        ..token_sale()
+                    })
+                    .await
+                    .is_ok(),
+                valid
+            );
+        }
+        let with_hook = OrderCreationAppData::Full {
+            full: json!({"metadata":{"hooks":{"pre":[{
+                "target":contract,"callData":"0x0102","gasLimit":"100000"
+            }]}}})
+            .to_string(),
+        };
+        assert!(matches!(
+            validator.validate_app_data(&with_hook, &None),
+            Err(AppDataValidationError::Invalid(_))
+        ));
+        assert!(matches!(
+            validator
+                .validate_and_construct_order(
+                    OrderCreation {
+                        sell_token: crate::hyperevm::WRAPPED,
+                        ..Default::default()
+                    },
+                    &Default::default(),
+                    Default::default(),
+                    None
+                )
+                .await,
+            Err(ValidationError::Partial(
+                PartialValidationError::UnsupportedOrderType
+            ))
+        ));
+        assert!(matches!(
+            validator
+                .partial_validate(PreOrderData {
+                    sell_token: Address::repeat_byte(0x31),
+                    ..payout(contract)
+                })
+                .await,
+            Err(PartialValidationError::UnsupportedToken { .. })
         ));
         let mut validator = validator;
         validator.hyperevm_checks = None;
+        assert!(validator.validate_app_data(&with_hook, &None).is_ok());
         assert!(validator.partial_validate(payout(contract)).await.is_ok());
         let result = validator
             .partial_validate(PreOrderData {
