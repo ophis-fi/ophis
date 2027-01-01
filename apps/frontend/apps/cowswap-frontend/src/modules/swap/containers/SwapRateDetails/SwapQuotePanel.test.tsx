@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
-import { OrderKind } from '@cowprotocol/cow-sdk'
+import { HYPEREVM_USDT0, NATIVE_CURRENCY_ADDRESS, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { OrderKind, OrderQuoteResponse } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { i18n } from '@lingui/core'
@@ -24,7 +25,12 @@ jest.mock('common/pure/Modal', () => ({ CowModal: () => null }))
 jest.mock('common/pure/NewModal', () => ({ NewModal: () => null }))
 jest.mock('modules/usdAmount', () => ({ useUsdAmount: () => ({ value: null }) }))
 jest.mock('cowSdk', () => ({ solverRegistryEnvironment: (): string => 'prod' }))
-jest.mock('./useSettledPair', () => ({ useSettledPair: jest.fn() }))
+jest.mock('./useSettledPair', () => ({ useSettledPair: () => ({ data: null, failed: false }) }))
+jest.mock('@cowprotocol/common-utils', () => ({
+  ...jest.requireActual('@cowprotocol/common-utils'),
+  isSupportedChainId: (id: number) => id === 1 || id === mockHype.chainId,
+  getWrappedToken: (token: Token) => (token === mockHype ? mockWrapped : token),
+}))
 jest.mock('@cowprotocol/tokens', () => ({ TokenLogo: () => null }))
 jest.mock('common/hooks/useSolversInfo', () => ({ useSolversInfo: (): Record<string, never> => ({}) }))
 
@@ -110,4 +116,27 @@ it.each(['Circle CCTP', 'TENET'])('expands %s fee details and offers route compa
   expect(screen.getByText('0.1 USDC')).toBeTruthy()
   fireEvent.click(screen.getByText('Compare other routes'))
   expect(compare).toHaveBeenCalledTimes(1)
+})
+
+const mockHype = new Token(HYPEREVM_USDT0.chainId, NATIVE_CURRENCY_ADDRESS, 18, 'HYPE')
+const mockWrapped = new Token(mockHype.chainId, '0x' + '5'.repeat(40), 18, 'WHYPE')
+it.each([
+  [mockHype, HYPEREVM_USDT0, undefined, 'Awaiting a quote for this order.'],
+  [mockHype, HYPEREVM_USDT0, mockWrapped, 'Solvers compete for your order. The final route is chosen at settlement.'],
+  [WETH_MAINNET, USDC_MAINNET, WETH_MAINNET, 'The orderbook did not publish a venue path for this quote.'],
+] as const)('shows the selected asset without a venue graph, case %#', (sell, buy, reported, message) => {
+  const panel = document.createElement('div')
+  const quote = reported && ({ id: 7259, quote: { sellToken: reported.address } } as OrderQuoteResponse)
+  render(
+    <I18nProvider i18n={i18n}>
+      <ThemeProvider theme={getCowswapTheme(false)}>
+        <SwapQuotePanelContext.Provider value={panel}>
+          <SwapQuotePanel {...{ sell, buy, quote }}>{() => null}</SwapQuotePanel>
+        </SwapQuotePanelContext.Provider>
+      </ThemeProvider>
+    </I18nProvider>,
+  )
+  expect(within(panel).getByText(message)).toBeTruthy()
+  expect(within(panel).getByText(sell === mockHype ? 'HYPE' : 'WETH')).toBeTruthy()
+  expect(Boolean(within(panel).queryByText('Quote ID 7259'))).toBe(Boolean(quote))
 })
