@@ -1,6 +1,7 @@
 import React, { ReactNode, Suspense, useCallback, useMemo } from 'react'
 
 import ICON_ORDERS from '@cowprotocol/assets/svg/orders.svg'
+import { HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { useFeatureFlags, useTheme, useMediaQuery } from '@cowprotocol/common-hooks'
 import { isInjectedWidget, isSellOrder, isSupportedChainId, maxAmountSpend } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
@@ -307,7 +308,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
             {isOphisMobileSwap ? (
               <>
                 {isMobileSwap ? (
-                  <TradeWidgetLinks isDropdown />
+                  chainId !== HYPEREVM_CHAIN_ID && <TradeWidgetLinks isDropdown />
                 ) : (
                   <styledEl.SwapTitle>
                     <Trans>Swap</Trans>

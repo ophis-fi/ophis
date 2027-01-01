@@ -5,13 +5,12 @@ import { isInjectedWidget } from '@cowprotocol/common-utils'
 import { useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
 import { OphisFooter } from 'ophis/components/OphisFooter'
-import { OphisHeader } from 'ophis/components/OphisHeader'
 import { ScrollToTop } from 'ophis/components/ScrollToTop'
 import { useIsOphisSwap } from 'ophis/hooks/useIsOphisSwap'
 import { useOphisWalletFlag } from 'ophis/hooks/useOphisWalletFlag'
 import { MobileSwapHeader } from 'ophis/mobile/MobileSwapHeader.container'
 import { MobileSwapTheme } from 'ophis/mobile/MobileSwapTheme.container'
-import { Link, useLocation, useMatch } from 'react-router'
+import { useLocation } from 'react-router'
 import styled from 'styled-components/macro'
 
 // Ophis: route-aware chrome.
@@ -20,14 +19,12 @@ import styled from 'styled-components/macro'
 // Cowswap's AppMenu, hiring banner, cow scene, snowfall, AMM banner are
 // dropped wholesale. See apps/frontend/.ophis-divergences.md.
 
-import { AccountElement } from 'legacy/components/Header/AccountElement'
 import { URLWarning } from 'legacy/components/Header/URLWarning'
 
 import { OrdersPanel } from 'modules/account'
 import { useInjectedWidgetMetaData } from 'modules/injectedWidget'
 import { useInitializeUtm } from 'modules/utm'
 
-import { Routes } from 'common/constants/routes'
 import { InvalidLocalTimeWarning } from 'common/containers/InvalidLocalTimeWarning'
 import { useCustomTheme } from 'common/hooks/useCustomTheme'
 import { useGetMarketDimension } from 'common/hooks/useGetMarketDimension'
@@ -36,7 +33,6 @@ import { RecoveryBanner } from './RecoveryBanner'
 
 import { PageBackgroundContext, PageBackgroundVariant } from '../../contexts/PageBackgroundContext'
 import * as styledEl from '../App/styled'
-import { NetworkAndAccountControls } from '../NetworkAndAccountControls/NetworkAndAccountControls.container'
 
 // Initialize static analytics instance
 const pixel = initPixelAnalytics()
@@ -64,42 +60,6 @@ const OphisBodyWrapper = styled.div`
     margin: 0 auto;
   }
 `
-
-// Information pages have a direct link back to the trading workspace.
-const OpenTradeCTA = styled(Link)`
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.primary};
-  color: ${({ theme }) => theme.buttonTextCustom};
-  border-radius: 12px;
-  font-family: var(--ophis-font-body);
-  font-weight: 600;
-  font-size: 14px;
-  text-decoration: none;
-  transition:
-    filter 140ms ease-out,
-    transform 140ms ease-out;
-  &:hover,
-  &:focus-visible {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-  }
-  &:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-  }
-`
-
-// Hooks lives under /swap/hooks. Match whole segments so /advanced-orders stays a redirect.
-const TRADE_ROUTE_REGEX = /^\/(?:\d+\/)?(?:swap|limit|advanced|yield)(?:\/|$)/
-
-function useIsTradeRoute(): boolean {
-  const { pathname } = useLocation()
-  return TRADE_ROUTE_REGEX.test(pathname)
-}
 
 interface AppContainerProps {
   children: ReactNode | ReactNode[]
@@ -140,12 +100,8 @@ function useSubdomainRedirect(): void {
 
 export function AppContainer({ children }: AppContainerProps): ReactNode {
   useSubdomainRedirect()
-  const isTradeRoute = useIsTradeRoute()
   const isOphisSwap = useIsOphisSwap()
   const { pathname } = useLocation()
-  const isOtcRoute = !!useMatch({ path: Routes.OTC, end: false })
-  const isProfileRoute = !!useMatch(Routes.PROFILE)
-  const showTradingNavigation = isTradeRoute || isOtcRoute || isProfileRoute
   const { chainId, account } = useWalletInfo()
   const { walletName } = useWalletDetails()
   const cowAnalytics = useCowAnalytics()
@@ -216,22 +172,7 @@ export function AppContainer({ children }: AppContainerProps): ReactNode {
 
           <OrdersPanel />
 
-          {isOphisSwap ? (
-            <MobileSwapHeader />
-          ) : (
-            <OphisHeader
-              navigationHeader={showTradingNavigation ? MobileSwapHeader : undefined}
-              walletConnected={!!account && isTradeRoute}
-            >
-              {isTradeRoute ? (
-                <NetworkAndAccountControls />
-              ) : showTradingNavigation ? (
-                <AccountElement />
-              ) : (
-                <OpenTradeCTA to="/1/swap/_/_">Open Trade →</OpenTradeCTA>
-              )}
-            </OphisHeader>
-          )}
+          <MobileSwapHeader />
 
           <OphisBodyWrapper>
             {children}

@@ -24,6 +24,7 @@ export interface Web3StatusProps {
    * (e.g. the swap form's Connect Wallet button) can open the modal via Redux.
    */
   hideConnectButton?: boolean
+  compact?: boolean
 }
 
 export function Web3Status({
@@ -31,6 +32,7 @@ export function Web3Status({
   onClick,
   joinedLeft = false,
   hideConnectButton = false,
+  compact,
 }: Web3StatusProps): ReactNode {
   const connectionType = useConnectionType()
   const { account } = useWalletInfo()
@@ -51,6 +53,7 @@ export function Web3Status({
         connectWallet={toggleWalletModal}
         connectionType={connectionType}
         hideConnectButton={hideConnectButton}
+        compact={compact}
       />
       <WalletModal />
       <AccountSelectorModal />

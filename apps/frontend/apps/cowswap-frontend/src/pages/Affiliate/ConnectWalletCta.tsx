@@ -1,5 +1,7 @@
 import { lazy, ReactNode, Suspense } from 'react'
 
+import { isInjectedWidget } from '@cowprotocol/common-utils'
+
 import { Callout } from 'ophis/ds'
 import { Link, useLocation } from 'react-router'
 
@@ -52,17 +54,7 @@ export function AffiliateNetworkPicker({
   )
 }
 
-/**
- * On-page Connect Wallet button for the Profile and Partner pages.
- *
- * Those routes are not trade routes, so the header renders an "Open Trade" link
- * instead of the wallet controls, which means there is no Connect button to
- * point at and, crucially, no WalletModal host mounted. useToggleWalletModal
- * only flips a redux flag, so we also mount a hidden Web3Status here: it
- * self-hosts WalletModal + AccountSelectorModal, and Web3StatusInner renders
- * null under hideConnectButton so nothing visible is added. This is the
- * documented external-CTA pattern (see Web3StatusProps.hideConnectButton).
- */
+// Only embedded widgets lack the shared header and its wallet dialogs.
 export function ConnectWalletCta({
   children = 'Connect Wallet',
   solana = false,
@@ -84,7 +76,7 @@ export function ConnectWalletCta({
       <ActionButton type="button" onClick={toggleWalletModal}>
         {children}
       </ActionButton>
-      <Web3Status hideConnectButton />
+      {isInjectedWidget() && <Web3Status hideConnectButton />}
     </>
   )
 }

@@ -34,6 +34,7 @@ export interface Web3StatusInnerProps {
    * Connect CTA elsewhere and just want this slot to mount the WalletModal.
    */
   hideConnectButton?: boolean
+  compact?: boolean
 }
 
 export function Web3StatusInner(props: Web3StatusInnerProps): ReactNode {
@@ -105,9 +106,7 @@ export function Web3StatusInner(props: Web3StatusInnerProps): ReactNode {
       data-click-event={toCowSwapGtmEvent(connectWalletEvent)}
       faded={!account}
     >
-      <Text>
-        {isOphisMobileSwap ? <Trans>Connect</Trans> : <Trans>Connect wallet</Trans>}
-      </Text>
+      <Text>{props.compact || isOphisMobileSwap ? <Trans>Connect</Trans> : <Trans>Connect wallet</Trans>}</Text>
       <SVG src={ICON_WALLET} title={t`Wallet`} />
     </Web3StatusConnect>
   )

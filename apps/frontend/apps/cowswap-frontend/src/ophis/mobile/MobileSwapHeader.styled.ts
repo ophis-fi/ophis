@@ -9,8 +9,17 @@ export const Header = styled.header`
   min-height: 64px;
   padding: 8px 20px;
   margin: 0 auto;
-  background: ${({ theme }) => theme.background};
-  > a {
+  background: ${({ theme }) => (theme.darkMode ? theme.background : '#fafafb')};
+  --cow-font-family-primary: var(--ophis-font-body, Geist, system-ui, sans-serif);
+  font-family: var(--cow-font-family-primary);
+  button {
+    font-family: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  > a:any-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -18,22 +27,23 @@ export const Header = styled.header`
     text-decoration: none;
     font-size: 15px;
   }
-  nav {
+  > nav {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 2px;
     padding: 3px;
     margin-inline: auto;
-    border: 1px solid ${({ theme }) => theme.border};
+    border: 1px solid ${({ theme }) => (theme.darkMode ? theme.border : '#e8e8ea')};
     border-radius: 24px;
-    background: ${({ theme }) => theme.bg2};
+    background: ${({ theme }) => (theme.darkMode ? theme.bg2 : '#f2f2f3')};
   }
-  nav > div {
+  > nav > div {
     gap: inherit;
     padding: 0;
     background: transparent;
   }
-  nav a {
+  > nav :is(a, [role='link']) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -45,19 +55,22 @@ export const Header = styled.header`
     color: ${({ theme }) => (theme.darkMode ? theme.text4 : '#686d78')};
     text-decoration: none;
     font-size: 14px;
+    min-height: 38px;
+    font-weight: 500;
+    line-height: 1;
     padding: 8px 12px;
   }
-  nav a[aria-current='page'] {
+  > nav a[aria-current='page'] {
     color: ${({ theme }) => theme.text};
     background: ${({ theme }) => theme.paper};
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
-  nav .lucide {
+  > nav svg {
     flex: none;
   }
   @media (max-width: 1150px), (pointer: coarse) and (max-height: 500px) {
     flex-wrap: wrap;
-    nav {
+    > nav {
       flex: 1 0 100%;
       order: 3;
       justify-content: center;
@@ -68,16 +81,16 @@ export const Header = styled.header`
   @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
     padding: 8px 12px;
     gap: 4px;
-    nav {
+    > nav {
       flex-wrap: wrap;
       gap: 0;
       border: 0;
       background: transparent;
     }
-    nav > div {
+    > nav > div {
       display: contents;
     }
-    nav a {
+    > nav :is(a, [role='link']) {
       flex-direction: column;
       justify-content: center;
       gap: 3px;
@@ -89,7 +102,7 @@ export const Header = styled.header`
   }
   @media (min-width: 1151px) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(390px, 1fr);
     > a {
       justify-self: start;
     }
@@ -103,6 +116,34 @@ export const Header = styled.header`
     width: 24px;
     height: 24px;
     filter: ${({ theme }) => (theme.darkMode ? 'invert(1)' : 'none')};
+  }
+`
+
+export const Unavailable = styled.span.attrs({
+  role: 'link',
+  tabIndex: 0,
+  'aria-disabled': true,
+  'aria-description': 'Limit and TWAP orders are unavailable on this network.',
+})`
+  cursor: not-allowed;
+  &&[aria-disabled] {
+    color: ${({ theme }) => (theme.darkMode ? '#888d98' : '#858a95')};
+  }
+  &:is(:hover, :focus)::after {
+    content: attr(aria-description);
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    width: max-content;
+    max-width: 100%;
+    padding: 8px 12px;
+    white-space: normal;
+    line-height: 1.4;
+    border-radius: 8px;
+    background: ${({ theme }) => theme.text};
+    color: ${({ theme }) => theme.paper};
   }
 `
 
