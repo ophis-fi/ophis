@@ -83,9 +83,6 @@ export const GlobalStyle = createGlobalStyle`
 
 export const MainWrapper = styled.div`
   --pageMaxWidth: 140rem;
-  --gutter: max(0px, (100vw - var(--pageMaxWidth)) / 2);
-  box-sizing: border-box;
-  padding-inline: var(--gutter);
   width: 100%;
   min-height: 100vh;
   height: auto;
@@ -110,7 +107,9 @@ export const MainWrapper = styled.div`
     > a {
       z-index: 6;
     }
-    width: auto;
-    margin-inline: calc(-1 * var(--gutter));
+  }
+
+  > :not(header) {
+    width: min(100%, var(--pageMaxWidth));
   }
 `
