@@ -1,10 +1,38 @@
-import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId } from '@cowprotocol/cow-sdk'
 
 import { getDefillamaPriceChart, parseDefillamaPriceChart, pairChartPoints } from './getDefillamaPriceChart'
 
 const mockFetch = jest.fn()
 jest.mock('common/utils/fetch', () => ({ fetchWithRateLimit: () => (url: string) => mockFetch(url) }))
+
+it('matches HyperEVM history by contract and skips samples outside the half-hour window', async () => {
+  const sold = '0x5555555555555555555555555555555555555555'
+  const bought = '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb'
+  const coins = {
+    ['hyperevm:' + bought]: {
+      prices: [
+        { timestamp: 1200, price: 2 },
+        { timestamp: 7800, price: 3 },
+      ],
+    },
+    ['hyperevm:' + sold]: {
+      prices: [
+        { timestamp: 1000, price: 60 },
+        { timestamp: 4200, price: 64 },
+        { timestamp: 7900, price: 63 },
+      ],
+    },
+  }
+  mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ coins }) })
+  expect(await getDefillamaPriceChart(HYPEREVM_CHAIN_ID, sold, '1D', undefined, bought)).toEqual([
+    { time: 1000, value: 30 },
+    { time: 7900, value: 21 },
+  ])
+  expect(mockFetch).toHaveBeenCalledWith(
+    `https://coins.llama.fi/chart/hyperevm:${sold},hyperevm:${bought}?span=24&period=1h&searchWidth=1800`,
+  )
+})
 
 describe('Bitcoin price history', () => {
   const chain = AdditionalTargetChainId.BITCOIN

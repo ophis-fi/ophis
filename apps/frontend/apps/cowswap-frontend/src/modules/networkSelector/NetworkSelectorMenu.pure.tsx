@@ -6,6 +6,8 @@ import { AdditionalTargetChainId, TargetChainId } from '@cowprotocol/cow-sdk'
 import { Trans, useLingui } from '@lingui/react/macro'
 
 import { NetworksList } from 'common/pure/NetworksList/NetworksList.pure'
+import * as listEl from 'common/pure/NetworksList/NetworksList.styled'
+import { networkDescription } from 'common/pure/NetworksList/NetworksList.utils'
 
 import * as styledEl from './NetworkSelector.styled'
 
@@ -35,7 +37,10 @@ export function NetworkSelectorMenu({
     ? [...new Set([...availableChains, AdditionalTargetChainId.SOLANA])]
     : availableChains
   const filteredChains = chains.filter(
-    (id) => getChainInfo(id).label.toLowerCase().includes(normalizedQuery) || String(id).includes(normalizedQuery),
+    (id) =>
+      getChainInfo(id).label.toLowerCase().includes(normalizedQuery) ||
+      networkDescription(id).toLowerCase().includes(normalizedQuery) ||
+      String(id).includes(normalizedQuery),
   )
 
   return (
@@ -58,17 +63,17 @@ export function NetworkSelectorMenu({
             <styledEl.CloseIcon aria-hidden="true" />
           </styledEl.CloseButton>
         </styledEl.FlyoutHeader>
-        <styledEl.NetworkSearch>
-          <styledEl.NetworkSearchInput
+        <listEl.NetworkSearch>
+          <listEl.NetworkSearchInput
             autoFocus
             aria-label={t`Search network`}
             placeholder={t`Search network`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-        </styledEl.NetworkSearch>
+        </listEl.NetworkSearch>
         <styledEl.FlyoutMenuScrollable>
-          <styledEl.FlayoutMenuList>
+          <listEl.NetworkGrid>
             <NetworksList
               currentChainId={currentChainId}
               isDarkMode={isDarkMode}
@@ -87,7 +92,7 @@ export function NetworkSelectorMenu({
                 <Trans>No networks found.</Trans>
               </p>
             )}
-          </styledEl.FlayoutMenuList>
+          </listEl.NetworkGrid>
         </styledEl.FlyoutMenuScrollable>
       </styledEl.FlyoutMenuContents>
     </styledEl.FlyoutMenu>

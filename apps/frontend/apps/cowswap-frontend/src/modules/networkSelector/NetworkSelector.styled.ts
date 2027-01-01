@@ -1,4 +1,4 @@
-import { Media, SearchInput, UI } from '@cowprotocol/ui'
+import { Media, UI } from '@cowprotocol/ui'
 
 import { transparentize } from 'color2k'
 import { AlertTriangle, ChevronDown, X } from 'react-feather'
@@ -138,40 +138,6 @@ export const FlyoutMenuScrollable = styled.div`
   ${Media.upToMedium()} {
     padding-bottom: env(safe-area-inset-bottom, 0px);
     overscroll-behavior: contain;
-  }
-`
-
-export const FlayoutMenuList = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-  padding: 0 16px 16px;
-
-  > div,
-  > p {
-    grid-column: 1 / -1;
-  }
-
-  @media (max-width: 359px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`
-
-export const NetworkSearch = styled.div`
-  flex-shrink: 0;
-  width: 100%;
-  padding: 12px 16px;
-`
-
-export const NetworkSearchInput = styled(SearchInput)`
-  width: 100%;
-  min-height: 44px;
-  font-size: 16px;
-  background: var(${UI.COLOR_PAPER_DARKER});
-
-  &:focus-visible {
-    outline: 2px solid var(${UI.COLOR_PRIMARY});
-    outline-offset: 2px;
   }
 `
 

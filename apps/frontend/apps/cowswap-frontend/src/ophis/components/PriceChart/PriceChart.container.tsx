@@ -10,7 +10,8 @@
  */
 import { ReactNode, useState } from 'react'
 
-import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { HYPEREVM_CHAIN_ID, isHyperEvmCurrency, NATIVE_CURRENCIES } from '@cowprotocol/common-const'
+import { getWrappedToken } from '@cowprotocol/common-utils'
 import { AdditionalTargetChainId, areAddressesEqual } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
@@ -39,15 +40,16 @@ export function PriceChart({ sell, buy }: { sell: Currency | null; buy: Currency
     )
   }
   const currency = sell ?? buy
-  const tokenAddress = currency?.wrapped?.address
-  const quoteCurrency = pairedCurrency(currency, buy)
+  const tokenAddress = marketAddress(currency)
   // Take the chain from the CURRENCY, not from useWalletInfo(). The wallet chain
   // lags a URL-driven chain switch (useSetupTradeState.ts:41-44), and a token
   // paired with the wrong chain silently charts a different asset or nothing.
-  if (!tokenAddress) return null
+  if (!currency || !tokenAddress) return null
+  const buyAddress = buy?.chainId === currency.chainId ? marketAddress(buy) : undefined
+  const quoteAddress = buyAddress && !areAddressesEqual(tokenAddress, buyAddress) ? buyAddress : undefined
   return (
-    <MarketChart chainId={currency?.chainId} tokenAddress={tokenAddress} quoteAddress={quoteCurrency?.wrapped.address}>
-      <PairTitle sell={currency} buy={quoteCurrency} />
+    <MarketChart chainId={currency.chainId} tokenAddress={tokenAddress} quoteAddress={quoteAddress}>
+      <PairTitle sell={currency} buy={quoteAddress && buy ? buy : undefined} />
     </MarketChart>
   )
 }
@@ -64,7 +66,14 @@ export function MarketChart({
   children: ReactNode
 }): ReactNode {
   const [range, setRange] = useState<PriceChartRange>('1D')
-  const { points, isLoading, poolVolume, poolUrl } = usePriceChartData(chainId, tokenAddress, range, quoteAddress)
+  const { points: data, isLoading, poolVolume, poolUrl } = usePriceChartData(chainId, tokenAddress, range, quoteAddress)
+  const sparse = chainId === HYPEREVM_CHAIN_ID && data.length < 2
+  const points = sparse ? [] : data
+  const emptyMessage = sparse ? (
+    <Trans>Not enough history. Try another range.</Trans>
+  ) : (
+    <Trans>No price history for this period.</Trans>
+  )
 
   const latest = points[points.length - 1]?.value
   const price = new Intl.NumberFormat(undefined, {
@@ -98,7 +107,7 @@ export function MarketChart({
         <PriceHeadline points={points} poolUrl={poolUrl} price={price} />
         {points.length === 0 ? (
           <styledEl.Placeholder>
-            {isLoading ? <Trans>Loading price history…</Trans> : <Trans>No price history for this period.</Trans>}
+            {isLoading ? <Trans>Loading price history…</Trans> : emptyMessage}
           </styledEl.Placeholder>
         ) : (
           <AreaChart points={points} />
@@ -109,16 +118,9 @@ export function MarketChart({
   )
 }
 
-function pairedCurrency(sell?: Currency | null, buy?: Currency | null): Currency | undefined {
-  if (
-    !sell ||
-    !buy ||
-    sell.chainId !== buy.chainId ||
-    !buy.wrapped?.address ||
-    areAddressesEqual(buy.wrapped.address, sell.wrapped?.address)
-  )
-    return undefined
-  return buy
+function marketAddress(currency?: Currency | null): string | undefined {
+  // Native HYPE is represented by a token whose .wrapped still has the native placeholder.
+  return currency && isHyperEvmCurrency(currency) ? getWrappedToken(currency)?.address : currency?.wrapped?.address
 }
 
 function PriceHeadline({

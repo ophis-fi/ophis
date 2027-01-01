@@ -1,5 +1,6 @@
 import { createRef } from 'react'
 
+import { HYPERCORE_CHAIN_ID, HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId, TargetChainId } from '@cowprotocol/cow-sdk'
 
 import { i18n } from '@lingui/core'
@@ -9,6 +10,15 @@ import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
 import { NetworkSelectorMenu } from './NetworkSelectorMenu.pure'
+
+jest.mock('@cowprotocol/common-const', () => {
+  const actual = jest.requireActual<typeof import('@cowprotocol/common-const')>('@cowprotocol/common-const')
+  return {
+    ...actual,
+    getChainInfo: (id: TargetChainId) =>
+      id === actual.HYPEREVM_CHAIN_ID ? { ...actual.getChainInfo(1), label: 'HyperEVM' } : actual.getChainInfo(id),
+  }
+})
 
 jest.mock('common/hooks/useDeprecatedChains', () => ({ useDeprecatedChains: () => new Set() }))
 
@@ -21,7 +31,7 @@ it('finds networks by name or chain ID, reports missing matches and preserves se
         <NetworkSelectorMenu
           menuRef={createRef<HTMLDivElement>()}
           currentChainId={null}
-          availableChains={[1, 10, 137] as TargetChainId[]}
+          availableChains={[1, 10, 137, HYPEREVM_CHAIN_ID, HYPERCORE_CHAIN_ID] as TargetChainId[]}
           isDarkMode
           onSelectChain={onSelectChain}
           onClose={onClose}
@@ -37,6 +47,13 @@ it('finds networks by name or chain ID, reports missing matches and preserves se
   fireEvent.change(search, { target: { value: '10' } })
   fireEvent.click(screen.getByRole('button', { name: 'Optimism' }))
   expect(onSelectChain).toHaveBeenCalledWith(10)
+  fireEvent.change(search, { target: { value: 'hyper' } })
+  fireEvent.click(screen.getByRole('button', { name: 'HyperEVM EVM wallet · 999 NEW' }))
+  expect(onSelectChain).toHaveBeenLastCalledWith(HYPEREVM_CHAIN_ID)
+  fireEvent.change(search, { target: { value: 'HyperCore' } })
+  expect(screen.queryByText('HyperEVM')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Hyperliquid HyperCore spot' }))
+  expect(onSelectChain).toHaveBeenLastCalledWith(HYPERCORE_CHAIN_ID)
   fireEvent.change(search, { target: { value: 'no-such-network' } })
   expect(screen.getByRole('status').textContent).toBe('No networks found.')
   fireEvent.keyDown(search, { key: 'Escape' })

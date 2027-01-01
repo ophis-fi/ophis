@@ -8090,3 +8090,55 @@ msgstr "Schedule unavailable. Wait for a refresh or turn off Smart Save."
 #: apps/cowswap-frontend/src/modules/waitAndSave/WaitAndSave.container.tsx
 msgid "You can cancel while waiting. Unfilled orders stay in auctions until expiry."
 msgstr "You can cancel while waiting. Unfilled orders stay in auctions until expiry."
+
+#: apps/cowswap-frontend/src/common/pure/NetworksList/NetworksList.utils.ts
+msgid "EVM wallet · 999"
+msgstr "EVM wallet · 999"
+
+#: apps/cowswap-frontend/src/common/pure/NetworksList/NetworksList.utils.ts
+msgid "HyperCore spot"
+msgstr "HyperCore spot"
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Solvers compete for your order. The final route is chosen at settlement."
+msgstr "Solvers compete for your order. The final route is chosen at settlement."
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Quote ID {quoteId}"
+msgstr "Quote ID {quoteId}"
+
+#: apps/cowswap-frontend/src/ophis/components/PriceChart/PriceChart.container.tsx
+msgid "Not enough history. Try another range."
+msgstr "Not enough history. Try another range."
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Recent settlement"
+msgstr "Recent settlement"
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Batch #{auctionId}"
+msgstr "Batch #{auctionId}"
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Settled"
+msgstr "Settled"
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "No confirmed fill for this pair in the last five batches."
+msgstr "No confirmed fill for this pair in the last five batches."
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Loading settlements…"
+msgstr "Loading settlements…"
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Winning fill and best competing bids. USD estimates use current prices."
+msgstr "Winning fill and best competing bids. USD estimates use current prices."
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "The orderbook did not publish a venue path for this quote."
+msgstr "The orderbook did not publish a venue path for this quote."
+
+#: apps/cowswap-frontend/src/modules/swap/containers/SwapRateDetails/SwapQuotePanel.container.tsx
+msgid "Settlement data unavailable."
+msgstr "Settlement data unavailable."

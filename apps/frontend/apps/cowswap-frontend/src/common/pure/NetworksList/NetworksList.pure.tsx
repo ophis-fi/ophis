@@ -9,7 +9,7 @@ import { Trans } from '@lingui/react/macro'
 import { ActiveRowLinks } from './ActiveRowLinks/ActiveRowLinks.pure'
 import { NEW_NETWORK_IDS } from './NetworksList.constants'
 import * as styledEl from './NetworksList.styled'
-import { getLogo } from './NetworksList.utils'
+import { getLogo, networkDescription } from './NetworksList.utils'
 
 import { useDeprecatedChains } from '../../hooks/useDeprecatedChains'
 
@@ -38,6 +38,7 @@ export function NetworksList({
       {sortedChains.map((targetChainId: TargetChainId) => {
         const info = getChainInfo(targetChainId)
         const { label, logo } = info
+        const description = networkDescription(targetChainId)
 
         const isActive = targetChainId === currentChainId
         const logoUrl = getLogo(isDarkMode, isActive, logo.dark, logo.light)
@@ -51,8 +52,11 @@ export function NetworksList({
             onClick={() => onSelectChain(targetChainId)}
             $active={isActive}
           >
-            <styledEl.Logo src={logoUrl} />
-            <styledEl.NetworkLabel color={info.color}>{label}</styledEl.NetworkLabel>
+            <styledEl.Logo src={logoUrl} alt="" />
+            <styledEl.NetworkLabel color={info.color}>
+              {label}
+              {description && <small>{description}</small>}
+            </styledEl.NetworkLabel>
 
             {isDeprecatedNetwork && (
               <Badge

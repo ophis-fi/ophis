@@ -1,3 +1,4 @@
+import { HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { AdditionalTargetChainId, areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { z } from 'zod'
@@ -68,6 +69,7 @@ const periods = {
 } as const
 
 function networkForChart(chainId: number): string | undefined {
+  if (chainId === HYPEREVM_CHAIN_ID) return 'hyperevm'
   return chainId === AdditionalTargetChainId.SOLANA ? 'solana' : GECKO_NETWORK[chainId]
 }
 
