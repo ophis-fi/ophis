@@ -10,7 +10,7 @@ export const ViewModes = styled.div`
   border-radius: 999px;
   button {
     min-height: 28px;
-    padding: 0 12px;
+    padding: 0 min(2vw, 8px);
     border: 0;
     border-radius: inherit;
     background: transparent;

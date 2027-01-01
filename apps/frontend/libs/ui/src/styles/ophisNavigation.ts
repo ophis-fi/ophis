@@ -110,7 +110,7 @@ export const Header = styled.header`
   }
   @media (min-width: 1151px) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(390px, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(492px, 1fr);
     > a {
       justify-self: start;
     }
@@ -163,7 +163,8 @@ export const Tools = styled.div`
   gap: 6px;
   min-width: 0;
   @media (max-width: 720px) {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    gap: 4px;
   }
 `
 
