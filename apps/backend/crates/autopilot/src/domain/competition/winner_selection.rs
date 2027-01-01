@@ -33,6 +33,7 @@ use {
     },
     ::winner_selection::state::{HasState, RankedItem, ScoredItem, UnscoredItem},
     eth_domain_types::{self as eth, Address, WrappedNativeToken},
+    itertools::Itertools,
     std::collections::HashMap,
     tracing::instrument,
     winner_selection::{self as winsel},
@@ -63,8 +64,19 @@ impl Arbitrator {
         let mut bid_by_key = HashMap::with_capacity(bids.len());
         let mut solutions = Vec::with_capacity(bids.len());
 
+        // Reject ambiguous bids before scoring so a shuffle cannot
+        // decide which route wins when routes share a signer.
+        let counts = bids
+            .iter()
+            .counts_by(|bid| SolutionKey::from(bid.solution()));
+        if counts.len() != bids.len() {
+            tracing::warn!(auction_id = ?auction.id, "discarding duplicate solver solution IDs");
+        }
         for bid in bids {
             let key = SolutionKey::from(bid.solution());
+            if counts.get(&key) != Some(&1) {
+                continue;
+            }
             let solution = bid.solution().into();
             bid_by_key.insert(key, bid);
             solutions.push(solution);
@@ -306,6 +318,43 @@ mod tests {
     };
 
     const DEFAULT_TOKEN_PRICE: u128 = 1_000;
+
+    #[tokio::test]
+    async fn reject_all_bids_with_an_ambiguous_solver_and_id() {
+        let order = create_order(
+            1,
+            address(0).into(),
+            U256::from(to_e15(1_000)),
+            address(1).into(),
+            U256::from(to_e15(1_000)),
+            order::Side::Sell,
+        );
+        let trade = create_trade(&order, U256::from(to_e15(1_000)), U256::from(to_e15(1_100)));
+        let trades = vec![(order.uid, trade)];
+        let auction = create_auction(vec![order], None);
+        let duplicate = create_bid(7, address(2), trades.clone(), None).await;
+        let other_solver = create_bid(7, address(3), trades.clone(), None).await;
+        let other_id = create_bid(8, address(2), trades, None).await;
+        let arbitrator = create_test_arbitrator();
+        let bids = vec![
+            duplicate.clone(),
+            other_solver,
+            duplicate.clone(),
+            other_id,
+            duplicate.clone(),
+        ];
+        let ranking = arbitrator.arbitrate(bids, &auction);
+        let mut keys: Vec<_> = ranking
+            .all()
+            .map(|bid| (bid.solution().solver(), bid.solution().id()))
+            .collect();
+        keys.sort();
+        assert_eq!(keys, [(address(2), 8), (address(3), 7)]);
+        assert_eq!(ranking.winners().count(), 1);
+        let empty = arbitrator.arbitrate(vec![duplicate.clone(), duplicate], &auction);
+        assert_eq!(empty.all().count(), 0);
+        assert!(empty.reference_scores().is_empty());
+    }
 
     #[tokio::test]
     // Only one bid submitted results in one winner with reference score = 0
