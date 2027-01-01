@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react'
+import React, { useState, useCallback } from 'react'
 
 import { ARC_CHAIN_ID, CHAIN_INFO, HYPEREVM_CHAIN_ID } from '@cowprotocol/common-const'
 import { useBodyScrollbarLocker, useFeatureFlags, useMediaQuery } from '@cowprotocol/common-hooks'
@@ -29,15 +29,14 @@ export const Header: React.FC = () => {
     isMobile && setMobileMenuOpen((isMobileMenuOpen) => !isMobileMenuOpen)
   }, [isMobile])
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (!isMobileMenuOpen) return
     if (!isMobile) return setMobileMenuOpen(false)
-    const toggle = menu.current?.querySelector('button')
     menu.current?.querySelector<HTMLAnchorElement>('nav a')?.focus()
     const closeMenu = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
       setMobileMenuOpen(false)
-      toggle?.focus()
+      menu.current?.querySelector('button')?.focus()
     }
     window.addEventListener('keydown', closeMenu)
     return () => window.removeEventListener('keydown', closeMenu)
@@ -50,10 +49,27 @@ export const Header: React.FC = () => {
 
   const prefixNetwork = CHAIN_INFO[networkId].urlAlias
   const menuList = getMainMenu(isSolversEnabled)
+
   const hyperEvm = networkId === HYPEREVM_CHAIN_ID
   const arc = networkId === ARC_CHAIN_ID
   const home = `/${prefixNetwork || ''}`
   const trade = `${COWSWAP_LINK}/#/${networkId}`
+  const tools = (
+    <OphisNavigation.Tools>
+      <OphisNavigation.NetworkSlot inert={isMobileMenuOpen}>
+        <NetworkSelector networkId={networkId} />
+      </OphisNavigation.NetworkSlot>
+      <FlexWrap ref={menu}>
+        <MenuTree
+          isMobile={isMobile}
+          isMobileMenuOpen={isMobileMenuOpen}
+          handleMobileMenuOnClick={handleMobileMenuOnClick}
+          menuList={menuList}
+        />
+      </FlexWrap>
+    </OphisNavigation.Tools>
+  )
+
   return (
     <OphisNavigation.Header>
       <Link aria-label="Ophis explorer home" to={home} onClick={isMobileMenuOpen ? handleMobileMenuOnClick : undefined}>
@@ -69,20 +85,12 @@ export const Header: React.FC = () => {
           { label: 'Profile', href: `${COWSWAP_LINK}/#/profile`, Icon: LuUser2 },
         ].map(({ label, href, Icon, disabled, hidden }) => {
           if (hidden) return null
-          const content = (
-            <>
+          const Tab = disabled ? OphisNavigation.Unavailable : 'a'
+          return (
+            <Tab key={label} href={disabled ? undefined : href}>
               <Icon size={16} aria-hidden />
               {label}
-            </>
-          )
-          return disabled ? (
-            <OphisNavigation.Unavailable key={label} aria-label={label}>
-              {content}
-            </OphisNavigation.Unavailable>
-          ) : (
-            <a key={label} href={href}>
-              {content}
-            </a>
+            </Tab>
           )
         })}
         <Link to={home} aria-current="page">
@@ -90,19 +98,7 @@ export const Header: React.FC = () => {
           Explorer
         </Link>
       </nav>
-      <OphisNavigation.Tools>
-        <OphisNavigation.NetworkSlot inert={isMobileMenuOpen}>
-          <NetworkSelector networkId={networkId} />
-        </OphisNavigation.NetworkSlot>
-        <FlexWrap ref={menu}>
-          <MenuTree
-            isMobile={isMobile}
-            isMobileMenuOpen={isMobileMenuOpen}
-            handleMobileMenuOnClick={handleMobileMenuOnClick}
-            menuList={menuList}
-          />
-        </FlexWrap>
-      </OphisNavigation.Tools>
+      {tools}
     </OphisNavigation.Header>
   )
 }

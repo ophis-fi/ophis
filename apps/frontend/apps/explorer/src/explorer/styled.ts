@@ -29,6 +29,14 @@ export const GlobalStyle = createGlobalStyle`
     font-display: swap;
   }
 
+  /* Keep the same WebKit viewport width when the mobile menu locks scrolling. */
+  html:has(.mobile-menu) {
+    overflow-y: scroll;
+  }
+  body:has(.mobile-menu) {
+    --scrollbarWidth: 8px;
+    height: 100dvh;
+  }
   html {
     height: 100%;
     -webkit-tap-highlight-color: transparent;

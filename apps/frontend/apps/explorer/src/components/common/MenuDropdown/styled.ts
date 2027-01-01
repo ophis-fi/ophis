@@ -176,7 +176,7 @@ export const ButtonMenuItem = styled.button`
   }
 `
 
-export const MenuFlyout = styled.ol`
+export const MenuFlyout = styled.div`
   display: flex;
   padding: 0;
   margin: 0;
