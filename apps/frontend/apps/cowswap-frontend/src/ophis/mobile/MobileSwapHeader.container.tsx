@@ -3,7 +3,6 @@ import { lazy, ReactNode, Suspense } from 'react'
 
 import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { OphisNavigation as styledEl } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
@@ -23,7 +22,7 @@ import { Routes } from 'common/constants/routes'
 import { useNavigate } from 'common/hooks/useNavigate'
 
 import { headerNetworkHostAtom, proSwapViewAtom } from './swapView.atoms'
-import { Tools, ViewModes } from './TradingTools.styled'
+import * as styledEl from './TradingTools.styled'
 
 import { isNativeSolanaSwapSearch, useIsOphisSwap } from '../hooks/useIsOphisSwap'
 import { PRIVATE_SWAP_DOCUMENT } from '../privateSwap/privateSwapSession.utils'
@@ -99,11 +98,11 @@ export function MobileSwapHeader(): ReactNode {
           <Trans>Explorer</Trans>
         </a>
       </nav>
-      <Tools>
+      <styledEl.Tools>
         {!PRIVATE_SWAP_DOCUMENT && (
           <>
             {!nativeSolana && (
-              <ViewModes role="group" aria-label="Trading view">
+              <styledEl.ViewModes role="group" aria-label="Trading view">
                 <button
                   type="button"
                   aria-pressed={pro !== true}
@@ -120,18 +119,23 @@ export function MobileSwapHeader(): ReactNode {
                 >
                   Pro
                 </button>
-              </ViewModes>
+              </styledEl.ViewModes>
             )}
-            <styledEl.IconButton type="button" aria-label="Dark theme" aria-pressed={darkMode} onClick={toggleDarkMode}>
+            <styledEl.ThemeButton
+              type="button"
+              aria-label="Dark theme"
+              aria-pressed={darkMode}
+              onClick={toggleDarkMode}
+            >
               {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            </styledEl.IconButton>
+            </styledEl.ThemeButton>
             <styledEl.NetworkSlot ref={isSwap ? setNetworkHost : undefined} data-swap-network>
               {!isSwap && !hideNetworkSelector && <NetworkSelector nativeSolanaSelected={nativeSolana} />}
             </styledEl.NetworkSlot>
           </>
         )}
         {nativeSolana ? <SolanaAccount /> : <AccountElement showConnect={!PRIVATE_SWAP_DOCUMENT} />}
-      </Tools>
+      </styledEl.Tools>
     </styledEl.Header>
   )
 }

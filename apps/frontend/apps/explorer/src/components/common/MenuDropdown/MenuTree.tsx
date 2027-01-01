@@ -39,12 +39,12 @@ export function MenuTree(props: MenuTreeProps): React.ReactNode {
   const { isMobileMenuOpen, handleMobileMenuOnClick, isMobile, menuList = MAIN_MENU } = props
   return (
     <Wrapper isMobileMenuOpen={isMobileMenuOpen}>
+      {isMobile && <MobileMenuIcon isMobileMenuOpen={isMobileMenuOpen} onClick={handleMobileMenuOnClick} />}
       <MenuContainer className={isMobileMenuOpen ? 'mobile-menu' : ''}>
         {menuList.map((menuItem, index) => (
           <MenuItemWithDropDown key={index} menuItem={menuItem} context={props} />
         ))}
       </MenuContainer>
-      {isMobile && <MobileMenuIcon isMobileMenuOpen={isMobileMenuOpen} onClick={handleMobileMenuOnClick} />}
     </Wrapper>
   )
 }

@@ -7,7 +7,6 @@ import { Media, OphisNavigation } from '@cowprotocol/ui'
 import { FaRegHandshake } from 'react-icons/fa6'
 import { LuArrowLeftRight, LuCompass, LuSlidersHorizontal, LuTimer, LuUser2 } from 'react-icons/lu'
 import { Link } from 'react-router'
-import styled from 'styled-components/macro'
 
 import { getMainMenu } from '../../components/common/MenuDropdown/mainMenu'
 import { MenuTree } from '../../components/common/MenuDropdown/MenuTree'
@@ -17,19 +16,12 @@ import { useNetworkId } from '../../state/network'
 import { COWSWAP_LINK } from '../const'
 import { FlexWrap } from '../pages/styled'
 
-const ExplorerHeader = styled(OphisNavigation.Header)`
-  position: relative;
-  z-index: 5;
-  > a {
-    z-index: 6;
-  }
-`
-
 export const Header: React.FC = () => {
   const { isOtcEnabled } = useFeatureFlags()
   const isMobile = useMediaQuery(Media.upToSmall(false))
   const isSolversEnabled = useSolversFeatureFlag()
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const menu = React.useRef<HTMLDivElement>(null)
 
   useBodyScrollbarLocker(isMobileMenuOpen && isMobile)
 
@@ -40,8 +32,12 @@ export const Header: React.FC = () => {
   useEffect(() => {
     if (!isMobileMenuOpen) return
     if (!isMobile) return setMobileMenuOpen(false)
+    const toggle = menu.current?.querySelector('button')
+    menu.current?.querySelector<HTMLAnchorElement>('nav a')?.focus()
     const closeMenu = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setMobileMenuOpen(false)
+      if (event.key !== 'Escape') return
+      setMobileMenuOpen(false)
+      toggle?.focus()
     }
     window.addEventListener('keydown', closeMenu)
     return () => window.removeEventListener('keydown', closeMenu)
@@ -59,7 +55,7 @@ export const Header: React.FC = () => {
   const home = `/${prefixNetwork || ''}`
   const trade = `${COWSWAP_LINK}/#/${networkId}`
   return (
-    <ExplorerHeader>
+    <OphisNavigation.Header>
       <Link aria-label="Ophis explorer home" to={home} onClick={isMobileMenuOpen ? handleMobileMenuOnClick : undefined}>
         <img src={OphisNavigation.logo} alt="" />
         <span>Ophis</span>
@@ -98,7 +94,7 @@ export const Header: React.FC = () => {
         <OphisNavigation.NetworkSlot inert={isMobileMenuOpen}>
           <NetworkSelector networkId={networkId} />
         </OphisNavigation.NetworkSlot>
-        <FlexWrap>
+        <FlexWrap ref={menu}>
           <MenuTree
             isMobile={isMobile}
             isMobileMenuOpen={isMobileMenuOpen}
@@ -107,6 +103,6 @@ export const Header: React.FC = () => {
           />
         </FlexWrap>
       </OphisNavigation.Tools>
-    </ExplorerHeader>
+    </OphisNavigation.Header>
   )
 }

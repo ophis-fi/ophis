@@ -97,6 +97,11 @@ export const MainWrapper = styled.div`
   }
 
   > header {
+    position: relative;
+    z-index: 5;
+    > a {
+      z-index: 6;
+    }
     width: auto;
     margin-inline: calc(-1 * var(--gutter));
   }

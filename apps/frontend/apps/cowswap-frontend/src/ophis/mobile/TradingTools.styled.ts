@@ -2,6 +2,8 @@ import { OphisNavigation } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
+export const { Header, NetworkSlot, logo, IconButton: ThemeButton } = OphisNavigation
+
 export const ViewModes = styled.div`
   display: inline-flex;
   flex: none;

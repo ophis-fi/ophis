@@ -46,6 +46,7 @@ export function useSetupTradeState(): void {
 
   const isWalletConnected = !!account
   const urlChainId = tradeStateFromUrl?.chainId
+  const handledChainId = useRef<number | null | undefined>(undefined)
   const prevTradeStateFromUrl = usePrevious(tradeStateFromUrl)
 
   const currentChainId = !urlChainId ? prevProviderChainId || providerChainId || SupportedChainId.MAINNET : urlChainId
@@ -229,13 +230,13 @@ export function useSetupTradeState(): void {
       setIsFirstLoad(false)
     }
 
-    // Skip network switching when chainId in URL is not changed
-    const isUrlChainIdChanged = Boolean(urlChainId && urlChainId !== prevTradeStateFromUrl?.chainId)
+    // A fresh widget already sees the new URL in usePrevious, even if the provider is still on the old chain.
+    const isUrlChainIdChanged = urlChainId && urlChainId !== handledChainId.current
+    handledChainId.current = urlChainId
 
     if (!providerChainId || providerChainId === currentChainId || !isUrlChainIdChanged) return
 
-    const targetChainId = urlChainId ?? rememberedUrlStateRef.current?.chainId ?? currentChainId
-    switchNetworkInWallet(targetChainId, providerChainId)
+    switchNetworkInWallet(urlChainId, providerChainId)
 
     console.debug('[TRADE STATE]', 'Set chainId to provider', { provider, urlChainId })
     // Triggering only when chainId in URL is changes, provider is changed or rememberedUrlState is changed
